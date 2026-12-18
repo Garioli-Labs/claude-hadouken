@@ -97,5 +97,6 @@
       { "matcher": "rate_limit",
         "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/limite-atingido.js"], "timeout": 5 } ] }
     ]
-  }
+  },
+  "modules": ["./painel.tsx"]
 }
