@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { gravarJsonAtomico } from '../estado.js';
-import { numeroFinito } from '../base.js';
+import { esperar, numeroFinito } from '../base.js';
 import { lerSemLink } from '../guarda/arquivo.js';
 import { anexarEvento, detalheValido } from '../guarda/registros.js';
 
@@ -17,6 +17,14 @@ import { anexarEvento, detalheValido } from '../guarda/registros.js';
 // funções lança.
 
 export const ARQ_AFROUXADA_AVISAR = 'config-afrouxada-avisar.json';
+// A trava do aviso: própria, para não se misturar com a do config.json
+// (config/trava.js). Quem registra e quem consome leem, mudam e gravam o aviso
+// por inteiro; sem ela, 24 registros juntos deixavam 20 alvos e o consumo
+// apagava o alvo registrado entre a leitura e a remoção.
+const ARQ_TRAVA_AVISAR = 'config-afrouxada-avisar.lock';
+const TRAVA_VENCIDA_MS = 10_000;
+const TRAVA_ESPERA_MS = 2_000;
+const TRAVA_PASSO_MS = 10;
 const AVISAR_MAX_BYTES = 16 * 1024;
 const ALVOS_MAX = 64;
 const SUPERFICIES_MAX = 4;
@@ -60,6 +68,48 @@ function prioridade(alvo) {
 }
 const maisImportante = (a, b) => prioridade(a.alvo) - prioridade(b.alvo) || Date.parse(b.ultimo) - Date.parse(a.ultimo);
 
+// Pega a trava do aviso, esperando até TRAVA_ESPERA_MS; vencida em 10 s (de
+// processo que morreu). Devolve a função que a solta, ou null se não veio.
+function pegarTravaAviso(dir) {
+  const arquivo = path.join(dir, ARQ_TRAVA_AVISAR);
+  const limite = Date.now() + TRAVA_ESPERA_MS;
+  let criouPasta = false;
+  for (;;) {
+    try {
+      fs.closeSync(fs.openSync(arquivo, 'wx'));
+      return () => fs.rmSync(arquivo, { force: true });
+    } catch (e) {
+      if (!criouPasta && (e?.code === 'ENOENT' || e?.code === 'ENOTDIR')) {
+        criouPasta = true;
+        try { fs.mkdirSync(dir, { recursive: true }); } catch { return null; }
+        continue;
+      }
+      if (e?.code !== 'EEXIST') return null;
+      try {
+        const info = fs.lstatSync(arquivo);
+        if (info.isFile() && Date.now() - info.mtimeMs > TRAVA_VENCIDA_MS) {
+          fs.rmSync(arquivo, { force: true });
+          continue;
+        }
+      } catch { /* a trava saiu entre o open e o lstat: tenta de novo */ }
+      if (Date.now() >= limite) return null;
+      esperar(TRAVA_PASSO_MS);
+    }
+  }
+}
+
+// Roda `fn` com a trava. Sem conseguir a trava, `semTrava` diz o que fazer:
+// 'segue' (o registro não se perde) ou 'recusa' (o consumo não apaga às cegas).
+function comTravaAviso(dir, semTrava, fn) {
+  const soltar = pegarTravaAviso(dir);
+  if (soltar === null && semTrava === 'recusa') return false;
+  try {
+    return fn();
+  } finally {
+    if (soltar !== null) { try { soltar(); } catch { /* a trava vence sozinha */ } }
+  }
+}
+
 function somar(alvos, alvo, superficie, at) {
   const i = alvos.findIndex((a) => a.alvo === alvo);
   if (i < 0) return [...alvos, { alvo, superficies: [superficie], n: 1, ultimo: at }];
@@ -80,10 +130,12 @@ export function registrarAfrouxada(dir, superficie, alvo, agoraMs) {
     const evento = anexarEvento(dir, 'config-afrouxada', detalheValido(`${origem}:${alvo}`), agoraMs);
     const alvoAviso = typeof alvo === 'string' && ALVO.test(alvo) ? alvo : DESCONHECIDO;
     const superficieAviso = SUPERFICIE.test(origem) ? origem : DESCONHECIDA;
-    let alvos = somar(lerPendente(dir) ?? [], alvoAviso, superficieAviso, new Date(agoraMs).toISOString());
-    // Passou do teto: sai o menos importante e mais antigo.
-    if (alvos.length > ALVOS_MAX) alvos = [...alvos].sort(maisImportante).slice(0, ALVOS_MAX);
-    const aviso = gravarJsonAtomico(path.join(dir, ARQ_AFROUXADA_AVISAR), { v: 1, alvos }, { compacto: true });
+    const aviso = comTravaAviso(dir, 'segue', () => {
+      let alvos = somar(lerPendente(dir) ?? [], alvoAviso, superficieAviso, new Date(agoraMs).toISOString());
+      // Passou do teto: sai o menos importante e mais antigo.
+      if (alvos.length > ALVOS_MAX) alvos = [...alvos].sort(maisImportante).slice(0, ALVOS_MAX);
+      return gravarJsonAtomico(path.join(dir, ARQ_AFROUXADA_AVISAR), { v: 1, alvos }, { compacto: true });
+    });
     return { ok: evento.ok === true && aviso.ok === true };
   } catch {
     return { ok: false };
@@ -99,42 +151,74 @@ const quando = (iso) => {
 
 const descreverAlvo = ({ alvo, superficies, n, ultimo }) => `${alvo} (${superficies.join(', ')}, ${quando(ultimo)})${n > 1 ? ` (×${n})` : ''}`;
 
-// Marca o aviso como visto: apaga o que estiver no caminho, arquivo e link por
-// unlink, pasta só se vazia (nunca recursivo). Sem nada no caminho não há o que
-// apagar (true). Devolve se o caminho ficou livre; nunca lança. Só um caminho de
-// pessoa chama (spec §3.5, decisão do mantenedor de 18/12): o /hadouken:config
-// digitado e a abertura do painel (painel-cli `ler` com `visto`).
-export function marcarAfrouxadasVistas(dir) {
+const mesmo = (a, b) => a.alvo === b.alvo && a.n === b.n && a.ultimo === b.ultimo;
+
+// Apaga o que estiver no caminho: arquivo e link por unlink, pasta só se vazia
+// (nunca recursivo). Devolve se o caminho ficou livre.
+function removerDoCaminho(arq) {
+  const info = fs.lstatSync(arq, { throwIfNoEntry: false });
+  if (info === undefined) return true;
+  if (info.isDirectory()) fs.rmdirSync(arq);
+  else fs.unlinkSync(arq);
+  return true;
+}
+
+// Marca o aviso como visto. Só um caminho de pessoa chama (spec §3.5, decisão do
+// mantenedor de 18/12): o /hadouken:config digitado e a abertura do painel
+// (painel-cli `ler` com `visto`). Nunca lança; devolve se o que foi visto saiu.
+//   - `vistos` (de lerAvisoAfrouxadas): sob a trava, sai só o que foi lido (mesmo
+//     alvo, n e ultimo); o que chegou depois fica. `vistos: null` é o aviso que
+//     estava ilegível: sai o que estiver no caminho, a menos que um aviso válido
+//     já o tenha substituído.
+//   - sem `vistos`: apaga tudo o que estiver no caminho.
+export function marcarAfrouxadasVistas(dir, ...resto) {
   try {
     if (typeof dir !== 'string') return false;
     const arq = path.join(dir, ARQ_AFROUXADA_AVISAR);
-    const info = fs.lstatSync(arq, { throwIfNoEntry: false });
-    if (info === undefined) return true;
-    if (info.isDirectory()) fs.rmdirSync(arq);
-    else fs.unlinkSync(arq);
-    return true;
+    if (fs.lstatSync(arq, { throwIfNoEntry: false }) === undefined) return true;
+    if (resto.length === 0) return comTravaAviso(dir, 'recusa', () => removerDoCaminho(arq));
+    const vistos = resto[0];
+    return comTravaAviso(dir, 'recusa', () => {
+      const atual = lerPendente(dir);
+      if (vistos === null) return atual === null ? removerDoCaminho(arq) : false;
+      if (!Array.isArray(vistos)) return false;
+      if (atual === null) return removerDoCaminho(arq);
+      const ficam = atual.filter((a) => !vistos.some((v) => mesmo(a, v)));
+      if (ficam.length === 0) return removerDoCaminho(arq);
+      return gravarJsonAtomico(arq, { v: 1, alvos: ficam }, { compacto: true }).ok === true;
+    });
   } catch {
     return false;
   }
 }
 
-// A linha da R-E3 ao usuário, ou null. Só leitura: o aviso fica até a pessoa
-// abrir o /hadouken:config (marcarAfrouxadasVistas); o SessionStart mostra a
-// linha em toda sessão, e uma sessão sem pessoa (-p, SDK, tarefa agendada) nunca
-// a consome. Caminho que existe e não é um aviso válido (adulterado, pasta,
-// link, acima do teto) dá a linha fixa LINHA_ILEGIVEL. Sem nada no caminho,
-// custa um lstat.
-export function avisoAfrouxadas(dir) {
+function linhaDe(pendente) {
+  const mostrados = [...pendente].sort(maisImportante).slice(0, NA_LINHA);
+  const resto = pendente.length - mostrados.length;
+  const lista = [...mostrados.map(descreverAlvo), ...(resto > 0 ? [`e mais ${resto}`] : [])].join('; ');
+  return `hadouken: a config foi afrouxada desde a última sessão: ${lista}. Para revisar: /hadouken:config.`;
+}
+
+// A linha da R-E3 e o que ela mostra: { linha, vistos }. `vistos` é a lista de
+// alvos lida, que marcarAfrouxadasVistas consome (null: nada ou ilegível).
+// Só leitura: o aviso fica até a pessoa abrir o /hadouken:config; o SessionStart
+// mostra a linha em toda sessão, e uma sessão sem pessoa (-p, SDK, tarefa
+// agendada) nunca a consome. Caminho que existe e não é um aviso válido
+// (adulterado, pasta, link, acima do teto) dá a linha fixa LINHA_ILEGIVEL. Sem
+// nada no caminho, custa um lstat. Nunca lança.
+export function lerAvisoAfrouxadas(dir) {
   try {
-    if (typeof dir !== 'string') return null;
-    if (fs.lstatSync(path.join(dir, ARQ_AFROUXADA_AVISAR), { throwIfNoEntry: false }) === undefined) return null;
+    if (typeof dir !== 'string') return { linha: null, vistos: null };
+    if (fs.lstatSync(path.join(dir, ARQ_AFROUXADA_AVISAR), { throwIfNoEntry: false }) === undefined) return { linha: null, vistos: null };
     const pendente = lerPendente(dir);
-    if (pendente === null) return LINHA_ILEGIVEL;
-    const mostrados = [...pendente].sort(maisImportante).slice(0, NA_LINHA);
-    const resto = pendente.length - mostrados.length;
-    const lista = [...mostrados.map(descreverAlvo), ...(resto > 0 ? [`e mais ${resto}`] : [])].join('; ');
-    return `hadouken: a config foi afrouxada desde a última sessão: ${lista}. Para revisar: /hadouken:config.`;
+    if (pendente === null) return { linha: LINHA_ILEGIVEL, vistos: null };
+    return { linha: linhaDe(pendente), vistos: pendente };
   } catch {
-    return null;
+    return { linha: null, vistos: null };
   }
+}
+
+// Só a linha (ou null).
+export function avisoAfrouxadas(dir) {
+  return lerAvisoAfrouxadas(dir).linha;
 }

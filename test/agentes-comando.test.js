@@ -65,7 +65,9 @@ const bloqueio = (saida) => {
   assert.ok(saida !== null, 'sem saída do hook');
   assert.equal(saida.decision, 'block');
   assert.equal(typeof saida.reason, 'string');
-  return saida.reason;
+  // Comandos em sequência na mesma pasta: o afrouxamento do anterior fica no aviso e a
+  // linha dele abre a resposta seguinte (consumo do aviso); estes testes olham a resposta do comando.
+  return saida.reason.replace(/^hadouken: a config foi afrouxada desde a última sessão: [^\n]*\n/, '');
 };
 const arqConfig = (home) => path.join(home, 'config.json');
 const lerConfig = (home) => JSON.parse(fs.readFileSync(arqConfig(home), 'utf8'));
