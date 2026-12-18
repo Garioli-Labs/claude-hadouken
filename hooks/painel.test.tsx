@@ -46,7 +46,7 @@ function stubs(on: any, opcoes: { abre?: boolean; lanca?: boolean; coreLanca?: b
     const argv: string[] = e.argv ?? e
     const resposta: any = await (opcoes.cli ? opcoes.cli(argv) : LER)
     if (resposta?.__rejeita) throw new Error('process.run falhou')
-    if (resposta?.__codigo !== undefined) return { value: { exitCode: resposta.__codigo, stdout: '', stderr: 'erro' } }
+    if (resposta?.__codigo !== undefined) return { value: { exitCode: resposta.__codigo, stdout: resposta.__stdout ?? '', stderr: 'erro' } }
     if (resposta?.__bruto !== undefined) return { value: { exitCode: 0, stdout: resposta.__bruto, stderr: '' } }
     return { value: { exitCode: 0, stdout: JSON.stringify(resposta), stderr: '' } }
   })
@@ -1012,4 +1012,255 @@ test('F5 a: aperto criado com o painel aberto (dados sem aperto; CLI devolve afr
   expect(await ui.find({ type: 'Text', text: 'gravado; desfez o aperto do aprendizado neste item' })).toBeTruthy()
   await ui.unmount()
 })
+
+// ---- Mutação (fim da v0.7.0): linhas alteradas que nenhum teste pegava ----
+
+test('origem null vale como ausente: segue ao núcleo, nunca recusa (classe, painel.tsx:26)', async ($, on) => {
+  const v = stubs(on)
+  const r = await $.command.run({ ...CHAMADA, origin: null })
+  expect(r.text).toBe('CORE')
+  expect(v.core).toEqual(['|undefined'])
+})
+
+test('R-P7: desenho em mobile e evento em terminal → o CLI recebe mobile e a linha mostra a recusa (painel.tsx:42)', async ($, on) => {
+  const v = stubs(on, { cli: PORTAO })
+  const comoTerminal = async (_: unknown, e: any, next: any) => next({ ...e, surface: 'terminal' })
+  on('ui.press', { plugin: 'hadouken' }, comoTerminal)
+  const ui = await abrir($, 'guarda', 'mobile')
+  await ui.press({ key: 'linha:guarda.ligada' })
+  expect(corpo(chamadas(v, 'gravar')[0]!)).toMatchObject({ mudancas: { 'guarda.ligada': false }, superficie: 'mobile' })
+  expect(await ui.find({ type: 'Text', text: RECUSADO_SUPERFICIE })).toBeTruthy()
+  await ui.unmount()
+})
+
+test('CLI com código ≠ 0 ou com ok que não é booleano é falha: o painel não abre (cli, painel.tsx:94, 96)', async ($, on) => {
+  let resposta: unknown
+  const v = stubs(on, { cli: () => resposta })
+  for (const r of [
+    { __codigo: 1, __stdout: JSON.stringify(LER) },
+    { __bruto: JSON.stringify({ ...LER, ok: 'sim' }) },
+    { __bruto: JSON.stringify({ ...LER, ok: 1 }) },
+  ]) {
+    resposta = r
+    const saida = await $.command.run(CHAMADA)
+    expect(saida.text).toBe('CORE')
+    expect(v.abertos.length).toBe(0)
+  }
+})
+
+const GRUPO = { grupo: 'barra', unidade: '%', tipo: 'inteiro', min: 50, max: 100, padrao: 80, valor: 80, aperto: null }
+test('descrição da linha do item: padrão só quando difere, faixa só em inteiro com min e max, aperto só se segura abaixo do valor (painel.tsx:131-134)', async ($, on) => {
+  const itens = [
+    { ...GRUPO, id: 'x.igual', rotulo: 'Igual' },
+    { ...GRUPO, id: 'x.difere', rotulo: 'Difere', valor: 70 },
+    { ...GRUPO, id: 'x.semfaixa', rotulo: 'Sem faixa', min: null, max: null },
+    { ...GRUPO, id: 'x.semmin', rotulo: 'Sem min', min: null },
+    { ...GRUPO, id: 'x.semmax', rotulo: 'Sem max', max: null },
+    { ...GRUPO, id: 'x.bool', rotulo: 'Bool', tipo: 'booleano', unidade: '', min: 0, max: 1, padrao: false, valor: false },
+    { ...GRUPO, id: 'x.aperto-igual', rotulo: 'Aperto igual', aperto: 80 },
+    { ...GRUPO, id: 'x.aperto-maior', rotulo: 'Aperto maior', aperto: 90 },
+    { ...GRUPO, id: 'x.aperto-menor', rotulo: 'Aperto menor', aperto: 60 },
+    { ...GRUPO, id: 'x.aperto-bool', rotulo: 'Aperto bool', tipo: 'booleano', unidade: '', min: null, max: null, padrao: true, valor: true, aperto: 0 },
+  ]
+  stubs(on, { cli: () => lerCom(itens) })
+  const ui = await abrir($, 'barra')
+  const texto = async (id: string) => (await ui.find({ key: `linha:x.${id}` }))?.text
+  expect(await texto('igual')).toBe('Igual: 80 % 50–100')
+  expect(await texto('difere')).toBe('Difere: 70 % (padrão: 80 %) 50–100')
+  expect(await texto('semfaixa')).toBe('Sem faixa: 80 %')
+  expect(await texto('semmin')).toBe('Sem min: 80 % 50–100'.replace('50–100', '').trim())
+  expect(await texto('semmax')).toBe('Sem max: 80 %')
+  expect(await texto('bool')).toBe('Bool: desligado')
+  expect(await texto('aperto-igual')).toBe('Aperto igual: 80 % 50–100')
+  expect(await texto('aperto-maior')).toBe('Aperto maior: 80 % 50–100')
+  expect(await texto('aperto-menor')).toBe('Aperto menor: 80 % 50–100 apertado pelo aprendizado: 60 %')
+  expect(await texto('aperto-bool')).toBe('Aperto bool: ligado')
+  await ui.unmount()
+})
+
+test('descrição do agente e valor do select de modelo: padrão, diferente (modelo ou effort), desligado, subida (painel.tsx:139-141, 458-460)', async ($, on) => {
+  const base = { ativo: true, padrao: { model: 'sonnet', effort: 'high' }, subida: null }
+  const agentes = [
+    { ...base, nome: 'igual', model: 'sonnet', effort: 'high' },
+    { ...base, nome: 'soeffort', model: 'sonnet', effort: 'medium' },
+    { ...base, nome: 'somodelo', model: 'opus', effort: 'high' },
+    { ...base, nome: 'desligado', model: 'sonnet', effort: 'high', ativo: false },
+    { ...base, nome: 'subido', model: 'sonnet', effort: 'high', subida: 'opus' },
+  ]
+  stubs(on, { cli: () => COMPLETO({ agentes }, [ITEM_SESSAO]) })
+  const ui = await abrir($, 'agentes')
+  const tem = async (t: string) => Boolean(await ui.find({ type: 'Text', text: new RegExp(`^${t.replace(/[().]/g, '\\$&')}$`) }))
+  const modelo = async (n: string) => (await ui.find({ key: `agente-modelo:${n}` }))?.props?.value
+  expect(await tem('igual: sonnet high')).toBe(true)
+  expect(await tem('soeffort: sonnet medium (padrão: sonnet high)')).toBe(true)
+  expect(await tem('somodelo: opus high (padrão: sonnet high)')).toBe(true)
+  expect(await tem('desligado: sonnet high desligado')).toBe(true)
+  expect(await tem('subido: sonnet high subida: opus')).toBe(true)
+  expect(await modelo('igual')).toBe('padrao')
+  expect(await modelo('soeffort')).toBe('sonnet')
+  expect(await modelo('somodelo')).toBe('opus')
+  expect(await modelo('desligado')).toBe('off')
+  await ui.unmount()
+})
+
+test('leitura do CLI: modo, janela e aprendizado nulos ou com tipo errado viram nulo/padrão, e a tela diz o que o arquivo diz (painel.tsx:102-117, 491-519)', async ($, on) => {
+  let extra: Record<string, unknown> = {}
+  const v = stubs(on, { cli: () => COMPLETO(extra, [ITEM_SESSAO, ITEM_SAUDE, ITEM_ROT, ITEM_APR]) })
+  const tem = async (ui: any, t: string) => Boolean(await ui.find({ type: 'Text', text: new RegExp(`^${t.replace(/[().]/g, '\\$&')}$`) }))
+  const botao = async (ui: any, chave: string) => (await ui.find({ key: chave }))?.text
+
+  // nulos: o painel ainda abre; sem aba da janela.
+  extra = { modo: null, janela: null, aprendizado: null }
+  let ui = await abrir($, 'saude')
+  expect(v.abertos.length).toBeGreaterThan(0)
+  expect(await ui.find({ key: 'modo-leve' })).toBeUndefined()
+  expect(await ui.find({ key: 'aba:janela' })).toBeUndefined()
+  await ui.unmount()
+
+  // modo ligado com hora; ateMs que não é número some; sem ateMs não há "até".
+  extra = { modo: { leve: true, ateMs: new Date(2026, 11, 18, 14, 5).getTime() } }
+  ui = await abrir($, 'saude')
+  expect(await botao(ui, 'modo-leve')).toBe('Modo leve: ligado até 14:05')
+  await ui.unmount()
+  extra = { modo: { leve: true, ateMs: 'x' } }
+  ui = await abrir($, 'saude')
+  expect(await botao(ui, 'modo-leve')).toBe('Modo leve: ligado')
+  await ui.unmount()
+  extra = { modo: { leve: true, ateMs: null } }
+  ui = await abrir($, 'saude')
+  expect(await botao(ui, 'modo-leve')).toBe('Modo leve: ligado')
+  await ui.unmount()
+  extra = { modo: { leve: false, ateMs: null } }
+  ui = await abrir($, 'saude')
+  expect(await botao(ui, 'modo-leve')).toBe('Modo leve: desligado')
+  await ui.unmount()
+
+  // janela: texto e aviso só valem como texto; o aviso aparece quando há.
+  extra = { janela: { texto: 'seg-sex 9-21', aviso: 'aviso A' } }
+  ui = await abrir($, 'janela')
+  expect(await tem(ui, 'Janela: seg-sex 9-21')).toBe(true)
+  expect(await tem(ui, 'aviso A')).toBe(true)
+  await ui.unmount()
+  extra = { janela: { texto: 5, aviso: 7 } }
+  ui = await abrir($, 'janela')
+  expect(await tem(ui, 'Janela: sem janela (168 h corridas)')).toBe(true)
+  expect(await tem(ui, '7')).toBe(false)
+  await ui.unmount()
+
+  // subidas: "nenhuma" só sem subida aprovada.
+  extra = { subidas: [] }
+  ui = await abrir($, 'roteamento')
+  expect(await tem(ui, 'nenhuma')).toBe(true)
+  await ui.unmount()
+  extra = { subidas: [{ agente: 'Explore', familia: 'opus' }] }
+  ui = await abrir($, 'roteamento')
+  expect(await tem(ui, 'nenhuma')).toBe(false)
+  expect(await tem(ui, 'Explore: opus ')).toBe(true)
+  await ui.unmount()
+
+  // aprendizado ligado vem do CLI, não do valor do item: o primeiro Enter arma o desligar.
+  extra = { aprendizado: { ligado: true } }
+  ui = await abrir($, 'aprendizado')
+  await ui.press({ key: 'linha:aprendizado.ligado' })
+  expect(await tem(ui, 'tira o coletor do settings.json — Enter de novo confirma')).toBe(true)
+  await ui.unmount()
+})
+
+const dizTexto = async (ui: any, t: string) => Boolean(await ui.find({ type: 'Text', text: new RegExp(`^${t.replace(/[().;:]/g, '\\$&')}$`) }))
+
+test('gravar sem efeito fecha o campo, não relê, não diz nada e não apaga o estado (aplicar, painel.tsx:165)', async ($, on) => {
+  const v = stubs(on, { cli: (argv) => (comando(argv) === 'gravar' ? { ok: true, semEfeito: true } : COMPLETO()) })
+  const ui = await abrir($, 'guarda')
+  await ui.press({ key: 'linha:guarda.teto5h' })
+  expect(await ui.find({ key: 'campo:guarda.teto5h' })).toBeTruthy()
+  const leituras = chamadas(v, 'ler').length
+  await ui.input({ key: 'campo:guarda.teto5h', text: '80' })
+  expect(chamadas(v, 'gravar').length).toBe(1)
+  expect(await ui.find({ key: 'campo:guarda.teto5h' })).toBeUndefined()
+  expect(chamadas(v, 'ler').length).toBe(leituras)
+  expect(await ui.find({ type: 'Text', text: /^gravado/ })).toBeUndefined()
+  expect(await ui.find({ key: 'linha:guarda.teto5h' })).toBeTruthy()
+  await ui.unmount()
+})
+
+test('token do desfazer: só gravar de item e só se vier completo; erro sem texto de verdade cai em "não gravado" (aplicar, painel.tsx:150, 169)', async ($, on) => {
+  let gravar: unknown = { ok: true, versao: 'v2', desfazer: {} }
+  stubs(on, { cli: (argv) => (comando(argv) === 'gravar' ? gravar : COMPLETO()) })
+  const ui = await abrir($, 'barra')
+  await ui.press({ key: 'linha:barra.mostrar.sessao' })
+  expect(await ui.find({ key: 'desfazer' })).toBeUndefined()
+  for (const incompleto of [{ antes: { a: 1 }, versaoDepois: 'v2' }, { antes: { a: 1 }, ate: 1 }, { versaoDepois: 'v2', ate: 1 }, { antes: [], versaoDepois: 'v2', ate: 1 }, null, 'x']) {
+    gravar = { ok: true, versao: 'v2', desfazer: incompleto }
+    await ui.press({ key: 'linha:barra.mostrar.sessao' })
+    expect(await ui.find({ key: 'desfazer' }), JSON.stringify(incompleto)).toBeUndefined()
+  }
+  gravar = { ok: true, versao: 'v2', desfazer: TOKEN }
+  await ui.press({ key: 'linha:barra.mostrar.sessao' })
+  expect(await ui.find({ key: 'desfazer' })).toBeTruthy()
+  gravar = { ok: false, motivo: 'invalido', erros: [{ texto: 5 }] }
+  await ui.press({ key: 'linha:barra.mostrar.sessao' })
+  expect(await dizTexto(ui, 'não gravado')).toBe(true)
+  await ui.unmount()
+})
+
+test('desfazer: ok limpa o token; mudou diz que venceu; invalido diz o erro; erro mantém o token (desfazerUltima, painel.tsx:250-273)', async ($, on) => {
+  let desfazer: unknown
+  const v = stubs(on, { cli: (argv) => (comando(argv) === 'gravar' ? { ok: true, versao: 'v2', desfazer: TOKEN, afrouxou: [] } : comando(argv) === 'desfazer' ? desfazer : COMPLETO()) })
+  const ui = await abrir($, 'barra')
+  const armar = async () => { await ui.press({ key: 'linha:barra.mostrar.sessao' }); expect(await ui.find({ key: 'desfazer' })).toBeTruthy() }
+  const casos: [unknown, string, boolean][] = [
+    [{ ok: true, versao: 'v3' }, 'desfeito', false],
+    [{ ok: false, motivo: 'mudou' }, 'desfazer não vale mais: o config.json mudou ou passaram 15 min', false],
+    [{ ok: false, motivo: 'invalido', erros: [{ texto: 'texto do erro' }] }, 'texto do erro', false],
+    [{ ok: false, motivo: 'invalido', erros: [{ texto: 5 }] }, 'não gravado', false],
+    [{ ok: false, motivo: 'invalido' }, 'não gravado', false],
+    [{ ok: false, motivo: 'erro' }, 'não gravado', true],
+  ]
+  for (const [resposta, texto, mantem] of casos) {
+    desfazer = resposta
+    await armar()
+    await ui.press({ key: 'desfazer' })
+    expect(await dizTexto(ui, texto), texto).toBe(true)
+    expect(Boolean(await ui.find({ key: 'desfazer' })), JSON.stringify(resposta)).toBe(mantem)
+    if (mantem) {
+      desfazer = { ok: true, versao: 'v3' }
+      await ui.press({ key: 'desfazer' })
+    }
+  }
+  expect(chamadas(v, 'desfazer').length).toBe(casos.length + 1)
+  await ui.unmount()
+})
+
+test('desenho sem dados lidos (antes da primeira leitura): sem aba, sem texto, sem lançar (painel.tsx:422-425, 491, 516, 534)', async ($, on) => {
+  stubs(on)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect(await ui.find({ type: 'Button' })).toBeUndefined()
+  expect(await ui.find({ type: 'Text' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('abas só dos grupos que têm item; Voltar tudo ao padrão não conta o aprendizado nem aparece em agentes e janela (painel.tsx:425-428, 447)', async ($, on) => {
+  let itensDoArquivo: unknown[] = [ITEM_SESSAO, ITEM_APR]
+  stubs(on, { cli: () => COMPLETO({ janela: { texto: null, aviso: null } }, itensDoArquivo) })
+  const ui = await abrir($, 'barra')
+  expect(await ui.find({ key: 'aba:barra' })).toBeTruthy()
+  expect(await ui.find({ key: 'aba:guarda' })).toBeUndefined()
+  expect(await ui.find({ key: 'aba:agentes' })).toBeTruthy()
+  expect(await ui.find({ key: 'aba:janela' })).toBeTruthy()
+  // só o aprendizado difere do padrão: sem "voltar tudo" e sem "voltar ao padrão" na linha dele.
+  expect(await ui.find({ key: 'padrao-tudo' })).toBeUndefined()
+  await ui.press({ key: 'aba:aprendizado' })
+  expect(await ui.find({ key: 'padrao:aprendizado.ligado' })).toBeUndefined()
+  await ui.unmount()
+
+  itensDoArquivo = [ITEM_SESSAO, ITEM_TETO]
+  const outra = await abrir($, 'guarda')
+  expect(await outra.find({ key: 'padrao-tudo' })).toBeTruthy()
+  await outra.press({ key: 'aba:agentes' })
+  expect(await outra.find({ key: 'padrao-tudo' })).toBeUndefined()
+  await outra.press({ key: 'aba:janela' })
+  expect(await outra.find({ key: 'padrao-tudo' })).toBeUndefined()
+  await outra.unmount()
+})
+
 

@@ -266,7 +266,8 @@ test('segmento da guarda: vai no fim, saneado; vazio não muda a barra', () => {
 test('versão do hadouken: último segmento, sempre; inválida some', () => {
   assert.equal(formatarBarra({ entrada, cor: false, versao: '0.5.3' }), `${LINHA} │ hadouken 0.5.3`);
   assert.equal(formatarBarra({ entrada, cor: false, guarda: 'guarda: 7d', versao: '0.5.3' }), `${LINHA} │ guarda: 7d │ hadouken 0.5.3`);
-  for (const v of [undefined, null, 53, '', '0.5', '0.5.3\u001b[31m', '1.2.3 │ x']) {
+  // Mutação (formato.js:131): só texto vale; objeto ou lista que vira N.N.N pelo toString não.
+  for (const v of [undefined, null, 53, '', '0.5', '0.5.3\u001b[31m', '1.2.3 │ x', ['0.5.3'], { toString: () => '0.5.3' }]) {
     assert.equal(formatarBarra({ entrada, cor: false, versao: v }), LINHA);
   }
 });
