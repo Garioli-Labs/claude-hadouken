@@ -1371,6 +1371,45 @@ test('agenda: o texto do deny cita /hadouken:limites', () => {
   assert.match(AGENDA_LIBERAR_TEXTO, /\/hadouken:limites/);
 });
 
+// v0.7.0 (spec §3.2, M2): /hadouken:config grava qualquer item e solta a
+// guarda; um prompt agendado que o rodasse afrouxaria a guarda sem o usuário.
+// Vigia 'hadouken:config', nunca '/config' solto (casaria '/config.json' e o
+// '/config' do Claude Code).
+test('agenda: o texto do deny cita /hadouken:config', () => {
+  assert.match(AGENDA_LIBERAR_TEXTO, /\/hadouken:config/);
+});
+
+test('agenda: CronCreate, ScheduleWakeup e MCP com /hadouken:config guarda.teto5h 99 são negados (M2)', () => {
+  const home = novoHome();
+  const casos = [
+    ['CronCreate', { cron: '0 9 * * *', prompt: '/hadouken:config guarda.teto5h 99', recurring: true }],
+    ['ScheduleWakeup', { delaySeconds: 60, reason: 'seguir', prompt: 'depois rode /hadouken:config guarda.teto5h 99' }],
+    ['ScheduleWakeup', { delaySeconds: 60, reason: '/Claude-Hadouken"":CONFIG padrao', prompt: 'continue' }],
+    ['mcp__scheduled-tasks__create_scheduled_task', { taskId: 't', prompt: '/hadouken:config padrao' }],
+    ['RemoteTrigger', { action: 'create', body: { prompt: '/hadouken:config padrao' } }],
+  ];
+  for (const [tool, input] of casos) {
+    assert.deepEqual(saida(rodar('guarda-agenda.js', ferramenta('nao-registrada', tool, input), home)), AGENDA_NEGADO, tool);
+  }
+  // Stdin ilegível (truncado) com o comando, e acima do teto com o comando no texto cru.
+  const truncado = '{"tool_name":"CronCreate","tool_input":{"prompt":"/hadouken:config guarda.teto5h 99';
+  assert.deepEqual(saida(rodar('guarda-agenda.js', truncado, home)), AGENDA_NEGADO);
+  const grande = JSON.stringify({ tool_name: 'CronCreate', tool_input: { prompt: `/hadouken:config guarda.teto5h 99 ${'x'.repeat(1_100_000)}` } });
+  assert.deepEqual(saida(rodar('guarda-agenda.js', grande, home)), AGENDA_NEGADO);
+  assert.equal(eventos(home, 'liberacao-recusada').length, casos.length + 2);
+});
+
+test("agenda: '/config' solto, o arquivo config.json e o /config do Claude Code passam", () => {
+  const home = novoHome();
+  const passam = [
+    ['CronCreate', { cron: '0 9 * * *', prompt: 'abra o /config do Claude Code' }],
+    ['ScheduleWakeup', { delaySeconds: 60, reason: 'x', prompt: 'cat ~/.claude/hadouken/config.json' }],
+    ['RemoteTrigger', { action: 'create', body: { prompt: 'revise /config.json' } }],
+    ['CronCreate', { prompt: 'revise src/hooks/config.js e skills/config/SKILL.md' }],
+  ];
+  for (const [tool, input] of passam) semSaida(rodar('guarda-agenda.js', ferramenta('s1', tool, input), home));
+});
+
 test('agenda: tarefa, loop ou rotina com /hadouken:limites ou /limites são negados; a palavra solta passa', () => {
   const home = novoHome();
   const casos = [

@@ -91,7 +91,7 @@ test('§12.2 os quatro itens na tabela e no /hadouken:limites', () => {
     assert.equal(ITEM[id].frouxo, 'desligar');
   }
   assert.ok(GRUPOS_LIMITES.includes('protecoes'));
-  assert.deepEqual(lerPedidoLimites('protecoes.arquivos desliga'), { acao: 'gravar', id: 'protecoes.arquivos', valor: false });
+  assert.deepEqual(lerPedidoLimites('protecoes.arquivos desliga'), { acao: 'usar-config' });
 });
 
 test('§12.2 protecaoLigada: falha fechada', () => {
