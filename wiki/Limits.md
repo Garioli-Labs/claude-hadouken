@@ -39,7 +39,7 @@ The installer shows which data folder the bar will point to and where that choic
 
 ## The /hadouken:limites command
 
-The same as the VS Code window, from the terminal. Only you use it, by typing it; Claude does not call it, and a `claude -p` or SDK session is refused. Like `/hadouken:liberar`, it is a hook that answers before the model: it spends no tokens.
+The numeric items of the VS Code window (ceilings, bands, alerts), from the terminal; the on-off switches live in `/hadouken:config`. Only you use it, by typing it; Claude does not call it, and a `claude -p` or SDK session is refused. Like `/hadouken:liberar`, it is a hook that answers before the model: it spends no tokens.
 
 | Command | What it does |
 |---|---|

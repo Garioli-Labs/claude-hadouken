@@ -476,7 +476,7 @@ export const register: Register = (on) => {
               onSelect={(valor, ev) => agir($, `agente:${a.nome}`, () => escolherAgente($, a.nome, { effort: valor }, via(ev)))}
             />
             {a.subida !== null && (
-              <Button key={`subida-remover:${a.nome}`} plain onPress={(ev) => agir($, `agente:${a.nome}`, () => removerSubida($, a.nome, `agente:${a.nome}`, via(ev)))}>
+              <Button key={`subida-remover:${a.nome}`} plain onPress={(ev) => agir($, `agente:${a.nome}`, () => removerSubida($, a.subidaChave ?? a.nome, `agente:${a.nome}`, via(ev)))}>
                 {` remover subida (${a.subida})`}
               </Button>
             )}

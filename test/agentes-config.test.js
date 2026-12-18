@@ -810,3 +810,20 @@ test('afrouxaAgente por valor: trocar um modelo forte por outro, ou um effort al
   assert.equal(afrouxaAgente('busca', e('opus', 'low'), e('haiku', 'low')), false);
   assert.equal(afrouxaAgente('busca', e('opus', 'xhigh'), e('haiku', 'low')), false);
 });
+
+// --- Auditoria da v0.7.0, achado 2: religar um agente desligado afrouxa ---
+
+test('afrouxaAgente: antes desligado e depois ligado afrouxa, qualquer modelo (inclui o padrão do agente)', () => {
+  const e = (model, effort, ativo = true) => ({ model, effort, ativo });
+  const { afrouxaAgente } = agcfg;
+  // O despacho de um agente desligado é negado (guarda-despacho): ligar aprova o que não passava.
+  assert.equal(afrouxaAgente('auditor', e('fable', 'high', false), e('fable', 'high')), true);
+  assert.equal(afrouxaAgente('revisor', e('sonnet', 'high', false), e('sonnet', 'high')), true);
+  assert.equal(afrouxaAgente('busca', e('haiku', 'low', false), e('haiku', 'low')), true);
+  assert.equal(afrouxaAgente('busca', e('haiku', 'low', false), e('haiku', 'medium')), true);
+  assert.equal(afrouxaAgente('busca', e('haiku', 'low', false), null), true);
+  // continua desligado, ou liga a partir de ligado: aperta ou não muda
+  assert.equal(afrouxaAgente('auditor', e('fable', 'high', false), e('fable', 'high', false)), false);
+  assert.equal(afrouxaAgente('auditor', e('fable', 'high'), e('fable', 'high', false)), false);
+  assert.equal(afrouxaAgente('auditor', e('fable', 'high'), e('fable', 'high')), false);
+});

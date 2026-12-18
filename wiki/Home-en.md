@@ -208,7 +208,7 @@ The complete plugin has four subprojects, each with its own spec, plan and revie
 - **`/hadouken:agentes` and `/hadouken:janela` are gone.** Use `/hadouken:config agentes …` and `/hadouken:config janela …`, with the same arguments. `/hadouken:config` with no argument opens the panel in the terminal (Claude Code 2.1.286 or newer; below that, the table as text). See [Commands](Commands#the-panel-and-the-typed-form).
 - **`/hadouken:limites` is numeric items only.** On-off switches go to `/hadouken:config <item> liga|desliga`; `limites` refuses a boolean and points to the command.
 - **A bar with boxes.** Five `barra.mostrar.*` boxes choose what the bar shows; the session id one is off by default ([Status bar](Status-bar#the-session-id)).
-- **Loosening is gated by origin.** Through Remote Control (phone), the typed form can only tighten; on Desktop and VS Code the origin was not measured (if it comes as `unclassified`, it can only tighten).
+- **Loosening is gated by origin.** Through Remote Control (phone), the typed form can only tighten, from Claude Code 2.1.286 (below that the hook cannot tell the origin and treats it as terminal); on Desktop and VS Code the origin was not measured (if it comes as `unclassified`, it can only tighten).
 
 ### Breaking changes in 0.6.0
 
