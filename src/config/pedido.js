@@ -5,6 +5,9 @@ import { ITEM } from './tabela.js';
 // inteiro de até 4 dígitos para os itens inteiros, liga/desliga para os
 // booleanos. A faixa de cada item quem confere é validar (ler.js).
 //
+// /hadouken:config também aceita `agentes <gramática de lerArgsAgentes>` e
+// `janela <gramática de lerArgsJanela>` (R-C3).
+//
 // /hadouken:limites só grava os itens inteiros dos grupos de GRUPOS_LIMITES
 // (R-C4): o booleano desses grupos vira `usar-config`. /hadouken:config aceita
 // o item de qualquer grupo de ITEM (R-C2); `aprendizado.ligado` vira
@@ -45,7 +48,24 @@ export function lerPedidoLimites(args) {
   return gravarOuPadrao(item, p.valor);
 }
 
+// `agentes <resto>` e `janela <resto>` (R-C3): o resto vai cru para
+// lerArgsAgentes / lerArgsJanela (src/agentes/config.js, src/janela.js), que
+// fazem NFC, minúscula e o teto de tamanho. A primeira palavra casa sem
+// diferenciar caixa; fica antes do teste de ASCII de `partir` porque o resto
+// pode ter acento (`sáb`).
+const GRAMATICAS_PROPRIAS = Object.freeze(['agentes', 'janela']);
+
+function lerPedidoProprio(args) {
+  if (typeof args !== 'string') return null;
+  const m = /^\s*(\S+)(?:\s+([\s\S]*))?$/.exec(args);
+  if (m === null) return null;
+  const acao = m[1].toLowerCase();
+  return GRAMATICAS_PROPRIAS.includes(acao) ? { acao, args: m[2] ?? '' } : null;
+}
+
 export function lerPedidoConfig(args) {
+  const proprio = lerPedidoProprio(args);
+  if (proprio !== null) return proprio;
   const p = partir(args);
   if (p === null) return { ...INVALIDO };
   if (p.vazio) return { acao: 'mostrar' };

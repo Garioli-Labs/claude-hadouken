@@ -33,8 +33,11 @@ test('skill roteamento: linha por despacho, brief e relatório', () => {
   ]) assert.ok(texto.includes(s), s);
 });
 
-test('skill roteamento: aponta /hadouken:agentes para a paleta efetiva', () => {
-  assert.ok(texto.includes('/hadouken:agentes'));
+test('skill roteamento: aponta /hadouken:config agentes e janela, não os comandos que saíram', () => {
+  assert.ok(texto.includes('/hadouken:config agentes'));
+  assert.ok(texto.includes('/hadouken:config janela'));
+  assert.ok(!texto.includes('/hadouken:agentes'));
+  assert.ok(!texto.includes('/hadouken:janela'));
 });
 
 test('skill roteamento: prevalência do usuário, effort por despacho e faixa de consumo', () => {
