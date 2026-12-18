@@ -550,6 +550,17 @@ test('subida: a lista "subidas aprovadas" mostra Explore e busca; remover Explor
   await ui.unmount()
 })
 
+test('subida do aprendizado (chave hadouken:mecanico): o botão da linha manda a chave que existe no arquivo (auditoria v0.7.0, achado 4)', async ($, on) => {
+  const agentes = [...AGENTES, { nome: 'mecanico', model: 'haiku', effort: 'low', ativo: true, padrao: { model: 'haiku', effort: 'low' }, subida: 'sonnet', subidaChave: 'hadouken:mecanico' }]
+  const subidas = [{ agente: 'hadouken:mecanico', familia: 'sonnet' }]
+  const v = stubs(on, { cli: (argv) => (comando(argv) === 'subida-remover' ? { ok: true, versao: 'v2' } : COMPLETO({ agentes, subidas })) })
+  const ui = await abrir($, 'agentes')
+  expect((await ui.find({ type: 'Text', text: /^mecanico:/ }))?.text).toContain('subida: sonnet')
+  await ui.press({ key: 'subida-remover:mecanico' })
+  expect(corpo(chamadas(v, 'subida-remover')[0]!)).toEqual({ agente: 'hadouken:mecanico', versao: 'v1', superficie: 'terminal' })
+  await ui.unmount()
+})
+
 test('subida: o agente da paleta com subida traz o remover na própria linha; sem subida, não', async ($, on) => {
   const v = stubs(on, { cli: (argv) => (comando(argv) === 'subida-remover' ? { ok: true, versao: 'v2' } : COMPLETO()) })
   const ui = await abrir($, 'agentes')

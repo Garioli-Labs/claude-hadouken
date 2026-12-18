@@ -304,6 +304,17 @@ test('executar em mobile (bridge): busca opus → fable recusa; janela off recus
   assert.equal(lerArquivo(home).agentes.busca.model, 'fable');
 });
 
+test('executar em mobile: religar agente desligado (on, padrao) recusa; no terminal grava (auditoria v0.7.0, achado 2)', async () => {
+  const home = novoHome();
+  const em = (superficie, args) => executarPedidoConfig({ dir: home, comando: 'config', args, agoraMs: AGORA, superficie });
+  assert.match(await em('terminal', 'agentes auditor off'), /desligado/);
+  assert.equal(await em('mobile', 'agentes auditor on'), msg.RECUSADO_SUPERFICIE);
+  assert.equal(await em('mobile', 'agentes auditor padrao'), msg.RECUSADO_SUPERFICIE);
+  assert.deepEqual(lerArquivo(home).agentes, { auditor: { ativo: false } });
+  assert.match(await em('terminal', 'agentes auditor on'), /auditor/);
+  assert.ok(!('agentes' in lerArquivo(home)));
+});
+
 test('RECUSADO_SUPERFICIE: texto fixo sem eco', () => {
   assert.equal(msg.RECUSADO_SUPERFICIE, 'hadouken: nada mudado. Afrouxar só vale no terminal, no Desktop ou no VS Code; daqui só dá para apertar.');
 });
@@ -501,7 +512,7 @@ test('limites: command_args que não é texto vale como vazio e mostra a tabela 
 test('mensagens: textos fixos e a forma da tabela, linha a linha (mensagens.js:17-20, 53-64)', async () => {
   assert.equal(msg.USAR_CONFIG, 'hadouken: nada mudado. Liga e desliga: use /hadouken:config <item> liga|desliga.');
   assert.equal(msg.USAR_APRENDER, 'hadouken: nada mudado. Para o aprendizado, use /hadouken:aprender ligar|desligar.');
-  assert.equal(msg.PADRAO_LIMITES, 'hadouken: limites voltaram ao padrão; guarda e proteções ligadas: /hadouken:config padrao');
+  assert.equal(msg.PADRAO_LIMITES, 'hadouken: limites voltaram ao padrão; para voltar também guarda e proteções: /hadouken:config padrao');
   assert.equal(msg.CONFIG_PADRAO_TUDO, 'hadouken: tudo voltou ao padrão, menos o aprendizado (/hadouken:aprender).');
   const { lerConfiguracao } = await import('../src/config/ler.js');
   const itens = lerConfiguracao(novoHome()).itens.filter((i) => i.id === 'guarda.teto5h');

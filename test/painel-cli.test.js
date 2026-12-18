@@ -157,7 +157,7 @@ test('ler: 10 agentes, janela, aprendizado, modo; ids de ITENS + paleta + janela
   assert.deepEqual(saida.itens.map((i) => i.id), ITENS.map((i) => i.id));
   assert.deepEqual(saida.agentes.map((a) => a.nome), PALETA.map((p) => p.nome));
   const busca = saida.agentes.find((a) => a.nome === 'busca');
-  assert.deepEqual(busca, { nome: 'busca', model: 'haiku', effort: 'low', ativo: true, padrao: { model: 'haiku', effort: 'low' }, subida: null });
+  assert.deepEqual(busca, { nome: 'busca', model: 'haiku', effort: 'low', ativo: true, padrao: { model: 'haiku', effort: 'low' }, subida: null, subidaChave: null });
   assert.deepEqual(saida.subidas, []);
   assert.deepEqual(saida.janela, { texto: null, aviso: null });
   assert.deepEqual(saida.aprendizado, { ligado: false });
@@ -183,6 +183,29 @@ test('ler: subidas lista a subida de Explore (fora da paleta) e a de busca; a li
   assert.deepEqual(saida.subidas, [{ agente: 'Explore', familia: 'opus' }, { agente: 'busca', familia: 'sonnet' }]);
   assert.equal(saida.agentes.find((a) => a.nome === 'busca').subida, 'sonnet');
   assert.equal(saida.agentes.find((a) => a.nome === 'varredor').subida, null);
+});
+
+test('subida do aprendizado (chave hadouken:<nome>): a linha do agente mostra a subida e remover pela chave da linha remove (auditoria v0.7.0, achado 4)', () => {
+  const d = novo({ roteamento: { subir: { 'hadouken:mecanico': 'sonnet' } } });
+  const { saida } = rodar(d, 'ler', {});
+  assert.deepEqual(saida.subidas, [{ agente: 'hadouken:mecanico', familia: 'sonnet' }]);
+  const linha = saida.agentes.find((a) => a.nome === 'mecanico');
+  assert.equal(linha.subida, 'sonnet');
+  assert.equal(linha.subidaChave, 'hadouken:mecanico');
+  assert.equal(saida.agentes.find((a) => a.nome === 'busca').subidaChave, null);
+  const r = rodar(d, 'subida-remover', { agente: linha.subidaChave, versao: saida.versao }).saida;
+  assert.equal(r.ok, true);
+  assert.notEqual(r.semEfeito, true);
+  assert.equal(lerArq(d).roteamento, undefined);
+});
+
+test('subida: chave curta e hadouken:<nome> no arquivo; a linha mostra a do aprendizado, a chave curta segue lida', () => {
+  const d = novo({ roteamento: { subir: { busca: 'sonnet', 'hadouken:varredor': 'opus', 'hadouken:revisor': 'opus', revisor: 'haiku' } } });
+  const { agentes } = rodar(d, 'ler', {}).saida;
+  const por = (n) => agentes.find((a) => a.nome === n);
+  assert.deepEqual([por('busca').subida, por('busca').subidaChave], ['sonnet', 'busca']);
+  assert.deepEqual([por('varredor').subida, por('varredor').subidaChave], ['opus', 'hadouken:varredor']);
+  assert.deepEqual([por('revisor').subida, por('revisor').subidaChave], ['opus', 'hadouken:revisor']);
 });
 
 test('T5: inteiro com aperto do aprendizado — gravar maior devolve afrouxou com o id (fixture real)', () => {
@@ -264,6 +287,17 @@ test('agente: opus em agente desligado religa (R-P3)', () => {
   const { saida } = rodar(d, 'agente', { nome: 'busca', escolha: { model: 'opus' }, versao: versaoDe(d) });
   assert.equal(saida.ok, true);
   assert.deepEqual(lerArq(d).agentes, { busca: { model: 'opus' } });
+});
+
+test('agente: religar desligado em mobile recusa por superficie; no terminal grava (auditoria v0.7.0, achado 2)', () => {
+  const d = novo({ agentes: { auditor: { ativo: false } } });
+  const antes = fs.readFileSync(arquivo(d), 'utf8');
+  for (const escolha of [{ model: 'padrao' }, { model: 'fable' }]) {
+    assert.deepEqual(rodar(d, 'agente', { nome: 'auditor', escolha, versao: versaoDe(d), superficie: 'mobile' }).saida, { ok: false, motivo: 'superficie' }, JSON.stringify(escolha));
+  }
+  assert.equal(fs.readFileSync(arquivo(d), 'utf8'), antes);
+  assert.equal(rodar(d, 'agente', { nome: 'auditor', escolha: { model: 'padrao' }, versao: versaoDe(d), superficie: 'terminal' }).saida.ok, true);
+  assert.ok(!('agentes' in lerArq(d)));
 });
 
 test('agente: off, padrao remove a entrada, model troca e mantém ativo', () => {
@@ -603,6 +637,75 @@ test('o CLI real concorda com o portão do kit: busca → opus recusa em mobile;
   assert.equal(rodar(d, 'agente', { nome: 'revisor', escolha: { model: 'opus' }, versao: versaoDe(d), superficie: 'mobile' }).saida.ok, true);
 });
 
+function comAperto() {
+  const d = novo({ guarda: { teto7d: 85 } });
+  fs.mkdirSync(path.join(d, 'otel'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'otel', 'ligado.json'), JSON.stringify({ v: 1 }));
+  fs.writeFileSync(path.join(d, 'ajustes.json'), JSON.stringify({ v: 1, vigentes: { 'guarda.teto7d': 75 } }));
+  assert.equal(rodar(d, 'ler', {}).saida.itens.find((i) => i.id === 'guarda.teto7d').aperto, 75);
+  return d;
+}
+
+test('gravar o valor igual ao gravado com aperto ativo solta o aperto no terminal (auditoria v0.7.0, achado 3)', () => {
+  const d = comAperto();
+  const { saida } = rodar(d, 'gravar', { mudancas: { 'guarda.teto7d': 85 }, versao: versaoDe(d) });
+  assert.equal(saida.ok, true);
+  assert.notEqual(saida.semEfeito, true);
+  assert.deepEqual(saida.afrouxou, ['guarda.teto7d']);
+  assert.equal(rodar(d, 'ler', {}).saida.itens.find((i) => i.id === 'guarda.teto7d').aperto, null);
+});
+
+test('gravar o valor igual ao gravado com aperto ativo em mobile recusa por superficie e o aperto fica', () => {
+  const d = comAperto();
+  assert.deepEqual(rodar(d, 'gravar', { mudancas: { 'guarda.teto7d': 85 }, versao: versaoDe(d), superficie: 'mobile' }).saida, SUPERFICIE);
+  assert.equal(rodar(d, 'ler', {}).saida.itens.find((i) => i.id === 'guarda.teto7d').aperto, 75);
+});
+
+function comApertoNoPadrao() {
+  const d = novo({ barra: { mostrar: { sessao: true } } });
+  fs.mkdirSync(path.join(d, 'otel'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'otel', 'ligado.json'), JSON.stringify({ v: 1 }));
+  fs.writeFileSync(path.join(d, 'ajustes.json'), JSON.stringify({ v: 1, vigentes: { 'guarda.teto7d': 75 } }));
+  const item = rodar(d, 'ler', {}).saida.itens.find((i) => i.id === 'guarda.teto7d');
+  assert.deepEqual([item.valor, item.padrao, item.aperto], [85, 85, 75]);
+  return d;
+}
+
+test('padrao de item já no padrão com aperto ativo solta o aperto no terminal (auditoria v0.7.0, mesmo furo do achado 3)', () => {
+  const d = comApertoNoPadrao();
+  const { saida } = rodar(d, 'padrao', { ids: ['guarda.teto7d'], versao: versaoDe(d) });
+  assert.equal(saida.ok, true);
+  assert.notEqual(saida.semEfeito, true);
+  assert.deepEqual(saida.afrouxou, ['guarda.teto7d']);
+  assert.equal(rodar(d, 'ler', {}).saida.itens.find((i) => i.id === 'guarda.teto7d').aperto, null);
+});
+
+test('padrao de item já no padrão com aperto ativo em mobile recusa por superficie e o aperto fica', () => {
+  const d = comApertoNoPadrao();
+  assert.deepEqual(rodar(d, 'padrao', { ids: ['guarda.teto7d'], versao: versaoDe(d), superficie: 'mobile' }).saida, SUPERFICIE);
+  assert.equal(rodar(d, 'ler', {}).saida.itens.find((i) => i.id === 'guarda.teto7d').aperto, 75);
+});
+
+test('padrao de item já no padrão sem aperto segue sem efeito', () => {
+  const d = novo({ barra: { mostrar: { sessao: true } } });
+  assert.equal(rodar(d, 'padrao', { ids: ['guarda.teto7d'], versao: versaoDe(d) }).saida.semEfeito, true);
+});
+
+test('digitado: "guarda.teto7d padrao" com aperto ativo solta o aperto no terminal e recusa em mobile', () => {
+  const d = comApertoNoPadrao();
+  const m = rodar(d, 'digitado', { comando: 'config', args: 'guarda.teto7d padrao', superficie: 'mobile' }).saida;
+  assert.match(m.texto, /Afrouxar só vale/);
+  assert.equal(rodar(d, 'ler', {}).saida.itens.find((i) => i.id === 'guarda.teto7d').aperto, 75);
+  rodar(d, 'digitado', { comando: 'config', args: 'guarda.teto7d padrao', superficie: 'terminal' });
+  assert.equal(rodar(d, 'ler', {}).saida.itens.find((i) => i.id === 'guarda.teto7d').aperto, null);
+});
+
+test('gravar o valor igual ao gravado sem aperto segue sem efeito (R-P4, T18)', () => {
+  const d = novo({ guarda: { teto7d: 85 } });
+  const { saida } = rodar(d, 'gravar', { mudancas: { 'guarda.teto7d': 85 }, versao: versaoDe(d) });
+  assert.equal(saida.semEfeito, true);
+});
+
 test('afrouxou só lista item que tinha aperto; teto afrouxado sem aperto devolve [] (e2e F5 a)', () => {
   const d = novo({ guarda: { teto7d: 85 } });
   const lido = rodar(d, 'ler', {}).saida;
@@ -614,7 +717,7 @@ test('afrouxou só lista item que tinha aperto; teto afrouxado sem aperto devolv
 test('agente: escolha cujo resultado é o padrão do agente remove a entrada em vez de gravar redundante (e2e F5 b)', () => {
   // busca padrão = haiku·low. Religar com haiku (agente desligado) volta ao padrão: sem entrada.
   const d = novo({ agentes: { busca: { ativo: false }, varredor: { model: 'sonnet' } } });
-  const a = rodar(d, 'agente', { nome: 'busca', escolha: { model: 'haiku' }, versao: versaoDe(d), superficie: 'mobile' }).saida;
+  const a = rodar(d, 'agente', { nome: 'busca', escolha: { model: 'haiku' }, versao: versaoDe(d), superficie: 'terminal' }).saida;
   assert.equal(a.ok, true);
   assert.deepEqual(lerArq(d).agentes, { varredor: { model: 'sonnet' } });
   // varredor padrão = haiku·medium; sonnet → haiku volta ao padrão: sai a entrada e a chave agentes.
