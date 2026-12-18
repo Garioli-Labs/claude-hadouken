@@ -1,5 +1,8 @@
 import { expect, test } from 'claude-code/testing'
 
+// O tsconfig do kit não traz os tipos do Node; o kit roda no Bun, que tem setTimeout.
+declare const setTimeout: (pronto: (valor?: unknown) => void, ms: number) => unknown
+
 const PAINEL = 'hadouken-config'
 const RECUSA_ERRO = 'hadouken: nada mudado. O hadouken não conseguiu conferir a origem deste comando.'
 const RECUSA_ORIGEM = 'hadouken: nada mudado. Este comando só vale digitado por você numa sessão (terminal, Desktop ou VS Code).'
@@ -756,7 +759,7 @@ test('desfazer: gravação de agente, janela ou subida tira o botão; modo leve 
   const v = stubs(on, {
     cli: (argv) => {
       if (comando(argv) === 'gravar') return { ok: true, versao: 'v2', desfazer: TOKEN, afrouxou: [] }
-      if (['agente', 'janela', 'subida-remover'].includes(comando(argv))) return { ok: true, versao: 'v3' }
+      if (['agente', 'janela', 'subida-remover'].includes(comando(argv) ?? '')) return { ok: true, versao: 'v3' }
       if (comando(argv) === 'modo') return { ok: true, ateMs: null }
       return COMPLETO()
     },

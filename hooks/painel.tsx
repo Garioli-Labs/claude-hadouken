@@ -303,7 +303,8 @@ async function gravarJanela($: EngineInterface, texto: string, superficie: strin
 // a decisão sai de um update só, sem intervalo entre ler e escrever.
 async function apertarAprendizado($: EngineInterface, superficie: string): Promise<void> {
   const linha = APRENDIZADO
-  let passo: 'armou' | 'aguarde' | 'confirmou' = 'aguarde'
+  // `as`: o update atribui dentro do callback, e o TS estreitaria para 'aguarde'.
+  let passo = 'aguarde' as 'armou' | 'aguarde' | 'confirmou'
   let ligado = false
   await update($, painel, (p) => {
     const item = p.dados?.itens.find((i) => i.id === APRENDIZADO)
