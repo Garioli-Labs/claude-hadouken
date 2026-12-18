@@ -6,6 +6,7 @@ import path from 'node:path';
 import { lerConfiguracao } from '../src/config/ler.js';
 import { APERTO, desfazer, gravarConfiguracao, voltarAoPadrao } from '../src/config/gravar.js';
 import { BLOQUEIO_MS } from '../src/aprendizado/ajustar.js';
+import { lerEventos } from '../src/guarda/registros.js';
 
 // Gravar a configuração (spec v0.5.3 VS Code §2.1): atômico, com backup dos
 // 3 mais novos, conferindo a versão lida (gravação concorrente), e soltando
@@ -233,4 +234,58 @@ test('voltarAoPadrao com ids vazio e desfazer com antes vazio: semEfeito, sem gr
   assert.deepEqual([a.ok, a.semEfeito, b.ok, b.semEfeito], [true, true, true, true]);
   assert.equal(fs.statSync(arq(d)).mtimeMs, velho.getTime());
   assert.deepEqual(backups(d), []);
+});
+
+// --- Fatia 8, achado da auditoria: o registro de itens mora no gravador comum
+// (spec v0.7.0 §3.5): qualquer caminho do código que afrouxa deixa o rastro ---
+
+const afrouxadas = (d) => lerEventos(d, AGORA + 60_000).filter((e) => e.tipo === 'config-afrouxada').map((e) => e.detalhe);
+const lerAviso = (d) => JSON.parse(fs.readFileSync(path.join(d, 'config-afrouxada-avisar.json'), 'utf8'));
+
+test('registro no gravador: afrouxar por import direto grava desconhecida:<id> e o aviso; vários ids, um evento cada', () => {
+  const d = novo({ guarda: { teto5h: 80 } });
+  const r = gravarConfiguracao(d, { 'guarda.ligada': false, 'guarda.teto5h': 99 }, { versao: versao(d), agoraMs: AGORA });
+  assert.equal(r.ok, true);
+  assert.deepEqual([...afrouxadas(d)].sort(), ['desconhecida:guarda.ligada', 'desconhecida:guarda.teto5h']);
+  assert.deepEqual(lerAviso(d).alvos.map((a) => a.alvo).sort(), ['guarda.ligada', 'guarda.teto5h']);
+});
+
+test('registro no gravador: a superfície vem de opcoes.superficie', () => {
+  const d = novo({ guarda: { teto5h: 80 } });
+  gravarConfiguracao(d, { 'guarda.teto5h': 99 }, { versao: versao(d), agoraMs: AGORA, superficie: 'vscode' });
+  assert.deepEqual(afrouxadas(d), ['vscode:guarda.teto5h']);
+});
+
+test('registro no gravador: apertar e gravar o mesmo valor sem aperto não registram', () => {
+  const d = novo({ guarda: { teto5h: 80 } });
+  gravarConfiguracao(d, { 'guarda.teto5h': 70 }, { versao: versao(d), agoraMs: AGORA });
+  gravarConfiguracao(d, { 'guarda.teto5h': 70 }, { versao: versao(d), agoraMs: AGORA });
+  assert.deepEqual(afrouxadas(d), []);
+  assert.equal(fs.existsSync(path.join(d, 'config-afrouxada-avisar.json')), false);
+});
+
+test('registro no gravador: voltarAoPadrao registra o id (um item) ou padrao-tudo (vários); desfazer registra só quando solta', () => {
+  const um = novo({ guarda: { teto5h: 80 } });
+  voltarAoPadrao(um, ['guarda.teto5h'], { versao: versao(um), agoraMs: AGORA, superficie: 'terminal' });
+  assert.deepEqual(afrouxadas(um), ['terminal:guarda.teto5h']);
+  const varios = novo({ guarda: { teto5h: 80, teto7d: 70 } });
+  voltarAoPadrao(varios, ['guarda.teto5h', 'guarda.teto7d'], { versao: versao(varios), agoraMs: AGORA, superficie: 'terminal' });
+  assert.deepEqual(afrouxadas(varios), ['terminal:padrao-tudo']);
+  const aperta = novo({ guarda: { teto5h: 95 } });
+  const a = gravarConfiguracao(aperta, { 'guarda.teto5h': 80 }, { versao: versao(aperta), agoraMs: AGORA, superficie: 'terminal' });
+  assert.deepEqual(afrouxadas(aperta), []);
+  desfazer(aperta, a.desfazer, { agoraMs: AGORA + 1000, superficie: 'terminal' });
+  assert.deepEqual(afrouxadas(aperta), ['terminal:desfazer']);
+  const solta = novo({ guarda: { teto5h: 80 } });
+  const s = gravarConfiguracao(solta, { 'guarda.teto5h': 95 }, { versao: versao(solta), agoraMs: AGORA, superficie: 'terminal' });
+  desfazer(solta, s.desfazer, { agoraMs: AGORA + 1000, superficie: 'terminal' });
+  assert.deepEqual(afrouxadas(solta), ['terminal:guarda.teto5h']);
+});
+
+test('registro no gravador: falha ao registrar não muda o resultado da gravação (E5)', () => {
+  const d = novo({ guarda: { teto5h: 80 } });
+  fs.mkdirSync(path.join(d, 'config-afrouxada-avisar.json'));
+  const r = gravarConfiguracao(d, { 'guarda.teto5h': 99 }, { versao: versao(d), agoraMs: AGORA });
+  assert.equal(r.ok, true);
+  assert.equal(lerArq(d).guarda.teto5h, 99);
 });

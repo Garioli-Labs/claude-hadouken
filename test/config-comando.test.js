@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lerPedidoLimites, lerPedidoConfig } from '../src/config/pedido.js';
 import { executarPedidoConfig } from '../src/config/comando.js';
+import { lerEventos as lerEventosGuarda } from '../src/guarda/registros.js';
 import { ITENS, ITEM } from '../src/config/tabela.js';
 import * as msg from '../src/config/mensagens.js';
 
@@ -563,4 +564,201 @@ test('tabela: grupo e rótulo dos booleanos de guarda, barra e roteamento (tabel
     assert.deepEqual([...ITEM[id].caminho], id.split('.'), id);
   }
   assert.deepEqual([...ITEM['guarda.perguntar'].caminho], ['guarda', 'perguntar']);
+});
+
+// --- Fatia 8: registro do que afrouxou (spec v0.7.0 §3.5, R-E1, R-E2, R-E4, E1, E2, E5) ---
+
+const afrouxadas = (home) => lerEventosGuarda(home, Math.max(AGORA, Date.now()) + 60_000).filter((e) => e.tipo === 'config-afrouxada').map((e) => e.detalhe);
+const arquivoAviso = (home) => path.join(home, 'config-afrouxada-avisar.json');
+const lerAviso = (home) => JSON.parse(fs.readFileSync(arquivoAviso(home), 'utf8'));
+const CONFIG_APERTADA = { guarda: { teto5h: 80, teto7d: 70 } };
+
+test('registro: a forma digitada que afrouxa grava um evento com o alvo da R-E2 e um item no aviso', async () => {
+  const casos = [
+    ['config', 'guarda.teto5h 95', 'terminal:guarda.teto5h'],
+    ['limites', 'guarda.teto7d 100', 'terminal:guarda.teto7d'],
+    ['config', 'guarda.teto5h padrao', 'terminal:guarda.teto5h'],
+    ['config', 'agentes varredor opus xhigh', 'terminal:agente.varredor'],
+    ['config', 'janela seg-sex 9-21', 'terminal:janela'],
+    ['config', 'janela off', 'terminal:janela'],
+    ['config', 'padrao', 'terminal:padrao-tudo'],
+    ['limites', 'padrao', 'terminal:padrao-tudo'],
+  ];
+  for (const [comando, args, detalhe] of casos) {
+    const home = novoHome();
+    fs.writeFileSync(arquivoConfig(home), JSON.stringify({ ...CONFIG_APERTADA, janela: { dias: [1, 2, 3, 4, 5], de: 9, ate: 21 } }));
+    const r = await executarPedidoConfig({ dir: home, comando, args, agoraMs: AGORA, superficie: 'terminal' });
+    assert.doesNotMatch(r, /nada mudado/, `${comando} ${args}: ${r}`);
+    assert.deepEqual(afrouxadas(home), [detalhe], `${comando} ${args}`);
+    const [superficie, alvo] = detalhe.split(':');
+    assert.deepEqual(lerAviso(home), { v: 1, alvos: [{ alvo, superficies: [superficie], n: 1, ultimo: new Date(AGORA).toISOString() }] }, `${comando} ${args}`);
+  }
+});
+
+test('registro: desktop e vscode levam a própria superfície no detalhe', async () => {
+  for (const superficie of ['desktop', 'vscode']) {
+    const home = novoHome();
+    fs.writeFileSync(arquivoConfig(home), JSON.stringify(CONFIG_APERTADA));
+    await executarPedidoConfig({ dir: home, comando: 'config', args: 'guarda.teto5h 95', agoraMs: AGORA, superficie });
+    assert.deepEqual(afrouxadas(home), [`${superficie}:guarda.teto5h`]);
+  }
+});
+
+test('registro: apertar, sem efeito, inválido, mudou e erro não registram (R-E4, E1, E2)', async () => {
+  const sem = async (nome, home, args) => {
+    await executarPedidoConfig({ dir: home, comando: 'config', args, agoraMs: AGORA, superficie: 'terminal' });
+    assert.deepEqual(afrouxadas(home), [], nome);
+    assert.equal(fs.existsSync(arquivoAviso(home)), false, nome);
+  };
+  const apertado = () => {
+    const home = novoHome();
+    fs.writeFileSync(arquivoConfig(home), JSON.stringify(CONFIG_APERTADA));
+    return home;
+  };
+  await sem('apertar', apertado(), 'guarda.teto5h 70');
+  await sem('mesmo valor', apertado(), 'guarda.teto5h 80');
+  await sem('janela off sem janela', apertado(), 'janela off');
+  await sem('agente padrão sem entrada', apertado(), 'agentes busca padrao');
+  await sem('padrão sem nada a mudar', novoHome(), 'padrao');
+  await sem('inválido (gramática)', apertado(), 'guarda.teto5h 12345');
+  await sem('inválido (par cruzado)', apertado(), `barra.ctx.amarelo ${ITEM['barra.ctx.vermelho'].padrao}`);
+  const ocupado = apertado();
+  segurarTrava(ocupado);
+  await sem('mudou', ocupado, 'guarda.teto5h 95');
+  await sem('mudou (agente)', ocupado, 'agentes varredor opus');
+  await sem('mudou (janela)', ocupado, 'janela seg-sex 9-21');
+  const quebrado = novoHome();
+  fs.writeFileSync(arquivoConfig(quebrado), '{ não é json');
+  await sem('erro', quebrado, 'guarda.teto5h 95');
+});
+
+test('registro: recusa por superfície não registra (E1)', async () => {
+  for (const superficie of ['mobile', 'xpto', undefined]) {
+    const home = novoHome();
+    fs.writeFileSync(arquivoConfig(home), JSON.stringify(CONFIG_APERTADA));
+    for (const args of ['guarda.teto5h 95', 'janela off', 'agentes varredor opus', 'padrao']) {
+      assert.equal(await executarPedidoConfig({ dir: home, comando: 'config', args, agoraMs: AGORA, superficie }), msg.RECUSADO_SUPERFICIE);
+    }
+    assert.deepEqual(afrouxadas(home), []);
+    assert.equal(fs.existsSync(arquivoAviso(home)), false);
+  }
+});
+
+test('registro: os hooks de config e de limites (stdin) registram o que afrouxa como terminal; apertar não', () => {
+  const home = novoHome();
+  fs.writeFileSync(arquivoConfig(home), JSON.stringify(CONFIG_APERTADA));
+  const scriptLimites = path.join(repo, 'src', 'hooks', 'limites.js');
+  const aperta = saida(rodar(scriptConfig, expansao('config', 'guarda.teto5h 70'), home));
+  assert.equal(aperta.decision, 'block');
+  assert.deepEqual(afrouxadas(home), []);
+  saida(rodar(scriptLimites, expansao('limites', 'guarda.teto7d 100'), home));
+  assert.deepEqual(lerAviso(home).alvos.map((a) => a.alvo), ['guarda.teto7d'], 'o limites registra e não consome');
+  saida(rodar(scriptConfig, expansao('config', 'guarda.teto5h 95'), home));
+  assert.deepEqual(afrouxadas(home), ['terminal:guarda.teto7d', 'terminal:guarda.teto5h']);
+});
+
+// --- Consumo do aviso (decisão do mantenedor, 18/12): só a pessoa digitando o /hadouken:config o consome ---
+
+const LINHA_PENDENTE = 'hadouken: a config foi afrouxada desde a última sessão: guarda.teto5h (terminal, 18/12 12:30). Para revisar: /hadouken:config.';
+function pendenteValido(home) {
+  fs.writeFileSync(arquivoAviso(home), JSON.stringify({ v: 1, alvos: [{ alvo: 'guarda.teto5h', superficies: ['terminal'], n: 1, ultimo: '2026-12-18T15:30:00.000Z' }] }));
+}
+const TZ = { TZ: 'America/Sao_Paulo' };
+
+test('consumo: qualquer ação digitada do /hadouken:config antepõe a linha à resposta e consome o aviso', () => {
+  for (const args of ['', 'guarda.teto5h 70', 'agentes', 'janela', 'padrao', 'guarda.teto5h 12345']) {
+    const home = novoHome();
+    fs.writeFileSync(arquivoConfig(home), JSON.stringify(CONFIG_APERTADA));
+    pendenteValido(home);
+    const s = saida(rodar(scriptConfig, expansao('config', args), home, TZ));
+    assert.equal(s.decision, 'block');
+    assert.ok(s.reason.startsWith(`${LINHA_PENDENTE}\n`), `${args}: ${s.reason.slice(0, 120)}`);
+    assert.equal(fs.existsSync(arquivoAviso(home)), false, `${args}: consumido`);
+  }
+});
+
+// Resíduo declarado (SECURITY.md S11 e R1): sem mods (Claude Code abaixo da 2.1.286) o hook só tem o
+// entrypoint, e um filho `-p` o herda. Com `CLAUDE_CODE_ENTRYPOINT=cli` (o do filho, herdado da sessão
+// do terminal) e a expansão digitada, o hook do config grava e consome o aviso. Com mods, o módulo
+// recusa o `sdk` pela origem antes de o hook rodar (hooks/painel.test.tsx).
+test('residuo: com CLAUDE_CODE_ENTRYPOINT=cli e a expansão digitada o hook do config grava e consome (sem mods só o entrypoint separa)', () => {
+  const home = novoHome();
+  fs.writeFileSync(arquivoConfig(home), JSON.stringify(CONFIG_APERTADA));
+  pendenteValido(home);
+  const s = saida(rodar(scriptConfig, expansao('config', 'guarda.teto5h 95'), home, { CLAUDE_CODE_ENTRYPOINT: 'cli', ...TZ }));
+  assert.equal(s.decision, 'block');
+  assert.notEqual(s.reason, msg.CONFIG_RECUSADO_ENTRYPOINT);
+  assert.equal(JSON.parse(fs.readFileSync(arquivoConfig(home), 'utf8')).guarda.teto5h, 95);
+  assert.equal(fs.existsSync(arquivoAviso(home)), false);
+});
+
+test('consumo: sem aviso pendente a resposta é a de sempre', () => {
+  const a = novoHome();
+  const b = novoHome();
+  const sa = saida(rodar(scriptConfig, expansao('config', ''), a));
+  const sb = saida(rodar(scriptConfig, expansao('config', ''), b));
+  assert.equal(sa.reason, sb.reason);
+  assert.doesNotMatch(sa.reason, /afrouxada/);
+});
+
+test('consumo: a linha antes da resposta é a do aviso anterior; o afrouxamento da própria pessoa também sai (nada fica para a próxima sessão)', () => {
+  const home = novoHome();
+  fs.writeFileSync(arquivoConfig(home), JSON.stringify(CONFIG_APERTADA));
+  pendenteValido(home);
+  const s = saida(rodar(scriptConfig, expansao('config', 'guarda.teto7d 100'), home, TZ));
+  assert.ok(s.reason.startsWith(`${LINHA_PENDENTE}\n`));
+  assert.doesNotMatch(s.reason.split('\n')[0], /teto7d/);
+  assert.equal(fs.existsSync(arquivoAviso(home)), false);
+  assert.deepEqual(afrouxadas(home), ['terminal:guarda.teto7d']);
+});
+
+test('consumo: /hadouken:limites, -p/SDK e origem que não é o comando digitado não consomem', () => {
+  const home = novoHome();
+  fs.writeFileSync(arquivoConfig(home), JSON.stringify(CONFIG_APERTADA));
+  pendenteValido(home);
+  const original = fs.readFileSync(arquivoAviso(home), 'utf8');
+  const scriptLimites = path.join(repo, 'src', 'hooks', 'limites.js');
+  const l = saida(rodar(scriptLimites, expansao('limites', 'guarda.teto5h 70'), home));
+  assert.doesNotMatch(l.reason, /afrouxada/);
+  const sdk = saida(rodar(scriptConfig, expansao('config', ''), home, { CLAUDE_CODE_ENTRYPOINT: 'sdk-cli' }));
+  assert.equal(sdk.reason, msg.CONFIG_RECUSADO_ENTRYPOINT);
+  const origem = saida(rodar(scriptConfig, expansao('config', '', { command_source: 'skill_tool' }), home));
+  assert.equal(origem.reason, msg.CONFIG_RECUSADO_ORIGEM);
+  const mcp = saida(rodar(scriptConfig, expansao('config', '', { expansion_type: 'mcp_prompt' }), home));
+  assert.equal(mcp.reason, msg.CONFIG_RECUSADO_ORIGEM);
+  assert.equal(fs.readFileSync(arquivoAviso(home), 'utf8'), original);
+});
+
+test('consumo: aviso ilegível dá a linha fixa antes da resposta e a remoção segura; pasta com conteúdo fica e avisa de novo', () => {
+  const LINHA = 'hadouken: o aviso de config afrouxada está ilegível; revise com /hadouken:config.';
+  const home = novoHome();
+  fs.writeFileSync(arquivoAviso(home), '{quebrado');
+  const s = saida(rodar(scriptConfig, expansao('config', ''), home));
+  assert.ok(s.reason.startsWith(`${LINHA}\n`));
+  assert.equal(fs.existsSync(arquivoAviso(home)), false);
+  const pasta = novoHome();
+  fs.mkdirSync(arquivoAviso(pasta));
+  fs.writeFileSync(path.join(arquivoAviso(pasta), 'x'), 'conteudo');
+  for (let i = 0; i < 2; i++) assert.ok(saida(rodar(scriptConfig, expansao('config', ''), pasta)).reason.startsWith(`${LINHA}\n`));
+  assert.equal(fs.readFileSync(path.join(arquivoAviso(pasta), 'x'), 'utf8'), 'conteudo');
+});
+
+test('registro: o import direto das funções de agentes e de janela não deixa rastro (limite declarado no SECURITY.md, R1)', async () => {
+  const home = novoHome();
+  const { gravarAgente } = await import('../src/agentes/config.js');
+  const { gravarJanela } = await import('../src/janela.js');
+  assert.equal(gravarAgente(home, 'busca', { model: 'opus' }, { agoraMs: AGORA }).ok, true);
+  assert.equal(gravarJanela(home, { dias: ['seg', 'ter', 'qua', 'qui', 'sex'], inicio: '09:00', fim: '21:00' }, { agoraMs: AGORA }).ok, true);
+  assert.deepEqual(afrouxadas(home), []);
+  assert.equal(fs.existsSync(arquivoAviso(home)), false);
+});
+
+test('registro: falha ao registrar não muda a resposta nem a gravação (E5)', async () => {
+  const home = novoHome();
+  fs.writeFileSync(arquivoConfig(home), JSON.stringify(CONFIG_APERTADA));
+  // O aviso pendente é uma pasta: a gravação atômica do aviso não consegue trocá-la.
+  fs.mkdirSync(arquivoAviso(home));
+  const r = await executarPedidoConfig({ dir: home, comando: 'config', args: 'guarda.teto5h 95', agoraMs: AGORA, superficie: 'terminal' });
+  assert.equal(r, msg.gravado(ITEM['guarda.teto5h'], 95, false));
+  assert.equal(lerArquivo(home).guarda.teto5h, 95);
 });

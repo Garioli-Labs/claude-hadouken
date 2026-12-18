@@ -7,6 +7,13 @@ const PAINEL = 'hadouken-config'
 const RECUSA_ERRO = 'hadouken: nada mudado. O hadouken não conseguiu conferir a origem deste comando.'
 const RECUSA_ORIGEM = 'hadouken: nada mudado. Este comando só vale digitado por você numa sessão (terminal, Desktop ou VS Code).'
 const RECUSA_REMOTO = 'hadouken: nada mudado. Pelo Controle Remoto este comando não vale.'
+// A recusa de -p e SDK de cada comando: os mesmos textos dos hooks (src/config/mensagens.js, src/aprendizado/mensagens.js, src/guarda/mensagens.js).
+const RECUSA_SDK: Record<string, string> = {
+  config: 'hadouken: nada mudado. /hadouken:config só vale digitado numa sessão normal, não em -p nem no SDK.',
+  limites: 'hadouken: nada mudado. /hadouken:limites só vale digitado numa sessão normal, não em -p nem no SDK.',
+  aprender: 'hadouken: o aprendizado só aceita comandos digitados pelo usuário numa sessão interativa. Nada foi mudado.',
+  liberar: 'hadouken: nada liberado. A liberação só vale digitada pelo usuário numa sessão interativa.',
+}
 const RECUSADO_SUPERFICIE = 'hadouken: nada mudado. Afrouxar só vale no terminal, no Desktop ou no VS Code; daqui só dá para apertar.'
 
 const ITEM_SESSAO = {
@@ -85,11 +92,16 @@ test('composer com argumento chama next', async ($, on) => {
   expect(v.argv.length).toBe(0)
 })
 
-test('sdk sem argumento chama next', async ($, on) => {
+test('sdk (-p e Agent SDK) recusa nos quatro comandos, com ou sem argumento, sem chamar next, o CLI nem abrir o painel (R-C7)', async ($, on) => {
   const v = stubs(on)
-  const r = await $.command.run({ ...CHAMADA, origin: { kind: 'sdk' } })
-  expect(r.text).toBe('CORE')
-  expect(v.core).toEqual(['|sdk'])
+  for (const cmd of ['config', 'limites', 'aprender', 'liberar']) {
+    for (const args of ['', 'guarda.teto5h 80', '1h']) {
+      const r = await $.command.run({ command: `hadouken:${cmd}`, args, origin: { kind: 'sdk' } } as any)
+      expect(r.text, `${cmd} ${JSON.stringify(args)}`).toBe(RECUSA_SDK[cmd])
+    }
+  }
+  expect(v.core).toEqual([])
+  expect(v.argv).toEqual([])
   expect(v.abertos.length).toBe(0)
 })
 
@@ -306,7 +318,7 @@ for (const kind of ['bridge', 'peer'] as const) {
   })
 }
 
-for (const [nome, origin] of [['sdk', { kind: 'sdk' }], ['origem ausente', undefined]] as const) {
+for (const [nome, origin] of [['origem ausente', undefined]] as const) {
   test(`catch: handler lança com ${nome} segue ao núcleo`, async ($, on) => {
     const v = stubs(on)
     // sem o campo args, e.args.trim() lança dentro do handler.
@@ -808,7 +820,7 @@ const KINDS = [
   'composer', 'bridge', 'sdk', 'task-notification', 'scheduled-trigger', 'peer', 'peer-send-message', 'projects-relay',
   'channel', 'coordinator', 'observer', 'observer-activity', 'auto-continuation', 'unclassified', 'slack-ping', 'plugin', 'xpto',
 ] as const
-const SEGUE = ['composer', 'sdk', undefined]
+const SEGUE = ['composer', undefined]
 const REMOTO = ['bridge', 'unclassified']
 const TEXTO_CLI = 'TEXTO-DO-CLI'
 const SO_APERTA = (argv: string[]) => (comando(argv) === 'digitado' ? { ok: true, texto: TEXTO_CLI } : LER)
@@ -819,7 +831,9 @@ test('R-C7: 16 kinds + desconhecida + ausente × 4 comandos × argumentos', asyn
   const v = stubs(on, { cli: SO_APERTA })
   for (const origem of [...KINDS, undefined] as const) {
     const origin = origem === undefined ? undefined : { kind: origem }
-    const classe = SEGUE.includes(origem) ? 'segue' : REMOTO.includes(origem as string) ? 'remoto' : 'recusa'
+    const classe = SEGUE.includes(origem) ? 'segue' : origem === 'sdk' ? 'sdk' : REMOTO.includes(origem as string) ? 'remoto' : 'recusa'
+    // O texto de recusa: sdk tem o de -p/SDK de cada comando; as outras recusas, o de origem.
+    const recusa = (cmd: string) => (classe === 'sdk' ? RECUSA_SDK[cmd] : RECUSA_ORIGEM)
     const rodar = async (cmd: string, args: string) => {
       v.argv.length = 0
       v.core.length = 0
@@ -830,9 +844,9 @@ test('R-C7: 16 kinds + desconhecida + ausente × 4 comandos × argumentos', asyn
     }
     const rotulo = `${origem} (${classe})`
 
-    // config sem argumento: composer abre o painel; sdk e ausente seguem; bridge/unclassified mostram a tabela (next).
+    // config sem argumento: composer abre o painel; ausente segue; bridge/unclassified mostram a tabela (next); sdk recusa.
     const c0 = await rodar('config', '')
-    if (classe === 'recusa') expect(c0.r.text, rotulo).toBe(RECUSA_ORIGEM)
+    if (classe === 'recusa' || classe === 'sdk') expect(c0.r.text, rotulo).toBe(recusa('config'))
     else if (origem === 'composer') expect(c0.v.abertos.length, rotulo).toBe(1)
     else expect(c0.r.text, rotulo).toBe('CORE')
     expect(c0.digitados, rotulo).toEqual([])
@@ -848,7 +862,7 @@ test('R-C7: 16 kinds + desconhecida + ausente × 4 comandos × argumentos', asyn
         expect(c1.digitados, `${cmd} ${rotulo}`).toEqual([{ comando: cmd, args: 'guarda.teto5h 95', superficie: 'mobile' }])
         expect(c1.v.core, `${cmd} ${rotulo}`).toEqual([])
       } else {
-        expect(c1.r.text, `${cmd} ${rotulo}`).toBe(RECUSA_ORIGEM)
+        expect(c1.r.text, `${cmd} ${rotulo}`).toBe(recusa(cmd))
         expect(c1.v.argv, `${cmd} ${rotulo}`).toEqual([])
         expect(c1.v.core, `${cmd} ${rotulo}`).toEqual([])
       }
@@ -857,14 +871,14 @@ test('R-C7: 16 kinds + desconhecida + ausente × 4 comandos × argumentos', asyn
     // aprender: status e sem argumento passam no remoto; o resto, não.
     for (const args of ['', 'status', 'ligar', 'desligar']) {
       const a = await rodar('aprender', args)
-      const esperado = classe === 'recusa' ? RECUSA_ORIGEM : classe === 'remoto' && !['', 'status'].includes(args) ? RECUSA_REMOTO : 'CORE'
+      const esperado = classe === 'recusa' || classe === 'sdk' ? recusa('aprender') : classe === 'remoto' && !['', 'status'].includes(args) ? RECUSA_REMOTO : 'CORE'
       expect(a.r.text, `aprender ${JSON.stringify(args)} ${rotulo}`).toBe(esperado)
       expect(a.v.core.length, `aprender ${JSON.stringify(args)} ${rotulo}`).toBe(esperado === 'CORE' ? 1 : 0)
     }
 
     // liberar: só segue.
     const l = await rodar('liberar', '1h')
-    expect(l.r.text, `liberar ${rotulo}`).toBe(classe === 'recusa' ? RECUSA_ORIGEM : classe === 'remoto' ? RECUSA_REMOTO : 'CORE')
+    expect(l.r.text, `liberar ${rotulo}`).toBe(classe === 'recusa' || classe === 'sdk' ? recusa('liberar') : classe === 'remoto' ? RECUSA_REMOTO : 'CORE')
     expect(l.v.core.length, `liberar ${rotulo}`).toBe(classe === 'segue' ? 1 : 0)
   }
 })
@@ -891,11 +905,11 @@ test('R-C7: remoto com o CLI falhando (rejeita, código 1, stdout lixo, ok false
   }
 })
 
-test('catch (P14): hook que lança com bridge recusa; com composer, sdk e ausente segue ao núcleo', async ($, on) => {
+test('catch (P14): hook que lança com bridge recusa; com composer e ausente segue ao núcleo; sdk recusa (nem chega a lançar)', async ($, on) => {
   stubs(on)
   // sem o campo args, e.args.trim() lança dentro do handler de config e de aprender.
   for (const cmd of ['config', 'aprender']) {
-    for (const [origin, esperado] of [[{ kind: 'bridge' }, RECUSA_ERRO], [{ kind: 'unclassified' }, RECUSA_ERRO], [{ kind: 'composer' }, 'CORE'], [{ kind: 'sdk' }, 'CORE'], [undefined, 'CORE']] as const) {
+    for (const [origin, esperado] of [[{ kind: 'bridge' }, RECUSA_ERRO], [{ kind: 'unclassified' }, RECUSA_ERRO], [{ kind: 'composer' }, 'CORE'], [{ kind: 'sdk' }, RECUSA_SDK[cmd]], [undefined, 'CORE']] as const) {
       const r = await $.command.run({ command: `hadouken:${cmd}`, origin } as any)
       expect(r.text, `${cmd} ${origin?.kind}`).toBe(esperado)
     }
@@ -1610,10 +1624,10 @@ test('bridge com argumento só de espaços em config: segue ao núcleo, não à 
   expect(v.argv.filter((a) => comando(a) === 'digitado')).toEqual([])
 })
 
-test('catch de limites e liberar: handler que lança (o núcleo não responde) com composer, sdk ou origem ausente repassa ao núcleo no catch, que lança de novo (painel.tsx:401, 415)', async ($) => {
+test('catch de limites e liberar: handler que lança (o núcleo não responde) com composer ou origem ausente repassa ao núcleo no catch, que lança de novo (painel.tsx:401, 415); com sdk recusa', async ($) => {
   // Sem nada abaixo do plugin, next(e) lança no handler e outra vez no catch; o catch que não repassa devolveria algo em vez de lançar.
   for (const cmd of ['limites', 'liberar']) {
-    for (const origin of [{ kind: 'composer' }, { kind: 'sdk' }, undefined]) {
+    for (const origin of [{ kind: 'composer' }, undefined]) {
       let erro: unknown = null
       try {
         await $.command.run({ command: `hadouken:${cmd}`, args: '1h', origin } as any)
@@ -1825,6 +1839,63 @@ test('select de modelo do agente: "padrão" é o rótulo do valor padrao e os de
     { value: 'off', label: 'off' },
   ])
   await ui.unmount()
+})
+
+// ---- Aviso de config afrouxada (decisão do mantenedor, 18/12): o painel abrindo é o caminho de pessoa que o consome ----
+
+const LINHA_AFROUXADAS = 'hadouken: a config foi afrouxada desde a última sessão: guarda.teto5h (terminal, 18/12 12:30). Para revisar: /hadouken:config.'
+const corpoDe = (argv: string[]) => JSON.parse(argv[3] ?? '{}')
+
+test('abertura do painel: o ler com visto true consome o aviso e a linha aparece no topo', async ($, on) => {
+  const v = stubs(on, { cli: (argv) => ({ ...lerCom([ITEM_SESSAO, ITEM_TETO]), afrouxadas: corpoDe(argv).visto === true ? LINHA_AFROUXADAS : null }) })
+  const r = await $.command.run(CHAMADA)
+  expect(r.text).toContain('painel de configuração aberto')
+  expect(v.argv.filter((a) => comando(a) === 'ler').map(corpoDe)).toEqual([{ visto: true }])
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: LINHA_AFROUXADAS })).toBeTruthy()
+  await ui.unmount()
+})
+
+test('depois de gravar, a releitura é sem visto e a linha segue no topo', async ($, on) => {
+  const v = stubs(on, {
+    cli: (argv) => {
+      if (comando(argv) === 'gravar') return { ok: true, versao: 'v2', desfazer: { antes: {}, versaoDepois: 'v2', ate: 1 }, afrouxou: [] }
+      // o arquivo já foi consumido na abertura: leituras seguintes não trazem a linha
+      return { ...lerCom([ITEM_SESSAO, ITEM_TETO]), afrouxadas: corpoDe(argv).visto === true ? LINHA_AFROUXADAS : null }
+    },
+  })
+  const ui = await abrir($)
+  await ui.press({ key: 'linha:barra.mostrar.sessao' })
+  const lidas = v.argv.filter((a) => comando(a) === 'ler').map(corpoDe)
+  expect(lidas[0]).toEqual({ visto: true })
+  expect(lidas.length).toBeGreaterThan(1)
+  for (const c of lidas.slice(1)) expect(c).toEqual({})
+  expect(await ui.find({ type: 'Text', text: LINHA_AFROUXADAS })).toBeTruthy()
+  await ui.unmount()
+})
+
+test('sem aviso (afrouxadas null ou ausente) o topo do painel não ganha linha', async ($, on) => {
+  stubs(on, { cli: () => lerCom([ITEM_SESSAO, ITEM_TETO]) })
+  const ui = await abrir($)
+  expect(await ui.find({ type: 'Text', text: /afrouxada/ })).toBeFalsy()
+  await ui.unmount()
+})
+
+test('painel que não abre (isPlaced false): o aviso consumido vai antes do texto do núcleo', async ($, on) => {
+  stubs(on, { abre: false, cli: () => ({ ...lerCom([ITEM_SESSAO, ITEM_TETO]), afrouxadas: LINHA_AFROUXADAS }) })
+  const r = await $.command.run(CHAMADA)
+  expect(r.text).toBe(`${LINHA_AFROUXADAS}\nCORE`)
+})
+
+test('nenhum outro caminho do módulo lê com visto: argumento, Controle Remoto, limites e SDK', async ($, on) => {
+  const v = stubs(on, { cli: (argv) => (comando(argv) === 'digitado' ? { ok: true, texto: 'TABELA' } : lerCom([ITEM_SESSAO, ITEM_TETO])) })
+  await $.command.run({ ...CHAMADA, args: 'guarda.teto5h 80' })
+  await $.command.run({ ...CHAMADA, origin: { kind: 'bridge' } })
+  await $.command.run({ ...CHAMADA, args: 'guarda.teto5h 80', origin: { kind: 'bridge' } })
+  await $.command.run({ ...CHAMADA, command: 'hadouken:limites', args: '' })
+  await $.command.run({ ...CHAMADA, command: 'hadouken:limites', args: '', origin: { kind: 'bridge' } })
+  await $.command.run({ ...CHAMADA, origin: { kind: 'sdk' } })
+  expect(v.argv.filter((a) => corpoDe(a).visto === true)).toEqual([])
 })
 
 
