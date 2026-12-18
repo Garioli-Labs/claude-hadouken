@@ -1922,4 +1922,53 @@ test('nenhum outro caminho do módulo lê com visto: argumento, Controle Remoto,
   expect(v.argv.filter((a) => corpoDe(a).visto === true)).toEqual([])
 })
 
+// ---- Mutação da Fatia 8 da v0.7.0: sobreviventes de hooks/painel.tsx (lerPainel, atom, topo) ----
+
+const textosDo = async (ui: any) => (await ui.findAll({ type: 'Text' })).length
+
+test('a etiqueta do estado do painel é painel-4 (painel.tsx:50)', async ($, on) => {
+  stubs(on, { cli: () => lerCom([ITEM_SESSAO, ITEM_TETO]) })
+  const formas: unknown[] = []
+  on('state.get', async (_: unknown, e: any, next: any) => {
+    const real = await next(e)
+    formas.push(real?.value?.value?.shape)
+    return real
+  })
+  const ui = await abrir($)
+  await ui.unmount()
+  expect(formas.filter((f) => f !== undefined).length).toBeGreaterThan(0)
+  expect([...new Set(formas.filter((f) => f !== undefined))]).toEqual(['painel-4'])
+})
+
+test('leitura com ok false não abre o painel, mesmo trazendo itens (painel.tsx:112)', async ($, on) => {
+  const v = stubs(on, { cli: () => ({ ok: false, itens: [ITEM_SESSAO, ITEM_TETO] }) })
+  const r = await $.command.run(CHAMADA)
+  expect(r.text).toBe('CORE')
+  expect(v.abertos).toEqual([])
+})
+
+test('afrouxadas ausente, nula, vazia ou que não é texto: o topo não ganha linha (painel.tsx:113, 126, 550)', async ($, on) => {
+  const base = lerCom([ITEM_SESSAO, ITEM_TETO])
+  let valor: unknown = null
+  stubs(on, { cli: () => ({ ...base, afrouxadas: valor }) })
+  // A aba da barra, sem avisos, não tem nenhum Text: a linha do aviso seria o único.
+  for (const v of [null, undefined, '', 42, true]) {
+    valor = v
+    const ui = await abrir($)
+    expect(await textosDo(ui), `afrouxadas=${JSON.stringify(v)}`).toBe(0)
+    await ui.unmount()
+  }
+})
+
+test('painel que não chegou a abrir guarda afrouxadas nulo, e não vazio (painel.tsx:126)', async ($, on) => {
+  const base = lerCom([ITEM_SESSAO, ITEM_TETO])
+  const v = stubs(on, { abre: false, cli: () => base })
+  await $.command.run(CHAMADA)
+  expect(v.abertos.length).toBe(1)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  // Sem linha de aviso nem avisos do arquivo, a tela não tem nenhum Text.
+  expect(await textosDo(ui)).toBe(0)
+  await ui.unmount()
+})
+
 
