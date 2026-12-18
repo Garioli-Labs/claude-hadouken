@@ -10,12 +10,19 @@ Todos respondem por um hook, antes do modelo: não gastam tokens. Os que mudam a
 |---|---|---|
 | `/hadouken:consumo` | Relatório de consumo: limites de 5 h e 7 dias com ritmo, tokens por projeto e por modelo·effort, cache e o GitHub Actions. O Claude também o chama quando o senhor pede. | [Relatório de consumo](Relatorio-de-consumo) |
 | `/hadouken:liberar [Nh \| janela \| noite] [fable] [caro]` | Libera a guarda por um tempo (`noite`: até as 7h); `off` e `on` desligam e religam a guarda. | [Como liberar](Guarda-de-consumo#como-liberar) |
-| `/hadouken:limites [item valor \| item padrao \| padrao]` | Mostra e muda os limites da guarda, da barra, dos alertas, das proteções e da saúde do PC. | [O comando /hadouken:limites](Limites#o-comando-hadoukenlimites) |
-| `/hadouken:agentes [<agente> <modelo> [effort] \| <agente> off \| <agente> on \| <agente> padrao]` | Sem argumento, mostra a paleta efetiva: cada agente com o padrão e o que a sua config mudou. `revisor opus high` troca modelo e effort, `auditor off` e `auditor on` desligam e religam, `revisor padrao` volta ao padrão. Grava só `agentes.<agente>` do `config.json`. | [Agentes que o Claude usa](#agentes-que-o-claude-usa) |
-| `/hadouken:janela [seg-sex 9-21 \| seg,qua,sex 08:30-18:00 \| off]` | Sem argumento, mostra a janela de trabalho. Com dias e horário, grava a janela; `off` a remove e o ritmo volta às 168 horas. | [A janela de trabalho](Guarda-de-consumo#a-janela-de-trabalho) |
+| `/hadouken:config [<item> <valor> \| <item> padrao \| padrao \| agentes … \| janela …]` | A entrada central da configuração. Sem argumento, abre o painel no terminal (Claude Code 2.1.286 ou mais novo; abaixo disso, a tabela de todos os itens em texto). Digitado: `<item> <valor>` (`liga`/`desliga` ou inteiro), `<item> padrao`, `padrao`; `agentes <agente> <modelo> [effort] \| off \| on \| padrao` e `janela seg-sex 9-21 \| off`, com a gramática de sempre. `aprendizado.ligado` fica no `/hadouken:aprender`. As cinco caixas `barra.mostrar.*` escolhem o que a barra mostra, inclusive o id da sessão. | [Painel e forma digitada](#o-painel-e-a-forma-digitada) |
+| `/hadouken:limites [item valor \| item padrao \| padrao]` | Só os itens numéricos (tetos, faixas, prazos) da guarda, da barra, dos alertas, das proteções e da saúde do PC; liga-desliga vai para o `/hadouken:config`. | [O comando /hadouken:limites](Limites#o-comando-hadoukenlimites) |
 | `/hadouken:saude [leve \| normal]` | A saúde do PC e a do próprio hadouken: RAM, temperaturas, bateria, disco, hooks, reparos, compatibilidade, conflitos, dados e economia. `leve` e `normal` ligam (por 4 h) e desligam o modo leve. | [Saúde do PC](Saude-do-PC#o-comando-hadoukensaude) |
 | `/hadouken:aprender [status \| ligar \| desligar \| desfazer \| aprovar \| recusar]` | O aprendizado local. | [Aprendizado](Aprendizado#comandos) |
 | `/hadouken:instalar` | Põe a barra de status no `settings.json`, mostrando a mudança e pedindo confirmação. | [Home](Home#o-que-o-hadoukeninstalar-muda-e-como-desfazer) |
+
+## O painel e a forma digitada
+
+- **Painel.** `/hadouken:config` sem argumento abre o painel no terminal, com Claude Code 2.1.286 ou mais novo (abaixo disso, a tabela em texto). Abas: guarda, barra, alertas, proteções, saúde, painel, aprendizado, roteamento, agentes e janela. Enter alterna um liga-desliga ou abre o campo de um inteiro, e grava na hora; a linha mostra "gravado" ou o motivo da recusa.
+- **Forma digitada.** `/hadouken:config <item> <valor>`, `<item> padrao` e `padrao` valem para qualquer item, menos `aprendizado.ligado`. O `/hadouken:limites` aceita só os itens numéricos.
+- **A barra.** As caixas `barra.mostrar.modelo`, `ctx`, `cache`, `sessao` e `versao` escolhem o que aparece. Só a da sessão vem desligada: ligada, a barra mostra o `session_id` inteiro, sem rótulo, antes de `hadouken N.N.N` (veja a [Barra de status](Barra-de-status#o-id-da-sessão)). Nenhuma das cinco afrouxa a guarda.
+- **Afrouxar.** Desligar uma proteção, subir um teto, ampliar o que um agente aprova e tirar ou trocar a janela só valem digitados por você ou no painel, em terminal, Desktop ou VS Code. Pelo Controle Remoto (celular), a forma digitada só aperta; apertar vale em qualquer lugar.
+- **Limitação.** A origem do comando digitado no Desktop e no VS Code não foi medida. Se esses clientes carimbarem `unclassified`, a forma digitada lá só aperta; para afrouxar, use o painel no terminal.
 
 ## No VS Code
 
@@ -26,7 +33,7 @@ Todos respondem por um hook, antes do modelo: não gastam tokens. Os que mudam a
 
 ## Agentes que o Claude usa
 
-O hadouken traz dez agentes prontos, cada um com o modelo e o effort mais baratos que dão conta do serviço. A skill `roteamento` diz ao Claude qual escolher, e o [roteamento](Guarda-de-consumo#roteamento-de-modelo-e-effort) confere o despacho. O modelo e o effort da tabela são o padrão do arquivo de cada agente; o `/hadouken:agentes` muda.
+O hadouken traz dez agentes prontos, cada um com o modelo e o effort mais baratos que dão conta do serviço. A skill `roteamento` diz ao Claude qual escolher, e o [roteamento](Guarda-de-consumo#roteamento-de-modelo-e-effort) confere o despacho. O modelo e o effort da tabela são o padrão do arquivo de cada agente; o `/hadouken:config agentes` muda.
 
 | Agente | Modelo · effort | Para quê |
 |---|---|---|
@@ -43,9 +50,10 @@ O hadouken traz dez agentes prontos, cada um com o modelo e o effort mais barato
 
 ### Mudar a paleta
 
-A chave `agentes` do `config.json` guarda a sua escolha, por agente (sem o prefixo `hadouken:`): `{"revisor": {"model": "opus", "effort": "high"}, "auditor": {"ativo": false}}`. Modelo: `haiku`, `sonnet`, `opus` ou `fable`; effort: `low`, `medium`, `high`, `xhigh` ou `max`; `ativo`: `true` ou `false`. Agente desconhecido, valor fora da lista ou tipo errado: o campo é ignorado e o início da sessão avisa. Só o senhor grava, pelo `/hadouken:agentes` ou à mão.
+A chave `agentes` do `config.json` guarda a sua escolha, por agente (sem o prefixo `hadouken:`): `{"revisor": {"model": "opus", "effort": "high"}, "auditor": {"ativo": false}}`. Modelo: `haiku`, `sonnet`, `opus` ou `fable`; effort: `low`, `medium`, `high`, `xhigh` ou `max`; `ativo`: `true` ou `false`. Agente desconhecido, valor fora da lista ou tipo errado: o campo é ignorado e o início da sessão avisa. Só o senhor grava, pelo `/hadouken:config agentes`, pelo painel ou à mão.
 
-- **Só digitado.** O `/hadouken:agentes` só vale digitado por você numa sessão normal, nunca em prompt agendado: `CronCreate`, `ScheduleWakeup`, `RemoteTrigger` ou agendador MCP com `hadouken:agentes` ou `/agentes` como palavra no texto é negado ([Guarda de consumo](Guarda-de-consumo#a-janela-de-trabalho)). A palavra solta "agentes" não é vigiada.
+- **Só digitado.** O `/hadouken:config agentes` só vale digitado por você numa sessão normal ou no painel, nunca em prompt agendado: `CronCreate`, `ScheduleWakeup`, `RemoteTrigger` ou agendador MCP com `hadouken:config` no texto é negado ([Guarda de consumo](Guarda-de-consumo#a-janela-de-trabalho)). Trocar para um modelo que a guarda não aprovava antes **afrouxa**: só vale digitado por você ou no painel, em terminal, Desktop ou VS Code. A palavra solta "agentes" não é vigiada.
+- **Migração.** `/hadouken:agentes` saiu na 0.7.0; use `/hadouken:config agentes …`, com os mesmos argumentos.
 - **Quem vale.** O parâmetro explícito do despacho vence a sua config, e a sua config vence o arquivo do agente. A config vale para despachos `hadouken:<agente>`. Um despacho que o Claude lança sem `model` ou sem `effort` recebe os da config; o `fork` ignora os dois e não recebe nada.
 - **Subir é decisão sua.** O que a sua config ou o `roteamento.subir` já aprovam passa em [N1 e N2](Guarda-de-consumo#roteamento-de-modelo-e-effort): `agentes.busca.model = "opus"` e um despacho `hadouken:busca` com `model: "opus"` passam; com `model: "fable"`, N1 nega. N1, N2 e A1 a A3 avaliam o despacho como o Claude o escreveu, sem o que a paleta injeta.
 - **Desligado.** Com `ativo: false`, o despacho é negado e a mensagem aponta o substituto (`busca` → `varredor`, `varredor` → `busca`, `mecanico` → `implementador-mecanico`, `implementador-mecanico` → `implementador`, `implementador` → `implementador-mecanico`, `revisor` → `auditor`, `auditor` → `revisor`, `e2e` → `implementador`; `pesquisa` e `redator` não têm: "faça direto"); se o substituto também está desligado, "faça direto". Vale também com um `model` explícito no despacho, e com a guarda desligada.
