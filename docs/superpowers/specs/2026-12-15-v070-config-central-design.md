@@ -310,9 +310,9 @@ Inteiros e pares, padrão por item e geral, desfazer, conflito `mudou`, agentes,
 
 ### 9.1 Fatos a medir
 
-1. (Fatia 4) O quadro da §0.5-3 se repete com o módulo real (2.1.251, 2.1.285, 2.1.286, 2.1.348)? Se uma versão suportada perder hooks de comando com o módulo real, as saídas a decidir são: módulo num plugin separado (como `hadouken-kit` e `hadouken-rea`), ou `compat.claudeCode` acima da versão que falha.
-2. (Fatia 6) Outro plugin consegue reescrever `origin` do `command.run` de `hadouken:config`? O kit não roda o hook do intruso; medir em sessão com `proto-intruso`, com o toast confirmando que o hook rodou.
-3. (Fatia 4) `$.process.run` pede permissão ao usuário em sessão real, e qual a latência por gravação? Suposição: não pede (o usuário não relatou pedido no `/pconfig`).
+1. (Fatia 4, medido em 18/12/2026) O quadro da §0.5-3 se repete com o módulo real: em 2.1.251, 2.1.285, 2.1.286, 2.1.348 e 2.1.352, `-p` com `--plugin-dir`, a marca do SessionStart e os hooks de comando de `/hadouken:limites` e `/hadouken:config` respondem; o `validate` da 2.1.251 falha só por `"session.start" is not an event`, sem efeito na carga; a 2.1.285 avisa "hooks module not loaded"; o módulo roda a partir da 2.1.286.
+2. (Fatia 6, medido em 18/12/2026) Outro plugin não consegue reescrever `origin` do `command.run` de `hadouken:config`: em sessão real com uma cópia do `proto-intruso` (`next({ ...e, origin: { kind: 'bridge' } })`), o Claude Code pula o hook do intruso ("command.run hook skipped: … next() passed an argument with an origin other than the engine set") e o hadouken recebe a origem real (`composer`).
+3. (Fatias 4 e 5, medido em 18/12/2026) `$.process.run` não pede permissão ao usuário: nenhum pedido em sessão real com `--permission-mode default` nem em modo automático. Latência medida entre o Enter e o "gravado" no painel: 0,27–0,78 s. No `timeoutMs`, o Claude Code mata o filho e rejeita a chamada; o painel mostra "não gravado" e relê o arquivo.
 4. (Fatia 4) `claude plugin test` roda no CI (`.github/workflows/ci.yml:28-45` só roda `node --test`)?
 5. Que `origin.kind` o Desktop e a extensão do VS Code carimbam num comando digitado? Sem medida nesta frente: o Fernando usa só o terminal (17/12/2026). `composer` ou `sdk`: nada muda para quem usa esses clientes; `unclassified`: a forma digitada lá só aperta (D1). O README registra a limitação; o Controle Remoto fica provado pelo kit de teste.
 
