@@ -622,3 +622,166 @@ test('agente: escolha cujo resultado é o padrão do agente remove a entrada em 
   assert.equal(b.ok, true);
   assert.equal(lerArq(d).agentes, undefined);
 });
+
+// --- Mutação (fim da v0.7.0): linhas alteradas que nenhum teste pegava ------
+
+const INVALIDO_CLI = { ok: false, motivo: 'invalido' };
+const ERRO_CLI = { ok: false, motivo: 'erro' };
+const MUDOU_CLI = { ok: false, motivo: 'mudou' };
+function rodarComEnv(env, argv) {
+  const r = spawnSync(process.execPath, [CLI, ...argv], { env: { ...process.env, ...env }, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  return JSON.parse(r.stdout.split('\n').filter(Boolean)[0]);
+}
+
+test('sem pasta de dados (HADOUKEN_HOME relativo): ler, agente, subida-remover, janela e digitado respondem erro (painel-cli.js:60, 161, 198, 210, 244)', () => {
+  const env = { HADOUKEN_HOME: 'pasta-relativa' };
+  const dados = { versao: 'v', superficie: 'terminal' };
+  const casos = [
+    ['ler', {}],
+    ['agente', { ...dados, nome: 'busca', escolha: { model: 'opus' } }],
+    ['subida-remover', { ...dados, agente: 'busca' }],
+    ['janela', { ...dados, texto: 'seg-sex 9-21' }],
+    ['digitado', { superficie: 'terminal', comando: 'config', args: '' }],
+    ['modo', { superficie: 'terminal', leve: true }],
+  ];
+  for (const [comando, corpo] of casos) assert.deepEqual(rodarComEnv(env, [comando, JSON.stringify(corpo)]), ERRO_CLI, comando);
+});
+
+test('argumento ausente vale {}; JSON que não é objeto (null, lista, número, texto) é invalido (painel-cli.js:28, 254, 258)', () => {
+  const d = novo();
+  assert.equal(rodarComEnv({ HADOUKEN_HOME: d }, ['ler']).ok, true);
+  for (const bruto of ['null', '[]', '5', '"x"', 'true']) {
+    assert.deepEqual(rodarComEnv({ HADOUKEN_HOME: d }, ['ler', bruto]), INVALIDO_CLI, bruto);
+  }
+});
+
+test('entradas de tipo ou forma errada em gravar, padrao, desfazer, agente, janela, aprendizado e modo → invalido (painel-cli.js:85-87, 108-110, 127, 196-208, 252)', () => {
+  const d = novo({ guarda: { teto5h: 80 } });
+  const v = versaoDe(d);
+  const casos = [
+    ['gravar', { mudancas: [], versao: v }], ['gravar', { mudancas: null, versao: v }], ['gravar', { mudancas: 'x', versao: v }],
+    ['gravar', { mudancas: { 'barra.mostrar.sessao': true }, versao: 5 }], ['gravar', { mudancas: {}, versao: v }],
+    ['gravar', { mudancas: { 'barra.mostrar.sessao': true, 'nao.existe': 1 }, versao: v }],
+    ['gravar', { mudancas: { 'barra.mostrar.sessao': true, 'aprendizado.ligado': true }, versao: v }],
+    ['padrao', { ids: ['barra.mostrar.sessao'], versao: 5 }], ['padrao', { ids: [], versao: v }], ['padrao', { ids: 'x', versao: v }],
+    ['padrao', { ids: [['guarda.teto5h']], versao: v }], ['padrao', { ids: [5], versao: v }],
+    ['padrao', { ids: ['barra.mostrar.sessao', 'nao.existe'], versao: v }], ['padrao', { ids: ['guarda.teto5h', 'aprendizado.ligado'], versao: v }],
+    ['desfazer', { token: { antes: { 'guarda.teto5h': 50, 'nao.existe': 1 } } }],
+    ['desfazer', { token: { antes: { 'guarda.teto5h': 50 } }, superficie: 5 }],
+    ['agente', { nome: 5, escolha: { model: 'opus' }, versao: v }], ['agente', { nome: 'busca', escolha: [], versao: v }],
+    ['agente', { nome: 'busca', escolha: null, versao: v }], ['agente', { nome: 'busca', escolha: {}, versao: v }],
+    ['agente', { nome: 'busca', escolha: { model: 'opus', effort: 'low' }, versao: v }], ['agente', { nome: 'busca', escolha: { model: 'opus' }, versao: 7 }],
+    ['agente', { nome: 'busca', escolha: { model: 'xpto' }, versao: v }], ['agente', { nome: 'busca', escolha: { effort: 'xpto' }, versao: v }],
+    ['agente', { nome: 'busca', escolha: { model: 5 }, versao: v }], ['agente', { nome: 'busca', escolha: { effort: 5 }, versao: v }],
+    ['agente', { nome: 'busca', escolha: { cor: 'azul' }, versao: v }],
+    ['subida-remover', { agente: 'Explore', versao: 5 }], ['subida-remover', { agente: 'Explore' }],
+    ['janela', { texto: 'xpto', versao: v, superficie: 'mobile' }], ['janela', { texto: '', versao: v }], ['janela', { texto: 'seg-sex 9-21', versao: 5 }], ['janela', { texto: 5, versao: v }],
+    ['aprendizado', { ligar: 'sim' }], ['aprendizado', {}], ['modo', { leve: 'sim' }], ['modo', {}],
+  ];
+  for (const [comando, corpo] of casos) assert.deepEqual(rodar(d, comando, corpo).saida, INVALIDO_CLI, `${comando} ${JSON.stringify(corpo)}`);
+  assert.deepEqual(lerArq(d), { guarda: { teto5h: 80 } });
+});
+
+test('gravar com um valor igual ao lido e outro diferente grava os dois; padrao com versão velha → mudou (painel-cli.js:94, 115)', () => {
+  const d = novo({ guarda: { teto5h: 80 } });
+  const g = rodar(d, 'gravar', { mudancas: { 'guarda.teto5h': 80, 'barra.mostrar.sessao': true }, versao: versaoDe(d) }).saida;
+  assert.equal(g.ok, true);
+  assert.equal(g.semEfeito, undefined);
+  assert.deepEqual(lerArq(d), { guarda: { teto5h: 80 }, barra: { mostrar: { sessao: true } } });
+  assert.deepEqual(rodar(d, 'padrao', { ids: ['barra.mostrar.sessao'], versao: 'velha' }).saida, MUDOU_CLI);
+  assert.deepEqual(rodar(d, 'padrao', { versao: 'velha' }).saida, MUDOU_CLI);
+  assert.equal(lerArq(d).barra.mostrar.sessao, true);
+  // tudo já no padrão com versão velha: mudou, não semEfeito (painel-cli.js:115)
+  const limpo = novo({ guarda: { teto5h: 80 } });
+  assert.deepEqual(rodar(limpo, 'padrao', { ids: ['barra.mostrar.sessao'], versao: 'velha' }).saida, MUDOU_CLI);
+});
+
+test('padrao e desfazer em mobile: o que só aperta grava (painel-cli.js:111, 130)', () => {
+  const d = novo({ protecoes: { arquivos: false } });
+  const p = rodar(d, 'padrao', { ids: ['protecoes.arquivos'], versao: versaoDe(d), superficie: 'mobile' }).saida;
+  assert.equal(p.ok, true);
+  assert.equal(lerArq(d).protecoes?.arquivos === false, false);
+  const e = novo({ guarda: { teto5h: 70 } });
+  const g = rodar(e, 'gravar', { mudancas: { 'guarda.teto5h': 95 }, versao: versaoDe(e), superficie: 'terminal' }).saida;
+  assert.equal(g.ok, true);
+  const u = rodar(e, 'desfazer', { token: g.desfazer, superficie: 'mobile' }).saida;
+  assert.equal(u.ok, true);
+  assert.equal(lerArq(e).guarda.teto5h, 70);
+});
+
+test('aprendizado em mobile é recusado antes de qualquer coisa (painel-cli.js:230)', () => {
+  const d = novo();
+  for (const ligar of [true, false]) assert.deepEqual(rodar(d, 'aprendizado', { ligar, superficie: 'mobile' }).saida, SUPERFICIE);
+  assert.equal(fs.existsSync(path.join(d, 'otel')), false);
+});
+
+test('agente: failure que não é de versão nem de valor responde erro; off grava {ativo:false}; igual ao atual é semEfeito só com a versão em dia (painel-cli.js:53-54, 152, 173, 182-186)', () => {
+  const quebrado = novo();
+  fs.writeFileSync(arquivo(quebrado), '{ não é json');
+  assert.deepEqual(rodar(quebrado, 'agente', { nome: 'busca', escolha: { model: 'opus' }, versao: 'ilegivel' }).saida, ERRO_CLI);
+  assert.equal(fs.readFileSync(arquivo(quebrado), 'utf8'), '{ não é json');
+
+  const d = novo({ agentes: { busca: { model: 'opus' } } });
+  assert.equal(rodar(d, 'agente', { nome: 'busca', escolha: { model: 'off' }, versao: versaoDe(d) }).saida.ok, true);
+  assert.deepEqual(lerArq(d).agentes.busca, { model: 'opus', ativo: false });
+  const e = novo({ agentes: { busca: { model: 'opus' } } });
+  assert.deepEqual(rodar(e, 'agente', { nome: 'busca', escolha: { model: 'opus' }, versao: versaoDe(e) }).saida, { ok: true, semEfeito: true, versao: versaoDe(e) });
+  assert.deepEqual(rodar(e, 'agente', { nome: 'busca', escolha: { model: 'opus' }, versao: 'velha' }).saida, MUDOU_CLI);
+  // mesmo modelo e outro effort, outro modelo e mesmo effort, e religar: gravam.
+  assert.equal(rodar(e, 'agente', { nome: 'busca', escolha: { effort: 'medium' }, versao: versaoDe(e) }).saida.semEfeito, undefined);
+  assert.deepEqual(lerArq(e).agentes.busca, { model: 'opus', effort: 'medium' });
+  assert.equal(rodar(e, 'agente', { nome: 'busca', escolha: { model: 'sonnet' }, versao: versaoDe(e) }).saida.semEfeito, undefined);
+  assert.equal(lerArq(e).agentes.busca.model, 'sonnet');
+  // effort escolhido já é o efetivo (low, o da paleta) com entrada que não o traz: semEfeito, arquivo intacto (painel-cli.js:173)
+  const g = novo({ agentes: { busca: { model: 'opus' } } });
+  const antesG = fs.readFileSync(arquivo(g), 'utf8');
+  assert.deepEqual(rodar(g, 'agente', { nome: 'busca', escolha: { effort: 'low' }, versao: versaoDe(g) }).saida, { ok: true, semEfeito: true, versao: versaoDe(g) });
+  assert.equal(fs.readFileSync(arquivo(g), 'utf8'), antesG);
+  const f = novo({ agentes: { busca: { model: 'opus', ativo: false } } });
+  assert.equal(rodar(f, 'agente', { nome: 'busca', escolha: { model: 'opus' }, versao: versaoDe(f) }).saida.semEfeito, undefined);
+  assert.equal(lerArq(f).agentes.busca.ativo, undefined);
+});
+
+test('portão em mobile: toda gravação de janela recusa, inclusive gravar; subida-remover só aperta e passa (painel-cli.js:199-211)', () => {
+  const d = novo({ roteamento: { subir: { Explore: 'opus' } } });
+  assert.deepEqual(rodar(d, 'janela', { texto: 'seg-sex 9-21', versao: versaoDe(d), superficie: 'mobile' }).saida, SUPERFICIE);
+  assert.equal(lerArq(d).janela, undefined);
+  assert.equal(rodar(d, 'subida-remover', { agente: 'Explore', versao: versaoDe(d), superficie: 'mobile' }).saida.ok, true);
+  assert.equal(lerArq(d).roteamento, undefined);
+});
+
+test('aprendizado desligar com o ligado.json: ok true e o arquivo sai (painel-cli.js:223)', () => {
+  const d = novo();
+  fs.mkdirSync(path.join(d, 'otel'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'otel', 'ligado.json'), JSON.stringify({ v: 1 }));
+  const r = rodarEnv(d, 'aprendizado', { ligar: false }, { HADOUKEN_SETTINGS: path.join(d, 'settings.json') });
+  assert.deepEqual(r.saida, { ok: true });
+  assert.equal(fs.existsSync(path.join(d, 'otel', 'ligado.json')), false);
+});
+
+test('agente: off num agente que está no padrão grava {ativo:false}, não remove a entrada (painel-cli.js:152)', () => {
+  const d = novo();
+  assert.equal(rodar(d, 'agente', { nome: 'busca', escolha: { model: 'off' }, versao: versaoDe(d) }).saida.ok, true);
+  assert.deepEqual(lerArq(d).agentes, { busca: { ativo: false } });
+  assert.equal(rodar(d, 'ler', {}).saida.agentes.find((a) => a.nome === 'busca').ativo, false);
+});
+
+test('modo: gravação que falha → erro, não ok com ateMs nulo (painel-cli.js:233)', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, () => {
+  const d = novo();
+  fs.chmodSync(d, 0o555);
+  try {
+    assert.deepEqual(rodar(d, 'modo', { leve: true, superficie: 'terminal' }).saida, ERRO_CLI);
+  } finally {
+    fs.chmodSync(d, 0o755);
+  }
+});
+
+test('ler: aprendizado.ligado do painel e subidas em ordem alfabética (painel-cli.js:67, 78)', () => {
+  const d = novo({ roteamento: { subir: { zeta: 'opus', Explore: 'opus', alfa: 'sonnet', beta: 'opus' } } });
+  assert.deepEqual(rodar(d, 'ler', {}).saida.aprendizado, { ligado: false });
+  assert.deepEqual(rodar(d, 'ler', {}).saida.subidas.map((s) => s.agente), ['Explore', 'alfa', 'beta', 'zeta']);
+  fs.mkdirSync(path.join(d, 'otel'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'otel', 'ligado.json'), JSON.stringify({ v: 1 }));
+  assert.deepEqual(rodar(d, 'ler', {}).saida.aprendizado, { ligado: true });
+});
