@@ -16,7 +16,7 @@ export const PADRAO_ROTEAMENTO = Object.freeze({
 const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const proprio = (o, k) => (ehObjeto(o) && Object.hasOwn(o, k) ? o[k] : undefined);
 const copia = () => ({ ...PADRAO_ROTEAMENTO, otimizacoes: { ...PADRAO_ROTEAMENTO.otimizacoes }, subir: {} });
-const AGENTE_SUBIDA = /^[A-Za-z0-9][A-Za-z0-9:_-]{0,63}$/;
+export const AGENTE_SUBIDA = /^[A-Za-z0-9][A-Za-z0-9:_-]{0,63}$/;
 const FAMILIAS_SUBIDA = new Set(['haiku', 'sonnet', 'opus']);
 
 export function roteamentoDaConfig(valor) {

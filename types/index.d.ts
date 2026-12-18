@@ -16,15 +16,46 @@ export type ItemPainel = {
   aperto: number | null
 }
 
-export type DadosPainel = { versao: string; itens: ItemPainel[]; avisos: string[] }
+// Um agente da paleta efetiva (src/painel-cli.js, `ler`): o que vale hoje, o
+// padrão da paleta e a subida aprovada (família) ou null.
+export type AgentePainel = {
+  nome: string
+  model: string
+  effort: string
+  ativo: boolean
+  padrao: { model: string; effort: string }
+  subida: string | null
+}
+
+export type SubidaPainel = { agente: string; familia: string }
+
+export type DadosPainel = {
+  versao: string
+  itens: ItemPainel[]
+  avisos: string[]
+  agentes: AgentePainel[]
+  subidas: SubidaPainel[]
+  // null: o CLI não devolveu o campo (a aba ou o botão some).
+  janela: { texto: string | null; aviso: string | null } | null
+  aprendizado: { ligado: boolean } | null
+  modo: { leve: boolean; ateMs: number | null } | null
+}
+
+// O token que gravar/padrao devolvem e desfazer devolve ao CLI (D9: só itens).
+export type TokenDesfazer = { antes: Record<string, boolean | number | null>; versaoDepois: string; ate: number }
 
 export type PainelEstado = {
   aba: Aba
   foco: string | null
+  // id do inteiro com o campo aberto.
   editando: string | null
   mensagem: { linha: string; texto: string } | null
-  desfazer: object | null
+  desfazer: TokenDesfazer | null
+  // 'aprendizado:ligar' ou 'aprendizado:desligar' depois do primeiro Enter,
+  // até o segundo ou outro clique.
   armado: string | null
+  // O CLI do aprendizado está rodando: o botão ignora o Enter.
+  executando: boolean
   dados: DadosPainel | null
 }
 
