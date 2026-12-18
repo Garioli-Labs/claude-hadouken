@@ -137,8 +137,8 @@ O hadouken espalha a configuração em quatro comandos digitados (`/hadouken:lim
 ### 3.4 O que é afrouxar
 
 - Item de `ITENS`: o que `validar(...).afrouxa` disser, com estes valores em `tabela.js`: `roteamento.negarN1` e `negarN2` com `frouxo: 'desligar'`; `guarda.perguntar` com `frouxo: 'ligar'` (false → true afrouxa), sentido que `validar` reconhece.
-- Agente: afrouxa só quando a mudança aprova algo que o valor ANTERIOR não aprovava — modelo forte (`busca`/`varredor`/`mecanico` com `opus`/`fable`) ou effort alto (`busca`/`varredor` com `xhigh`/`max`) que N1/N2 negariam; ex.: `busca` de `opus·xhigh` para `opus` aperta. Desligar, rebaixar, voltar ao padrão e remover subida apertam.
-- Janela: toda gravação que não seja `off` afrouxa (adia a projeção G2); `off` aperta.
+- Agente: afrouxa só quando a mudança aprova algo que o valor ANTERIOR não aprovava. `afrouxaAgente(nome, antes, depois)` decide por valor, não por marca: para cada par modelo × effort de despacho, avalia N1/N2 com a config `antes` e com a config `depois`; afrouxa se algum par passa a ser aprovado. Exemplos: `busca` de `opus·xhigh` para `opus` aperta; `busca` de `opus` para `fable` afrouxa (N1 negava `fable` antes); `fable` para `opus` afrouxa (a config aprova o valor exato; `opus` não era aprovado); `xhigh` para `max` afrouxa. Desligar, rebaixar, voltar ao padrão e remover subida apertam. Effort alto num agente que N1/N2 não cobrem (ex.: `mecanico` em `max`) não afrouxa por esta regra, embora custe mais (decisão 19).
+- Janela: toda gravação afrouxa, inclusive `off`: com `horizonte7dH` entre o estouro previsto com janela e sem ela, tirar a janela pode impedir o G2 de disparar (reproduzido na auditoria da Fatia 6: segunda 11:00, 73 %, 3 pt/h → estouro em 6 h com `seg-sex 9-21` e 9 h sem janela).
 - Aprendizado no painel: ligar e desligar só nas superfícies permitidas — desligar solta o aperto; ligar baixa um binário e grava o `settings.json`.
 - Desfazer: afrouxa quando desfaz um aperto; o CLI calcula `afrouxa` sobre o estado que o token restaura.
 - Modo leve e as 5 caixas `barra.mostrar.*`: não afrouxam (`frouxo: null`).
