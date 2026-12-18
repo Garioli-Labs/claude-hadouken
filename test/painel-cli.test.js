@@ -902,12 +902,10 @@ test('registro: gravar, padrao, agente, janela e digitado que afrouxam em termin
     const casos = [
       ['gravar', () => ({ mudancas: { 'guarda.teto5h': 95 } }), 'guarda.teto5h'],
       ['padrao', () => ({ ids: ['guarda.teto5h'] }), 'guarda.teto5h'],
-      ['padrao', () => ({}), 'padrao-tudo'],
       ['agente', () => ({ nome: 'varredor', escolha: { model: 'opus' } }), 'agente.varredor'],
       ['janela', () => ({ texto: 'seg-sex 9-21' }), 'janela'],
       ['janela', () => ({ texto: 'off' }), 'janela'],
       ['digitado', () => ({ comando: 'config', args: 'guarda.teto5h 95' }), 'guarda.teto5h'],
-      ['digitado', () => ({ comando: 'limites', args: 'padrao' }), 'padrao-tudo'],
     ];
     for (const [comando, dados, alvo] of casos) {
       const d = novo({ ...APERTADA, janela: { dias: [1, 2, 3, 4, 5], de: 9, ate: 21 } });
@@ -920,14 +918,14 @@ test('registro: gravar, padrao, agente, janela e digitado que afrouxam em termin
   }
 });
 
-test('registro: desfazer de um aperto não registra; desfazer que solta registra desfazer', () => {
+test('registro: desfazer de um aperto não registra; desfazer que solta registra o id', () => {
   const d = novo({ guarda: { teto5h: 95 } });
   const aperta = rodar(d, 'gravar', { mudancas: { 'guarda.teto5h': 80 }, versao: versaoDe(d) }).saida;
   assert.equal(aperta.ok, true);
   assert.deepEqual(afrouxadas(d), []);
   assert.equal(rodar(d, 'desfazer', { token: aperta.desfazer }).saida.ok, true);
   assert.equal(lerArq(d).guarda.teto5h, 95);
-  assert.deepEqual(afrouxadas(d), ['terminal:desfazer']);
+  assert.deepEqual(afrouxadas(d), ['terminal:guarda.teto5h']);
   const e = novo({ guarda: { teto5h: 80 } });
   const solta = rodar(e, 'gravar', { mudancas: { 'guarda.teto5h': 95 }, versao: versaoDe(e) }).saida;
   assert.deepEqual(afrouxadas(e), ['terminal:guarda.teto5h']);
@@ -1043,4 +1041,14 @@ test('nenhum outro comando do CLI consome o aviso (gravar, padrao, agente, janel
   rodar(d, 'digitado', { comando: 'limites', args: '', superficie: 'mobile' });
   // A janela afrouxou e entrou no aviso; o que estava lá segue, nada foi consumido.
   assert.deepEqual(lerAviso(d).alvos.map((a) => a.alvo).sort(), ['guarda.teto5h', 'janela']);
+});
+
+test('registro: voltar tudo ao padrão registra um alvo por id que afrouxou (nada de padrao-tudo)', () => {
+  for (const [comando, dados] of [['padrao', () => ({})], ['digitado', () => ({ comando: 'limites', args: 'padrao' })]]) {
+    const d = novo(APERTADA);
+    const r = rodar(d, comando, { ...dados(), versao: versaoDe(d), superficie: 'terminal' }).saida;
+    assert.equal(r.ok, true, JSON.stringify(r));
+    assert.deepEqual(afrouxadas(d).slice().sort(), ['terminal:guarda.teto5h', 'terminal:guarda.teto7d'], comando);
+    assert.deepEqual(lerAviso(d).alvos.map((a) => a.alvo).sort(), ['guarda.teto5h', 'guarda.teto7d'], comando);
+  }
 });

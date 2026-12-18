@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 // O fuso da linha do aviso é o local (spec v0.7.0 R-E3): fixo antes de qualquer Date.
 process.env.TZ = 'America/Sao_Paulo';
 
-const { avisoAfrouxadas, marcarAfrouxadasVistas, registrarAfrouxada, ARQ_AFROUXADA_AVISAR, LINHA_ILEGIVEL } = await import('../src/config/afrouxada.js');
+const { avisoAfrouxadas, lerAvisoAfrouxadas, marcarAfrouxadasVistas, registrarAfrouxada, ARQ_AFROUXADA_AVISAR, LINHA_ILEGIVEL } = await import('../src/config/afrouxada.js');
 const { lerEventos, TIPOS_EVENTO } = await import('../src/guarda/registros.js');
 
 // Registro do que afrouxou a config (spec v0.7.0 §3.5, §4.4, R-E1 a R-E3 e
@@ -215,4 +217,87 @@ test('pasta que não existe ou sem permissão de escrita: nada lança (E5)', (t)
     assert.doesNotThrow(() => { r = registrarAfrouxada(d, 'terminal', 'janela', T0); });
     assert.equal(r.ok, false);
   } finally { fs.chmodSync(d, 0o700); }
+});
+
+// ---- Trava própria do aviso e consumo só do que foi lido (2ª auditoria, achado F) ----
+
+const MODULO = fileURLToPath(new URL('../src/config/afrouxada.js', import.meta.url));
+const registrarEmProcesso = (d, alvo) => new Promise((resolve, reject) => {
+  const filho = spawn(process.execPath, ['--input-type=module', '-e',
+    `import { registrarAfrouxada } from ${JSON.stringify(MODULO)}; process.stdout.write(JSON.stringify(registrarAfrouxada(${JSON.stringify(d)}, 'terminal', ${JSON.stringify(alvo)}, ${T0})));`],
+  { stdio: ['ignore', 'pipe', 'inherit'] });
+  let saida = '';
+  filho.stdout.on('data', (c) => { saida += c; });
+  filho.on('error', reject);
+  filho.on('close', () => resolve(saida));
+});
+
+test('24 processos registrando juntos: os 24 alvos ficam no aviso (sem perda por leitura-escrita concorrente)', async () => {
+  const d = novoDir();
+  const alvos = Array.from({ length: 24 }, (_, i) => `guarda.t${i}`);
+  const saidas = await Promise.all(alvos.map((a) => registrarEmProcesso(d, a)));
+  for (const s of saidas) assert.deepEqual(JSON.parse(s), { ok: true });
+  assert.deepEqual(lerPendente(d).alvos.map((a) => a.alvo).sort(), [...alvos].sort());
+  assert.equal(fs.existsSync(path.join(d, 'config-afrouxada-avisar.lock')), false, 'a trava sai ao fim');
+});
+
+test('24 processos no mesmo alvo: o n soma 24', async () => {
+  const d = novoDir();
+  await Promise.all(Array.from({ length: 24 }, () => registrarEmProcesso(d, 'guarda.teto5h')));
+  const a = lerPendente(d).alvos;
+  assert.equal(a.length, 1);
+  assert.equal(a[0].n, 24);
+});
+
+test('trava vencida (de processo que morreu) não impede o registro; a trava fresca de outro não perde a gravação', () => {
+  const d = novoDir();
+  const trava = path.join(d, 'config-afrouxada-avisar.lock');
+  fs.writeFileSync(trava, '');
+  const velha = new Date(Date.now() - 60_000);
+  fs.utimesSync(trava, velha, velha);
+  assert.deepEqual(registrarAfrouxada(d, 'terminal', 'janela', T0), { ok: true });
+  assert.deepEqual(lerPendente(d).alvos.map((a) => a.alvo), ['janela']);
+  assert.equal(fs.existsSync(trava), false);
+  const f = novoDir();
+  fs.writeFileSync(path.join(f, 'config-afrouxada-avisar.lock'), '');
+  // Sem conseguir a trava dentro da espera, grava mesmo assim: a config já foi gravada e o rastro não se perde.
+  assert.deepEqual(registrarAfrouxada(f, 'terminal', 'janela', T0), { ok: true });
+  assert.deepEqual(lerPendente(f).alvos.map((a) => a.alvo), ['janela']);
+});
+
+test('consumo com o que foi lido: o registro que chegou entre a leitura e a remoção sobrevive', () => {
+  const d = novoDir();
+  registrarAfrouxada(d, 'terminal', 'guarda.teto5h', T0);
+  registrarAfrouxada(d, 'terminal', 'guarda.teto7d', T0 + MIN);
+  const lido = lerAvisoAfrouxadas(d);
+  assert.match(lido.linha, /guarda\.teto7d/);
+  assert.equal(lido.vistos.length, 2);
+  registrarAfrouxada(d, 'vscode', 'janela', T0 + 2 * MIN);
+  registrarAfrouxada(d, 'terminal', 'guarda.teto5h', T0 + 3 * MIN);
+  assert.equal(marcarAfrouxadasVistas(d, lido.vistos), true);
+  // 'janela' é novo; guarda.teto5h mudou (n e ultimo): continua, inteiro; guarda.teto7d, visto igual, sai.
+  assert.deepEqual(lerPendente(d).alvos.map((a) => [a.alvo, a.n]).sort(), [['guarda.teto5h', 2], ['janela', 1]]);
+  const lido2 = lerAvisoAfrouxadas(d);
+  assert.equal(marcarAfrouxadasVistas(d, lido2.vistos), true);
+  assert.equal(fs.existsSync(pendente(d)), false);
+});
+
+test('consumo do aviso ilegível visto: sai; se um aviso válido o substituiu antes, fica', () => {
+  const d = novoDir();
+  fs.writeFileSync(pendente(d), '{quebrado');
+  const lido = lerAvisoAfrouxadas(d);
+  assert.equal(lido.linha, LINHA_ILEGIVEL);
+  assert.equal(lido.vistos, null);
+  registrarAfrouxada(d, 'terminal', 'janela', T0);
+  assert.equal(marcarAfrouxadasVistas(d, lido.vistos), false);
+  assert.deepEqual(lerPendente(d).alvos.map((a) => a.alvo), ['janela']);
+  const e = novoDir();
+  fs.writeFileSync(pendente(e), '{quebrado');
+  assert.equal(marcarAfrouxadasVistas(e, lerAvisoAfrouxadas(e).vistos), true);
+  assert.equal(fs.existsSync(pendente(e)), false);
+});
+
+test('lerAvisoAfrouxadas: sem aviso, linha e vistos nulos; nunca lança', () => {
+  assert.deepEqual(lerAvisoAfrouxadas(novoDir()), { linha: null, vistos: null });
+  assert.deepEqual(lerAvisoAfrouxadas(null), { linha: null, vistos: null });
 });

@@ -113,7 +113,7 @@ test('painel-api: gravar, voltar ao padrão e desfazer que afrouxam gravam o eve
   assert.equal((await afrouxadas()).length, antes, 'apertar não registra');
   assert.equal((await m.desfazer(p.desfazer)).ok, true);
   assert.equal((await afrouxadas()).length, antes + 1, 'desfazer um aperto solta');
-  assert.ok((await afrouxadas()).includes('vscode:desfazer'));
+  assert.ok((await afrouxadas()).includes('vscode:guarda.teto5h'));
   fs.rmSync(arquivoAviso);
   await m.gravarConfiguracao({ 'guarda.teto5h': 50 }, { versao: (await m.lerConfiguracao()).versao });
   const v = (await m.lerConfiguracao()).versao;
