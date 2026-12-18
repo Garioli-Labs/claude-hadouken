@@ -502,11 +502,12 @@ test('gate antes dos imports: sessão não registrada não carrega estado.js nem
   // a v0.5.5, o segmento da saúde, pelo caminho leve (saude/barra.js,
   // faixas.js e modo.js). Aqui não há saude.json, então o disparo do coletor
   // carrega também o ler.js da saúde (e trava-pid.js), depois da barra
-  // escrita; com saude.json fresco, não (teste abaixo).
+  // escrita; com saude.json fresco, não (teste abaixo). Desde a Fatia 3 da
+  // v0.7.0, config/trava.js, que janela.js importa para gravarJanela.
   assert.deepEqual(dentro.nomes, [
     'aperto.js', 'arquivo.js', 'arquivos.js', 'ativas.js', 'avaliar.js', 'barra.js', 'barrinha.js', 'base.js', 'config.js', 'estado.js',
     'eventos.js', 'faixas.js', 'fila.js', 'formato.js', 'gatilhos.js', 'janela.js', 'ler-uso.js', 'ler.js', 'liberacao.js', 'mensagens.js', 'modo.js',
-    'previsao.js', 'registros.js', 'statusline.js', 'tabela.js', 'trava-pid.js', 'travas.js', 'util.js',
+    'previsao.js', 'registros.js', 'statusline.js', 'tabela.js', 'trava-pid.js', 'trava.js', 'travas.js', 'util.js',
   ]);
   // Com saude.json fresco, o caminho leve só: nada de trava-pid.js.
   fs.writeFileSync(path.join(home, 'saude.json'), JSON.stringify({ versao: 1, em: Date.now(), ram: { usadaPct: 50 } }));

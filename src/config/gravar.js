@@ -8,6 +8,7 @@ import { ARQ_CONFIG } from '../guarda/config.js';
 import { anexarEvento } from '../guarda/registros.js';
 import { lerConfiguracao, validar } from './ler.js';
 import { ITEM, ITENS } from './tabela.js';
+import { guardarBackupConfig, pegarTravaConfig } from './trava.js';
 
 // Gravar a configuração (spec v0.5.3 VS Code §2.1). A validação que vale é
 // a de quem grava. Confere a versão lida (sha256 do arquivo), para não
@@ -19,8 +20,6 @@ import { ITEM, ITENS } from './tabela.js';
 // sobreviver a JSON), vale 15 min e só na versão gravada. Nunca lança.
 
 const CONFIG_MAX_BYTES = 64 * 1024;
-const BACKUPS = 3;
-const BACKUP = /^config\.json\.bak-\d{8}T\d{9}$/;
 const DESFAZER_MS = 15 * 60_000;
 // id da configuração → item do aprendizado com aperto.
 const APERTO = Object.freeze({ 'guarda.teto7d': 'guarda.teto7d', 'guarda.fable.tetoPct': 'guarda.fableTetoPct' });
@@ -108,21 +107,6 @@ function aplicar(json, ops) {
   return novo;
 }
 
-const carimbo = (ms) => new Date(ms).toISOString().replace(/[-:.Z]/g, '');
-
-function guardarBackup(dir, arquivo, agoraMs) {
-  for (let i = 0; i < 1000; i++) {
-    try {
-      fs.copyFileSync(arquivo, path.join(dir, `${ARQ_CONFIG}.bak-${carimbo(agoraMs + i)}`), fs.constants.COPYFILE_EXCL);
-      break;
-    } catch (e) {
-      if (e?.code !== 'EEXIST') throw e;
-    }
-  }
-  const nomes = fs.readdirSync(dir).filter((n) => BACKUP.test(n) && fs.lstatSync(path.join(dir, n)).isFile()).sort();
-  for (const n of nomes.slice(0, -BACKUPS)) fs.rmSync(path.join(dir, n), { force: true });
-}
-
 function soltarApertos(dir, ids, agoraMs) {
   const itens = ids.filter((id) => Object.hasOwn(APERTO, id)).map((id) => APERTO[id]);
   if (itens.length === 0 || !ligadoExiste(dir)) return;
@@ -140,31 +124,6 @@ function soltarApertos(dir, ids, agoraMs) {
   } finally {
     t.soltar();
   }
-}
-
-// Um gravador por vez (a janela, o /hadouken:limites e o desfazer): sem a
-// trava, dois liam a mesma versão e o segundo apagava o primeiro (revisão do
-// branch, achado 18). Arquivo criado com 'wx'; vencido em 10 s.
-const ARQ_TRAVA_CONFIG = 'config.json.lock';
-const TRAVA_CONFIG_VENCIDA_MS = 10_000;
-function pegarTravaConfig(dir, agoraMs) {
-  const arquivo = path.join(dir, ARQ_TRAVA_CONFIG);
-  for (let tentativa = 0; tentativa < 2; tentativa++) {
-    try {
-      fs.closeSync(fs.openSync(arquivo, 'wx'));
-      return () => fs.rmSync(arquivo, { force: true });
-    } catch (e) {
-      if (e?.code !== 'EEXIST' || tentativa > 0) return null;
-      try {
-        const info = fs.lstatSync(arquivo);
-        if (!info.isFile() || Math.abs(agoraMs - info.mtimeMs) <= TRAVA_CONFIG_VENCIDA_MS) return null;
-        fs.rmSync(arquivo, { force: true });
-      } catch {
-        return null;
-      }
-    }
-  }
-  return null;
 }
 
 // O núcleo: confere a versão, aplica, faz o backup e grava, com a trava.
@@ -189,7 +148,7 @@ function gravarOpsTravado(dir, ops, versao, agoraMs, afrouxou) {
     antes[id] = v === undefined ? null : v;
   }
   const novo = aplicar(bruto.json, ops);
-  if (bruto.existe) guardarBackup(dir, arquivo, agoraMs);
+  if (bruto.existe) guardarBackupConfig(dir, agoraMs);
   if (!gravarJsonAtomico(arquivo, novo).ok) return { ok: false, motivo: 'erro' };
   soltarApertos(dir, afrouxou, agoraMs);
   const versaoDepois = lerConfiguracao(dir).versao;

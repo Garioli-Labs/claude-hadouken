@@ -87,7 +87,8 @@ test('hooks.json liga cada hook novo em forma exec, com os timeouts da spec', ()
   // 49 desde a v0.6.0: + 1 do /hadouken:janela (janela.js).
   // 50 desde a Tarefa 7: + 1 do /hadouken:agentes (agentes.js).
   // 51 desde a v0.7.0: + 1 do /hadouken:config (config.js).
-  assert.equal(novos.length, 51);
+  // 49 desde a Fatia 3 da v0.7.0: saem /hadouken:janela e /hadouken:agentes.
+  assert.equal(novos.length, 49);
   for (const x of novos) {
     assert.equal(x.command, 'node');
     assert.equal(x.args.length, 1);

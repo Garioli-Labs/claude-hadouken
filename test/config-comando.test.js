@@ -68,6 +68,21 @@ test('lerPedidoLimites: booleano → usar-config (T10)', () => {
   assert.deepEqual(lerPedidoLimites('guarda.ligada 1'), { acao: 'invalido' });
 });
 
+test('lerPedidoConfig: agentes e janela levam o resto cru à gramática deles (R-C3, RF2)', () => {
+  assert.deepEqual(lerPedidoConfig('agentes'), { acao: 'agentes', args: '' });
+  assert.deepEqual(lerPedidoConfig('agentes busca opus'), { acao: 'agentes', args: 'busca opus' });
+  assert.deepEqual(lerPedidoConfig('AGENTES Busca OPUS'), { acao: 'agentes', args: 'Busca OPUS' });
+  assert.deepEqual(lerPedidoConfig('  janela   seg-sex 9-21 '), { acao: 'janela', args: 'seg-sex 9-21 ' });
+  assert.deepEqual(lerPedidoConfig('janela sáb 9-21'), { acao: 'janela', args: 'sáb 9-21' });
+  assert.deepEqual(lerPedidoConfig('janela off'), { acao: 'janela', args: 'off' });
+  // /hadouken:limites não conhece as duas formas.
+  assert.deepEqual(lerPedidoLimites('agentes busca opus'), { acao: 'invalido' });
+  assert.deepEqual(lerPedidoLimites('janela off'), { acao: 'invalido' });
+  // Só a primeira palavra inteira conta.
+  assert.deepEqual(lerPedidoConfig('agentesx busca'), { acao: 'invalido' });
+  assert.deepEqual(lerPedidoConfig('guarda.teto5h agentes'), { acao: 'invalido' });
+});
+
 test('lerPedidoConfig: item de qualquer grupo', () => {
   assert.deepEqual(lerPedidoConfig('roteamento.negarN1 desliga'), { acao: 'gravar', id: 'roteamento.negarN1', valor: false });
   assert.deepEqual(lerPedidoConfig('guarda.teto5h 90'), { acao: 'gravar', id: 'guarda.teto5h', valor: 90 });
@@ -270,7 +285,7 @@ test('skill e hooks.json de hadouken:config', () => {
   const skill = fs.readFileSync(path.join(repo, 'skills', 'config', 'SKILL.md'), 'utf8');
   assert.match(skill, /^---\nname: config\n/);
   assert.match(skill, /\ndisable-model-invocation: true\n/);
-  assert.ok(skill.includes('/hadouken:config [item valor | item padrao | padrao]'));
+  assert.ok(skill.includes('/hadouken:config [item valor | item padrao | padrao | agentes … | janela …]'));
   const hooks = JSON.parse(fs.readFileSync(path.join(repo, 'hooks', 'hooks.json'), 'utf8'));
   const m = hooks.hooks.UserPromptExpansion.find((h) => h.matcher === 'hadouken:config');
   assert.deepEqual(m.hooks, [{ type: 'command', command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/src/hooks/config.js'], timeout: 10 }]);

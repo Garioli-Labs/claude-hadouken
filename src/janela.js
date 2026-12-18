@@ -1,7 +1,8 @@
-import fs from 'node:fs';
 import path from 'node:path';
 import { numeroFinito } from './base.js';
-import { lerJson, gravarJsonAtomico } from './estado.js';
+import { lerJson } from './estado.js';
+import { isDeepStrictEqual } from 'node:util';
+import { gravarConfigTravado } from './config/trava.js';
 
 // Janela de trabalho (spec v0.6.0 §4, Fatia 2): a chave `janela` do
 // config.json do hadouken, `{ "dias": ["seg", ...], "inicio": "09:00", "fim":
@@ -174,9 +175,9 @@ export function avancarUteis(janela, t0Ms, minutos) {
   }
 }
 
-// --- Comando /hadouken:janela (spec v0.6.0 §4, Tarefa 4) ---
+// --- Comando /hadouken:config janela (spec v0.6.0 §4, Tarefa 4; prefixo da v0.7.0, R-C3) ---
 
-const ERRO_ARGS = 'janela inválida. Uso: /hadouken:janela [seg-sex 9-21 | seg,qua,sex 08:30-18:00 | off]';
+const ERRO_ARGS = 'janela inválida. Uso: /hadouken:config janela [seg-sex 9-21 | seg,qua,sex 08:30-18:00 | off]';
 const ERRO = Object.freeze({ acao: 'erro', msg: ERRO_ARGS });
 const ARGS_MAX = 128;
 const HORA_ARG = /^(\d{1,2})(?::(\d{2}))?$/;
@@ -204,7 +205,7 @@ function lerDiasArg(texto) {
   return [...dias].sort((x, y) => x - y).map((d) => DIAS[d]);
 }
 
-// O texto digitado depois de /hadouken:janela. Vazio → mostrar; `off` →
+// O texto digitado depois de /hadouken:config janela. Vazio → mostrar; `off` →
 // remover; `<dias> <início>-<fim>` → gravar o valor já normalizado (dias por
 // nome, HH:MM) e conferido por validarJanela; o resto → erro com o uso. O
 // texto digitado nunca volta na mensagem. Nunca lança.
@@ -250,27 +251,30 @@ export function descreverJanela(janela) {
 }
 
 // Troca só a chave `janela` do config.json de <dir>, preservando as outras
-// (guarda, agentes), por gravarJsonAtomico. `valor` null remove a chave (sem
-// config.json, não há nada a remover e nada é criado). Arquivo presente mas
-// ilegível, ou que não é objeto: não grava ({ ok: false }), para não apagar o
-// que o usuário escreveu. `valor` que validarJanela recusa: { ok: false }.
-// Nunca lança.
-export function gravarJanela(dir, valor) {
+// (guarda, agentes), pela trava e pela versão de config/trava.js
+// (gravarConfigTravado: sem backup, sem token de desfazer). `valor` null
+// remove a chave. `opcoes = { versao?, agoraMs? }`: com `versao`, outro
+// gravador entre a leitura e esta gravação dá { ok: false, motivo: 'mudou' };
+// sem `versao`, só a trava vale. Sem efeito (remover o que não há, valor igual
+// ao gravado): { ok: true, semEfeito: true }, sem tocar no arquivo e sem
+// criar config.json. Arquivo presente mas ilegível ('ilegivel') ou que não é
+// objeto ('formato'): não grava, para não apagar o que o usuário escreveu.
+// `valor` que validarJanela recusa: { ok: false, motivo: 'valor' }. Nunca
+// lança.
+export function gravarJanela(dir, valor, opcoes) {
   try {
     if (typeof dir !== 'string' || dir === '') return { ok: false, motivo: 'dir' };
     if (valor !== null && validarJanela(valor).janela === null) return { ok: false, motivo: 'valor' };
-    const arquivo = path.join(dir, ARQ_CONFIG);
-    const lido = lerJson(arquivo, CONFIG_MAX_BYTES);
-    let config = {};
-    if (lido.ok) config = lido.valor;
-    else if (lido.motivo !== 'ausente' || fs.existsSync(arquivo)) return { ok: false, motivo: 'ilegivel' };
-    if (!ehObjeto(config)) return { ok: false, motivo: 'formato' };
-    if (valor === null) {
-      if (!Object.hasOwn(config, 'janela')) return { ok: true };
-      const { janela: _removida, ...resto } = config;
-      return gravarJsonAtomico(arquivo, resto);
-    }
-    return gravarJsonAtomico(arquivo, { ...config, janela: valor });
+    const agoraMs = Number.isFinite(opcoes?.agoraMs) ? opcoes.agoraMs : Date.now();
+    return gravarConfigTravado(dir, { versao: opcoes?.versao, agoraMs }, (config) => {
+      if (valor === null) {
+        if (!Object.hasOwn(config, 'janela')) return null;
+        const { janela: _removida, ...resto } = config;
+        return resto;
+      }
+      const novo = { ...config, janela: valor };
+      return isDeepStrictEqual(novo, config) ? null : novo;
+    });
   } catch {
     return { ok: false, motivo: 'erro' };
   }
