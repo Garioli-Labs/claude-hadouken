@@ -22,7 +22,7 @@ import { guardarBackupConfig, pegarTravaConfig } from './trava.js';
 const CONFIG_MAX_BYTES = 64 * 1024;
 const DESFAZER_MS = 15 * 60_000;
 // id da configuração → item do aprendizado com aperto.
-const APERTO = Object.freeze({ 'guarda.teto7d': 'guarda.teto7d', 'guarda.fable.tetoPct': 'guarda.fableTetoPct' });
+export const APERTO = Object.freeze({ 'guarda.teto7d': 'guarda.teto7d', 'guarda.fable.tetoPct': 'guarda.fableTetoPct' });
 
 const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 function proprio(o, k) {
@@ -128,6 +128,12 @@ function soltarApertos(dir, ids, agoraMs) {
 
 // O núcleo: confere a versão, aplica, faz o backup e grava, com a trava.
 function gravarOps(dir, ops, versao, agoraMs, afrouxou) {
+  // Sem operação (ex.: só `__proto__`, que o validar ignora, ou ids vazio): não
+  // reescreve o arquivo nem gira backup. Versão velha segue valendo 'mudou'.
+  if (Object.keys(ops).length === 0) {
+    const atual = lerConfiguracao(dir).versao;
+    return atual === versao ? { ok: true, semEfeito: true, versao: atual } : { ok: false, motivo: 'mudou' };
+  }
   const soltar = pegarTravaConfig(dir, agoraMs);
   if (soltar === null) return { ok: false, motivo: 'mudou' };
   try {

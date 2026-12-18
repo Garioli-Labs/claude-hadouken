@@ -22,8 +22,12 @@ function novo(config) {
   if (config !== undefined) fs.writeFileSync(path.join(d, 'config.json'), JSON.stringify(config));
   return d;
 }
+// Os comandos que gravam recebem `superficie` (Fatia 6, R-P7); sem a chave o
+// helper manda 'terminal'. Texto cru (string) segue como veio.
+const GRAVAM = new Set(['gravar', 'padrao', 'desfazer', 'agente', 'subida-remover', 'janela', 'aprendizado', 'modo', 'digitado']);
+const comSuperficie = (comando, dados) => (GRAVAM.has(comando) && dados !== null && typeof dados === 'object' && !('superficie' in dados) ? { ...dados, superficie: 'terminal' } : dados);
 function rodar(dir, comando, dados) {
-  const arg = typeof dados === 'string' ? dados : JSON.stringify(dados ?? {});
+  const arg = typeof dados === 'string' ? dados : JSON.stringify(comSuperficie(comando, dados) ?? {});
   const r = spawnSync(process.execPath, [CLI, comando, arg], { env: { ...process.env, HADOUKEN_HOME: dir }, encoding: 'utf8' });
   assert.equal(r.status, 0, `código ${r.status}; stderr: ${r.stderr}`);
   const linhas = r.stdout.split('\n').filter(Boolean);
@@ -141,7 +145,7 @@ test('comando desconhecido e JSON quebrado: invalido, código 0, stdout sem o te
 // ---- Tarefa 5.1: CLI completo (ler ampliado, padrao, desfazer, agente, subida-remover, janela, aprendizado, modo) ----
 
 function rodarEnv(dir, comando, dados, extra) {
-  const r = spawnSync(process.execPath, [CLI, comando, JSON.stringify(dados ?? {})], { env: { ...process.env, HADOUKEN_HOME: dir, ...extra }, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [CLI, comando, JSON.stringify(comSuperficie(comando, dados) ?? {})], { env: { ...process.env, HADOUKEN_HOME: dir, ...extra }, encoding: 'utf8' });
   assert.equal(r.status, 0, `código ${r.status}; stderr: ${r.stderr}`);
   return { saida: JSON.parse(r.stdout.split('\n').filter(Boolean)[0]), bruto: r.stdout };
 }
@@ -416,12 +420,12 @@ test('agente: modelo ou effort que já valem → semEfeito sem gravar entrada re
   assert.equal(fs.statSync(arquivo(d)).mtimeMs, velho.getTime());
   // versão velha continua 'mudou', mesmo com valor igual
   assert.deepEqual(rodar(d, 'agente', { nome: 'revisor', escolha: { effort: 'low' }, versao: '0000000000000000' }).saida, { ok: false, motivo: 'mudou' });
-  // agente desligado: escolher o mesmo modelo religa, então grava
+  // agente desligado: escolher o mesmo modelo religa; o resultado é o padrão, então a entrada sai (e2e F5 b)
   fs.writeFileSync(arquivo(d), JSON.stringify({ agentes: { busca: { ativo: false } } }));
   const religa = rodar(d, 'agente', { nome: 'busca', escolha: { model: 'haiku' }, versao: versaoDe(d) }).saida;
   assert.equal(religa.ok, true);
   assert.equal(religa.semEfeito, undefined);
-  assert.notEqual(lerArq(d).agentes.busca.ativo, false);
+  assert.equal(lerArq(d).agentes, undefined);
 });
 
 test('ler: subir hostil no config.json (__proto__, nome com /) não quebra e não lista o hostil', () => {
@@ -432,4 +436,189 @@ test('ler: subir hostil no config.json (__proto__, nome com /) não quebra e nã
   assert.deepEqual(saida.subidas, [{ agente: 'Explore', familia: 'opus' }]);
   assert.ok(saida.agentes.every((a) => a.subida === null));
   assert.ok(!bruto.includes('a/b') && !bruto.includes('../x'));
+});
+
+// ---- Fatia 6, Tarefa 6.2: portão de afrouxar por superfície (R-P7, A6) ----
+
+const SUPERFICIE = { ok: false, motivo: 'superficie' };
+const ate = () => Date.now() + 600_000;
+
+test('portão: superfície ausente em todo comando que grava → invalido, nada gravado', () => {
+  const d = novo({ guarda: { teto5h: 80 } });
+  const v = versaoDe(d);
+  const antes = fs.readFileSync(arquivo(d), 'utf8');
+  const textos = {
+    gravar: { mudancas: { 'guarda.teto5h': 70 }, versao: v },
+    padrao: { versao: v },
+    desfazer: { token: { antes: { 'guarda.teto5h': 90 }, versaoDepois: v, ate: ate() } },
+    agente: { nome: 'busca', escolha: { model: 'haiku' }, versao: v },
+    'subida-remover': { agente: 'Explore', versao: v },
+    janela: { texto: 'off', versao: v },
+    aprendizado: { ligar: false },
+    modo: { leve: false },
+    digitado: { comando: 'limites', args: 'guarda.teto5h 70' },
+  };
+  for (const [comando, dados] of Object.entries(textos)) {
+    assert.deepEqual(rodar(d, comando, JSON.stringify(dados)).saida, { ok: false, motivo: 'invalido' }, comando);
+  }
+  assert.equal(fs.readFileSync(arquivo(d), 'utf8'), antes);
+  assert.deepEqual(backups(d), []);
+});
+
+test('portão em mobile: afrouxar recusa (superficie), apertar e o que só aperta gravam', () => {
+  const d = novo({ guarda: { teto5h: 80, perguntar: false }, roteamento: { subir: { Explore: 'opus' } } });
+  const mobile = (comando, dados) => rodar(d, comando, { ...dados, superficie: 'mobile' }).saida;
+  const v = () => versaoDe(d);
+  const antes = fs.readFileSync(arquivo(d), 'utf8');
+  assert.deepEqual(mobile('gravar', { mudancas: { 'guarda.teto5h': 95 }, versao: v() }), SUPERFICIE);
+  assert.deepEqual(mobile('gravar', { mudancas: { 'roteamento.negarN1': false }, versao: v() }), SUPERFICIE);
+  assert.deepEqual(mobile('gravar', { mudancas: { 'guarda.perguntar': true }, versao: v() }), SUPERFICIE);
+  assert.deepEqual(mobile('padrao', { ids: ['guarda.teto5h'], versao: v() }), SUPERFICIE);
+  assert.deepEqual(mobile('padrao', { versao: v() }), SUPERFICIE);
+  assert.deepEqual(mobile('agente', { nome: 'busca', escolha: { model: 'opus' }, versao: v() }), SUPERFICIE);
+  assert.deepEqual(mobile('agente', { nome: 'varredor', escolha: { effort: 'max' }, versao: v() }), SUPERFICIE);
+  assert.deepEqual(mobile('janela', { texto: 'seg-sex 9-21', versao: v() }), SUPERFICIE);
+  assert.deepEqual(mobile('aprendizado', { ligar: true }), SUPERFICIE);
+  assert.deepEqual(mobile('aprendizado', { ligar: false }), SUPERFICIE);
+  assert.equal(fs.readFileSync(arquivo(d), 'utf8'), antes);
+  assert.equal(fs.existsSync(path.join(d, 'otel', 'ligado.json')), false);
+  assert.deepEqual(backups(d), []);
+  // aperta: grava
+  assert.equal(mobile('gravar', { mudancas: { 'guarda.teto5h': 70 }, versao: v() }).ok, true);
+  assert.equal(lerArq(d).guarda.teto5h, 70);
+  assert.equal(mobile('agente', { nome: 'busca', escolha: { model: 'padrao' }, versao: v() }).ok, true);
+  assert.deepEqual(mobile('janela', { texto: 'off', versao: v() }), SUPERFICIE);
+  assert.equal(mobile('modo', { leve: true }).ok, true);
+  assert.equal(mobile('subida-remover', { agente: 'Explore', versao: v() }).ok, true);
+  assert.equal(lerArq(d).roteamento?.subir?.Explore, undefined);
+  assert.equal(mobile('gravar', { mudancas: { 'guarda.perguntar': false }, versao: v() }).semEfeito, true);
+});
+
+test('portão: agente que já era forte só aperta ao baixar; opus·xhigh → opus não afrouxa (A6)', () => {
+  const d = novo({ agentes: { busca: { model: 'opus', effort: 'xhigh' } } });
+  const r = rodar(d, 'agente', { nome: 'busca', escolha: { effort: 'low' }, versao: versaoDe(d), superficie: 'mobile' }).saida;
+  assert.equal(r.ok, true);
+  assert.deepEqual(rodar(d, 'agente', { nome: 'busca', escolha: { effort: 'xhigh' }, versao: versaoDe(d), superficie: 'mobile' }).saida, SUPERFICIE);
+});
+
+test('portão: desfazer de um aperto em mobile recusa; no terminal volta (P9)', () => {
+  const d = novo({ guarda: { teto5h: 95 } });
+  const g = rodar(d, 'gravar', { mudancas: { 'guarda.teto5h': 70 }, versao: versaoDe(d), superficie: 'mobile' }).saida;
+  assert.equal(g.ok, true);
+  assert.deepEqual(rodar(d, 'desfazer', { token: g.desfazer, superficie: 'mobile' }).saida, SUPERFICIE);
+  assert.equal(lerArq(d).guarda.teto5h, 70);
+  assert.equal(rodar(d, 'desfazer', { token: g.desfazer, superficie: 'terminal' }).saida.ok, true);
+  assert.equal(lerArq(d).guarda.teto5h, 95);
+});
+
+test('portão: token de desfazer forjado não desliga a guarda em mobile nem em superfície desconhecida', () => {
+  const d = novo({ guarda: { teto5h: 80 } });
+  const antes = fs.readFileSync(arquivo(d), 'utf8');
+  const forjado = (extra) => ({ token: { antes: { 'guarda.ligada': false, 'guarda.teto5h': 100 }, versaoDepois: versaoDe(d), ...extra } });
+  // sem `ate` o token já morria em 'mudou'; com `ate` é o buraco real
+  for (const extra of [{}, { ate: ate() }]) {
+    for (const superficie of ['mobile', 'xpto']) {
+      assert.deepEqual(rodar(d, 'desfazer', { ...forjado(extra), superficie }).saida, SUPERFICIE, `${superficie} ${JSON.stringify(Object.keys(extra))}`);
+    }
+  }
+  assert.equal(fs.readFileSync(arquivo(d), 'utf8'), antes);
+  assert.deepEqual(backups(d), []);
+});
+
+test('portão: terminal, desktop e vscode afrouxam; superfície desconhecida e vazia valem como mobile (P8)', () => {
+  for (const superficie of ['terminal', 'desktop', 'vscode']) {
+    const d = novo({ guarda: { teto5h: 80 } });
+    assert.equal(rodar(d, 'gravar', { mudancas: { 'guarda.teto5h': 95 }, versao: versaoDe(d), superficie }).saida.ok, true, superficie);
+    assert.equal(rodar(d, 'agente', { nome: 'busca', escolha: { model: 'opus' }, versao: versaoDe(d), superficie }).saida.ok, true, superficie);
+    assert.equal(rodar(d, 'janela', { texto: 'seg-sex 9-21', versao: versaoDe(d), superficie }).saida.ok, true, superficie);
+    assert.equal(lerArq(d).guarda.teto5h, 95);
+  }
+  for (const [superficie, esperado] of [['xpto', SUPERFICIE], ['', SUPERFICIE], ['Terminal', SUPERFICIE], [7, { ok: false, motivo: 'invalido' }], [null, { ok: false, motivo: 'invalido' }]]) {
+    const d = novo({ guarda: { teto5h: 80 } });
+    assert.deepEqual(rodar(d, 'gravar', { mudancas: { 'guarda.teto5h': 95 }, versao: versaoDe(d), superficie }).saida, esperado, JSON.stringify(superficie));
+    assert.equal(lerArq(d).guarda.teto5h, 80);
+  }
+});
+
+test('digitado: limites e config pela forma digitada, com a superfície (P7, P10)', () => {
+  const d = novo({ guarda: { teto7d: 70 } });
+  const RECUSADO = 'hadouken: nada mudado. Afrouxar só vale no terminal, no Desktop ou no VS Code; daqui só dá para apertar.';
+  const a = rodar(d, 'digitado', { comando: 'limites', args: 'guarda.teto7d 100', superficie: 'mobile' });
+  assert.deepEqual(a.saida, { ok: true, texto: RECUSADO });
+  assert.equal(lerArq(d).guarda.teto7d, 70);
+  const b = rodar(d, 'digitado', { comando: 'limites', args: 'guarda.teto7d 60', superficie: 'mobile' });
+  assert.equal(b.saida.ok, true);
+  assert.match(b.saida.texto, /agora é 60 %/);
+  assert.equal(lerArq(d).guarda.teto7d, 60);
+  const c = rodar(d, 'digitado', { comando: 'config', args: 'agentes busca opus', superficie: 'mobile' });
+  assert.deepEqual(c.saida, { ok: true, texto: RECUSADO });
+  const e = rodar(d, 'digitado', { comando: 'config', args: 'guarda.teto7d 99', superficie: 'terminal' });
+  assert.match(e.saida.texto, /agora é 99 %/);
+});
+
+test('digitado: comando fora de config e limites, args que não é texto ou sem superfície → invalido; nada ecoa', () => {
+  const d = novo();
+  for (const dados of [{ comando: 'liberar', args: '1h', superficie: 'mobile' }, { comando: 'config', args: 7, superficie: 'mobile' }, { comando: 'aprender', args: 'ligar', superficie: 'terminal' }, { comando: 'config', args: '', superficie: 'xpto SEGREDO90' }]) {
+    const r = rodar(d, 'digitado', dados);
+    assert.ok(r.saida.ok === false || !r.bruto.includes('SEGREDO90'), JSON.stringify(dados));
+  }
+  assert.deepEqual(rodar(d, 'digitado', { comando: 'liberar', args: '1h', superficie: 'mobile' }).saida, { ok: false, motivo: 'invalido' });
+  assert.deepEqual(rodar(d, 'digitado', { comando: 'config', args: 7, superficie: 'mobile' }).saida, { ok: false, motivo: 'invalido' });
+  const eco = rodar(d, 'digitado', { comando: 'limites', args: 'guarda.teto5h 99999 SEGREDO91', superficie: 'mobile' });
+  assert.equal(eco.saida.ok, true);
+  assert.ok(!eco.bruto.includes('SEGREDO91'));
+});
+
+// --- Auditoria da Fatia 6: afrouxar agente e janela por valor (A6, spec §3.4) ---
+
+test('portão em mobile: trocar modelo forte por outro (busca opus → fable) afrouxa por valor (A6)', () => {
+  const d = novo({ agentes: { busca: { model: 'opus' } } });
+  const antes = fs.readFileSync(arquivo(d), 'utf8');
+  assert.deepEqual(rodar(d, 'agente', { nome: 'busca', escolha: { model: 'fable' }, versao: versaoDe(d), superficie: 'mobile' }).saida, SUPERFICIE);
+  assert.equal(fs.readFileSync(arquivo(d), 'utf8'), antes);
+  assert.equal(rodar(d, 'agente', { nome: 'busca', escolha: { model: 'fable' }, versao: versaoDe(d), superficie: 'terminal' }).saida.ok, true);
+});
+
+test('portão em mobile: janela off também afrouxa (§3.4); no terminal grava', () => {
+  const d = novo();
+  assert.equal(rodar(d, 'janela', { texto: 'seg-sex 9-21', versao: versaoDe(d), superficie: 'terminal' }).saida.ok, true);
+  assert.ok(lerArq(d).janela, 'janela gravada');
+  assert.deepEqual(rodar(d, 'janela', { texto: 'off', versao: versaoDe(d), superficie: 'mobile' }).saida, SUPERFICIE);
+  assert.ok(lerArq(d).janela, 'janela segue gravada');
+  assert.equal(rodar(d, 'janela', { texto: 'off', versao: versaoDe(d), superficie: 'terminal' }).saida.ok, true);
+  assert.equal(lerArq(d).janela, undefined);
+});
+
+test('digitado em mobile: agentes busca opus → fable recusa (bridge, A6)', () => {
+  const d = novo({ agentes: { busca: { model: 'opus' } } });
+  const r = rodar(d, 'digitado', { comando: 'config', args: 'agentes busca fable', superficie: 'mobile' }).saida;
+  assert.equal(r.ok, true);
+  assert.match(r.texto, /Afrouxar só vale/);
+  assert.equal(lerArq(d).agentes.busca.model, 'opus');
+});
+
+test('o CLI real concorda com o portão do kit: busca → opus recusa em mobile; revisor → opus grava (A6)', () => {
+  const d = novo();
+  assert.deepEqual(rodar(d, 'agente', { nome: 'busca', escolha: { model: 'opus' }, versao: versaoDe(d), superficie: 'mobile' }).saida, SUPERFICIE);
+  assert.equal(rodar(d, 'agente', { nome: 'revisor', escolha: { model: 'opus' }, versao: versaoDe(d), superficie: 'mobile' }).saida.ok, true);
+});
+
+test('afrouxou só lista item que tinha aperto; teto afrouxado sem aperto devolve [] (e2e F5 a)', () => {
+  const d = novo({ guarda: { teto7d: 85 } });
+  const lido = rodar(d, 'ler', {}).saida;
+  const { saida } = rodar(d, 'gravar', { mudancas: { 'guarda.teto7d': 95 }, versao: lido.versao });
+  assert.equal(saida.ok, true);
+  assert.deepEqual(saida.afrouxou, []);
+});
+
+test('agente: escolha cujo resultado é o padrão do agente remove a entrada em vez de gravar redundante (e2e F5 b)', () => {
+  // busca padrão = haiku·low. Religar com haiku (agente desligado) volta ao padrão: sem entrada.
+  const d = novo({ agentes: { busca: { ativo: false }, varredor: { model: 'sonnet' } } });
+  const a = rodar(d, 'agente', { nome: 'busca', escolha: { model: 'haiku' }, versao: versaoDe(d), superficie: 'mobile' }).saida;
+  assert.equal(a.ok, true);
+  assert.deepEqual(lerArq(d).agentes, { varredor: { model: 'sonnet' } });
+  // varredor padrão = haiku·medium; sonnet → haiku volta ao padrão: sai a entrada e a chave agentes.
+  const b = rodar(d, 'agente', { nome: 'varredor', escolha: { model: 'haiku' }, versao: versaoDe(d), superficie: 'terminal' }).saida;
+  assert.equal(b.ok, true);
+  assert.equal(lerArq(d).agentes, undefined);
 });
