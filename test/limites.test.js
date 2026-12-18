@@ -70,9 +70,10 @@ test('lerPedidoLimites: gramática fechada', () => {
   assert.deepEqual(lerPedidoLimites('guarda.teto7d 80'), { acao: 'gravar', id: 'guarda.teto7d', valor: 80 });
   assert.deepEqual(lerPedidoLimites('barra.ctx.amarelo padrao'), { acao: 'padrao', id: 'barra.ctx.amarelo' });
   assert.deepEqual(lerPedidoLimites('padrao'), { acao: 'padrao-tudo' });
-  assert.deepEqual(lerPedidoLimites('guarda.ligada desliga'), { acao: 'gravar', id: 'guarda.ligada', valor: false });
-  assert.deepEqual(lerPedidoLimites('guarda.ligada liga'), { acao: 'gravar', id: 'guarda.ligada', valor: true });
-  assert.deepEqual(lerPedidoLimites('guarda.perguntar desliga'), { acao: 'gravar', id: 'guarda.perguntar', valor: false });
+  // R-C4, T10: booleano vai para /hadouken:config.
+  assert.deepEqual(lerPedidoLimites('guarda.ligada desliga'), { acao: 'usar-config' });
+  assert.deepEqual(lerPedidoLimites('guarda.ligada liga'), { acao: 'usar-config' });
+  assert.deepEqual(lerPedidoLimites('guarda.perguntar desliga'), { acao: 'usar-config' });
   for (const ruim of [
     'aprendizado.ligado desliga', 'guarda.teto7d 80 x', 'guarda.teto7d -1', 'guarda.teto7d 1e3', '__proto__ 1',
     'guarda.teto7d\n80', 'guarda.teto7d', 'guarda.teto7d liga', 'guarda.ligada 1', 'roteamento.avisos desliga',
@@ -88,7 +89,8 @@ test('mostrar: bloqueia e lista a tabela com o aperto do aprendizado', () => {
   const s = saida(rodar(expansao(''), home));
   assert.equal(s.decision, 'block');
   assert.match(s.reason, /\| item \| atual \| padrão \| faixa \| aprendizado \|/);
-  for (const id of ['guarda.teto7d', 'barra.ctx.amarelo', 'alertas.projecao7dH', 'guarda.ligada']) assert.ok(s.reason.includes(id), id);
+  for (const id of ['guarda.teto7d', 'barra.ctx.amarelo', 'alertas.projecao7dH']) assert.ok(s.reason.includes(id), id);
+  assert.ok(!s.reason.includes('guarda.ligada'));
   assert.ok(!s.reason.includes('aprendizado.ligado'));
   assert.ok(!s.reason.includes('roteamento.'));
   assert.match(s.reason, /guarda\.teto7d.*apertado pelo aprendizado/);
