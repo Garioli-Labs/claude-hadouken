@@ -11,7 +11,7 @@ import { lerAperto, aplicarAperto } from './aperto.js';
 // Arquivo ilegível: todos os padrões; a guarda nunca desliga por erro.
 
 export const ARQ_CONFIG = 'config.json';
-const CONFIG_MAX_BYTES = 64 * 1024;
+export const CONFIG_MAX_BYTES = 64 * 1024;
 
 // Teto absoluto de uma liberação, em horas (spec §6.2 e D4: no máximo 24 h):
 // o máximo da faixa de liberacao.padraoH e liberacao.maxH, e o padrão do

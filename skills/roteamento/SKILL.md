@@ -20,7 +20,7 @@ Faça direto quando a tarefa cabe em até 3 chamadas de ferramenta e ~50 linhas 
 
 ## Paleta
 
-O modelo·effort efetivo de cada agente vem da linha de roteamento do SessionStart e de `/hadouken:agentes`, que também muda ou desliga um agente (só o usuário grava). O frontmatter do agente e a config são o padrão; o principal sobe ou desce o padrão num despacho com motivo de uma linha.
+O modelo·effort efetivo de cada agente vem da linha de roteamento do SessionStart e de `/hadouken:config agentes <nome> <modelo>`, que também muda ou desliga um agente (só o usuário grava). O frontmatter do agente e a config são o padrão; o principal sobe ou desce o padrão num despacho com motivo de uma linha.
 
 | Agente | Para quê |
 |---|---|
@@ -52,7 +52,7 @@ Decida por despacho pela mesma regra, no parâmetro `effort` do Agent. `max` só
 
 ## Faixa de consumo
 
-O usuário vê o ritmo da semana na linha `7d X% vs Y% esperado → modo …` que o hadouken injeta, e em `/hadouken:consumo` (seção "Limites e ritmo"). O esperado conta só a janela de trabalho (`/hadouken:janela`).
+O usuário vê o ritmo da semana na linha `7d X% vs Y% esperado → modo …` que o hadouken injeta, e em `/hadouken:consumo` (seção "Limites e ritmo"). O esperado conta só a janela de trabalho (`/hadouken:config janela`).
 
 - `modo econômico` (adiantado mais de 10 pontos): o padrão desce um degrau, exceto no critério 1.
 - `modo folga` (atrasado mais de 10 pontos): o padrão sobe um degrau.
@@ -82,4 +82,4 @@ Até 40 linhas: Feito / Evidência (comando literal, saída cortada e `arquivo:l
 
 ## O que a guarda barra
 
-N1 nega `Explore`, `hadouken:busca` ou `hadouken:varredor` em Opus ou Fable, ou com effort `xhigh` ou `max` pedido no despacho. N2 nega `hadouken:busca`, `hadouken:varredor` ou `hadouken:mecanico` com o modelo trocado para Opus ou Fable. Só o usuário solta: `/hadouken:liberar` por um tempo, ou `/hadouken:agentes`, que grava o modelo ou o effort como padrão do agente.
+N1 nega `Explore`, `hadouken:busca` ou `hadouken:varredor` em Opus ou Fable, ou com effort `xhigh` ou `max` pedido no despacho. N2 nega `hadouken:busca`, `hadouken:varredor` ou `hadouken:mecanico` com o modelo trocado para Opus ou Fable. Só o usuário solta: `/hadouken:liberar` por um tempo, ou `/hadouken:config agentes <nome> <modelo>`, que grava o modelo ou o effort como padrão do agente.

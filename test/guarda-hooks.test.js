@@ -790,8 +790,9 @@ test('agenda: tarefa, loop ou rotina com /hadouken:aprender são negados; prompt
 // A janela de trabalho adia a projeção G2 da guarda, então um prompt agendado
 // que a mudasse afrouxaria a guarda. Só o comando vale; a palavra solta
 // "janela" ("janela de 5 h") é comum demais para vigiar.
-test('agenda: o texto do deny cita /hadouken:janela', () => {
-  assert.match(AGENDA_LIBERAR_TEXTO, /\/hadouken:janela/);
+test('agenda: o texto do deny cita /hadouken:config e não cita os comandos que saíram na v0.7.0', () => {
+  assert.match(AGENDA_LIBERAR_TEXTO, /digitando \/hadouken:liberar, \/hadouken:aprender, \/hadouken:limites ou \/hadouken:config\./);
+  assert.doesNotMatch(AGENDA_LIBERAR_TEXTO, /\/hadouken:(janela|agentes)/);
 });
 
 test('agenda: tarefa, loop ou rotina com /hadouken:janela ou /janela são negados; a palavra solta passa', () => {
@@ -833,11 +834,8 @@ test('agenda: tarefa, loop ou rotina com /hadouken:janela ou /janela são negado
 // T7 da v0.6.0 (spec §4 Fatia 4: "só o usuário grava"): /hadouken:agentes também
 // só vale digitado. Um prompt agendado que o rodasse desligaria o auditor ou
 // subiria o modelo de um agente sem o usuário. A palavra solta "agentes" é
-// comum demais para vigiar.
-test('agenda: o texto do deny cita /hadouken:agentes', () => {
-  assert.match(AGENDA_LIBERAR_TEXTO, /\/hadouken:agentes/);
-});
-
+// comum demais para vigiar. Desde a v0.7.0 o comando saiu, e a vigia mantém o
+// nome antigo (D6); o texto do deny cita só /hadouken:config (teste acima).
 test('agenda: tarefa, loop ou rotina com /hadouken:agentes ou /agentes são negados; a palavra solta passa', () => {
   const home = novoHome();
   const casos = [

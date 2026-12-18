@@ -1,6 +1,6 @@
 ---
 name: config
-description: Mostra e muda toda a configuração do hadouken. Só o usuário usa, digitando /hadouken:config [item valor | item padrao | padrao].
+description: Mostra e muda toda a configuração do hadouken. Só o usuário usa, digitando /hadouken:config [item valor | item padrao | padrao | agentes … | janela …].
 disable-model-invocation: true
 ---
 
