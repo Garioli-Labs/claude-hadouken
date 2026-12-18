@@ -52,6 +52,9 @@ export const TIPOS_EVENTO = Object.freeze([
   // detalhe é o nome do arquivo) ou um processo do próprio hadouken pendurado
   // foi encerrado (o detalhe é 'encerrado:<script>').
   'reparo',
+  // v0.7.0 (§3.5): uma gravação que afrouxa a config pelo código do plugin; o
+  // detalhe é '<superficie>:<alvo>' (config/afrouxada.js).
+  'config-afrouxada',
 ]);
 const DETALHE_MAX = 40;
 const DETALHE = new RegExp(`^[A-Za-z0-9:._-]{0,${DETALHE_MAX}}$`);
@@ -59,7 +62,7 @@ const DETALHE = new RegExp(`^[A-Za-z0-9:._-]{0,${DETALHE_MAX}}$`);
 // registram passa de 40 caracteres com as quatro chaves (41; 50 com
 // 'ilegivel'). Cortar antes de validar guarda o começo em vez de perder o
 // detalhe inteiro; o corte nunca torna válido o que tem caractere de fora.
-const detalheValido = (d) => {
+export const detalheValido = (d) => {
   if (typeof d !== 'string') return null;
   const c = d.slice(0, DETALHE_MAX);
   return DETALHE.test(c) ? c : null;

@@ -172,3 +172,17 @@ test('pedeLiberacao: hadouken:aprender normalizado ou /aprender como palavra', (
   ];
   for (const t of nao) assert.equal(pedeLiberacao(t), false, String(t));
 });
+
+// Limite declarado (SECURITY.md, R1; decisão do Fernando de 18/12 sobre o aviso de config afrouxada): a regra
+// fixa da P4 (claudeComLiberar) cobre só o comando de liberar. Um `claude -p` com o /hadouken:config pedido
+// pelo Bash passa por ela (chamaClaude vê o claude; só nega com a guarda disparada). O hook do config recusa
+// -p/SDK pelo entrypoint e não consome o aviso nesse caso; num filho que herda `claude-vscode`, o aviso
+// pode ser consumido, no mesmo patamar de apagar o arquivo pelo shell. Se a P4 passar a cobrir o config,
+// este teste falha: atualize o SECURITY.md.
+test('P4: a regra fixa claudeComLiberar não cobre claude -p com o /hadouken:config (limite declarado)', () => {
+  for (const c of ['claude -p "/hadouken:config"', 'claude -p /hadouken:config', 'claude -p "/hadouken:config guarda.teto5h 99"']) {
+    assert.equal(claudeComLiberar(c, {}), false, c);
+    assert.equal(chamaClaude(c, {}), true, c);
+  }
+  assert.equal(claudeComLiberar('claude -p "/hadouken:liberar off"', {}), true);
+});
