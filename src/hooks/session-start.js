@@ -249,6 +249,17 @@ rodarHook(async (entrada) => {
       if (typeof aviso === 'string') aoUsuario.push(aviso);
     }
   } catch { /* fica para a próxima sessão */ }
+  // Spec v0.7.0 §3.5 (R-E3): o que afrouxou a config desde a última sessão, só
+  // ao usuário, em toda sessão enquanto o aviso existir. Este hook só lê: quem
+  // consome é a pessoa abrindo o /hadouken:config (digitado ou painel), nunca uma
+  // sessão sem pessoa (-p, SDK, agendada). Sem aviso custa um lstat (pega também
+  // link solto); o módulo só carrega quando há.
+  try {
+    if (fs.lstatSync(path.join(dir, 'config-afrouxada-avisar.json'), { throwIfNoEntry: false }) !== undefined) {
+      const aviso = (await import('../config/afrouxada.js')).avisoAfrouxadas(dir);
+      if (typeof aviso === 'string') aoUsuario.push(aviso);
+    }
+  } catch { /* fica para a próxima sessão */ }
   // O teto que desligou o aprendizado ou o coletor neste hook avisa já; o do
   // painel, que roda depois da saída, fica no evento 'reparo' e no
   // /hadouken:saude.

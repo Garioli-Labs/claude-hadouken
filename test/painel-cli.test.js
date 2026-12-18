@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { ITENS } from '../src/config/tabela.js';
 import { PALETA } from '../src/agentes/paleta.js';
+import { lerEventos } from '../src/guarda/registros.js';
 
 // CLI do painel do /hadouken:config (spec v0.7.0 §4.1; plano, Tarefa 4.3): um
 // comando por chamada, JSON no argumento, uma linha JSON no stdout, sai
@@ -887,4 +888,159 @@ test('ler: aprendizado.ligado do painel e subidas em ordem alfabética (painel-c
   fs.mkdirSync(path.join(d, 'otel'), { recursive: true });
   fs.writeFileSync(path.join(d, 'otel', 'ligado.json'), JSON.stringify({ v: 1 }));
   assert.deepEqual(rodar(d, 'ler', {}).saida.aprendizado, { ligado: true });
+});
+
+// ---- Fatia 8: registro do que afrouxou (spec v0.7.0 §3.5 e §4.5, R-E1, R-E2, R-E4, E1, E2, E5) ----
+
+const afrouxadas = (d) => lerEventos(d, Date.now() + 60_000).filter((e) => e.tipo === 'config-afrouxada').map((e) => e.detalhe);
+const avisoPendente = (d) => path.join(d, 'config-afrouxada-avisar.json');
+const lerAviso = (d) => JSON.parse(fs.readFileSync(avisoPendente(d), 'utf8'));
+const APERTADA = { guarda: { teto5h: 80, teto7d: 70 } };
+
+test('registro: gravar, padrao, agente, janela e digitado que afrouxam em terminal, desktop e vscode gravam o evento e o aviso', () => {
+  for (const superficie of ['terminal', 'desktop', 'vscode']) {
+    const casos = [
+      ['gravar', () => ({ mudancas: { 'guarda.teto5h': 95 } }), 'guarda.teto5h'],
+      ['padrao', () => ({ ids: ['guarda.teto5h'] }), 'guarda.teto5h'],
+      ['padrao', () => ({}), 'padrao-tudo'],
+      ['agente', () => ({ nome: 'varredor', escolha: { model: 'opus' } }), 'agente.varredor'],
+      ['janela', () => ({ texto: 'seg-sex 9-21' }), 'janela'],
+      ['janela', () => ({ texto: 'off' }), 'janela'],
+      ['digitado', () => ({ comando: 'config', args: 'guarda.teto5h 95' }), 'guarda.teto5h'],
+      ['digitado', () => ({ comando: 'limites', args: 'padrao' }), 'padrao-tudo'],
+    ];
+    for (const [comando, dados, alvo] of casos) {
+      const d = novo({ ...APERTADA, janela: { dias: [1, 2, 3, 4, 5], de: 9, ate: 21 } });
+      const r = rodar(d, comando, { ...dados(), versao: versaoDe(d), superficie }).saida;
+      assert.equal(r.ok, true, `${superficie} ${comando} ${alvo}: ${JSON.stringify(r)}`);
+      assert.deepEqual(afrouxadas(d), [`${superficie}:${alvo}`], `${superficie} ${comando}`);
+      const aviso = lerAviso(d);
+      assert.deepEqual(aviso.alvos.map((a) => [a.alvo, a.superficies, a.n]), [[alvo, [superficie], 1]]);
+    }
+  }
+});
+
+test('registro: desfazer de um aperto não registra; desfazer que solta registra desfazer', () => {
+  const d = novo({ guarda: { teto5h: 95 } });
+  const aperta = rodar(d, 'gravar', { mudancas: { 'guarda.teto5h': 80 }, versao: versaoDe(d) }).saida;
+  assert.equal(aperta.ok, true);
+  assert.deepEqual(afrouxadas(d), []);
+  assert.equal(rodar(d, 'desfazer', { token: aperta.desfazer }).saida.ok, true);
+  assert.equal(lerArq(d).guarda.teto5h, 95);
+  assert.deepEqual(afrouxadas(d), ['terminal:desfazer']);
+  const e = novo({ guarda: { teto5h: 80 } });
+  const solta = rodar(e, 'gravar', { mudancas: { 'guarda.teto5h': 95 }, versao: versaoDe(e) }).saida;
+  assert.deepEqual(afrouxadas(e), ['terminal:guarda.teto5h']);
+  assert.equal(rodar(e, 'desfazer', { token: solta.desfazer }).saida.ok, true);
+  assert.equal(lerArq(e).guarda.teto5h, 80);
+  assert.deepEqual(afrouxadas(e), ['terminal:guarda.teto5h']);
+});
+
+test('registro: aprendizado desligado pelo painel grava o evento; ligar/desligar sem mudança de estado e recusa em mobile não', () => {
+  const d = novo();
+  fs.mkdirSync(path.join(d, 'otel'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'otel', 'ligado.json'), JSON.stringify({ v: 1 }));
+  const env = { HADOUKEN_SETTINGS: path.join(d, 'settings.json') };
+  assert.deepEqual(rodarEnv(d, 'aprendizado', { ligar: false, superficie: 'mobile' }, env).saida, SUPERFICIE);
+  assert.deepEqual(afrouxadas(d), []);
+  assert.deepEqual(rodarEnv(d, 'aprendizado', { ligar: false }, env).saida, { ok: true });
+  assert.equal(fs.existsSync(path.join(d, 'otel', 'ligado.json')), false);
+  assert.deepEqual(afrouxadas(d), ['terminal:aprendizado']);
+  // já desligado: desligar de novo não muda o estado e não registra
+  fs.rmSync(avisoPendente(d));
+  rodarEnv(d, 'aprendizado', { ligar: false }, env);
+  assert.deepEqual(afrouxadas(d), ['terminal:aprendizado']);
+  assert.equal(fs.existsSync(avisoPendente(d)), false);
+});
+
+test('registro: apertar, sem efeito, inválido, mudou e recusa por superfície não registram (R-E4, E1, E2)', () => {
+  const sem = (comando, dados) => {
+    const d = novo({ ...APERTADA, agentes: { busca: { model: 'opus' } }, roteamento: { subir: { Explore: 'opus' } } });
+    rodar(d, comando, { versao: versaoDe(d), ...dados });
+    assert.deepEqual(afrouxadas(d), [], `${comando} ${JSON.stringify(dados)}`);
+    assert.equal(fs.existsSync(avisoPendente(d)), false);
+  };
+  sem('gravar', { mudancas: { 'guarda.teto5h': 70 } });
+  sem('gravar', { mudancas: { 'guarda.teto5h': 80 } });
+  sem('gravar', { mudancas: { 'guarda.teto5h': 12345 } });
+  sem('gravar', { mudancas: { 'guarda.teto5h': 95 }, versao: '0000000000000000' });
+  sem('gravar', { mudancas: { 'guarda.teto5h': 95 }, superficie: 'mobile' });
+  sem('padrao', { ids: ['guarda.teto5h'], superficie: 'mobile' });
+  sem('padrao', { ids: ['guarda.teto5h'], versao: '0000000000000000' });
+  sem('agente', { nome: 'busca', escolha: { model: 'haiku' } });
+  sem('agente', { nome: 'busca', escolha: { model: 'fable' }, superficie: 'mobile' });
+  sem('janela', { texto: 'off' });
+  sem('janela', { texto: 'seg-sex 9-21', superficie: 'mobile' });
+  sem('janela', { texto: 'seg-sex 9-21', versao: '0000000000000000' });
+  sem('subida-remover', { agente: 'Explore' });
+  sem('modo', { leve: true });
+  sem('digitado', { comando: 'config', args: 'guarda.teto5h 70' });
+  sem('digitado', { comando: 'config', args: 'guarda.teto5h 95', superficie: 'mobile' });
+});
+
+test('registro: falha ao registrar não muda a resposta nem a gravação (E5)', () => {
+  const d = novo(APERTADA);
+  fs.mkdirSync(avisoPendente(d));
+  const r = rodar(d, 'gravar', { mudancas: { 'guarda.teto5h': 95 }, versao: versaoDe(d) }).saida;
+  assert.deepEqual(Object.keys(r).sort(), ['afrouxou', 'desfazer', 'ok', 'versao']);
+  assert.equal(r.ok, true);
+  assert.equal(lerArq(d).guarda.teto5h, 95);
+});
+
+// ---- Consumo do aviso (decisão do mantenedor, 18/12): só `ler` com `visto: true`, na abertura do painel ----
+
+const LINHA_AFROUXADAS = /^hadouken: a config foi afrouxada desde a última sessão: guarda\.teto5h \(terminal, \d\d\/\d\d \d\d:\d\d\)\. Para revisar: \/hadouken:config\.$/;
+const LINHA_ILEGIVEL = 'hadouken: o aviso de config afrouxada está ilegível; revise com /hadouken:config.';
+function avisoValido(d) {
+  fs.writeFileSync(avisoPendente(d), JSON.stringify({ v: 1, alvos: [{ alvo: 'guarda.teto5h', superficies: ['terminal'], n: 1, ultimo: '2026-12-18T15:30:00.000Z' }] }));
+}
+
+test('ler: afrouxadas é null sem aviso e a linha com aviso; sem visto o aviso fica, em quantas leituras forem', () => {
+  const d = novo();
+  assert.equal(rodar(d, 'ler', {}).saida.afrouxadas, null);
+  avisoValido(d);
+  const original = fs.readFileSync(avisoPendente(d), 'utf8');
+  for (let i = 0; i < 3; i++) assert.match(rodar(d, 'ler', {}).saida.afrouxadas, LINHA_AFROUXADAS);
+  assert.equal(fs.readFileSync(avisoPendente(d), 'utf8'), original);
+  for (const visto of [false, 'true', 1, null, 'sim']) {
+    rodar(d, 'ler', { visto });
+    assert.equal(fs.existsSync(avisoPendente(d)), true, `visto ${JSON.stringify(visto)} não consome`);
+  }
+});
+
+test('ler com visto true devolve a linha e consome; a leitura seguinte vem sem linha', () => {
+  const d = novo();
+  avisoValido(d);
+  assert.match(rodar(d, 'ler', { visto: true }).saida.afrouxadas, LINHA_AFROUXADAS);
+  assert.equal(fs.existsSync(avisoPendente(d)), false);
+  assert.equal(rodar(d, 'ler', {}).saida.afrouxadas, null);
+  assert.equal(rodar(d, 'ler', { visto: true }).saida.afrouxadas, null);
+});
+
+test('ler: aviso ilegível dá a linha fixa; visto tira (pasta só se vazia), pasta com conteúdo segue avisando', () => {
+  const d = novo();
+  fs.writeFileSync(avisoPendente(d), '{quebrado');
+  assert.equal(rodar(d, 'ler', {}).saida.afrouxadas, LINHA_ILEGIVEL);
+  assert.equal(rodar(d, 'ler', { visto: true }).saida.afrouxadas, LINHA_ILEGIVEL);
+  assert.equal(fs.existsSync(avisoPendente(d)), false);
+  const p = novo();
+  fs.mkdirSync(avisoPendente(p));
+  fs.writeFileSync(path.join(avisoPendente(p), 'x'), 'conteudo');
+  for (let i = 0; i < 2; i++) assert.equal(rodar(p, 'ler', { visto: true }).saida.afrouxadas, LINHA_ILEGIVEL);
+  assert.equal(fs.readFileSync(path.join(avisoPendente(p), 'x'), 'utf8'), 'conteudo');
+});
+
+test('nenhum outro comando do CLI consome o aviso (gravar, padrao, agente, janela, modo, digitado)', () => {
+  const d = novo({ guarda: { teto5h: 80 } });
+  avisoValido(d);
+  const v = () => versaoDe(d);
+  rodar(d, 'gravar', { mudancas: { 'guarda.teto5h': 70 }, versao: v() });
+  rodar(d, 'padrao', { ids: ['guarda.teto7d'], versao: v() });
+  rodar(d, 'agente', { nome: 'busca', escolha: { model: 'haiku' }, versao: v() });
+  rodar(d, 'janela', { texto: 'seg-sex 9-21', versao: v() });
+  rodar(d, 'modo', { leve: true });
+  rodar(d, 'digitado', { comando: 'config', args: '', superficie: 'mobile' });
+  rodar(d, 'digitado', { comando: 'limites', args: '', superficie: 'mobile' });
+  // A janela afrouxou e entrou no aviso; o que estava lá segue, nada foi consumido.
+  assert.deepEqual(lerAviso(d).alvos.map((a) => a.alvo).sort(), ['guarda.teto5h', 'janela']);
 });

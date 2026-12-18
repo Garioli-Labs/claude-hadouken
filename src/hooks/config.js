@@ -18,10 +18,23 @@ const NAO_GRAVADO_RESERVA = 'hadouken: nada mudado. A configuração não pôde 
 async function decidir(entrada, dir, agoraMs, msg) {
   if (entrypointSdk()) return msg.CONFIG_RECUSADO_ENTRYPOINT;
   if (!digitado(entrada)) return msg.CONFIG_RECUSADO_ORIGEM;
+  // Passou pelos dois portões: é a pessoa digitando o comando. Qualquer ação do
+  // /hadouken:config (também argumento inválido ou recusa do núcleo) antepõe o
+  // aviso de config afrouxada pendente à resposta e o consome (decisão do
+  // mantenedor, 18/12). A linha é lida antes de executar, então um afrouxamento
+  // feito agora não entra nela. Falha ao ler ou ao consumir não muda a resposta.
+  let linha = null;
+  try {
+    linha = (await import('../config/afrouxada.js')).avisoAfrouxadas(dir);
+  } catch { /* sem linha */ }
   const { executarPedidoConfig } = await import('../config/comando.js');
-  return executarPedidoConfig({
+  const resposta = await executarPedidoConfig({
     dir, comando: 'config', args: typeof entrada.command_args === 'string' ? entrada.command_args : '', agoraMs, superficie: 'terminal',
   });
+  try {
+    (await import('../config/afrouxada.js')).marcarAfrouxadasVistas(dir);
+  } catch { /* o aviso fica para a próxima */ }
+  return typeof linha === 'string' ? `${linha}\n${resposta}` : resposta;
 }
 
 rodarHook(async (entrada) => {

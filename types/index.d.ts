@@ -41,6 +41,8 @@ export type DadosPainel = {
   janela: { texto: string | null; aviso: string | null } | null
   aprendizado: { ligado: boolean } | null
   modo: { leve: boolean; ateMs: number | null } | null
+  // A linha do aviso de config afrouxada que a abertura do painel consumiu; null quando não havia.
+  afrouxadas: string | null
 }
 
 // O token que gravar/padrao devolvem e desfazer devolve ao CLI (D9: só itens).
