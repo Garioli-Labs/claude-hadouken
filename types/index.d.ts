@@ -25,6 +25,8 @@ export type AgentePainel = {
   ativo: boolean
   padrao: { model: string; effort: string }
   subida: string | null
+  // A chave de roteamento.subir que guarda a subida (`hadouken:<nome>` do aprendizado ou o nome curto).
+  subidaChave?: string | null
 }
 
 export type SubidaPainel = { agente: string; familia: string }

@@ -16,7 +16,7 @@ export const CONFIG_RECUSADO_ORIGEM = 'hadouken: nada mudado. /hadouken:config s
 export const CONFIG_INVALIDO = 'hadouken: nada mudado. Uso: /hadouken:config [<item> <valor> | <item> padrao | padrao | agentes … | janela …].';
 export const USAR_CONFIG = 'hadouken: nada mudado. Liga e desliga: use /hadouken:config <item> liga|desliga.';
 export const USAR_APRENDER = 'hadouken: nada mudado. Para o aprendizado, use /hadouken:aprender ligar|desligar.';
-export const PADRAO_LIMITES = 'hadouken: limites voltaram ao padrão; guarda e proteções ligadas: /hadouken:config padrao';
+export const PADRAO_LIMITES = 'hadouken: limites voltaram ao padrão; para voltar também guarda e proteções: /hadouken:config padrao';
 export const CONFIG_PADRAO_TUDO = 'hadouken: tudo voltou ao padrão, menos o aprendizado (/hadouken:aprender).';
 // Agentes (/hadouken:config agentes …, R-C3) e janela (/hadouken:config janela …).
 export const CABECALHO_AGENTES = 'Paleta efetiva (agente: padrão → config):';

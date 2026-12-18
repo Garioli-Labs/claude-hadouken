@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { lerJson, gravarJsonAtomico } from '../estado.js';
+import { lerJson } from '../estado.js';
 import { lerAperto, aplicarAperto } from './aperto.js';
+import { esperar } from '../base.js';
+import { gravarConfigTravado } from '../config/trava.js';
 
 // Tetos da guarda (spec v0.4.0 §5.4, D1 emendado em 2026-09-29): a chave
 // `guarda` do mesmo config.json dos repos. reposValidos (v0.1 e v0.2) ignora
@@ -122,19 +124,27 @@ export function lerConfigGuardaBase(dir) {
 // /hadouken:liberar off | on: grava guarda.ligada no <dir>/config.json e
 // preserva o resto (repos, tetos). Arquivo ausente: cria. Presente mas
 // ilegível ou fora do formato: não grava nada ({ ok: false }), para não
-// apagar o que o usuário escreveu. Nunca lança.
+// apagar o que o usuário escreveu. Grava pela trava de config.json.lock
+// (config/trava.js, sem versão e sem backup): sem ela, a gravação em corrida
+// com a janela ou o /hadouken:limites apagava a do outro (auditoria v0.7.0,
+// achado 1). Trava ocupada ('mudou'): poucas tentativas com espera curta.
+// Nunca lança.
+const TENTATIVAS_LIGADA = 5;
+const ESPERA_LIGADA_MS = 20;
 export function gravarGuardaLigada(dir, ligada) {
   try {
     if (typeof dir !== 'string' || typeof ligada !== 'boolean') return { ok: false };
-    const arquivo = path.join(dir, ARQ_CONFIG);
-    let valor = {};
-    const lido = lerJson(arquivo, CONFIG_MAX_BYTES);
-    if (lido.ok) valor = lido.valor;
-    else if (lido.motivo !== 'ausente' || existe(arquivo)) return { ok: false };
-    if (!ehObjeto(valor)) return { ok: false };
-    const g = proprio(valor, 'guarda');
-    if (g !== undefined && !ehObjeto(g)) return { ok: false };
-    return gravarJsonAtomico(arquivo, { ...valor, guarda: { ...(g ?? {}), ligada } });
+    for (let t = 0; t < TENTATIVAS_LIGADA; t++) {
+      const r = gravarConfigTravado(dir, { agoraMs: Date.now() }, (valor) => {
+        const g = proprio(valor, 'guarda');
+        if (g !== undefined && !ehObjeto(g)) return 'formato';
+        return { ...valor, guarda: { ...(g ?? {}), ligada } };
+      });
+      if (r.ok) return { ok: true };
+      if (r.motivo !== 'mudou') return { ok: false };
+      esperar(ESPERA_LIGADA_MS);
+    }
+    return { ok: false };
   } catch {
     return { ok: false };
   }
