@@ -118,10 +118,11 @@ O hadouken espalha a configuração em quatro comandos digitados (`/hadouken:lim
 - R-C5. `/hadouken:config padrao` restaura os itens de `ITENS` menos `aprendizado.ligado`; agentes e janela têm `padrao` próprios (`agentes <nome> padrao`, `janela off`).
 - R-C6. Toda forma digitada que chega ao `UserPromptExpansion` passa pelo portão comum (`entrypointSdk`, `digitado`, `src/hooks/comum.js:142-148`) e bloqueia a expansão; no caminho do CLI (R-C7) a superfície `mobile` faz o papel do portão; o argumento digitado nunca volta no texto.
 - R-C7. Com mods, o módulo intercepta por `command.run` os quatro comandos que gravam configuração ou soltam a guarda — `hadouken:config`, `hadouken:limites`, `hadouken:aprender`, `hadouken:liberar` — e roteia por lista fechada de origem (§0.5-5):
-  - `composer`, `sdk` ou `origin` ausente: `next(e)` (exceto `hadouken:config` sem argumento e `composer`, que abre o painel, R-P1); o hook do comando decide como na v0.6.0 (`entrypointSdk` recusa `-p` e Agent SDK; Desktop e VS Code seguem aceitos).
+  - `composer` ou `origin` ausente: `next(e)` (exceto `hadouken:config` sem argumento e `composer`, que abre o painel, R-P1); o hook do comando decide como na v0.6.0 (Desktop e VS Code seguem aceitos).
+  - `sdk` (`-p` e Agent SDK): recusa sem `next(e)`, com o texto de recusa de `-p`/SDK de cada comando. O motor carimba a origem; o ambiente não a forja, ao contrário do `CLAUDE_CODE_ENTRYPOINT`, que um `claude -p` aberto pelo Bash herda da sessão (`src/hooks/guarda-filha.js:20-23`) e que passaria no portão `entrypointSdk` do hook.
   - `bridge` e `unclassified`: superfície `mobile`. `config` e `limites` vão ao CLI (`digitado`), que aplica a gramática e só aperta (§3.4); `aprender` com `status` ou sem argumento segue por `next(e)`, o resto recusa; `liberar` recusa.
   - Qualquer outra (`scheduled-trigger`, `task-notification`, `peer`, `peer-send-message`, `projects-relay`, `channel`, `coordinator`, `observer`, `observer-activity`, `auto-continuation`, `slack-ping`, `plugin`) e kind desconhecido: recusa sem `next(e)`.
-  - Cada hook tem `.catch`: erro, prazo ou resposta inválida → `next(e)` para `composer`, `sdk` e origem ausente; recusa para o resto. `process.run` que rejeita → recusa.
+  - Cada hook tem `.catch`: erro, prazo ou resposta inválida → `next(e)` para `composer` e origem ausente; recusa para o resto. `process.run` que rejeita → recusa.
   - Sem mods (T1), vale só o portão comum.
 
 ### 3.3 Painel
@@ -147,9 +148,9 @@ O hadouken espalha a configuração em quatro comandos digitados (`/hadouken:lim
 
 Decisão 21: toda gravação que afrouxa pelo código do plugin deixa rastro e avisa a pessoa na sessão seguinte.
 
-- R-E1. Gravação com sucesso que afrouxa (§3.4) pela forma digitada (`/hadouken:config`, `/hadouken:limites`) ou pelo CLI do painel (`gravar`, `padrao`, `desfazer`, `agente`, `janela`, `aprendizado`) grava o evento `config-afrouxada` em `guarda-eventos.json` e acrescenta um item ao aviso pendente `config-afrouxada-avisar.json`. O `afrouxa` é calculado em toda superfície, não só fora de `terminal`/`desktop`/`vscode`.
-- R-E2. Detalhe do evento e do item: `<superficie>:<alvo>`, com alvo = id do item (`guarda.teto5h`), `agente.<nome>`, `janela`, `aprendizado`, `padrao-tudo` (padrão de mais de um item) ou `desfazer`. Detalhe fora da regra `DETALHE` (`src/guarda/registros.js:56-57`) é gravado como `null`, como os outros eventos.
-- R-E3. O SessionStart seguinte mostra à pessoa, no `systemMessage` (fora do contexto do Claude): "hadouken: a config foi afrouxada desde a última sessão: <alvo> (<superfície>, <dd/mm HH:MM>); … e mais N. Para revisar: /hadouken:config." Até 5 itens na linha, os mais novos; o aviso pendente é apagado ao montar a linha.
+- R-E1. Gravação com sucesso que afrouxa (§3.4) grava o evento `config-afrouxada` em `guarda-eventos.json` e soma o alvo ao aviso pendente `config-afrouxada-avisar.json`. Os itens de `ITENS` registram no gravador comum (`gravarOps` em `src/config/gravar.js`: `gravarConfiguracao`, `voltarAoPadrao`, `desfazer`), por qualquer caminho: forma digitada, painel, janela do VS Code (`src/uso/painel-api.js`, superfície `vscode`) e import direto (superfície `desconhecida`). Agentes e janela registram na forma digitada e no CLI do painel; `aprendizado` registra em `src/uso/painel-api.js` (painel e VS Code), só quando o estado muda. O `afrouxa` é calculado em toda superfície. `gravar` com vários itens registra um evento por item que afrouxou.
+- R-E2. Detalhe do evento e do item: `<superficie>:<alvo>`, com alvo = id do item (`guarda.teto5h`), `agente.<nome>`, `janela`, `aprendizado`, `padrao-tudo` (padrão de mais de um item) ou `desfazer`. Detalhe fora da regra `DETALHE` (`src/guarda/registros.js:56-57`) é gravado como `null` no evento, como os outros eventos, e como `desconhecido` no aviso, para o aviso não sumir; superfície que não é texto vira `desconhecida`.
+- R-E3. Enquanto houver aviso pendente, todo SessionStart mostra à pessoa, no `systemMessage` (fora do contexto do Claude): "hadouken: a config foi afrouxada desde a última sessão: <alvo> (<superfície>, <dd/mm HH:MM>) (×N); … e mais N. Para revisar: /hadouken:config." Até 5 alvos, por prioridade — `guarda.*`, `protecoes.*`, `roteamento.*`, `agente.*`, `janela`, `aprendizado`, resto — e, na mesma prioridade, o mais recente; "(×N)" quando o alvo afrouxou N > 1 vezes; "e mais N" conta os alvos não mostrados. O aviso só sai quando a pessoa abre o `/hadouken:config` (decisão 24): a forma digitada que passou os portões antepõe a linha à resposta e apaga o aviso (`marcarAfrouxadasVistas`); o painel mostra a linha no topo ao abrir (`ler` com `visto: true`) e apaga o aviso. SessionStart, `-p`, SDK, `/hadouken:limites`, o Controle Remoto e as releituras do painel não apagam.
 - R-E4. Apertar, gravação sem efeito e recusa (superfície, `mudou`, `invalido`, erro) não registram.
 - R-E5. Ficam com o registro que já têm: `/hadouken:liberar off|on` (evento `guarda-ligada` e "guarda desligada" na barra) e `/hadouken:aprender` digitado (fluxo próprio).
 
@@ -168,7 +169,7 @@ Decisão 21: toda gravação que afrouxa pelo código do plugin deixa rastro e a
 | `hooks/painel.tsx` | módulo de hooks: `command.run` de `hadouken:config`, `hadouken:limites`, `hadouken:aprender` e `hadouken:liberar`, cada um com `.catch` (R-P1, R-C7); `ui.render` do painel, `ui.press`/`ui.input`/`ui.select`; chama `src/painel-cli.js` por `$.process.run(['node', <raiz>/src/painel-cli.js, ...])`, prazo padrão de 30 s e 600 s no aprendizado |
 | `types/index.d.ts` | contrato do `$.state` do painel (aba, foco, linha em edição, última mensagem, token de desfazer, confirmação armada); dono `plugin: 'hadouken'` no tipo e no `atom` do módulo |
 | `hooks/painel.test.tsx` | testes do módulo no `claude plugin test`, superfícies `terminal`, `desktop`, `mobile` e uma desconhecida |
-| `src/config/afrouxada.js` | `registrarAfrouxada(dir, superficie, alvo, agoraMs)`: evento `config-afrouxada` e item no aviso pendente; `avisoAfrouxadas(dir)`: a linha da R-E3 ou `null`, e apaga o aviso. Nenhuma das duas lança |
+| `src/config/afrouxada.js` | `registrarAfrouxada(dir, superficie, alvo, agoraMs)`: evento `config-afrouxada` e alvo somado ao aviso pendente; `avisoAfrouxadas(dir)`: a linha da R-E3, a linha fixa de ilegível ou `null`, só leitura; `marcarAfrouxadasVistas(dir)`: remove o aviso (arquivo e link por `unlink`, pasta só se vazia, nunca recursivo). Nenhuma lança |
 
 ### 4.2 Arquivos que mudam
 
@@ -188,7 +189,9 @@ Decisão 21: toda gravação que afrouxa pelo código do plugin deixa rastro e a
 - `README.md`, `README.en.md`, `wiki/`: comando central; `limites` só números.
 - `src/guarda/registros.js`: `'config-afrouxada'` em `TIPOS_EVENTO`.
 - `src/config/comando.js` e `src/painel-cli.js`: `afrouxa` calculado em toda superfície; depois de gravação com sucesso que afrouxou, `registrarAfrouxada` (R-E1).
-- `src/hooks/session-start.js`: `avisoAfrouxadas` entra no `aoUsuario` (`systemMessage`); sem aviso pendente, custa um `existsSync`, como `reparos-avisar.json`.
+- `src/hooks/session-start.js`: `avisoAfrouxadas` entra no `aoUsuario` (`systemMessage`) em toda sessão, sem apagar; sem aviso pendente, custa um `lstat`, como `reparos-avisar.json`.
+- `src/config/gravar.js` (`gravarOps`) e `src/uso/painel-api.js`: registro da R-E1 com `opcoes.superficie`; `src/config/comando.js` e `src/painel-cli.js` passam a superfície e registram só agentes e janela.
+- `src/hooks/config.js`, `src/painel-cli.js` (`ler` devolve `afrouxadas`; `visto: true` consome) e `hooks/painel.tsx` (abertura lê com `visto: true`, linha no topo): consumo da R-E3.
 - `.github/workflows/ci.yml`: job `kit` em `ubuntu-latest`, Node 24, `npm install -g @anthropic-ai/claude-code@2.1.352`, `claude plugin validate .claude-plugin/plugin.json` e `claude plugin test .`; o job `instalacao` não muda.
 
 ### 4.3 Arquivos que saem
@@ -211,17 +214,18 @@ Sem migração: chave ausente vale o padrão. Agentes, janela, subida, `ligado.j
 
 Evento novo em `~/.claude/hadouken/guarda-eventos.json` (formato que já existe, `{ eventos: [{ at, tipo, detalhe }] }`, os 200 mais novos): `tipo: 'config-afrouxada'`, `detalhe` da R-E2.
 
-Arquivo novo `~/.claude/hadouken/config-afrouxada-avisar.json`, gravado por `gravarJsonAtomico`, lido com `lstat` e teto de 4 KiB como `reparos-avisar.json` (`src/saude/reparo.js:76-103`), apagado ao montar a linha da R-E3:
+Arquivo novo `~/.claude/hadouken/config-afrouxada-avisar.json`, gravado por `gravarJsonAtomico`, lido com `lstat` e teto de 16 KiB como `reparos-avisar.json` (`src/saude/reparo.js:76-103`), apagado só quando a pessoa abre o `/hadouken:config` (R-E3):
 
 | campo | tipo | regra |
 |---|---|---|
 | `v` | inteiro | `1` |
-| `itens` | lista de até 10 | `{ at: ISO 8601, detalhe: texto na regra DETALHE }`, os mais novos |
-| `total` | inteiro ≥ 1 | afrouxamentos desde o último aviso, inclusive os que saíram de `itens` |
+| `alvos` | lista de 1 a 64 | `{ alvo, superficies: [texto], n: inteiro ≥ 1, ultimo: ISO 8601 }`, um por alvo da R-E2 |
+
+Fora do formato (E3): `alvos` vazio ou com mais de 64, campo fora do tipo, `alvo` fora da regra `DETALHE`, `ultimo` que não é data ISO; também link simbólico, pasta ou arquivo acima do teto.
 
 ### 4.5 Segurança
 
-- Com mods, os quatro comandos de configuração e liberação só seguem ao hook com `composer`, `sdk` (o hook recusa `-p` e Agent SDK) ou sem origem; Controle Remoto e canal não atestado só apertam; tarefa agendada, `/loop`, notificação, outra sessão, canal de MCP, coordenador, observador e plugin são recusados (R-C7). Isso fecha, com mods, o disparo agendado que o `SECURITY.md:136` deixa só ao `disable-model-invocation`. O motor pula hook de módulo que lança ou estoura prazo (fail-open); o `.catch` de cada hook fecha.
+- Com mods, os quatro comandos de configuração e liberação só seguem ao hook com `composer` ou sem origem; `-p` e Agent SDK (`sdk`) são recusados pela origem, inclusive o `claude -p` aberto pelo Bash que herda o entrypoint da sessão; sem mods, o hook só tem o entrypoint, que o filho herda, e a P4 nega `claude` pelo Bash só com a guarda disparada (resíduo declarado para `config`, `limites` e `aprender`; o `liberar` tem a regra fixa da P4); Controle Remoto e canal não atestado só apertam; tarefa agendada, `/loop`, notificação, outra sessão, canal de MCP, coordenador, observador e plugin são recusados (R-C7). Isso fecha, com mods, o disparo agendado que o `SECURITY.md:136` deixa só ao `disable-model-invocation`. O motor pula hook de módulo que lança ou estoura prazo (fail-open); o `.catch` de cada hook fecha.
 - S32 (novo): "`surface` do clique, da entrada e da seleção é reescrevível por outro plugin instalado. O portão de afrouxar por superfície barra o app móvel e superfície desconhecida; `desktop` e `vscode` são permitidas por decisão do Fernando. Plugin malicioso já roda processo como o usuário e grava o `config.json` direto (S14); a forja não lhe dá poder novo."
 - O modelo não alcança o painel: não há ferramenta nem método que dispare clique.
 - O CLI do painel está no mesmo caso da R1/S14: o modelo já alcança `gravarConfiguracao` pelo shell (`node -e "import('./src/config/gravar.js')…"`), e o CLI só encurta o caminho; a `superficie` que ele recebe é autodeclarada. Mitigações: as da S14 (P4 best-effort, texto do bloqueio, barra mostrando toda liberação) e o registro da §3.5: a gravação que afrouxa pelo CLI chamado pelo shell, com `superficie` forjada, também grava o evento e o aviso da sessão seguinte. A escrita direta no `config.json` pelo shell e a remoção do aviso pendente continuam sem rastro (R1). Nenhuma regra nova na P4, que negaria também `node --test test/painel-cli.test.js` e o próprio e2e.
@@ -260,7 +264,7 @@ Inteiros e pares, padrão por item e geral, desfazer, conflito `mudou`, agentes,
 
 ### Fatia 8 — Registro do que afrouxou e kit no CI
 
-`src/config/afrouxada.js`, tipo de evento, chamadas em `comando.js` e `painel-cli.js`, aviso no SessionStart, `SECURITY.md` (R1, S14), job `kit` no CI. Prova: em sessão isolada, `/hadouken:config guarda.teto5h 95` (afrouxa) → `guarda-eventos.json` com `config-afrouxada` `terminal:guarda.teto5h`; sessão nova → a mensagem de abertura mostra a linha da R-E3; outra sessão → sem a linha; `/hadouken:config guarda.teto5h 85` (aperta) → sem evento; o CLI do painel chamado por script com `superficie: 'terminal'` afrouxando → evento e aviso; job `kit` verde no push do PR.
+`src/config/afrouxada.js`, tipo de evento, chamadas em `comando.js` e `painel-cli.js`, aviso no SessionStart, `SECURITY.md` (R1, S14), job `kit` no CI. Prova: em sessão isolada, `/hadouken:config guarda.teto5h 95` (afrouxa) → `guarda-eventos.json` com `config-afrouxada` `terminal:guarda.teto5h`; sessão nova → a mensagem de abertura mostra a linha da R-E3; outra sessão → a linha de novo; `/hadouken:config` digitado → a resposta começa pela linha; sessão seguinte → sem a linha; `-p "/hadouken:config"` → recusado pela origem `sdk`, aviso intacto; `/hadouken:config guarda.teto5h 85` (aperta) → sem evento; o CLI do painel chamado por script com `superficie: 'terminal'` afrouxando → evento e aviso; job `kit` verde no push do PR.
 
 ## 6. Casos de borda
 
@@ -316,12 +320,13 @@ Inteiros e pares, padrão por item e geral, desfazer, conflito `mudou`, agentes,
 | T15 | `/hadouken:config aprendizado.ligado desliga` | recusado: "use /hadouken:aprender ligar|desligar" |
 | E1 | gravação que afrouxa e falha (`mudou`, `invalido`, erro) ou é recusada pela superfície | sem evento e sem aviso |
 | E2 | apertar ou gravação sem efeito | sem evento e sem aviso |
-| E3 | aviso pendente ilegível, acima de 4 KiB, link simbólico ou com campos fora do formato | ignorado e apagado; sem linha |
-| E4 | duas sessões abrem juntas com aviso pendente | a primeira mostra a linha; a outra não acha o arquivo |
+| E3 | aviso pendente ilegível, acima de 16 KiB, link simbólico, pasta ou com campos fora do formato | linha fixa "o aviso de config afrouxada está ilegível; revise com /hadouken:config." em toda sessão, até a pessoa abrir o `/hadouken:config` (remoção segura; pasta com conteúdo fica e a linha segue) |
+| E4 | várias sessões abrem com aviso pendente; sessão sem pessoa (`-p`, SDK, `claude -p` aberto pelo Bash) | todas mostram a linha ou nada; nenhuma apaga o aviso |
 | E5 | falha ao gravar o evento ou o aviso | a gravação da config fica; nada lança; a resposta ao usuário não muda |
-| E6 | mais de 10 afrouxamentos antes da sessão seguinte | ficam os 10 mais novos; `total` conta todos; a linha mostra 5 e "e mais N" |
+| E6 | muitos afrouxamentos antes da revisão, inclusive inundação de um alvo para esconder outro | o aviso agrega por alvo (até 64, com contagem); a linha mostra 5 por prioridade, com `guarda.*` e `protecoes.*` primeiro, e "e mais N" |
 | E7 | o evento sai do registro (200 mais novos) antes da sessão seguinte | o aviso não depende do registro |
 | E8 | o shell grava o `config.json` direto ou apaga o aviso pendente | sem rastro (R1, `SECURITY.md`) |
+| E9 | o cálculo de `afrouxa` falha numa gravação com sucesso | conta como afrouxou (§3.4, na dúvida, afrouxa): evento e aviso, possivelmente falsos |
 
 ## 7. Decisões de teste
 
@@ -379,10 +384,11 @@ Inteiros e pares, padrão por item e geral, desfazer, conflito `mudou`, agentes,
 | 21 | evento `config-afrouxada` e aviso na sessão seguinte entram nesta frente (recomendação era a frente seguinte) | 18/12/2026 |
 | 22 | `claude plugin test` entra no CI, job `kit` com o Claude Code em versão fixa | 18/12/2026 |
 | 23 | coletor do aprendizado pode ser baixado no e2e, só nos settings da sessão isolada | 18/12/2026 |
+| 24 | o aviso de config afrouxada persiste em toda sessão até a pessoa abrir o `/hadouken:config`; sessão sem pessoa não o consome | 18/12/2026 |
 
 Decisões derivadas das auditorias de 15/12/2026, aprovadas pelo Fernando em 17/12/2026:
 
-- D1. Origem por lista fechada (R-C7): `composer`, `sdk` e origem ausente seguem ao hook (Desktop e VS Code como na v0.6.0); `bridge` e `unclassified` só apertam; as outras 12 e kind desconhecido recusam.
+- D1. Origem por lista fechada (R-C7): `composer` e origem ausente seguem ao hook (Desktop e VS Code como na v0.6.0); `sdk` é recusado no módulo, que é o que o hook já fazia pelo entrypoint, sem depender do ambiente herdado (auditoria da Fatia 8, 18/12/2026); `bridge` e `unclassified` só apertam; as outras 12 e kind desconhecido recusam.
 - D2. `roteamento.negarN1`/`negarN2` com `frouxo: 'desligar'` e `guarda.perguntar` com `frouxo: 'ligar'`. Efeito fora do painel: a aba do VS Code mostra o aviso de afrouxar nesses três itens (`vscode/janela/janela.js:100-106`); `/hadouken:limites` não muda (`src/hooks/limites.js:44`).
 - D3. Toda janela que não seja `off` conta como afrouxar; desligar o aprendizado e desfazer um aperto também.
 - D4. O CLI do painel fica no caso R1/S14, sem regra nova na P4.
@@ -403,7 +409,7 @@ Artefatos com prefixo `ZZE2E`; cópia de `~/.claude/hadouken/config.json` em `~/
 5. **Agentes e janela (Fatia 3)**: `/hadouken:config agentes busca opus` + despacho `hadouken:busca` com `model: opus` → passa; `padrao` → N1 nega; `/hadouken:agentes` → desconhecido; `/hadouken:config janela seg-sex 9-21` → nova sessão mostra o esperado; `janela off`; a função da extensão (`src/uso/painel-api.js`) e `/hadouken:config janela …` gravando juntos → uma recebe `mudou`, nada se perde.
 6. **Painel (Fatias 4–5)**: primeiro a medida da §9.1-1 com o módulo real (marca do SessionStart, `/hadouken:limites` e `-p "/hadouken:config"` respondido pelo módulo, nas versões medidas, pastas `~/.claude/jobs/7b901deb/tmp/ZZE2E-cc-<versão>`); `/hadouken:config` → painel; cada tipo de linha; par cruzado; desfazer; leitura pela função da extensão (`src/uso/painel-api.js`); duas sessões (T8); `claude -p "/hadouken:config"` → não abre.
 7. **Portão (Fatia 6)**: `claude plugin test` em `mobile` e em superfície desconhecida, e com `origin: bridge`: `/hadouken:config guarda.teto7d 100` → recusado; `guarda.teto7d 80` → gravado; `/hadouken:limites guarda.teto7d 100` → recusado; `/hadouken:liberar` → recusado; `/hadouken:aprender status` → responde; medir §9.1-2 com `proto-intruso`.
-8. **Registro (Fatia 8)**: `/hadouken:config guarda.teto5h 95` → evento `config-afrouxada` `terminal:guarda.teto5h`; sessão nova → linha da R-E3 na abertura; sessão seguinte → sem a linha; apertar → sem evento; aprendizado ligado pelo painel com o coletor baixado (decisão 23) → ligado e evento `terminal:aprendizado`; desligar → desligado; job `kit` verde no PR.
+8. **Registro (Fatia 8)**: `/hadouken:config guarda.teto5h 95` → evento `config-afrouxada` `terminal:guarda.teto5h`; sessão nova → linha da R-E3 na abertura; outra sessão → a linha de novo; `/hadouken:config` (painel) → linha no topo; sessão seguinte → sem a linha; `-p "/hadouken:config"` → recusado, aviso intacto; apertar → sem evento; aprendizado ligado pelo painel com o coletor baixado (decisão 23) → ligado e evento `terminal:aprendizado`; desligar → desligado; job `kit` verde no PR.
 9. **Mutação**: relatório nas linhas alteradas; sobreviventes tratados.
 10. **Auditoria**: rodada do `hadouken:auditor` no diff final.
 11. **Resíduo zero**: restaurar `config.json` da cópia; apagar `ZZE2E-*`; apagar `~/.claude/dev-mods/7b901deb-…/hadouken-proto` e `proto-intruso`; em `~/.claude/jobs/7b901deb/tmp/`, apagar `ZZE2E-*` e levar ao ok do Fernando o que não tem prefixo (`npmcache` 2,7 GB, `cfg-old`, `cfg-new`, `old-copy`, `old-ctrl`, `home`, `proto-*.txt`, `validate*.txt`, `test*.txt`, `changelog.md`); conferir por `ls` e leitura do `config.json`.
