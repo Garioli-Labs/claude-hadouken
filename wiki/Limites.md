@@ -48,7 +48,7 @@ O mesmo que a janela do VS Code, pelo terminal. Só o senhor usa, digitando; o C
 | `/hadouken:limites <item> padrao` | Volta um item ao padrão. |
 | `/hadouken:limites padrao` | Volta todos os itens da tabela ao padrão. |
 
-Os itens são os da tabela; os liga-desliga aceitam `liga` e `desliga` (por exemplo `barra.ctx.amarelo 75` ou `protecoes.hooks desliga`). Se a configuração mudou entre a leitura e a gravação, nada é gravado e a resposta pede para tentar de novo. Tudo fica em `~/.claude/hadouken/config.json`, com cópia de segurança.
+O `/hadouken:limites` aceita só os itens numéricos da tabela (por exemplo `barra.ctx.amarelo 75`); um liga-desliga é recusado com a resposta apontando o `/hadouken:config` (por exemplo `/hadouken:config protecoes.hooks desliga`). Se a configuração mudou entre a leitura e a gravação, nada é gravado e a resposta pede para tentar de novo. Tudo fica em `~/.claude/hadouken/config.json`, com cópia de segurança.
 
 ## Plano da conta
 
@@ -58,7 +58,7 @@ Desde a v0.5.6, o coletor da saúde lê uma vez por dia o plano da conta (Pro, M
 
 ## Proteções
 
-Desde a v0.5.4, os quatro bloqueios abaixo podem ser desligados, na aba Proteções da janela ou com `/hadouken:limites protecoes.<item> desliga`. Todos vêm ligados. Desligar não pede confirmação, mas a janela mostra o que passa a valer, e a mudança pode ser desfeita.
+Desde a v0.5.4, os quatro bloqueios abaixo podem ser desligados, na aba Proteções da janela ou com `/hadouken:config protecoes.<item> desliga`. Todos vêm ligados. Desligar não pede confirmação, mas a janela mostra o que passa a valer, e a mudança pode ser desfeita.
 
 | Item | Ligado (padrão) | Desligado: o risco |
 |---|---|---|

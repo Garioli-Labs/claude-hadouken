@@ -62,6 +62,14 @@ The colour follows the hit rate:
 
 Red at the start of a session, or right after switching models, is normal: the cache is still being built.
 
+### The session id
+
+Five boxes choose what the bar shows: `barra.mostrar.modelo`, `ctx`, `cache`, `sessao` and `versao`, in the panel (barra tab) or through `/hadouken:config barra.mostrar.<part> liga|desliga`. Model, context, cache and version come on; the **session** one comes off. With no key in `config.json`, the default applies. Without the model box, the effort goes too.
+
+When on, the bar gets the whole `session_id`, with no label and no colour, in the second-to-last position: after the guard, health and the routing mark, and before `hadouken N.N.N`. It helps you find the session through `claude -r` or in the project files. With no valid id in what Claude Code sends, the segment disappears. The guard, health and the routing mark have no box: they follow the switches they already have.
+
+![Status bar with the session id: Opus 5.5·high; ctx 37%; cache 92%; the whole session id; hadouken 0.7.0](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-sessao.svg)
+
 ### The bar in other situations
 
 ![Six states of the bar: ctx 76% in yellow; ctx 88% in red; cache 64% in yellow; cache 31% in red, with ctx 4%, at the start of a session; an unknown effort, with just the model name; and a session with no data yet, showing dashes and no bars](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-estados.svg)

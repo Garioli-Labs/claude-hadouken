@@ -99,5 +99,5 @@ No primeiro início de sessão da semana, o hadouken mostra uma linha com o que 
 
 ## Desligar
 
-- Tudo: `/hadouken:limites saude.ligado desliga`.
+- Tudo: `/hadouken:config saude.ligado desliga`.
 - Cada peça tem o seu liga-desliga: `saude.liberarProprios`, `saude.tetoHooks`, `saude.compat`, `saude.conflitos`, `saude.limpeza` e `saude.economia`.

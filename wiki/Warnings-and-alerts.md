@@ -45,7 +45,7 @@ The account also has a weekly limit. For it, the plugin works out the **expected
 
 With no work window (the default), the week has 168 hours. After *h* hours, the expected value is *h* ÷ 168 × 100 %.
 
-With the [work window](Usage-guard#the-work-window) configured (`/hadouken:janela`), the expected value uses **working minutes**: window minutes already elapsed since the start of the week ÷ window minutes in the whole week, counted day by day in local time. Outside the window, the expected value stands still. The example below is the default one, with no window.
+With the [work window](Usage-guard#the-work-window) configured (`/hadouken:config janela`), the expected value uses **working minutes**: window minutes already elapsed since the start of the week ÷ window minutes in the whole week, counted day by day in local time. Outside the window, the expected value stands still. The example below is the default one, with no window.
 
 In the example, the week resets Monday at 22:00, so it started **the previous Monday at 22:00**. It is now **Saturday, 12:00**.
 

@@ -16,7 +16,7 @@ Plugin do Claude Code que mostra o consumo real (sessão de 5 horas, semana, sem
 - [hadouken-kit](Kit) e [hadouken-rea](REA)
 - [Comandos](Comandos)
 - [Problemas comuns](Problemas-comuns), incluindo "atualizei e o plugin sumiu"
-- Nesta página: [Instalação](#instalação), [Roteiro](#roteiro), [Notas de quebra da 0.6.0](#notas-de-quebra-da-060), [Contribuindo](#contribuindo) e [Licença](#licença)
+- Nesta página: [Instalação](#instalação), [Roteiro](#roteiro), [Notas de quebra da 0.7.0](#notas-de-quebra-da-070), [da 0.6.0](#notas-de-quebra-da-060), [Contribuindo](#contribuindo) e [Licença](#licença)
 
 ## Por que existe
 
@@ -198,14 +198,22 @@ O plugin completo tem quatro subprojetos, cada um com spec, plano e revisão pr�
 - **v0.5.6** = o plano Pro ou Max nas estimativas, agentes ociosos e menos tokens por sessão.
 - **v0.5.9** = planos Pro, Max e Ultra; o kit só com as skills do Garioli e sugestão das de terceiros; a barra em cada perfil do VS Code; uma conta do Claude Code por janela.
 - **v0.5.10** = no macOS, a RAM livre passa a contar a memória disponível (a leitura oficial do uso e o aviso de RAM voltam a funcionar) e o próprio Claude deixa de ser sugerido para fechar; a extensão do VS Code não fica mais presa no módulo antigo depois de uma atualização.
-- **v0.6.0** (esta) = a paleta de dez agentes (`hadouken:busca`, `varredor`, `pesquisa`, `mecanico`, `implementador-mecanico`, `implementador`, `revisor`, `auditor`, `e2e` e `redator`), com o modelo e o effort de cada um mudando pelo `/hadouken:agentes` (veja [Comandos](Comandos#agentes-que-o-claude-usa)); a janela de trabalho do ritmo, pelo `/hadouken:janela` (veja [A janela de trabalho](Guarda-de-consumo#a-janela-de-trabalho)); o `hadouken-kit` 1.3.0, que desliga a cópia em dobro que ele instalou (veja [Dependências e cópias em dobro](Kit#dependências-e-cópias-em-dobro)), com a régua de desenvolvimento, a auditoria e o teste de mutação; e a skill `roteamento` reescrita, com o critério de modelo e effort, o brief e o relatório do subagente. Antes de atualizar, leia as [notas de quebra](#notas-de-quebra-da-060).
-- **v0.7.0** = avisos no [Pipa](https://github.com/LucasGarioli/pipa-vscode-remote) (prioridade), no WhatsApp ou nos dois, à escolha do usuário (pushes e tarefas concluídas). Ganha spec própria, e a segurança é pré-condição: a credencial fica fora do repo, a ativação é por projeto e as mensagens levam o mínimo, sem código, caminhos pessoais nem segredos.
+- **v0.6.0** = a paleta de dez agentes (`hadouken:busca`, `varredor`, `pesquisa`, `mecanico`, `implementador-mecanico`, `implementador`, `revisor`, `auditor`, `e2e` e `redator`), com o modelo e o effort de cada um mudando pelo `/hadouken:agentes` (na 0.7.0, `/hadouken:config agentes`; veja [Comandos](Comandos#agentes-que-o-claude-usa)); a janela de trabalho do ritmo, pelo `/hadouken:janela` (na 0.7.0, `/hadouken:config janela`; veja [A janela de trabalho](Guarda-de-consumo#a-janela-de-trabalho)); o `hadouken-kit` 1.3.0, que desliga a cópia em dobro que ele instalou (veja [Dependências e cópias em dobro](Kit#dependências-e-cópias-em-dobro)), com a régua de desenvolvimento, a auditoria e o teste de mutação; e a skill `roteamento` reescrita, com o critério de modelo e effort, o brief e o relatório do subagente. Antes de atualizar, leia as [notas de quebra](#notas-de-quebra-da-060).
+- **v0.7.0** (esta) = o `/hadouken:config` como entrada central da configuração (painel no terminal e forma digitada, com `agentes` e `janela` dentro; `/hadouken:limites` só numérico) e o id da sessão na barra, com cinco caixas para escolher o que ela mostra.
+- **v0.8.0** = avisos no [Pipa](https://github.com/LucasGarioli/pipa-vscode-remote) (prioridade), no WhatsApp ou nos dois, à escolha do usuário (pushes e tarefas concluídas). Ganha spec própria, e a segurança é pré-condição: a credencial fica fora do repo, a ativação é por projeto e as mensagens levam o mínimo, sem código, caminhos pessoais nem segredos.
 - **v1.0** = A + B + C + D.
+
+### Notas de quebra da 0.7.0
+
+- **`/hadouken:agentes` e `/hadouken:janela` saíram.** Use `/hadouken:config agentes …` e `/hadouken:config janela …`, com os mesmos argumentos. `/hadouken:config` sem argumento abre o painel no terminal (Claude Code 2.1.286 ou mais novo; abaixo disso, a tabela em texto). Veja [Comandos](Comandos#o-painel-e-a-forma-digitada).
+- **`/hadouken:limites` ficou só com os itens numéricos.** Os liga-desliga vão para o `/hadouken:config <item> liga|desliga`; o `limites` recusa booleano e aponta o comando.
+- **Barra com caixas.** Cinco caixas `barra.mostrar.*` escolhem o que a barra mostra; a do id da sessão vem desligada ([Barra de status](Barra-de-status#o-id-da-sessão)).
+- **Afrouxar tem portão por origem.** Pelo Controle Remoto (celular), a forma digitada só aperta; no Desktop e no VS Code a origem não foi medida (se vier `unclassified`, só aperta).
 
 ### Notas de quebra da 0.6.0
 
 - **Agentes renomeados ou removidos.** `hadouken:executor` saiu (use `hadouken:implementador`) e `hadouken:revisor-critico` saiu (use `hadouken:auditor`). `hadouken:mecanico`, `busca`, `pesquisa` e `revisor` continuam; entram `varredor`, `implementador-mecanico`, `implementador`, `auditor`, `e2e` e `redator`.
-- **`hadouken:revisor` desceu de Opus para Sonnet** (Sonnet · high). Para ter o Opus de volta: `/hadouken:agentes revisor opus high`.
+- **`hadouken:revisor` desceu de Opus para Sonnet** (Sonnet · high). Para ter o Opus de volta: `/hadouken:config agentes revisor opus high` (na 0.6.0, `/hadouken:agentes revisor opus high`).
 - **O instalador deixa de desligar a cópia de outro marketplace e passa a desligar a cópia em dobro que o kit instalou.** Até a 0.5.9, ele desligava no `settings.json` as cópias antigas dos terceiros (`mattpocock-skills@mattpocock` e outras). Agora ele só roda `claude plugin disable <plugin> --scope user` na cópia do `claude-hadouken` que um kit antigo instalou como dependência (`auto: true`), quando há outra cópia equivalente ligada e nada depende dela; o que você instalou nunca é desligado, e o instalador nunca instala terceiro (só sugere). O início de sessão do kit avisa de cópia em dobro (veja [Dependências e cópias em dobro](Kit#dependências-e-cópias-em-dobro)).
 - **O hook de despacho atua com a guarda desligada.** A paleta (negar agente desligado ou removido e pôr o modelo e o effort da sua config) vale mesmo com `"ligada": false` na guarda.
 - **A negação de agente removido só alcança a sessão aberta antes da atualização.** Depois dela, `executor` e `revisor-critico` somem do Claude Code, e a mensagem com o substituto não aparece.

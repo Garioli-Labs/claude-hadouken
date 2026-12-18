@@ -43,7 +43,7 @@ A conta também tem um limite semanal. Para ele, o plugin calcula o **esperado**
 
 Sem janela de trabalho (o padrão), a semana tem 168 horas. Depois de *h* horas, o esperado é *h* ÷ 168 × 100 %.
 
-Com a [janela de trabalho](Guarda-de-consumo#a-janela-de-trabalho) configurada (`/hadouken:janela`), o esperado é o dos **minutos úteis**: minutos da janela já passados desde o início da semana ÷ minutos da janela na semana inteira, contados dia a dia em hora local. Fora da janela, o esperado fica parado. O exemplo abaixo é o do padrão, sem janela.
+Com a [janela de trabalho](Guarda-de-consumo#a-janela-de-trabalho) configurada (`/hadouken:config janela`), o esperado é o dos **minutos úteis**: minutos da janela já passados desde o início da semana ÷ minutos da janela na semana inteira, contados dia a dia em hora local. Fora da janela, o esperado fica parado. O exemplo abaixo é o do padrão, sem janela.
 
 No exemplo, a semana zera segunda às 22:00, então ela começou na **segunda anterior, às 22:00**. Agora é **sábado, 12:00**.
 

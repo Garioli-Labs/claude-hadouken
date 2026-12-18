@@ -16,7 +16,7 @@ A Claude Code plugin that shows real usage (5-hour session, week, Fable week, co
 - [hadouken-kit](Kit-en) and [hadouken-rea](REA-en)
 - [Commands](Commands)
 - [Troubleshooting](Troubleshooting), including "I updated and the plugin disappeared"
-- On this page: [Installation](#installation), [Roadmap](#roadmap), [Breaking changes in 0.6.0](#breaking-changes-in-060), [Contributing](#contributing) and [License](#license)
+- On this page: [Installation](#installation), [Roadmap](#roadmap), [Breaking changes in 0.7.0](#breaking-changes-in-070), [in 0.6.0](#breaking-changes-in-060), [Contributing](#contributing) and [License](#license)
 
 ## Why it exists
 
@@ -198,14 +198,22 @@ The complete plugin has four subprojects, each with its own spec, plan and revie
 - **v0.5.6** = the Pro or Max plan in the estimates, idle agents and fewer tokens per session.
 - **v0.5.9** = Pro, Max and Ultra plans; the kit with only Garioli's skills and suggestions for third-party ones; the bar in every VS Code profile; one Claude Code account per window.
 - **v0.5.10** = on macOS, free RAM now counts available memory (the official usage reading and the RAM warning work again) and Claude itself is no longer suggested for closing; the VS Code extension no longer gets stuck on the old module after an update.
-- **v0.6.0** (this one) = the ten-agent palette (`hadouken:busca`, `varredor`, `pesquisa`, `mecanico`, `implementador-mecanico`, `implementador`, `revisor`, `auditor`, `e2e` and `redator`), with each one's model and effort changeable through `/hadouken:agentes` (see [Commands](Commands#agents-claude-uses)); the pace's work window, through `/hadouken:janela` (see [The work window](Usage-guard#the-work-window)); `hadouken-kit` 1.3.0, which turns off the duplicate copy it installed (see [Dependencies and duplicate copies](Kit-en#dependencies-and-duplicate-copies)), with the development ruler, the audit and mutation testing; and the `roteamento` skill rewritten, with the model and effort criterion, the brief and the subagent's report. Before updating, read the [breaking changes](#breaking-changes-in-060).
-- **v0.7.0** = notifications on [Pipa](https://github.com/LucasGarioli/pipa-vscode-remote) (priority), on WhatsApp or both, as the user chooses (pushes and finished tasks). It gets its own spec, with security as a precondition: the credential stays out of the repo, activation is per project, and messages carry the minimum, with no code, personal paths or secrets.
+- **v0.6.0** = the ten-agent palette (`hadouken:busca`, `varredor`, `pesquisa`, `mecanico`, `implementador-mecanico`, `implementador`, `revisor`, `auditor`, `e2e` and `redator`), with each one's model and effort changeable through `/hadouken:agentes` (in 0.7.0, `/hadouken:config agentes`; see [Commands](Commands#agents-claude-uses)); the pace's work window, through `/hadouken:janela` (in 0.7.0, `/hadouken:config janela`; see [The work window](Usage-guard#the-work-window)); `hadouken-kit` 1.3.0, which turns off the duplicate copy it installed (see [Dependencies and duplicate copies](Kit-en#dependencies-and-duplicate-copies)), with the development ruler, the audit and mutation testing; and the `roteamento` skill rewritten, with the model and effort criterion, the brief and the subagent's report. Before updating, read the [breaking changes](#breaking-changes-in-060).
+- **v0.7.0** (this one) = `/hadouken:config` as the central entry for configuration (panel in the terminal and typed form, with `agentes` and `janela` inside; `/hadouken:limites` numeric only) and the session id on the bar, with five boxes to choose what it shows.
+- **v0.8.0** = notifications on [Pipa](https://github.com/LucasGarioli/pipa-vscode-remote) (priority), on WhatsApp or both, as the user chooses (pushes and finished tasks). It gets its own spec, with security as a precondition: the credential stays out of the repo, activation is per project, and messages carry the minimum, with no code, personal paths or secrets.
 - **v1.0** = A + B + C + D.
+
+### Breaking changes in 0.7.0
+
+- **`/hadouken:agentes` and `/hadouken:janela` are gone.** Use `/hadouken:config agentes …` and `/hadouken:config janela …`, with the same arguments. `/hadouken:config` with no argument opens the panel in the terminal (Claude Code 2.1.286 or newer; below that, the table as text). See [Commands](Commands#the-panel-and-the-typed-form).
+- **`/hadouken:limites` is numeric items only.** On-off switches go to `/hadouken:config <item> liga|desliga`; `limites` refuses a boolean and points to the command.
+- **A bar with boxes.** Five `barra.mostrar.*` boxes choose what the bar shows; the session id one is off by default ([Status bar](Status-bar#the-session-id)).
+- **Loosening is gated by origin.** Through Remote Control (phone), the typed form can only tighten; on Desktop and VS Code the origin was not measured (if it comes as `unclassified`, it can only tighten).
 
 ### Breaking changes in 0.6.0
 
 - **Agents renamed or removed.** `hadouken:executor` is gone (use `hadouken:implementador`) and `hadouken:revisor-critico` is gone (use `hadouken:auditor`). `hadouken:mecanico`, `busca`, `pesquisa` and `revisor` stay; `varredor`, `implementador-mecanico`, `implementador`, `auditor`, `e2e` and `redator` are new.
-- **`hadouken:revisor` went down from Opus to Sonnet** (Sonnet · high). To get Opus back: `/hadouken:agentes revisor opus high`.
+- **`hadouken:revisor` went down from Opus to Sonnet** (Sonnet · high). To get Opus back: `/hadouken:config agentes revisor opus high` (in 0.6.0, `/hadouken:agentes revisor opus high`).
 - **The installer stops turning off another marketplace's copy and starts turning off the duplicate copy the kit installed.** Up to 0.5.9, it turned off in `settings.json` the old copies of the third parties (`mattpocock-skills@mattpocock` and others). Now it only runs `claude plugin disable <plugin> --scope user` on the `claude-hadouken` copy that an old kit installed as a dependency (`auto: true`), when another equivalent copy is on and nothing depends on it; what you installed is never turned off, and the installer never installs a third party (it only suggests). The kit's session start warns about a duplicate copy (see [Dependencies and duplicate copies](Kit-en#dependencies-and-duplicate-copies)).
 - **The dispatch hook acts with the guard off.** The palette (denying a turned-off or removed agent and setting the model and effort from your config) applies even with `"ligada": false` on the guard.
 - **The denial of a removed agent only reaches a session opened before the update.** After it, `executor` and `revisor-critico` disappear from Claude Code, and the message naming the substitute does not show.

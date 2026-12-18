@@ -99,5 +99,5 @@ At the first session start of the week, hadouken shows a line with what the guar
 
 ## Turning it off
 
-- Everything: `/hadouken:limites saude.ligado desliga`.
+- Everything: `/hadouken:config saude.ligado desliga`.
 - Each piece has its own switch: `saude.liberarProprios`, `saude.tetoHooks`, `saude.compat`, `saude.conflitos`, `saude.limpeza` and `saude.economia`.
