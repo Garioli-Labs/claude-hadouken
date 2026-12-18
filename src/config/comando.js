@@ -4,7 +4,9 @@
 // O texto sai só de config/mensagens.js e da tabela (tabela.js): o argumento
 // digitado nunca volta (R-C6). O portão de superfície (afrouxar só em
 // terminal, desktop e vscode, R-P7) entra com o parâmetro `superficie`
-// na Fatia 6; hoje o portão é o do hook (digitado, entrypointSdk).
+// na Fatia 6; hoje o portão é o do hook (digitado, entrypointSdk). Os ramos
+// `agentes` e `janela` (R-C3, Fatia 3) gravam pela trava e pela versão de
+// trava.js, sem backup e sem token de desfazer.
 
 const ID_APRENDIZADO = 'aprendizado.ligado';
 const DESCRICAO_APRENDIZADO = 'Aprendizado ligado: /hadouken:aprender ligar\\|desligar';
@@ -27,6 +29,60 @@ function idsDoPadraoTudo(comando, ITENS, GRUPOS_LIMITES) {
   return ITENS.filter((i) => i.id !== ID_APRENDIZADO).map((i) => i.id);
 }
 
+// A tabela do `config` termina com a paleta efetiva dos agentes e a janela.
+async function linhasAgentesEJanela(dir, msg) {
+  const [c, { PALETA, paletaEfetiva }, j] = await Promise.all([import('../agentes/config.js'), import('../agentes/paleta.js'), import('../janela.js')]);
+  const lido = c.lerAgentes(dir);
+  const linhas = paletaEfetiva(lido.agentes).map((e) => msg.linhaAgente(e, PALETA.find((p) => p.nome === e.nome), lido.agentes[e.nome]));
+  const { janela, aviso } = j.lerJanela(dir);
+  let linhaJanela = 'Janela: sem janela, ritmo em 168 h.';
+  if (janela !== null) linhaJanela = `Janela: ${j.descreverJanela(janela)}.`;
+  else if (aviso !== null) linhaJanela = `Janela: ${aviso}.`;
+  return [msg.CABECALHO_AGENTES, ...linhas, ...c.resumirAvisos(lido.avisos), '', linhaJanela];
+}
+
+// /hadouken:config agentes …: a gramática, a paleta e os validadores da 0.6.0
+// (src/agentes/config.js). Mudança sem efeito responde como o sucesso.
+async function executarAgentes({ dir, args, agoraMs }, msg) {
+  const [c, { PALETA, paletaEfetiva }, { versaoConfig }] = await Promise.all([import('../agentes/config.js'), import('../agentes/paleta.js'), import('./trava.js')]);
+  const pedido = c.lerArgsAgentes(args);
+  if (pedido.acao === 'erro') return `hadouken: nada mudado. ${pedido.msg}`;
+  const linhas = () => {
+    const lido = c.lerAgentes(dir);
+    return { lido, linhas: paletaEfetiva(lido.agentes).map((e) => msg.linhaAgente(e, PALETA.find((p) => p.nome === e.nome), lido.agentes[e.nome])) };
+  };
+  if (pedido.acao === 'mostrar') {
+    const { lido, linhas: todas } = linhas();
+    return [msg.CABECALHO_AGENTES, ...todas, msg.SINTAXE_AGENTES, ...c.resumirAvisos(lido.avisos)].join('\n');
+  }
+  // A versão antes da leitura do agente atual: se outro gravador entrar no
+  // meio, a gravação recusa com `mudou` em vez de combinar com o que já era.
+  const versao = versaoConfig(dir);
+  const atual = c.lerAgentes(dir).agentes[pedido.nome];
+  const r = pedido.acao === 'remover'
+    ? c.gravarAgente(dir, pedido.nome, null, { versao, agoraMs })
+    : c.gravarAgente(dir, pedido.nome, c.combinarAgente(atual, pedido.valor), { versao, agoraMs });
+  if (!r.ok) return r.motivo === 'mudou' ? msg.MUDOU : msg.AGENTES_NAO_GRAVADO;
+  const linha = linhas().linhas.find((l) => l.startsWith(`${pedido.nome}:`));
+  return pedido.acao === 'remover' ? msg.agentePadrao(pedido.nome, linha) : msg.agenteGravado(linha);
+}
+
+// /hadouken:config janela …: a gramática e o validador da 0.6.0 (src/janela.js).
+async function executarJanela({ dir, args, agoraMs }, msg) {
+  const [j, { versaoConfig }] = await Promise.all([import('../janela.js'), import('./trava.js')]);
+  const pedido = j.lerArgsJanela(args);
+  if (pedido.acao === 'erro') return `hadouken: nada mudado. ${pedido.msg}`;
+  if (pedido.acao === 'mostrar') {
+    const { janela, aviso } = j.lerJanela(dir);
+    if (janela !== null) return msg.janelaAtual(j.descreverJanela(janela));
+    return aviso === null ? msg.JANELA_SEM : `hadouken: ${aviso}.`;
+  }
+  const r = j.gravarJanela(dir, pedido.acao === 'remover' ? null : pedido.valor, { versao: versaoConfig(dir), agoraMs });
+  if (!r.ok) return r.motivo === 'mudou' ? msg.MUDOU : msg.JANELA_NAO_GRAVADA;
+  if (pedido.acao === 'remover') return msg.JANELA_REMOVIDA;
+  return msg.janelaGravada(j.descreverJanela(j.validarJanela(pedido.valor).janela));
+}
+
 // comando: 'config' | 'limites'. Devolve o texto do `reason` do hook.
 export async function executarPedidoConfig({ dir, comando, args, agoraMs }) {
   const config = comando === 'config';
@@ -42,8 +98,13 @@ export async function executarPedidoConfig({ dir, comando, args, agoraMs }) {
   if (pedido.acao === 'invalido') return config ? msg.CONFIG_INVALIDO : msg.INVALIDO;
   if (pedido.acao === 'usar-config') return msg.USAR_CONFIG;
   if (pedido.acao === 'usar-aprender') return msg.USAR_APRENDER;
+  if (pedido.acao === 'agentes') return executarAgentes({ dir, args: pedido.args, agoraMs }, msg);
+  if (pedido.acao === 'janela') return executarJanela({ dir, args: pedido.args, agoraMs }, msg);
   const lido = lerConfiguracao(dir);
-  if (pedido.acao === 'mostrar') return msg.tabela(await itensDaTabela(dir, lido, comando, GRUPOS_LIMITES), lido.avisos, comando);
+  if (pedido.acao === 'mostrar') {
+    const extras = config ? await linhasAgentesEJanela(dir, msg) : [];
+    return msg.tabela(await itensDaTabela(dir, lido, comando, GRUPOS_LIMITES), lido.avisos, comando, extras);
+  }
   const opcoes = { versao: lido.versao, agoraMs };
   let r;
   if (pedido.acao === 'gravar') r = gravarConfiguracao(dir, { [pedido.id]: pedido.valor }, opcoes);

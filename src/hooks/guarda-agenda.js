@@ -50,10 +50,13 @@ const rotuloDe = (nome) => {
 // "limites" ("os limites de 5 h") também não. O /hadouken:config entra desde a
 // v0.7.0 (ele grava qualquer item da configuração); só com o prefixo, nunca
 // '/config' solto, que casaria '/config.json' e o /config do Claude Code.
+// Desde a Fatia 3 da v0.7.0 o /hadouken:janela e o /hadouken:agentes não
+// existem mais (viraram /hadouken:config janela … e agentes …), mas os nomes
+// antigos seguem vigiados (D6); a negação só cita os comandos que existem.
 const VIGIA = /liberar|aprender|hadouken:janela|\/janela\b|hadouken:agentes|\/agentes\b|hadouken:limites|\/limites\b|hadouken:config/i;
 // O mesmo texto de AGENDA_LIBERAR_TEXTO (mensagens.js), só para quando o
 // import dele falha. test/guarda-hooks.test.js confere que os dois são iguais.
-const AGENDA_LIBERAR_RESERVA = 'hadouken: bloqueado: uma tarefa agendada, um loop ou uma rotina não libera a guarda, não mexe no aprendizado, não muda os limites, a janela de trabalho nem os agentes. Pare e pergunte ao usuário; só ele faz isso, digitando /hadouken:liberar, /hadouken:aprender, /hadouken:limites, /hadouken:config, /hadouken:janela ou /hadouken:agentes. Se o texto só cita o comando, tire-o do prompt agendado.';
+const AGENDA_LIBERAR_RESERVA = 'hadouken: bloqueado: uma tarefa agendada, um loop ou uma rotina não libera a guarda, não mexe no aprendizado, não muda os limites, a janela de trabalho nem os agentes. Pare e pergunte ao usuário; só ele faz isso, digitando /hadouken:liberar, /hadouken:aprender, /hadouken:limites ou /hadouken:config. Se o texto só cita o comando, tire-o do prompt agendado.';
 
 // Todo texto da entrada, a qualquer profundidade, sem recursão: o JSON.parse
 // aceita 200 mil níveis de lista, e uma varredura recursiva estouraria a pilha.
