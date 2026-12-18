@@ -39,7 +39,7 @@ O instalador mostra para qual pasta de dados a barra vai apontar e de onde veio 
 
 ## O comando /hadouken:limites
 
-O mesmo que a janela do VS Code, pelo terminal. Só o senhor usa, digitando; o Claude não o chama, e uma sessão `claude -p` ou do SDK é recusada. Como o `/hadouken:liberar`, é um hook que responde antes do modelo: não gasta tokens.
+Os itens numéricos da janela do VS Code (tetos, faixas, alertas), pelo terminal; os liga-desliga ficam no `/hadouken:config`. Só o senhor usa, digitando; o Claude não o chama, e uma sessão `claude -p` ou do SDK é recusada. Como o `/hadouken:liberar`, é um hook que responde antes do modelo: não gasta tokens.
 
 | Comando | O que faz |
 |---|---|

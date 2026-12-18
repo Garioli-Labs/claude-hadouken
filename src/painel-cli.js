@@ -2,6 +2,7 @@ import { combinarAgente, EFFORTS, gravarAgente, lerAgentes } from './agentes/con
 import { PALETA, paletaEfetiva } from './agentes/paleta.js';
 import { dirDados } from './base.js';
 import { afrouxaOperacao, executarPedidoConfig, SUPERFICIES_AFROUXAR } from './config/comando.js';
+import { validar } from './config/ler.js';
 import { ITEM, ITENS } from './config/tabela.js';
 import { descreverJanela, gravarJanela, lerArgsJanela, lerJanela } from './janela.js';
 import { AGENTE_SUBIDA, lerConfigRoteamento, removerSubida } from './roteamento/config.js';
@@ -62,7 +63,10 @@ async function ler() {
   const subir = lerConfigRoteamento(dir).config.subir;
   const agentes = paletaEfetiva(lerAgentes(dir).agentes).map((a) => {
     const p = PALETA.find((x) => x.nome === a.nome);
-    return { nome: a.nome, model: a.model, effort: a.effort, ativo: a.ativo, padrao: { model: p.model, effort: p.effort }, subida: Object.hasOwn(subir, a.nome) ? subir[a.nome] : null };
+    // O aprendizado grava a subida como `hadouken:<nome>` (ajustar.js); o nome curto também vale.
+    // `subidaChave` é a chave que existe no arquivo: o botão da linha remove por ela.
+    const chave = [`hadouken:${a.nome}`, a.nome].find((c) => Object.hasOwn(subir, c)) ?? null;
+    return { nome: a.nome, model: a.model, effort: a.effort, ativo: a.ativo, padrao: { model: p.model, effort: p.effort }, subida: chave === null ? null : subir[chave], subidaChave: chave };
   });
   const subidas = Object.entries(subir).map(([agente, familia]) => ({ agente, familia })).sort((a, b) => (a.agente < b.agente ? -1 : 1));
   const j = lerJanela(dir);
@@ -89,9 +93,11 @@ async function gravar(dados) {
   if (recusa !== null) return recusa;
   const lido = await lerConfiguracao();
   if (lido === null) return { ...ERRO };
-  // Enter num valor igual ao gravado não grava nem gira backup (R-P4, T18).
+  // Enter num valor igual ao gravado não grava nem gira backup (R-P4, T18),
+  // salvo se há aperto do aprendizado a soltar: a forma digitada solta o aperto
+  // (validar.afrouxa não vazio), então a gravação segue (auditoria v0.7.0, achado 3).
   const atual = new Map(lido.itens.map((i) => [i.id, i.valor]));
-  if (lido.versao === versao && ids.every((id) => atual.has(id) && Object.is(atual.get(id), mudancas[id]))) return { ok: true, semEfeito: true, versao };
+  if (lido.versao === versao && ids.every((id) => atual.has(id) && Object.is(atual.get(id), mudancas[id])) && validar(mudancas, lido).afrouxa.length === 0) return { ok: true, semEfeito: true, versao };
   return resultado(soApertados(await gravarConfiguracao(mudancas, { versao }), lido));
 }
 
@@ -114,7 +120,9 @@ async function padrao(dados) {
   if (lido === null) return { ...ERRO };
   if (lido.versao !== versao) return { ...MUDOU };
   const atual = new Map(lido.itens.map((i) => [i.id, i.valor]));
-  if (ids.every((id) => atual.has(id) && Object.is(atual.get(id), ITEM[id].padrao))) return { ok: true, semEfeito: true, versao };
+  // Com aperto do aprendizado a soltar (validar.afrouxa não vazio), segue para gravar (mesmo furo de `gravar`).
+  const valoresDoPadrao = Object.fromEntries(ids.map((id) => [id, ITEM[id].padrao]));
+  if (ids.every((id) => atual.has(id) && Object.is(atual.get(id), ITEM[id].padrao)) && validar(valoresDoPadrao, lido).afrouxa.length === 0) return { ok: true, semEfeito: true, versao };
   return resultado(soApertados(await voltarAoPadrao(ids, { versao }), lido));
 }
 

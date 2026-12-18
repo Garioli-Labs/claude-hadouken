@@ -169,6 +169,10 @@ function negado(nome, entrada, familia, effort) {
 // afrouxa).
 export function afrouxaAgente(nome, antes, depois) {
   try {
+    // Desligado, o agente é negado no despacho (guarda-despacho): ligar de novo
+    // aprova o que o valor anterior negava, qualquer que seja o modelo
+    // (auditoria v0.7.0, achado 2).
+    if (ehObjeto(antes) && antes.ativo === false && !(ehObjeto(depois) && depois.ativo === false)) return true;
     for (const familia of MODELS) {
       for (const effort of EFFORTS) {
         if (negado(nome, antes, familia, effort) && !negado(nome, depois, familia, effort)) return true;

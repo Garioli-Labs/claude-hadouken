@@ -208,7 +208,7 @@ O plugin completo tem quatro subprojetos, cada um com spec, plano e revisão pr�
 - **`/hadouken:agentes` e `/hadouken:janela` saíram.** Use `/hadouken:config agentes …` e `/hadouken:config janela …`, com os mesmos argumentos. `/hadouken:config` sem argumento abre o painel no terminal (Claude Code 2.1.286 ou mais novo; abaixo disso, a tabela em texto). Veja [Comandos](Comandos#o-painel-e-a-forma-digitada).
 - **`/hadouken:limites` ficou só com os itens numéricos.** Os liga-desliga vão para o `/hadouken:config <item> liga|desliga`; o `limites` recusa booleano e aponta o comando.
 - **Barra com caixas.** Cinco caixas `barra.mostrar.*` escolhem o que a barra mostra; a do id da sessão vem desligada ([Barra de status](Barra-de-status#o-id-da-sessão)).
-- **Afrouxar tem portão por origem.** Pelo Controle Remoto (celular), a forma digitada só aperta; no Desktop e no VS Code a origem não foi medida (se vier `unclassified`, só aperta).
+- **Afrouxar tem portão por origem.** Pelo Controle Remoto (celular), a forma digitada só aperta, a partir do Claude Code 2.1.286 (abaixo disso o hook não distingue a origem e trata como terminal); no Desktop e no VS Code a origem não foi medida (se vier `unclassified`, só aperta).
 
 ### Notas de quebra da 0.6.0
 
