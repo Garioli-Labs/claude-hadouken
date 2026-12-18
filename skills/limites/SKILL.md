@@ -1,6 +1,6 @@
 ---
 name: limites
-description: Mostra e muda os limites do hadouken (guarda, barra, alertas, proteções). Só o usuário usa, digitando /hadouken:limites [item valor | item padrao | padrao].
+description: Mostra e muda os limites numéricos do hadouken (guarda, barra, alertas, saúde). Só o usuário usa, digitando /hadouken:limites [item valor | item padrao | padrao]. Liga e desliga ficam em /hadouken:config.
 disable-model-invocation: true
 ---
 

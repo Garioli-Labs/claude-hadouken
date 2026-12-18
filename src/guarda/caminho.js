@@ -756,12 +756,15 @@ export function claudeComLiberar(comandoBruto, opcoes) {
 // grava"): trocar ou desligar um agente muda o que a guarda aprova em N1/N2.
 // Idem para o /hadouken:limites (P-d da v0.6.0): ele sobe `guarda.teto7d` e os
 // demais itens da guarda; a palavra solta "limites" não conta.
+// Idem para o /hadouken:config (v0.7.0): grava qualquer item e solta a guarda;
+// só 'hadouken:config', nunca '/config' solto ('/config.json' e o /config do
+// Claude Code passam).
 const BARRA_LIBERAR = /(?<![a-z0-9_./-])\/(?:liberar|aprender|janela|agentes|limites)(?![a-z0-9_/-]|\.[a-z0-9_])/;
 export function pedeLiberacao(texto) {
   try {
     if (typeof texto !== 'string') return false;
     const normal = semEscapeDe(semAspasDe(texto.toLowerCase().replace(/[\\`^]\r?\n/g, '')));
-    return normal.includes('hadouken:liberar') || normal.includes('hadouken:aprender') || normal.includes('hadouken:janela') || normal.includes('hadouken:agentes') || normal.includes('hadouken:limites') || BARRA_LIBERAR.test(normal);
+    return normal.includes('hadouken:liberar') || normal.includes('hadouken:aprender') || normal.includes('hadouken:janela') || normal.includes('hadouken:agentes') || normal.includes('hadouken:limites') || normal.includes('hadouken:config') || BARRA_LIBERAR.test(normal);
   } catch {
     return true;
   }

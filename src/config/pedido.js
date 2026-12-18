@@ -1,27 +1,56 @@
 import { ITEM } from './tabela.js';
 
-// A gramática de /hadouken:limites (spec v0.5.3 VS Code §2.2), fechada:
-// nada, `padrao`, `<item> padrao` ou `<item> <valor>`. Só os itens da
-// guarda, da barra, dos alertas e das proteções (Emenda 3, §12.2); o
-// aprendizado e o roteamento têm comandos próprios. Valor: inteiro de até 4
-// dígitos, ou liga/desliga para os booleanos. A faixa de cada item quem
-// confere é validar (ler.js).
+// As gramáticas de /hadouken:limites e /hadouken:config (spec v0.7.0 §3.2),
+// fechadas: nada, `padrao`, `<item> padrao` ou `<item> <valor>`. Valor:
+// inteiro de até 4 dígitos para os itens inteiros, liga/desliga para os
+// booleanos. A faixa de cada item quem confere é validar (ler.js).
+//
+// /hadouken:limites só grava os itens inteiros dos grupos de GRUPOS_LIMITES
+// (R-C4): o booleano desses grupos vira `usar-config`. /hadouken:config aceita
+// o item de qualquer grupo de ITEM (R-C2); `aprendizado.ligado` vira
+// `usar-aprender`, porque o aprendizado tem comando próprio (T15).
 
 export const GRUPOS_LIMITES = Object.freeze(['guarda', 'barra', 'alertas', 'protecoes', 'saude']);
 const INVALIDO = Object.freeze({ acao: 'invalido' });
+const ID_APRENDIZADO = 'aprendizado.ligado';
+const VALORES_BOOLEANOS = Object.freeze(['liga', 'desliga', 'padrao']);
 
-export function lerPedidoLimites(args) {
-  if (typeof args !== 'string') return { ...INVALIDO };
+// { vazio: true } | { vazio: false, id, valor? } | null fora da forma comum.
+function partir(args) {
+  if (typeof args !== 'string') return null;
   const texto = args.trim();
-  if (texto === '') return { acao: 'mostrar' };
-  if (!/^[\x21-\x7e]+(?: [\x21-\x7e]+)?$/.test(texto)) return { ...INVALIDO };
+  if (texto === '') return { vazio: true };
+  if (!/^[\x21-\x7e]+(?: [\x21-\x7e]+)?$/.test(texto)) return null;
   const [id, valor] = texto.split(' ');
-  if (valor === undefined) return id === 'padrao' ? { acao: 'padrao-tudo' } : { ...INVALIDO };
-  if (!Object.hasOwn(ITEM, id) || !GRUPOS_LIMITES.includes(ITEM[id].grupo)) return { ...INVALIDO };
-  if (valor === 'padrao') return { acao: 'padrao', id };
-  if (ITEM[id].tipo === 'booleano') {
-    if (valor === 'liga' || valor === 'desliga') return { acao: 'gravar', id, valor: valor === 'liga' };
+  return { vazio: false, id, valor };
+}
+
+function gravarOuPadrao(item, valor) {
+  if (valor === 'padrao') return { acao: 'padrao', id: item.id };
+  if (item.tipo === 'booleano') {
+    if (valor === 'liga' || valor === 'desliga') return { acao: 'gravar', id: item.id, valor: valor === 'liga' };
     return { ...INVALIDO };
   }
-  return /^\d{1,4}$/.test(valor) ? { acao: 'gravar', id, valor: Number(valor) } : { ...INVALIDO };
+  return /^\d{1,4}$/.test(valor) ? { acao: 'gravar', id: item.id, valor: Number(valor) } : { ...INVALIDO };
+}
+
+export function lerPedidoLimites(args) {
+  const p = partir(args);
+  if (p === null) return { ...INVALIDO };
+  if (p.vazio) return { acao: 'mostrar' };
+  if (p.valor === undefined) return p.id === 'padrao' ? { acao: 'padrao-tudo' } : { ...INVALIDO };
+  if (!Object.hasOwn(ITEM, p.id) || !GRUPOS_LIMITES.includes(ITEM[p.id].grupo)) return { ...INVALIDO };
+  const item = ITEM[p.id];
+  if (item.tipo === 'booleano') return VALORES_BOOLEANOS.includes(p.valor) ? { acao: 'usar-config' } : { ...INVALIDO };
+  return gravarOuPadrao(item, p.valor);
+}
+
+export function lerPedidoConfig(args) {
+  const p = partir(args);
+  if (p === null) return { ...INVALIDO };
+  if (p.vazio) return { acao: 'mostrar' };
+  if (p.valor === undefined) return p.id === 'padrao' ? { acao: 'padrao-tudo' } : { ...INVALIDO };
+  if (!Object.hasOwn(ITEM, p.id)) return { ...INVALIDO };
+  if (p.id === ID_APRENDIZADO) return VALORES_BOOLEANOS.includes(p.valor) ? { acao: 'usar-aprender' } : { ...INVALIDO };
+  return gravarOuPadrao(ITEM[p.id], p.valor);
 }
