@@ -200,9 +200,9 @@ export function voltarAoPadrao(dir, ids, opcoes) {
     if (!ids.every(conhecido)) return { ok: false, motivo: 'invalido', erros: [{ id: null, texto: 'item desconhecido' }] };
     const v = validar(Object.fromEntries(ids.map((id) => [id, ITEM[id].padrao])), lerConfiguracao(dir));
     if (!v.ok) return { ok: false, motivo: 'invalido', erros: v.erros };
-    // R-E2: um item, o id dele; padrão de mais de um item, 'padrao-tudo'.
-    const alvos = v.afrouxa.length === 0 ? [] : [ids.length === 1 ? ids[0] : 'padrao-tudo'];
-    return gravarOps(dir, Object.fromEntries(ids.map((id) => [id, null])), opcoes.versao, opcoes.agoraMs, v.afrouxa, registroDe(opcoes, alvos));
+    // Um alvo por id que afrouxou: um alvo genérico ('padrao-tudo') ficava na
+    // prioridade mais baixa do aviso e escondia os guarda.*.
+    return gravarOps(dir, Object.fromEntries(ids.map((id) => [id, null])), opcoes.versao, opcoes.agoraMs, v.afrouxa, registroDe(opcoes, v.afrouxa));
   } catch {
     return { ok: false, motivo: 'erro' };
   }
@@ -220,9 +220,9 @@ export function desfazer(dir, token, opcoes) {
     const valores = Object.fromEntries(Object.entries(token.antes).map(([id, v]) => [id, v === null ? ITEM[id].padrao : v]));
     const v = validar(valores, lerConfiguracao(dir));
     if (!v.ok) return { ok: false, motivo: 'invalido', erros: v.erros };
-    // Os apertos do aprendizado não se soltam ao desfazer (afrouxou []), mas se
-    // os valores que voltam afrouxam, o rastro é 'desfazer'.
-    return gravarOps(dir, { ...token.antes }, token.versaoDepois, opcoes.agoraMs, [], registroDe(opcoes, v.afrouxa.length === 0 ? [] : ['desfazer']));
+    // Os apertos do aprendizado não se soltam ao desfazer (afrouxou []), mas os
+    // ids cujos valores que voltam afrouxam são o rastro, um por id.
+    return gravarOps(dir, { ...token.antes }, token.versaoDepois, opcoes.agoraMs, [], registroDe(opcoes, v.afrouxa));
   } catch {
     return { ok: false, motivo: 'erro' };
   }

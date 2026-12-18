@@ -1,7 +1,7 @@
 import { combinarAgente, EFFORTS, gravarAgente, lerAgentes } from './agentes/config.js';
 import { PALETA, paletaEfetiva } from './agentes/paleta.js';
 import { dirDados } from './base.js';
-import { avisoAfrouxadas, marcarAfrouxadasVistas } from './config/afrouxada.js';
+import { lerAvisoAfrouxadas, marcarAfrouxadasVistas } from './config/afrouxada.js';
 import { afrouxaOperacao, executarPedidoConfig, registrarAfrouxadas, SUPERFICIES_AFROUXAR } from './config/comando.js';
 import { validar } from './config/ler.js';
 import { ITEM, ITENS } from './config/tabela.js';
@@ -84,8 +84,8 @@ async function ler(dados) {
   const subidas = Object.entries(subir).map(([agente, familia]) => ({ agente, familia })).sort((a, b) => (a.agente < b.agente ? -1 : 1));
   const j = lerJanela(dir);
   const modo = lerModo(dir, Date.now());
-  const afrouxadas = avisoAfrouxadas(dir);
-  if (dados.visto === true && afrouxadas !== null) marcarAfrouxadasVistas(dir);
+  const { linha: afrouxadas, vistos } = lerAvisoAfrouxadas(dir);
+  if (dados.visto === true && afrouxadas !== null) marcarAfrouxadasVistas(dir, vistos);
   return {
     ok: true,
     versao: lido.versao,

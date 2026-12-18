@@ -581,8 +581,6 @@ test('registro: a forma digitada que afrouxa grava um evento com o alvo da R-E2 
     ['config', 'agentes varredor opus xhigh', 'terminal:agente.varredor'],
     ['config', 'janela seg-sex 9-21', 'terminal:janela'],
     ['config', 'janela off', 'terminal:janela'],
-    ['config', 'padrao', 'terminal:padrao-tudo'],
-    ['limites', 'padrao', 'terminal:padrao-tudo'],
   ];
   for (const [comando, args, detalhe] of casos) {
     const home = novoHome();
@@ -666,7 +664,7 @@ function pendenteValido(home) {
 const TZ = { TZ: 'America/Sao_Paulo' };
 
 test('consumo: qualquer ação digitada do /hadouken:config antepõe a linha à resposta e consome o aviso', () => {
-  for (const args of ['', 'guarda.teto5h 70', 'agentes', 'janela', 'padrao', 'guarda.teto5h 12345']) {
+  for (const args of ['', 'guarda.teto5h 70', 'agentes', 'janela', 'guarda.teto5h 12345']) {
     const home = novoHome();
     fs.writeFileSync(arquivoConfig(home), JSON.stringify(CONFIG_APERTADA));
     pendenteValido(home);
@@ -689,7 +687,9 @@ test('residuo: com CLAUDE_CODE_ENTRYPOINT=cli e a expansão digitada o hook do c
   assert.equal(s.decision, 'block');
   assert.notEqual(s.reason, msg.CONFIG_RECUSADO_ENTRYPOINT);
   assert.equal(JSON.parse(fs.readFileSync(arquivoConfig(home), 'utf8')).guarda.teto5h, 95);
-  assert.equal(fs.existsSync(arquivoAviso(home)), false);
+  // Consome o que leu; o afrouxamento desta própria ação (guarda.teto5h 95) fica para a próxima sessão.
+  assert.ok(s.reason.startsWith(`${LINHA_PENDENTE}\n`));
+  assert.deepEqual(lerAviso(home).alvos.map((a) => [a.alvo, a.n]), [['guarda.teto5h', 2]]);
 });
 
 test('consumo: sem aviso pendente a resposta é a de sempre', () => {
@@ -701,15 +701,21 @@ test('consumo: sem aviso pendente a resposta é a de sempre', () => {
   assert.doesNotMatch(sa.reason, /afrouxada/);
 });
 
-test('consumo: a linha antes da resposta é a do aviso anterior; o afrouxamento da própria pessoa também sai (nada fica para a próxima sessão)', () => {
+test('consumo: a linha é a do aviso lido antes da ação; só o lido sai, o afrouxamento da própria ação fica para a próxima sessão', () => {
   const home = novoHome();
   fs.writeFileSync(arquivoConfig(home), JSON.stringify(CONFIG_APERTADA));
   pendenteValido(home);
   const s = saida(rodar(scriptConfig, expansao('config', 'guarda.teto7d 100'), home, TZ));
   assert.ok(s.reason.startsWith(`${LINHA_PENDENTE}\n`));
-  assert.doesNotMatch(s.reason.split('\n')[0], /teto7d/);
-  assert.equal(fs.existsSync(arquivoAviso(home)), false);
+  assert.deepEqual(lerAviso(home).alvos.map((a) => a.alvo), ['guarda.teto7d']);
   assert.deepEqual(afrouxadas(home), ['terminal:guarda.teto7d']);
+});
+
+test('consumo: voltar tudo ao padrão registra um alvo por id (guarda.*), não padrao-tudo', () => {
+  const home = novoHome();
+  fs.writeFileSync(arquivoConfig(home), JSON.stringify(CONFIG_APERTADA));
+  saida(rodar(scriptConfig, expansao('config', 'padrao'), home, TZ));
+  assert.deepEqual(lerAviso(home).alvos.map((a) => a.alvo).sort(), ['guarda.teto5h', 'guarda.teto7d']);
 });
 
 test('consumo: /hadouken:limites, -p/SDK e origem que não é o comando digitado não consomem', () => {

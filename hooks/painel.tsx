@@ -13,30 +13,20 @@ const PAINEL = 'hadouken-config'
 const RECUSA_ERRO = 'hadouken: nada mudado. O hadouken não conseguiu conferir a origem deste comando.'
 const RECUSA_ORIGEM = 'hadouken: nada mudado. Este comando só vale digitado por você numa sessão (terminal, Desktop ou VS Code).'
 const RECUSA_REMOTO = 'hadouken: nada mudado. Pelo Controle Remoto este comando não vale.'
-// A recusa de -p e SDK de cada comando: os mesmos textos dos hooks (src/config/mensagens.js,
-// src/aprendizado/mensagens.js, src/guarda/mensagens.js); o módulo não importa o JS do plugin.
-const RECUSA_SDK = {
-  config: 'hadouken: nada mudado. /hadouken:config só vale digitado numa sessão normal, não em -p nem no SDK.',
-  limites: 'hadouken: nada mudado. /hadouken:limites só vale digitado numa sessão normal, não em -p nem no SDK.',
-  aprender: 'hadouken: o aprendizado só aceita comandos digitados pelo usuário numa sessão interativa. Nada foi mudado.',
-  liberar: 'hadouken: nada liberado. A liberação só vale digitada pelo usuário numa sessão interativa.',
-} as const
 // Mesmo texto de RECUSADO_SUPERFICIE em src/config/mensagens.js (o módulo não importa o JS do plugin).
 const RECUSADO_SUPERFICIE = 'hadouken: nada mudado. Afrouxar só vale no terminal, no Desktop ou no VS Code; daqui só dá para apertar.'
 
 // R-C7: o que fazer de cada origem do comando (lista fechada, D1). Origem
-// ausente e composer seguem o núcleo; sdk é `claude -p` ou o Agent SDK, que o
-// motor carimba e o ambiente não forja (o entrypoint que o hook lê, o filho
-// herda): recusa com o texto de -p/SDK do comando; bridge e unclassified são o
-// Controle Remoto (superfície mobile: só se aperta); as outras 11 kinds dos
-// tipos e qualquer kind desconhecido recusam.
-type Classe = 'segue' | 'sdk' | 'remoto' | 'recusa'
+// ausente, composer e sdk seguem o núcleo (o hook de cada comando recusa -p e
+// SDK pelo entrypoint); bridge e unclassified são o Controle Remoto
+// (superfície mobile: só se aperta); as outras 12 kinds dos tipos e qualquer
+// kind desconhecido recusam.
+type Classe = 'segue' | 'remoto' | 'recusa'
 function classe(origin: { kind?: unknown } | null | undefined): Classe {
   try {
     if (origin === undefined || origin === null) return 'segue'
     const kind = origin.kind
-    if (kind === 'composer') return 'segue'
-    if (kind === 'sdk') return 'sdk'
+    if (kind === 'composer' || kind === 'sdk') return 'segue'
     if (kind === 'bridge' || kind === 'unclassified') return 'remoto'
     return 'recusa'
   } catch {
@@ -108,13 +98,6 @@ async function cli($: EngineInterface, comando: string, dados: object, timeoutMs
   } catch {
     return FALHA_CLI
   }
-}
-
-// Painel que não abriu: o núcleo responde no lugar dele, e o aviso já consumido
-// vai antes do texto dele.
-const comLinha = <T,>(linha: string | null, resposta: T): T => {
-  const r = resposta as { text?: unknown } | null
-  return linha !== null && r !== null && typeof r === 'object' && typeof r.text === 'string' ? ({ ...r, text: `${linha}\n${r.text}` } as T) : resposta
 }
 
 const ehObjeto = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v)
@@ -408,24 +391,26 @@ export const register: Register = (on) => {
 
   // Os quatro comandos que gravam a configuração ou soltam a guarda decidem
   // pela origem (R-C7, tabela da Tarefa 6.3). Todo registro leva `.catch`: a
-  // falha com origem que segue vai ao núcleo; com as outras (sdk inclusive), recusa.
+  // falha com origem que segue vai ao núcleo; com as outras, recusa.
   on('command.run', { command: 'hadouken:config' }, async ($, e, next) => {
     const origem = classe(e.origin)
-    if (origem === 'sdk') return texto(RECUSA_SDK.config)
     if (origem === 'recusa') return texto(RECUSA_ORIGEM)
-    if (origem === 'remoto') return e.args.trim() === '' ? next(e) : digitado($, 'config', e.args)
+    // Sem argumento, o Controle Remoto também vai à forma digitada do CLI (mostra a
+    // tabela, não consome o aviso): o hook do núcleo não vê a origem e o consumiria.
+    if (origem === 'remoto') return digitado($, 'config', e.args)
     if (e.args.trim() !== '' || e.origin?.kind !== 'composer') return next(e)
-    // A abertura é o caminho de pessoa que consome o aviso de config afrouxada.
-    const lido = await lerPainel($, true)
-    if (lido === null) return next(e)
+    if (!(await ler($))) return next(e)
     const aberto = await $.ui.open({ id: PAINEL, title: 'hadouken: configuração', focus: true, closeOnEscape: true })
-    if (!aberto.isPlaced) return comLinha(lido.linha, await next(e))
+    if (!aberto.isPlaced) return next(e)
+    // O painel está posto: só agora a pessoa o vê, e a leitura com `visto` consome o
+    // aviso de config afrouxada e o mostra no topo. Se ui.open lança ou não põe o
+    // painel, o aviso fica e o núcleo responde (o hook do núcleo o consome).
+    await lerPainel($, true)
     return texto('hadouken: painel de configuração aberto.')
   }).catch(($, e, next) => aoFalhar(e, next))
 
   on('command.run', { command: 'hadouken:limites' }, async ($, e, next) => {
     const origem = classe(e.origin)
-    if (origem === 'sdk') return texto(RECUSA_SDK.limites)
     if (origem === 'recusa') return texto(RECUSA_ORIGEM)
     if (origem === 'remoto') return digitado($, 'limites', e.args)
     return next(e)
@@ -433,7 +418,6 @@ export const register: Register = (on) => {
 
   on('command.run', { command: 'hadouken:aprender' }, async ($, e, next) => {
     const origem = classe(e.origin)
-    if (origem === 'sdk') return texto(RECUSA_SDK.aprender)
     if (origem === 'recusa') return texto(RECUSA_ORIGEM)
     if (origem === 'remoto') return ['', 'status'].includes(e.args.trim()) ? next(e) : texto(RECUSA_REMOTO)
     return next(e)
@@ -441,7 +425,6 @@ export const register: Register = (on) => {
 
   on('command.run', { command: 'hadouken:liberar' }, async ($, e, next) => {
     const origem = classe(e.origin)
-    if (origem === 'sdk') return texto(RECUSA_SDK.liberar)
     if (origem === 'recusa') return texto(RECUSA_ORIGEM)
     if (origem === 'remoto') return texto(RECUSA_REMOTO)
     return next(e)

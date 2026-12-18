@@ -264,18 +264,18 @@ test('registro no gravador: apertar e gravar o mesmo valor sem aperto não regis
   assert.equal(fs.existsSync(path.join(d, 'config-afrouxada-avisar.json')), false);
 });
 
-test('registro no gravador: voltarAoPadrao registra o id (um item) ou padrao-tudo (vários); desfazer registra só quando solta', () => {
+test('registro no gravador: voltarAoPadrao registra os ids que afrouxaram, um por id; desfazer registra os ids que soltam', () => {
   const um = novo({ guarda: { teto5h: 80 } });
   voltarAoPadrao(um, ['guarda.teto5h'], { versao: versao(um), agoraMs: AGORA, superficie: 'terminal' });
   assert.deepEqual(afrouxadas(um), ['terminal:guarda.teto5h']);
   const varios = novo({ guarda: { teto5h: 80, teto7d: 70 } });
   voltarAoPadrao(varios, ['guarda.teto5h', 'guarda.teto7d'], { versao: versao(varios), agoraMs: AGORA, superficie: 'terminal' });
-  assert.deepEqual(afrouxadas(varios), ['terminal:padrao-tudo']);
+  assert.deepEqual(afrouxadas(varios), ['terminal:guarda.teto5h', 'terminal:guarda.teto7d']);
   const aperta = novo({ guarda: { teto5h: 95 } });
   const a = gravarConfiguracao(aperta, { 'guarda.teto5h': 80 }, { versao: versao(aperta), agoraMs: AGORA, superficie: 'terminal' });
   assert.deepEqual(afrouxadas(aperta), []);
   desfazer(aperta, a.desfazer, { agoraMs: AGORA + 1000, superficie: 'terminal' });
-  assert.deepEqual(afrouxadas(aperta), ['terminal:desfazer']);
+  assert.deepEqual(afrouxadas(aperta), ['terminal:guarda.teto5h']);
   const solta = novo({ guarda: { teto5h: 80 } });
   const s = gravarConfiguracao(solta, { 'guarda.teto5h': 95 }, { versao: versao(solta), agoraMs: AGORA, superficie: 'terminal' });
   desfazer(solta, s.desfazer, { agoraMs: AGORA + 1000, superficie: 'terminal' });
@@ -288,4 +288,14 @@ test('registro no gravador: falha ao registrar não muda o resultado da gravaç�
   const r = gravarConfiguracao(d, { 'guarda.teto5h': 99 }, { versao: versao(d), agoraMs: AGORA });
   assert.equal(r.ok, true);
   assert.equal(lerArq(d).guarda.teto5h, 99);
+});
+
+test('registro no gravador: 5 agentes no aviso e voltar ao padrão de dois tetos: a linha começa por guarda.* (D)', async () => {
+  const { registrarAfrouxada, avisoAfrouxadas } = await import('../src/config/afrouxada.js');
+  const d = novo({ guarda: { teto5h: 80, teto7d: 70 } });
+  for (const a of ['busca', 'revisor', 'varredor', 'redator', 'e2e']) registrarAfrouxada(d, 'terminal', `agente.${a}`, AGORA);
+  const r = voltarAoPadrao(d, ['guarda.teto5h', 'guarda.teto7d'], { versao: versao(d), agoraMs: AGORA + 1000, superficie: 'terminal' });
+  assert.equal(r.ok, true);
+  assert.match(avisoAfrouxadas(d), /^hadouken: a config foi afrouxada desde a última sessão: guarda\.teto(5h|7d) \(terminal, /);
+  assert.deepEqual(lerAviso(d).alvos.map((a) => a.alvo).filter((a) => a.startsWith('guarda.')).sort(), ['guarda.teto5h', 'guarda.teto7d']);
 });
