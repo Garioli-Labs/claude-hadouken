@@ -20,7 +20,7 @@ async function decidir(entrada, dir, agoraMs, msg) {
   if (!digitado(entrada)) return msg.CONFIG_RECUSADO_ORIGEM;
   const { executarPedidoConfig } = await import('../config/comando.js');
   return executarPedidoConfig({
-    dir, comando: 'config', args: typeof entrada.command_args === 'string' ? entrada.command_args : '', agoraMs,
+    dir, comando: 'config', args: typeof entrada.command_args === 'string' ? entrada.command_args : '', agoraMs, superficie: 'terminal',
   });
 }
 

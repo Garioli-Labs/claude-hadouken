@@ -5,6 +5,7 @@ import { lerJson } from '../estado.js';
 import { gravarConfigTravado } from '../config/trava.js';
 import { ARQ_CONFIG } from '../guarda/config.js';
 import { PALETA } from './paleta.js';
+import { avaliarRoteamento } from '../roteamento/regras.js';
 
 // Chave `agentes` do config.json (spec v0.6.0 §4 Fatia 4):
 //   { "<nome>": { "model": "haiku|sonnet|opus|fable", "effort": "low|...|max", "ativo": true|false } }
@@ -142,6 +143,41 @@ export function combinarAgente(atual, valor) {
   if (Object.hasOwn(valor, 'effort')) nova.effort = valor.effort;
   if (base.ativo === false) nova.ativo = false;
   return nova;
+}
+
+// Se N1 ou N2 negariam um despacho de `nome` com `familia` e `effort`, dada a
+// entrada efetiva do agente (a aprovação do usuário). Agente desligado ou
+// sem entrada não aprova nada: só passa o que N1/N2 não negam de saída. É
+// avaliarRoteamento, a função do roteamento, sem regra duplicada aqui.
+const CONFIG_NEGAR = Object.freeze({ negarN1: true, negarN2: true, avisos: false, subir: {} });
+function negado(nome, entrada, familia, effort) {
+  const aprova = ehObjeto(entrada) && entrada.ativo !== false;
+  const perfil = { agente: `hadouken:${nome}`, familia, effort, origem: 'parametro', effortDaSessao: false, doArquivo: null };
+  const { decisao } = avaliarRoteamento({
+    perfil, descricao: '', prompt: '', recentes: [], config: CONFIG_NEGAR, liberado: false, agoraMs: 0, agentes: aprova ? { [nome]: entrada } : {},
+  });
+  return decisao === 'negar';
+}
+
+// Afrouxar um agente = passar a aprovar algo que o valor ANTERIOR não
+// aprovava (A6, spec §3.4). `antes` e `depois` são a entrada efetiva `{ model,
+// effort, ativo }` (paletaEfetiva). Por VALOR: para cada par modelo × effort
+// de despacho possível, N1 e N2 avaliam com a config `antes` e com a
+// `depois`; afrouxa se algum par passa de negado a aprovado. Trocar opus por
+// fable ou xhigh por max afrouxa; desligar, rebaixar, voltar ao padrão e
+// `busca` de opus·xhigh para opus apertam. Pura; nunca lança (na dúvida,
+// afrouxa).
+export function afrouxaAgente(nome, antes, depois) {
+  try {
+    for (const familia of MODELS) {
+      for (const effort of EFFORTS) {
+        if (negado(nome, antes, familia, effort) && !negado(nome, depois, familia, effort)) return true;
+      }
+    }
+    return false;
+  } catch {
+    return true;
+  }
 }
 
 // Troca só agentes.<nome> do config.json de <dir>, preservando as outras

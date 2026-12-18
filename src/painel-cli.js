@@ -1,6 +1,7 @@
 import { combinarAgente, EFFORTS, gravarAgente, lerAgentes } from './agentes/config.js';
 import { PALETA, paletaEfetiva } from './agentes/paleta.js';
 import { dirDados } from './base.js';
+import { afrouxaOperacao, executarPedidoConfig, SUPERFICIES_AFROUXAR } from './config/comando.js';
 import { ITEM, ITENS } from './config/tabela.js';
 import { descreverJanela, gravarJanela, lerArgsJanela, lerJanela } from './janela.js';
 import { AGENTE_SUBIDA, lerConfigRoteamento, removerSubida } from './roteamento/config.js';
@@ -13,8 +14,15 @@ import {
 // chama `node painel-cli.js <comando> <json>` por $.process.run e lê uma linha
 // JSON do stdout. Sai sempre com 0; o argumento enviado nunca volta na saída
 // (R-C6): só texto fixo, ou o texto de tabela.js que o validar devolve.
+//
+// Portão de afrouxar (spec v0.7.0 R-P7, Fatia 6): todo comando que grava leva
+// `superficie` (texto; ausente ou de outro tipo → invalido). Se a operação
+// afrouxa (afrouxaOperacao) e a superfície não é terminal, desktop nem vscode,
+// a resposta é { ok: false, motivo: 'superficie' } e nada é gravado. O que só
+// aperta passa de qualquer superfície.
 
 const INVALIDO = Object.freeze({ ok: false, motivo: 'invalido' });
+const SUPERFICIE = Object.freeze({ ok: false, motivo: 'superficie' });
 const ERRO = Object.freeze({ ok: false, motivo: 'erro' });
 const MUDOU = Object.freeze({ ok: false, motivo: 'mudou' });
 const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -24,6 +32,15 @@ const gravavel = (id) => idDeItem(id) && id !== 'aprendizado.ligado';
 const NOMES_AGENTE = new Set(PALETA.map((p) => p.nome));
 const MODELOS_AGENTE = new Set(['padrao', 'haiku', 'sonnet', 'opus', 'fable', 'off']);
 const MOTIVO_FIXO = /^[a-z0-9-]{1,40}$/;
+
+const temSuperficie = (dados) => typeof dados.superficie === 'string';
+
+// null deixa seguir; o resultado de recusa fecha o comando. Só chamar com
+// `superficie` já conferida por temSuperficie.
+async function portao(dados, op) {
+  if (SUPERFICIES_AFROUXAR.includes(dados.superficie)) return null;
+  return (await afrouxaOperacao(dirDados(), op)) ? { ...SUPERFICIE } : null;
+}
 
 // O resultado de gravarConfiguracao, voltarAoPadrao e gravarSubida/Agente/Janela
 // para o painel; nada do que o usuário digitou volta (R-C6).
@@ -67,13 +84,22 @@ async function gravar(dados) {
   const { mudancas, versao } = dados;
   if (!ehObjeto(mudancas) || typeof versao !== 'string') return INVALIDO;
   const ids = Object.keys(mudancas);
-  if (ids.length === 0 || !ids.every(gravavel)) return INVALIDO;
+  if (ids.length === 0 || !ids.every(gravavel) || !temSuperficie(dados)) return INVALIDO;
+  const recusa = await portao(dados, { tipo: 'gravar', mudancas });
+  if (recusa !== null) return recusa;
   const lido = await lerConfiguracao();
   if (lido === null) return { ...ERRO };
   // Enter num valor igual ao gravado não grava nem gira backup (R-P4, T18).
   const atual = new Map(lido.itens.map((i) => [i.id, i.valor]));
   if (lido.versao === versao && ids.every((id) => atual.has(id) && Object.is(atual.get(id), mudancas[id]))) return { ok: true, semEfeito: true, versao };
-  return resultado(await gravarConfiguracao(mudancas, { versao }));
+  return resultado(soApertados(await gravarConfiguracao(mudancas, { versao }), lido));
+}
+
+// O `afrouxou` que o painel recebe lista só o item que tinha aperto do aprendizado quando a gravação
+// começou (`lido`): é o que o painel usa para dizer "desfez o aperto" (e2e F5 a).
+function soApertados(r, lido) {
+  if (!r.ok || !Array.isArray(r.afrouxou)) return r;
+  return { ...r, afrouxou: r.afrouxou.filter((id) => lido.itens.find((i) => i.id === id)?.aperto != null) };
 }
 
 // Volta itens ao padrão (sem `ids`: todos os de ITENS, menos o aprendizado).
@@ -81,13 +107,15 @@ async function padrao(dados) {
   const { versao } = dados;
   if (typeof versao !== 'string') return INVALIDO;
   const ids = dados.ids === undefined ? ITENS.map((i) => i.id).filter(gravavel) : dados.ids;
-  if (!Array.isArray(ids) || ids.length === 0 || !ids.every(gravavel)) return INVALIDO;
+  if (!Array.isArray(ids) || ids.length === 0 || !ids.every(gravavel) || !temSuperficie(dados)) return INVALIDO;
+  const recusa = await portao(dados, { tipo: 'padrao', ids });
+  if (recusa !== null) return recusa;
   const lido = await lerConfiguracao();
   if (lido === null) return { ...ERRO };
   if (lido.versao !== versao) return { ...MUDOU };
   const atual = new Map(lido.itens.map((i) => [i.id, i.valor]));
   if (ids.every((id) => atual.has(id) && Object.is(atual.get(id), ITEM[id].padrao))) return { ok: true, semEfeito: true, versao };
-  return resultado(await voltarAoPadrao(ids, { versao }));
+  return resultado(soApertados(await voltarAoPadrao(ids, { versao }), lido));
 }
 
 // Desfaz a última gravação de itens pelo token (D9: só itens têm token).
@@ -96,7 +124,11 @@ async function desfazer(dados) {
   if (!ehObjeto(token) || !ehObjeto(token.antes)) return INVALIDO;
   // antes vazio não desfaz nada: gravaria sem mudar item algum.
   const ids = Object.keys(token.antes);
-  if (ids.length === 0 || !ids.every(gravavel)) return INVALIDO;
+  if (ids.length === 0 || !ids.every(gravavel) || !temSuperficie(dados)) return INVALIDO;
+  // O token vem do painel (estado do módulo): quem o forja não solta a guarda
+  // sem o portão. Os valores do token passam por afrouxaOperacao como qualquer gravação.
+  const recusa = await portao(dados, { tipo: 'desfazer', token });
+  if (recusa !== null) return recusa;
   const r = await desfazerGravacao(token);
   // O token novo que a gravação devolve não vale: desfazer não se desfaz.
   return r.ok ? { ok: true, versao: r.versao } : resultado(r);
@@ -114,9 +146,15 @@ function entradaDoAgente(nome, atual, escolha) {
   return nova;
 }
 
+function ehPadraoDoAgente(nome, valor) {
+  const e = paletaEfetiva({ [nome]: valor }).find((a) => a.nome === nome);
+  const p = PALETA.find((x) => x.nome === nome);
+  return e.model === p.model && e.effort === p.effort && e.ativo === true;
+}
+
 async function agente(dados) {
   const { nome, escolha, versao } = dados;
-  if (typeof versao !== 'string' || typeof nome !== 'string' || !NOMES_AGENTE.has(nome) || !ehObjeto(escolha)) return INVALIDO;
+  if (typeof versao !== 'string' || typeof nome !== 'string' || !NOMES_AGENTE.has(nome) || !ehObjeto(escolha) || !temSuperficie(dados)) return INVALIDO;
   const chaves = Object.keys(escolha);
   if (chaves.length !== 1) return INVALIDO;
   const dir = dirDados();
@@ -128,6 +166,10 @@ async function agente(dados) {
   } else if (chaves[0] === 'effort' && typeof escolha.effort === 'string' && EFFORTS.has(escolha.effort)) {
     valor = entradaDoAgente(nome, atualDoAgente(dir, nome), { effort: escolha.effort });
   } else return INVALIDO;
+  // Resultado igual ao padrão do agente (modelo e effort padrão, ativo): sai a entrada, sem `model` redundante.
+  if (valor !== null && ehPadraoDoAgente(nome, valor)) valor = null;
+  const recusa = await portao(dados, { tipo: 'agente', nome, valor });
+  if (recusa !== null) return recusa;
   if (valor !== null && (await semMudanca(dir, nome, valor, versao))) return { ok: true, semEfeito: true, versao };
   return resultado(gravarAgente(dir, nome, valor, { versao, agoraMs: Date.now() }));
 }
@@ -151,25 +193,31 @@ function atualDoAgente(dir, nome) {
 
 async function subidaRemover(dados) {
   const { agente: nome, versao } = dados;
-  if (typeof versao !== 'string' || typeof nome !== 'string' || !AGENTE_SUBIDA.test(nome)) return INVALIDO;
+  if (typeof versao !== 'string' || typeof nome !== 'string' || !AGENTE_SUBIDA.test(nome) || !temSuperficie(dados)) return INVALIDO;
   const dir = dirDados();
   if (dir === null) return { ...ERRO };
+  const recusa = await portao(dados, { tipo: 'subida-remover' });
+  if (recusa !== null) return recusa;
   return resultado(removerSubida(dir, nome, { versao, agoraMs: Date.now() }));
 }
 
 async function trocarJanela(dados) {
   const { texto, versao } = dados;
-  if (typeof versao !== 'string' || typeof texto !== 'string') return INVALIDO;
+  if (typeof versao !== 'string' || typeof texto !== 'string' || !temSuperficie(dados)) return INVALIDO;
   const pedido = lerArgsJanela(texto);
   if (pedido.acao !== 'gravar' && pedido.acao !== 'remover') return INVALIDO;
   const dir = dirDados();
   if (dir === null) return { ...ERRO };
+  const recusa = await portao(dados, { tipo: 'janela', remover: pedido.acao === 'remover' });
+  if (recusa !== null) return recusa;
   return resultado(gravarJanela(dir, pedido.acao === 'remover' ? null : pedido.valor, { versao, agoraMs: Date.now() }));
 }
 
 // Liga ou desliga o aprendizado (baixa o coletor: o módulo chama com prazo de 600 s, R-P5).
 async function aprendizado(dados) {
-  if (typeof dados.ligar !== 'boolean') return INVALIDO;
+  if (typeof dados.ligar !== 'boolean' || !temSuperficie(dados)) return INVALIDO;
+  const recusa = await portao(dados, { tipo: 'aprendizado' });
+  if (recusa !== null) return recusa;
   const r = dados.ligar ? await ligarAprendizado() : await desligarAprendizado();
   // Desligou, mas o ligado.json não saiu: para o resto do plugin segue ligado.
   if (r.ok) return r.registroFicou === true ? { ok: false, motivo: 'registro' } : { ok: true };
@@ -177,14 +225,27 @@ async function aprendizado(dados) {
 }
 
 async function modo(dados) {
-  if (typeof dados.leve !== 'boolean') return INVALIDO;
+  if (typeof dados.leve !== 'boolean' || !temSuperficie(dados)) return INVALIDO;
+  const recusa = await portao(dados, { tipo: 'modo' });
+  if (recusa !== null) return recusa;
   const r = await mudarModo(dados.leve);
   const dir = dirDados();
   if (!r.ok || dir === null) return { ...ERRO };
   return { ok: true, ateMs: lerModo(dir, Date.now()).ateMs };
 }
 
-const COMANDOS = Object.freeze({ ler, gravar, padrao, desfazer, agente, 'subida-remover': subidaRemover, janela: trocarJanela, aprendizado, modo });
+// A forma digitada de /hadouken:config e /hadouken:limites para o módulo que
+// atende o Controle Remoto (R-C7): o mesmo caminho dos hooks, com a superfície
+// da sessão. O texto vem pronto de config/mensagens.js; o argumento não volta.
+async function digitado(dados) {
+  const { comando, args } = dados;
+  if ((comando !== 'config' && comando !== 'limites') || typeof args !== 'string' || !temSuperficie(dados)) return INVALIDO;
+  const dir = dirDados();
+  if (dir === null) return { ...ERRO };
+  return { ok: true, texto: await executarPedidoConfig({ dir, comando, args, agoraMs: Date.now(), superficie: dados.superficie }) };
+}
+
+const COMANDOS = Object.freeze({ ler, gravar, padrao, desfazer, agente, 'subida-remover': subidaRemover, janela: trocarJanela, aprendizado, modo, digitado });
 
 async function principal(comando, texto) {
   if (typeof comando !== 'string' || !Object.hasOwn(COMANDOS, comando)) return INVALIDO;

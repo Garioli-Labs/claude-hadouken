@@ -112,7 +112,7 @@ test('lerPedidoConfig: inválidos', () => {
 test('executar limites: padrao-tudo não mexe em booleano (B7, M6)', async () => {
   const home = novoHome();
   fs.writeFileSync(arquivoConfig(home), JSON.stringify({ guarda: { ligada: false, teto5h: 70 } }));
-  const texto = await executarPedidoConfig({ dir: home, comando: 'limites', args: 'padrao', agoraMs: AGORA });
+  const texto = await executarPedidoConfig({ dir: home, comando: 'limites', args: 'padrao', agoraMs: AGORA, superficie: 'terminal' });
   assert.equal(texto, msg.PADRAO_LIMITES);
   const depois = lerArquivo(home);
   assert.equal(depois.guarda.ligada, false);
@@ -124,14 +124,14 @@ test('executar config: padrao-tudo restaura tudo menos aprendizado.ligado', asyn
   fs.writeFileSync(arquivoConfig(home), JSON.stringify({
     guarda: { ligada: false, teto5h: 70 }, roteamento: { negarN1: false }, aprendizado: { ligado: false },
   }));
-  const texto = await executarPedidoConfig({ dir: home, comando: 'config', args: 'padrao', agoraMs: AGORA });
+  const texto = await executarPedidoConfig({ dir: home, comando: 'config', args: 'padrao', agoraMs: AGORA, superficie: 'terminal' });
   assert.equal(texto, msg.CONFIG_PADRAO_TUDO);
   assert.deepEqual(lerArquivo(home), { aprendizado: { ligado: false } });
 });
 
 test('executar config: mostrar lista todo rótulo de ITENS', async () => {
   const home = novoHome();
-  const texto = await executarPedidoConfig({ dir: home, comando: 'config', args: '', agoraMs: AGORA });
+  const texto = await executarPedidoConfig({ dir: home, comando: 'config', args: '', agoraMs: AGORA, superficie: 'terminal' });
   for (const i of ITENS) assert.ok(texto.includes(i.id), i.id);
   assert.ok(texto.includes(ITEM['roteamento.negarN1'].rotulo));
 });
@@ -139,19 +139,19 @@ test('executar config: mostrar lista todo rótulo de ITENS', async () => {
 test('executar config: mostrar mostra aprendizado.ligado pelo ligado.json', async () => {
   const home = novoHome();
   const linha = (t) => t.split('\n').find((l) => l.includes('aprendizado.ligado'));
-  const sem = await executarPedidoConfig({ dir: home, comando: 'config', args: '', agoraMs: AGORA });
+  const sem = await executarPedidoConfig({ dir: home, comando: 'config', args: '', agoraMs: AGORA, superficie: 'terminal' });
   assert.match(linha(sem), /desligada/);
   fs.writeFileSync(arquivoConfig(home), JSON.stringify({ aprendizado: { ligado: false } }));
   fs.mkdirSync(path.join(home, 'otel'), { recursive: true });
   fs.writeFileSync(path.join(home, 'otel', 'ligado.json'), JSON.stringify({ v: 1, chaves: {}, criouEnv: false, em: new Date().toISOString() }));
-  const com = await executarPedidoConfig({ dir: home, comando: 'config', args: '', agoraMs: AGORA });
+  const com = await executarPedidoConfig({ dir: home, comando: 'config', args: '', agoraMs: AGORA, superficie: 'terminal' });
   assert.match(linha(com), /ligada/);
   assert.ok(!/desligada/.test(linha(com)));
 });
 
 test('executar config: linha de aprendizado.ligado tem padrão "—" e aponta /hadouken:aprender (R-C5)', async () => {
   const home = novoHome();
-  const texto = await executarPedidoConfig({ dir: home, comando: 'config', args: '', agoraMs: AGORA });
+  const texto = await executarPedidoConfig({ dir: home, comando: 'config', args: '', agoraMs: AGORA, superficie: 'terminal' });
   const celulas = texto.split('\n').find((l) => l.includes('aprendizado.ligado')).split(/(?<!\\)\|/).map((c) => c.trim());
   // | item | descrição | atual | padrão | faixa | aprendizado |; a barra da descrição vai escapada.
   assert.equal(celulas.length, 8);
@@ -168,17 +168,17 @@ test('executar config: padrao com ligado.json deixa ligado.json e aprendizado.li
   const conteudo = JSON.stringify({ v: 1, chaves: {}, criouEnv: false, em: new Date().toISOString() });
   fs.writeFileSync(ligado, conteudo);
   fs.writeFileSync(arquivoConfig(home), JSON.stringify({ guarda: { teto5h: 70 }, aprendizado: { ligado: false } }));
-  await executarPedidoConfig({ dir: home, comando: 'config', args: 'padrao', agoraMs: AGORA });
+  await executarPedidoConfig({ dir: home, comando: 'config', args: 'padrao', agoraMs: AGORA, superficie: 'terminal' });
   assert.equal(fs.readFileSync(ligado, 'utf8'), conteudo);
   assert.equal(lerArquivo(home).aprendizado.ligado, false);
   assert.equal(lerArquivo(home).guarda, undefined);
-  const tabela = await executarPedidoConfig({ dir: home, comando: 'config', args: '', agoraMs: AGORA });
+  const tabela = await executarPedidoConfig({ dir: home, comando: 'config', args: '', agoraMs: AGORA, superficie: 'terminal' });
   assert.match(tabela.split('\n').find((l) => l.includes('aprendizado.ligado')), /\| ligada \|/);
 });
 
 test('executar limites: mostrar só inteiros', async () => {
   const home = novoHome();
-  const texto = await executarPedidoConfig({ dir: home, comando: 'limites', args: '', agoraMs: AGORA });
+  const texto = await executarPedidoConfig({ dir: home, comando: 'limites', args: '', agoraMs: AGORA, superficie: 'terminal' });
   // O id inteiro, não prefixo: 'saude.tetoHooks' é prefixo do inteiro 'saude.tetoHooks.ms'.
   for (const i of ITENS.filter((x) => x.tipo === 'booleano')) {
     assert.ok(!new RegExp(`(?<![\\w.])${i.id.replaceAll('.', '\\.')}(?![\\w.])`).test(texto), i.id);
@@ -189,33 +189,123 @@ test('executar limites: mostrar só inteiros', async () => {
 test('executar: argumento nunca volta no texto', async () => {
   const home = novoHome();
   for (const comando of ['config', 'limites']) {
-    const texto = await executarPedidoConfig({ dir: home, comando, args: 'guarda.teto5h 99999 SEGREDO', agoraMs: AGORA });
+    const texto = await executarPedidoConfig({ dir: home, comando, args: 'guarda.teto5h 99999 SEGREDO', agoraMs: AGORA, superficie: 'terminal' });
     assert.ok(!texto.includes('SEGREDO'));
     assert.ok(!fs.existsSync(arquivoConfig(home)));
   }
-  const texto = await executarPedidoConfig({ dir: home, comando: 'config', args: 'SEGREDO 1', agoraMs: AGORA });
+  const texto = await executarPedidoConfig({ dir: home, comando: 'config', args: 'SEGREDO 1', agoraMs: AGORA, superficie: 'terminal' });
   assert.ok(!texto.includes('SEGREDO'));
 });
 
 test('executar: pedidos que redirecionam', async () => {
   const home = novoHome();
-  assert.equal(await executarPedidoConfig({ dir: home, comando: 'limites', args: 'guarda.ligada desliga', agoraMs: AGORA }), msg.USAR_CONFIG);
-  assert.equal(await executarPedidoConfig({ dir: home, comando: 'config', args: 'aprendizado.ligado desliga', agoraMs: AGORA }), msg.USAR_APRENDER);
-  assert.equal(await executarPedidoConfig({ dir: home, comando: 'config', args: 'guarda.teto5h 12345', agoraMs: AGORA }), msg.CONFIG_INVALIDO);
-  assert.equal(await executarPedidoConfig({ dir: home, comando: 'limites', args: 'guarda.teto5h 12345', agoraMs: AGORA }), msg.INVALIDO);
+  assert.equal(await executarPedidoConfig({ dir: home, comando: 'limites', args: 'guarda.ligada desliga', agoraMs: AGORA, superficie: 'terminal' }), msg.USAR_CONFIG);
+  assert.equal(await executarPedidoConfig({ dir: home, comando: 'config', args: 'aprendizado.ligado desliga', agoraMs: AGORA, superficie: 'terminal' }), msg.USAR_APRENDER);
+  assert.equal(await executarPedidoConfig({ dir: home, comando: 'config', args: 'guarda.teto5h 12345', agoraMs: AGORA, superficie: 'terminal' }), msg.CONFIG_INVALIDO);
+  assert.equal(await executarPedidoConfig({ dir: home, comando: 'limites', args: 'guarda.teto5h 12345', agoraMs: AGORA, superficie: 'terminal' }), msg.INVALIDO);
   assert.ok(!fs.existsSync(arquivoConfig(home)));
 });
 
 test('executar config: item booleano grava e inteiro grava (mesmo fluxo do limites)', async () => {
   const home = novoHome();
-  const t1 = await executarPedidoConfig({ dir: home, comando: 'config', args: 'protecoes.arquivos desliga', agoraMs: AGORA });
+  const t1 = await executarPedidoConfig({ dir: home, comando: 'config', args: 'protecoes.arquivos desliga', agoraMs: AGORA, superficie: 'terminal' });
   assert.match(t1, /agora é/);
   assert.equal(lerArquivo(home).protecoes.arquivos, false);
-  await executarPedidoConfig({ dir: home, comando: 'config', args: 'guarda.teto5h 90', agoraMs: AGORA });
+  await executarPedidoConfig({ dir: home, comando: 'config', args: 'guarda.teto5h 90', agoraMs: AGORA, superficie: 'terminal' });
   assert.equal(lerArquivo(home).guarda.teto5h, 90);
-  const t3 = await executarPedidoConfig({ dir: home, comando: 'limites', args: 'guarda.teto5h padrao', agoraMs: AGORA });
+  const t3 = await executarPedidoConfig({ dir: home, comando: 'limites', args: 'guarda.teto5h padrao', agoraMs: AGORA, superficie: 'terminal' });
   assert.match(t3, /voltou ao padrão/);
   assert.equal(lerArquivo(home).guarda?.teto5h, undefined);
+});
+
+// --- Tarefa 6.2: portão de afrouxar por superfície (R-P7, A6) ---------------
+
+test('afrouxaOperacao: item, padrao, desfazer, agente, subida, janela, aprendizado e modo', async () => {
+  const { afrouxaOperacao, SUPERFICIES_AFROUXAR } = await import('../src/config/comando.js');
+  assert.deepEqual([...SUPERFICIES_AFROUXAR], ['terminal', 'desktop', 'vscode']);
+  const home = novoHome();
+  fs.writeFileSync(arquivoConfig(home), JSON.stringify({ guarda: { teto5h: 80 }, agentes: { busca: { model: 'opus', effort: 'xhigh' } } }));
+  const op = (o) => afrouxaOperacao(home, o);
+  assert.equal(await op({ tipo: 'gravar', mudancas: { 'guarda.teto5h': 95 } }), true);
+  assert.equal(await op({ tipo: 'gravar', mudancas: { 'guarda.teto5h': 70 } }), false);
+  assert.equal(await op({ tipo: 'padrao', ids: ['guarda.teto5h'] }), true);
+  assert.equal(await op({ tipo: 'padrao', ids: ['barra.ctx.amarelo'] }), false);
+  assert.equal(await op({ tipo: 'desfazer', token: { antes: { 'guarda.ligada': false, 'guarda.teto5h': 100 } } }), true);
+  assert.equal(await op({ tipo: 'desfazer', token: { antes: { 'guarda.teto5h': 50 } } }), false);
+  assert.equal(await op({ tipo: 'desfazer', token: { antes: { 'guarda.teto5h': null } } }), true);
+  assert.equal(await op({ tipo: 'agente', nome: 'busca', valor: { model: 'opus' } }), false);
+  assert.equal(await op({ tipo: 'agente', nome: 'busca', valor: null }), false);
+  assert.equal(await op({ tipo: 'agente', nome: 'varredor', valor: { model: 'opus' } }), true);
+  assert.equal(await op({ tipo: 'subida-remover' }), false);
+  assert.equal(await op({ tipo: 'janela', remover: false }), true);
+  assert.equal(await op({ tipo: 'janela', remover: true }), true);
+  assert.equal(await op({ tipo: 'aprendizado' }), true);
+  assert.equal(await op({ tipo: 'modo' }), false);
+  assert.equal(await op({ tipo: 'desconhecida' }), true);
+});
+
+test('executar: afrouxar fora de terminal, desktop e vscode recusa sem gravar; apertar grava (R-P7)', async () => {
+  for (const superficie of ['mobile', 'xpto', undefined, '', null, 'Terminal']) {
+    const home = novoHome();
+    fs.writeFileSync(arquivoConfig(home), JSON.stringify({ guarda: { teto5h: 80 } }));
+    const antes = fs.readFileSync(arquivoConfig(home), 'utf8');
+    const rodarAqui = (comando, args) => executarPedidoConfig({ dir: home, comando, args, agoraMs: AGORA, superficie });
+    for (const [comando, args] of [
+      ['config', 'guarda.teto5h 95'], ['limites', 'guarda.teto7d 100'], ['config', 'guarda.teto5h padrao'], ['config', 'padrao'],
+      ['config', 'protecoes.arquivos desliga'], ['config', 'agentes varredor opus'], ['config', 'janela seg-sex 9-21'],
+    ]) {
+      assert.equal(await rodarAqui(comando, args), msg.RECUSADO_SUPERFICIE, `${superficie} ${comando} ${args}`);
+    }
+    assert.equal(fs.readFileSync(arquivoConfig(home), 'utf8'), antes, String(superficie));
+    assert.deepEqual(fs.readdirSync(home).filter((n) => n.startsWith('config.json.bak-')), []);
+    assert.match(await rodarAqui('limites', 'guarda.teto5h 70'), /agora é/, `${superficie} aperta`);
+    assert.equal(lerArquivo(home).guarda.teto5h, 70);
+    assert.equal(await rodarAqui('config', 'janela off'), msg.RECUSADO_SUPERFICIE, `${superficie} janela off afrouxa (§3.4)`);
+    assert.match(await rodarAqui('config', 'agentes busca padrao'), /padrão/);
+    assert.match(await rodarAqui('config', 'agentes'), /Paleta efetiva/);
+    assert.match(await rodarAqui('config', ''), /configuração atual/);
+  }
+});
+
+test('executar: terminal, desktop e vscode afrouxam (item, agente forte, janela)', async () => {
+  for (const superficie of ['terminal', 'desktop', 'vscode']) {
+    const home = novoHome();
+    fs.writeFileSync(arquivoConfig(home), JSON.stringify({ guarda: { teto5h: 80 } }));
+    const rodarAqui = (args) => executarPedidoConfig({ dir: home, comando: 'config', args, agoraMs: AGORA, superficie });
+    assert.match(await rodarAqui('guarda.teto5h 95'), /agora é/, superficie);
+    assert.match(await rodarAqui('agentes varredor opus xhigh'), /varredor: haiku·medium → opus·xhigh/, superficie);
+    assert.match(await rodarAqui('janela seg-sex 9-21'), /janela/, superficie);
+    assert.equal(lerArquivo(home).guarda.teto5h, 95);
+    assert.equal(lerArquivo(home).agentes.varredor.model, 'opus');
+  }
+});
+
+test('executar em mobile: agente que só aperta passa (opus·xhigh → opus, desligar, rebaixar)', async () => {
+  const home = novoHome();
+  fs.writeFileSync(arquivoConfig(home), JSON.stringify({ agentes: { busca: { model: 'opus', effort: 'xhigh' }, varredor: { model: 'opus' } } }));
+  const rodarAqui = (args) => executarPedidoConfig({ dir: home, comando: 'config', args, agoraMs: AGORA, superficie: 'mobile' });
+  assert.match(await rodarAqui('agentes busca opus low'), /busca: haiku·low → opus·low/);
+  assert.match(await rodarAqui('agentes varredor off'), /desligado/);
+  assert.equal(await rodarAqui('agentes varredor on'), msg.RECUSADO_SUPERFICIE);
+  assert.match(await rodarAqui('agentes busca haiku'), /busca/);
+});
+
+test('executar em mobile (bridge): busca opus → fable recusa; janela off recusa; no terminal grava (A6, §3.4)', async () => {
+  const home = novoHome();
+  fs.writeFileSync(arquivoConfig(home), JSON.stringify({ agentes: { busca: { model: 'opus' } } }));
+  const em = (superficie, args) => executarPedidoConfig({ dir: home, comando: 'config', args, agoraMs: AGORA, superficie });
+  assert.equal(await em('mobile', 'agentes busca fable'), msg.RECUSADO_SUPERFICIE);
+  assert.equal(lerArquivo(home).agentes.busca.model, 'opus');
+  assert.match(await em('terminal', 'janela seg-sex 9-21'), /janela/);
+  assert.equal(await em('mobile', 'janela off'), msg.RECUSADO_SUPERFICIE);
+  assert.ok(lerArquivo(home).janela);
+  assert.match(await em('terminal', 'janela off'), /janela removida|sem janela/i);
+  assert.match(await em('terminal', 'agentes busca fable'), /busca/);
+  assert.equal(lerArquivo(home).agentes.busca.model, 'fable');
+});
+
+test('RECUSADO_SUPERFICIE: texto fixo sem eco', () => {
+  assert.equal(msg.RECUSADO_SUPERFICIE, 'hadouken: nada mudado. Afrouxar só vale no terminal, no Desktop ou no VS Code; daqui só dá para apertar.');
 });
 
 // --- Tarefa 2.3: hook de hadouken:config; limites delega -------------------
