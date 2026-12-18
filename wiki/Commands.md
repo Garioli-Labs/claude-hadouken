@@ -10,12 +10,19 @@ All of them answer through a hook, before the model: they spend no tokens. The o
 |---|---|---|
 | `/hadouken:consumo` | Usage report: 5-hour and 7-day limits with pace, tokens per project and per model·effort, cache and GitHub Actions. Claude also calls it when you ask. | [Usage report](Usage-report) |
 | `/hadouken:liberar [Nh \| janela \| noite] [fable] [caro]` | Releases the guard for a while (`noite`: until 7 a.m.); `off` and `on` turn the guard off and back on. | [How to release](Usage-guard#how-to-release) |
-| `/hadouken:limites [item value \| item padrao \| padrao]` | Shows and changes the limits of the guard, the status bar, the alerts, the protections and PC health. | [The /hadouken:limites command](Limits#the-hadoukenlimites-command) |
-| `/hadouken:agentes [<agent> <model> [effort] \| <agent> off \| <agent> on \| <agent> padrao]` | With no argument, shows the effective palette: each agent with its default and what your config changed. `revisor opus high` changes model and effort, `auditor off` and `auditor on` turn it off and back on, `revisor padrao` goes back to the default. It writes only `agentes.<agent>` in `config.json`. | [Agents Claude uses](#agents-claude-uses) |
-| `/hadouken:janela [seg-sex 9-21 \| seg,qua,sex 08:30-18:00 \| off]` | With no argument, shows the work window. With days and hours, saves the window; `off` removes it and the pace goes back to 168 hours. | [The work window](Usage-guard#the-work-window) |
+| `/hadouken:config [<item> <value> \| <item> padrao \| padrao \| agentes … \| janela …]` | The central entry for configuration. With no argument, it opens the panel in the terminal (Claude Code 2.1.286 or newer; below that, the table of every item as text). Typed: `<item> <value>` (`liga`/`desliga` or an integer), `<item> padrao`, `padrao`; `agentes <agent> <model> [effort] \| off \| on \| padrao` and `janela seg-sex 9-21 \| off`, with the usual grammar. `aprendizado.ligado` stays on `/hadouken:aprender`. The five `barra.mostrar.*` boxes choose what the bar shows, session id included. | [Panel and typed form](#the-panel-and-the-typed-form) |
+| `/hadouken:limites [item value \| item padrao \| padrao]` | Numeric items only (ceilings, bands, time limits) of the guard, the status bar, the alerts, the protections and PC health; on-off switches go to `/hadouken:config`. | [The /hadouken:limites command](Limits#the-hadoukenlimites-command) |
 | `/hadouken:saude [leve \| normal]` | PC health and hadouken's own health: RAM, temperatures, battery, disk, hooks, repairs, compatibility, conflicts, data and savings; `leve` and `normal` turn light mode on (4 h) and off. | [PC health](PC-health#the-hadoukensaude-command) |
 | `/hadouken:aprender [status \| ligar \| desligar \| desfazer \| aprovar \| recusar]` | Local learning. | [Learning](Learning#commands) |
 | `/hadouken:instalar` | Adds the status bar to `settings.json`, showing the change and asking for confirmation. | [Home](Home-en#what-hadoukeninstalar-changes-and-how-to-undo-it) |
+
+## The panel and the typed form
+
+- **Panel.** `/hadouken:config` with no argument opens the panel in the terminal, on Claude Code 2.1.286 or newer (below that, the table as text). Tabs: guarda, barra, alertas, proteções, saúde, painel, aprendizado, roteamento, agentes and janela. Enter flips an on-off switch or opens an integer's field, and saves at once; the row shows "gravado" or the reason for the refusal.
+- **Typed form.** `/hadouken:config <item> <value>`, `<item> padrao` and `padrao` work for any item, except `aprendizado.ligado`. `/hadouken:limites` takes numeric items only.
+- **The bar.** The boxes `barra.mostrar.modelo`, `ctx`, `cache`, `sessao` and `versao` choose what shows. Only the session one is off by default: on, the bar shows the whole `session_id`, with no label, before `hadouken N.N.N` (see the [Status bar](Status-bar#the-session-id)). None of the five loosens the guard.
+- **Loosening.** Turning a protection off, raising a ceiling, widening what an agent approves and removing or changing the window only count when you type them or use the panel, in the terminal, Desktop or VS Code. Through Remote Control (phone), the typed form can only tighten; tightening works anywhere.
+- **Limitation.** The origin of a typed command in Desktop and VS Code was not measured. If those clients stamp `unclassified`, the typed form there can only tighten; to loosen, use the panel in the terminal.
 
 ## In VS Code
 
@@ -26,7 +33,7 @@ All of them answer through a hook, before the model: they spend no tokens. The o
 
 ## Agents Claude uses
 
-hadouken ships ten ready-made agents, each with the cheapest model and effort that can do the job. The `roteamento` skill tells Claude which one to pick, and [routing](Usage-guard#model-and-effort-routing) checks the dispatch. The model and effort in the table are the default from each agent's file; `/hadouken:agentes` changes them.
+hadouken ships ten ready-made agents, each with the cheapest model and effort that can do the job. The `roteamento` skill tells Claude which one to pick, and [routing](Usage-guard#model-and-effort-routing) checks the dispatch. The model and effort in the table are the default from each agent's file; `/hadouken:config agentes` changes them.
 
 | Agent | Model · effort | For |
 |---|---|---|
@@ -43,9 +50,10 @@ hadouken ships ten ready-made agents, each with the cheapest model and effort th
 
 ### Changing the palette
 
-The `agentes` key of `config.json` holds your choice, per agent (without the `hadouken:` prefix): `{"revisor": {"model": "opus", "effort": "high"}, "auditor": {"ativo": false}}`. Model: `haiku`, `sonnet`, `opus` or `fable`; effort: `low`, `medium`, `high`, `xhigh` or `max`; `ativo`: `true` or `false`. An unknown agent, a value outside the list or the wrong type: the field is ignored and the session start warns. Only you write it, through `/hadouken:agentes` or by hand.
+The `agentes` key of `config.json` holds your choice, per agent (without the `hadouken:` prefix): `{"revisor": {"model": "opus", "effort": "high"}, "auditor": {"ativo": false}}`. Model: `haiku`, `sonnet`, `opus` or `fable`; effort: `low`, `medium`, `high`, `xhigh` or `max`; `ativo`: `true` or `false`. An unknown agent, a value outside the list or the wrong type: the field is ignored and the session start warns. Only you write it, through `/hadouken:config agentes`, the panel or by hand.
 
-- **Typed only.** `/hadouken:agentes` only counts when you type it in a normal session, never in a scheduled prompt: `CronCreate`, `ScheduleWakeup`, `RemoteTrigger` or an MCP scheduler with `hadouken:agentes` or `/agentes` as a word in the text is denied ([Usage guard](Usage-guard#the-work-window)). The bare word "agentes" is not watched.
+- **Typed only.** `/hadouken:config agentes` only counts when you type it in a normal session or use the panel, never in a scheduled prompt: `CronCreate`, `ScheduleWakeup`, `RemoteTrigger` or an MCP scheduler with `hadouken:config` in the text is denied ([Usage guard](Usage-guard#the-work-window)). Switching to a model the guard did not approve before **loosens**: it only counts when you type it or use the panel, in the terminal, Desktop or VS Code. The bare word "agentes" is not watched.
+- **Migration.** `/hadouken:agentes` left in 0.7.0; use `/hadouken:config agentes …`, with the same arguments.
 - **Who wins.** An explicit parameter on the dispatch beats your config, and your config beats the agent's file. The config applies to `hadouken:<agent>` dispatches. A dispatch Claude launches without `model` or without `effort` gets the ones from the config; `fork` ignores both and gets nothing.
 - **Going up is your decision.** What your config or `roteamento.subir` already approves passes [N1 and N2](Usage-guard#model-and-effort-routing): `agentes.busca.model = "opus"` and a `hadouken:busca` dispatch with `model: "opus"` pass; with `model: "fable"`, N1 denies. N1, N2 and A1 to A3 judge the dispatch as Claude wrote it, without what the palette injects.
 - **Turned off.** With `ativo: false`, the dispatch is denied and the message names the substitute (`busca` → `varredor`, `varredor` → `busca`, `mecanico` → `implementador-mecanico`, `implementador-mecanico` → `implementador`, `implementador` → `implementador-mecanico`, `revisor` → `auditor`, `auditor` → `revisor`, `e2e` → `implementador`; `pesquisa` and `redator` have none: "do it directly"); if the substitute is also off, "do it directly". It holds even with an explicit `model` on the dispatch, and with the guard off.

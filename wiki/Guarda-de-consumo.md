@@ -21,7 +21,7 @@ Desde a v0.4.0, o hadouken trava o gasto onde ele começa: no despacho de subage
 | P5 | sempre, mesmo com a guarda desligada | editar a pasta de dados do hadouken (`~/.claude/hadouken`) com Write, Edit, MultiEdit ou NotebookEdit |
 | P5 (settings e plugin) | sempre, mesmo com a guarda desligada | editar com essas ferramentas os `settings.json` e `settings.local.json` do usuário (em `~/.claude` e no `CLAUDE_CONFIG_DIR`) e o próprio plugin (a raiz e o `claude-hadouken` em `plugins/`); nos settings de projeto, só a edição que muda o valor de `disableAllHooks`, `enabledPlugins` ou `hooks` (a P5 a aplica ao arquivo atual e compara) ou que traz ou apaga uma dessas palavras ou `claude-hadouken` e, num arquivo que já tem uma delas, o Write e a troca de um trecho curto (menos de 40 caracteres). Acima de 1 MiB, a edição que cita `settings` ou `hadouken` é negada sem ser lida; a que não cita passa (SECURITY.md, R2). A mudança, se for preciso, você aplica à mão |
 | P5 (config) | sempre, numa sessão registrada, mesmo com a guarda desligada | uma mudança em `disableAllHooks`, `enabledPlugins` ou `hooks` no `settings.json` do usuário ou nos `.claude/settings.json` e `.claude/settings.local.json` do projeto, venha de onde vier (a P5 comum cobre as ferramentas de edição antes; o Bash, o PowerShell, você ou outro programa caem aqui). Ela é segurada só na sessão em curso: o arquivo no disco fica mudado, e a próxima sessão o lê. Medido ao vivo só nos settings de projeto; os do usuário e o local são cobertos pelo código, sem medição ao vivo |
-| liberação | sempre, mesmo com a guarda desligada | uma sessão `claude` filha com `/hadouken:liberar` no texto; uma tarefa agendada, um `/loop` ou uma rotina (CronCreate, ScheduleWakeup, RemoteTrigger e os schedulers MCP com `cron`, `schedule`, `trigger` ou `task` no nome) com `/hadouken:liberar`, `/hadouken:aprender` (desde o aprendizado local), `/hadouken:janela`, `/hadouken:agentes` ou `/hadouken:limites` (desde a v0.6.0) no texto |
+| liberação | sempre, mesmo com a guarda desligada | uma sessão `claude` filha com `/hadouken:liberar` no texto; uma tarefa agendada, um `/loop` ou uma rotina (CronCreate, ScheduleWakeup, RemoteTrigger e os schedulers MCP com `cron`, `schedule`, `trigger` ou `task` no nome) com `/hadouken:liberar`, `/hadouken:aprender` (desde o aprendizado local), `/hadouken:limites` ou `/hadouken:config` (desde a v0.7.0; a vigia mantém também os nomes antigos `/hadouken:janela` e `/hadouken:agentes`) no texto |
 
 Os números são ajustáveis na chave `guarda` do `config.json` (o 90% do Fable é `guarda.fable.tetoPct`). Afrouxar a configuração não solta na hora um teto (G3, G4) que já disparou; uma trava de projeção (G1, G2) cai sozinha quando a projeção deixa de valer (veja abaixo).
 
@@ -56,7 +56,7 @@ Com a trava dos G1 a G7 ativa, o hadouken **pergunta** em vez de parar o turno, 
 - Dentro de um subagente não há a quem perguntar: o despacho novo segue negado, sem parar o turno.
 - Nos modos de permissão que aprovam sozinhos (por exemplo `bypassPermissions`), o Claude Code pode aceitar o pedido sem mostrar. Não medido.
 
-A P4, a P5 e as regras da liberação não mudam: elas não perguntam. Cada pergunta vira o evento `perguntado` (`P1:…`, `G5`, `P2:…`, `P3:…`). Para voltar ao bloqueio de antes, desligue **Perguntar em vez de bloquear** na aba Guarda da janela, ou `/hadouken:limites guarda.perguntar desliga`.
+A P4, a P5 e as regras da liberação não mudam: elas não perguntam. Cada pergunta vira o evento `perguntado` (`P1:…`, `G5`, `P2:…`, `P3:…`). Para voltar ao bloqueio de antes, desligue **Perguntar em vez de bloquear** na aba Guarda da janela, ou `/hadouken:config guarda.perguntar desliga`.
 
 ### Como liberar
 
@@ -77,11 +77,11 @@ Desde a v0.5.6, quando o Claude agenda a próxima volta de um loop (`ScheduleWak
 
 ### A janela de trabalho
 
-Por padrão, o ritmo da semana conta as 168 horas de 7 dias, e a previsão de estouro presume uso o tempo todo. Quem trabalha em horário fixo diz qual é, e o ritmo passa a contar só esse horário. O comando só vale digitado:
+Por padrão, o ritmo da semana conta as 168 horas de 7 dias, e a previsão de estouro presume uso o tempo todo. Quem trabalha em horário fixo diz qual é, e o ritmo passa a contar só esse horário. O comando só vale digitado (`/hadouken:janela` saiu na 0.7.0; agora é `/hadouken:config janela …`, e o painel também grava a janela):
 
-- `/hadouken:janela`: mostra a janela atual (`hadouken: janela seg–sex 09:00–21:00.`) ou "sem janela: ritmo em 168 h".
-- `/hadouken:janela seg-sex 9-21` ou `/hadouken:janela seg,qua,sex 08:30-18:00`: grava. Os dias aceitam lista (`seg,qua,sex`), intervalo (`seg-sex`) e mistura (`seg-qua,sex`); o intervalo vai na ordem da semana (`sex-seg` não dá a volta). Dias: `dom seg ter qua qui sex sab` (também `sáb`). A hora vai de `9` a `09:30`, de minuto em minuto, no horário do computador.
-- `/hadouken:janela off`: remove a janela.
+- `/hadouken:config janela`: mostra a janela atual (`hadouken: janela seg–sex 09:00–21:00.`) ou "sem janela: ritmo em 168 h".
+- `/hadouken:config janela seg-sex 9-21` ou `/hadouken:config janela seg,qua,sex 08:30-18:00`: grava. Os dias aceitam lista (`seg,qua,sex`), intervalo (`seg-sex`) e mistura (`seg-qua,sex`); o intervalo vai na ordem da semana (`sex-seg` não dá a volta). Dias: `dom seg ter qua qui sex sab` (também `sáb`). A hora vai de `9` a `09:30`, de minuto em minuto, no horário do computador.
+- `/hadouken:config janela off`: remove a janela.
 
 A janela fica na chave `janela` do `config.json` (`{"dias": ["seg","ter","qua","qui","sex"], "inicio": "09:00", "fim": "21:00"}`); gravar preserva as outras chaves. O início tem de ser antes do fim no mesmo dia (igual não vale), e o fim vai até `23:59` (`24:00` é inválido). Janela inválida (sem dias, dia desconhecido, `inicio` igual ou depois de `fim`, formato errado) vira o aviso "janela inválida; usando 168 h" e o cálculo de 168 horas.
 
@@ -92,7 +92,7 @@ O que muda, só na janela de 7 dias:
 - **O modo só leitura.** Além dos 90 % de uso e do reset a mais de 24 h de relógio, pede 2 h úteis ou mais até o reset; com menos, o modo é o do ritmo. Sem janela, só a regra das 24 h.
 - **A janela de 5 h** não muda.
 
-Um prompt agendado (`CronCreate`, `ScheduleWakeup`, `RemoteTrigger` ou agendador MCP) que contenha `hadouken:janela`, `/janela`, `hadouken:agentes`, `/agentes`, `hadouken:limites` ou `/limites` como palavra é negado (o `/hadouken:liberar` e o `/hadouken:aprender` entram na mesma regra), e a mensagem pede para tirar o comando do texto: ele só vale digitado. A palavra solta "janela" ("janela de 5 h"), a palavra solta "agentes" e a palavra solta "limites" ("os limites de 5 h") não são vigiadas. A janela usa o fuso do sistema; um contêiner ou uma sessão SSH em outro fuso desloca o horário.
+Um prompt agendado (`CronCreate`, `ScheduleWakeup`, `RemoteTrigger` ou agendador MCP) que contenha `hadouken:janela`, `/janela`, `hadouken:agentes`, `/agentes`, `hadouken:limites`, `/limites` ou `hadouken:config` como palavra é negado (o `/hadouken:liberar` e o `/hadouken:aprender` entram na mesma regra; desde a 0.7.0 os nomes antigos `janela` e `agentes` seguem vigiados, mas o comando que existe é o `/hadouken:config`), e a mensagem pede para tirar o comando do texto: ele só vale digitado. A palavra solta "janela" ("janela de 5 h"), a palavra solta "agentes" e a palavra solta "limites" ("os limites de 5 h") não são vigiadas. A janela usa o fuso do sistema; um contêiner ou uma sessão SSH em outro fuso desloca o horário.
 
 ### O que a barra diz
 
@@ -123,6 +123,6 @@ O hadouken confere cada agente lançado pelo Claude e a sessão principal, sem c
 - **Sugere para a sessão:** `/effort medium` ou `/model sonnet` quando quase tudo foi trabalho simples, `/effort high` quando há sinais de dificuldade; no máximo uma vez a cada 30 minutos.
 - **Otimizações:** arquivo lido inteiro várias vezes, comando com saída enorme, servidores MCP parados, contexto fixo caro e sugerir `/compact` quando o contexto incha e o cache cai.
 
-Cada regra tem o seu liga-desliga na aba Roteamento da janela (`roteamento.negarN1`, `roteamento.negarN2`, `roteamento.avisos`, `roteamento.sugerirSessao` e `roteamento.otimizacoes.*` no `config.json`). Uma liberação pelo `/hadouken:liberar` também solta N1 e N2 enquanto durar. O modelo e o effort que você aprovou para um agente, pelo `/hadouken:agentes` (config) ou por `roteamento.subir`, não são negados por N1 nem por N2.
+Cada regra tem o seu liga-desliga na aba Roteamento da janela (`roteamento.negarN1`, `roteamento.negarN2`, `roteamento.avisos`, `roteamento.sugerirSessao` e `roteamento.otimizacoes.*` no `config.json`). Uma liberação pelo `/hadouken:liberar` também solta N1 e N2 enquanto durar. O modelo e o effort que você aprovou para um agente, pelo `/hadouken:config agentes` ou por `roteamento.subir`, não são negados por N1 nem por N2.
 
 ---

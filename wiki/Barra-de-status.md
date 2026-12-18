@@ -62,6 +62,14 @@ A cor segue o acerto:
 
 Vermelho no começo de uma sessão, ou logo depois de trocar de modelo, é normal: o cache ainda está sendo criado.
 
+### O id da sessão
+
+Cinco caixas escolhem o que a barra mostra: `barra.mostrar.modelo`, `ctx`, `cache`, `sessao` e `versao`, no painel (aba barra) ou em `/hadouken:config barra.mostrar.<parte> liga|desliga`. Modelo, contexto, cache e versão vêm ligados; a **sessão** vem desligada. Sem a chave no `config.json`, vale o padrão. Sem a caixa do modelo, o effort some junto.
+
+Ligada, a barra ganha o `session_id` inteiro, sem rótulo e sem cor, na penúltima posição: depois da guarda, da saúde e da marca do roteamento, e antes de `hadouken N.N.N`. Ele serve para achar a sessão pelo `claude -r` ou nos arquivos do projeto. Sem id válido no que o Claude Code manda, o segmento some. A guarda, a saúde e a marca do roteamento não têm caixa: seguem os interruptores que já têm.
+
+![Barra com o id da sessão: Opus 5.5·high; ctx 37%; cache 92%; o id inteiro da sessão; hadouken 0.7.0](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-sessao.svg)
+
 ### A barra em outras situações
 
 ![Seis estados da barra: ctx 76% em amarelo; ctx 88% em vermelho; cache 64% em amarelo; cache 31% em vermelho, com ctx 4%, no começo de uma sessão; um effort desconhecido, com só o nome do modelo; e uma sessão sem dado ainda, com travessões e sem barrinha](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-estados.svg)
