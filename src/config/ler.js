@@ -121,6 +121,7 @@ function afrouxa(item, antes, depois) {
   if (item.frouxo === 'maior') return depois > antes;
   if (item.frouxo === 'menor') return depois < antes;
   if (item.frouxo === 'desligar') return antes === true && depois === false;
+  if (item.frouxo === 'ligar') return antes === false && depois === true;
   return false;
 }
 

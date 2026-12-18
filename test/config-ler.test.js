@@ -54,6 +54,20 @@ test('afrouxa: guarda mais frouxa que o efetivo; texto do erro sem o valor digit
   assert.match(e, /50–100/);
 });
 
+test('Tarefa 6.1: afrouxa com frouxo ligar (perguntar false→true) e desligar (negarN1/N2 true→false); o contrário aperta', () => {
+  const l = lerConfiguracao(com({ guarda: { perguntar: false } }));
+  assert.deepEqual(validar({ 'guarda.perguntar': true }, l).afrouxa, ['guarda.perguntar']);
+  assert.deepEqual(validar({ 'roteamento.negarN1': false, 'roteamento.negarN2': false }, l).afrouxa.sort(), ['roteamento.negarN1', 'roteamento.negarN2']);
+  // o padrão de perguntar é true: desligar é apertar
+  const padrao = lerConfiguracao(com());
+  assert.deepEqual(validar({ 'guarda.perguntar': false }, padrao).afrouxa, []);
+  const solto = lerConfiguracao(com({ roteamento: { negarN1: false } }));
+  assert.deepEqual(validar({ 'roteamento.negarN1': true }, solto).afrouxa, []);
+  assert.equal(ITENS.find((i) => i.id === 'guarda.perguntar').frouxo, 'ligar');
+  assert.equal(ITENS.find((i) => i.id === 'roteamento.negarN1').frouxo, 'desligar');
+  assert.equal(ITENS.find((i) => i.id === 'roteamento.negarN2').frouxo, 'desligar');
+});
+
 test('faixasBarra e limiaresAlertas: configurados, e padrões com config inválida', () => {
   const d = com({ barra: { ctx: { amarelo: 60, vermelho: 50 } }, alertas: { projecao7dH: 12 } });
   assert.deepEqual(faixasBarra(d).ctx, { amarelo: 70, vermelho: 85 });

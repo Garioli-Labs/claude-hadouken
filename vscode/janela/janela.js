@@ -33,7 +33,10 @@
   ];
   const FEIXES = [['h5', 'Sessão (5h)'], ['d7', 'Semana (todos os modelos)'], ['fable', 'Semana (Fable)']];
   const DESFAZER_MS = 15000;
+  // As chaves de APERTO de src/config/gravar.js: só nelas o afrouxar desfaz um aperto do aprendizado.
+  const COM_APERTO = ['guarda.teto7d', 'guarda.fable.tetoPct'];
   const AVISO_FROUXO = 'Mais frouxo que o atual. Vale na hora e desfaz o aperto do aprendizado neste item.';
+  const AVISO_FROUXO_SIMPLES = 'Mais frouxo que o atual. Vale na hora.';
 
   const salvo = vscode.getState() || {};
   let rascunho = salvo.rascunho && typeof salvo.rascunho === 'object' ? salvo.rascunho : {};
@@ -101,6 +104,7 @@
     const efetivo = i.aperto !== null && i.aperto !== undefined ? i.aperto : i.valor;
     const v = atual(i);
     if (i.frouxo === 'desligar') return efetivo === true && v === false;
+    if (i.frouxo === 'ligar') return efetivo === false && v === true;
     const n = Number(v);
     if (!Number.isInteger(n) || !Number.isInteger(efetivo)) return false;
     return (i.frouxo === 'maior' && n > efetivo) || (i.frouxo === 'menor' && n < efetivo);
@@ -142,7 +146,7 @@
     const p = $(`frouxo-${i.id}`);
     if (!p) return;
     const sim = frouxo(i);
-    p.textContent = sim ? AVISO_FROUXO : '';
+    p.textContent = sim ? (COM_APERTO.includes(i.id) ? AVISO_FROUXO : AVISO_FROUXO_SIMPLES) : '';
     p.hidden = !sim;
   }
 

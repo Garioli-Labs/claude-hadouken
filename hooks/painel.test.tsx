@@ -2,6 +2,9 @@ import { expect, test } from 'claude-code/testing'
 
 const PAINEL = 'hadouken-config'
 const RECUSA_ERRO = 'hadouken: nada mudado. O hadouken não conseguiu conferir a origem deste comando.'
+const RECUSA_ORIGEM = 'hadouken: nada mudado. Este comando só vale digitado por você numa sessão (terminal, Desktop ou VS Code).'
+const RECUSA_REMOTO = 'hadouken: nada mudado. Pelo Controle Remoto este comando não vale.'
+const RECUSADO_SUPERFICIE = 'hadouken: nada mudado. Afrouxar só vale no terminal, no Desktop ou no VS Code; daqui só dá para apertar.'
 
 const ITEM_SESSAO = {
   id: 'barra.mostrar.sessao', grupo: 'barra', rotulo: 'Barra: mostrar id da sessão', unidade: '', tipo: 'booleano',
@@ -103,10 +106,11 @@ test('catch: ui.open lança com composer segue ao núcleo', async ($, on) => {
   expect(v.core).toEqual(['|composer'])
 })
 
-test('catch: falha com scheduled-trigger recusa', async ($, on) => {
+test('scheduled-trigger recusa pela origem (R-C7), sem chamar o núcleo', async ($, on) => {
   const v = stubs(on, { coreLanca: true })
   const r = await $.command.run({ ...CHAMADA, origin: { kind: 'scheduled-trigger' } })
-  expect(r.text).toBe(RECUSA_ERRO)
+  expect(r.text).toBe(RECUSA_ORIGEM)
+  expect(v.core).toEqual([])
   expect(v.abertos.length).toBe(0)
 })
 
@@ -143,7 +147,7 @@ test('press em booleano chama gravar com o valor invertido e mostra gravado', as
   const gravar = v.argv.find((a) => comando(a) === 'gravar')!
   expect(gravar[0]).toBe('node')
   expect(String(gravar[1]).endsWith('/src/painel-cli.js')).toBe(true)
-  expect(corpo(gravar)).toEqual({ mudancas: { 'barra.mostrar.sessao': true }, versao: 'v1' })
+  expect(corpo(gravar)).toEqual({ mudancas: { 'barra.mostrar.sessao': true }, versao: 'v1', superficie: 'terminal' })
   expect(await ui.find({ type: 'Text', text: 'gravado' })).toBeTruthy()
   expect((await ui.find({ key: 'linha:barra.mostrar.sessao' }))?.text).toContain('sessão: ligado')
   await ui.unmount()
@@ -263,7 +267,7 @@ test('T9: session.start com dados no estado relê o arquivo; sem dados não lê'
 
 // ---- Revisão da Fatia 4: origem, argumento, releitura e somente leitura ----
 
-for (const [nome, origin] of [['origem ausente', undefined], ['bridge', { kind: 'bridge' }], ['peer', { kind: 'peer' }], ['task-notification', { kind: 'task-notification' }]] as const) {
+for (const [nome, origin] of [['origem ausente', undefined], ['bridge', { kind: 'bridge' }], ['unclassified', { kind: 'unclassified' }]] as const) {
   test(`${nome} sem argumento não abre: chama next`, async ($, on) => {
     const v = stubs(on)
     const r = await $.command.run({ ...CHAMADA, origin })
@@ -290,9 +294,10 @@ test('argumento só com espaços abre o painel', async ($, on) => {
 
 for (const kind of ['bridge', 'peer'] as const) {
   test(`catch: falha com ${kind} recusa e o argumento não aparece no texto`, async ($, on) => {
+    // bridge sem argumento chama o núcleo, que lança; peer recusa antes (R-C7).
     const v = stubs(on, { coreLanca: true })
-    const r = await $.command.run({ ...CHAMADA, args: 'SEGREDO', origin: { kind } })
-    expect(r.text).toBe(RECUSA_ERRO)
+    const r = await $.command.run({ ...CHAMADA, args: kind === 'bridge' ? '' : 'SEGREDO', origin: { kind } })
+    expect(r.text).toBe(kind === 'bridge' ? RECUSA_ERRO : RECUSA_ORIGEM)
     expect(r.text).not.toContain('SEGREDO')
     expect(v.abertos.length).toBe(0)
   })
@@ -392,7 +397,7 @@ test('inteiro: o Enter abre o campo; submit grava; abc mostra a faixa sem chamar
   expect(chamadas(v, 'gravar').length).toBe(0)
 
   await ui.input({ key: 'campo:guarda.teto5h', text: '85' })
-  expect(corpo(chamadas(v, 'gravar')[0]!)).toEqual({ mudancas: { 'guarda.teto5h': 85 }, versao: 'v1' })
+  expect(corpo(chamadas(v, 'gravar')[0]!)).toEqual({ mudancas: { 'guarda.teto5h': 85 }, versao: 'v1', superficie: 'terminal' })
   expect(await ui.find({ type: 'Text', text: 'gravado' })).toBeTruthy()
   expect(await ui.find({ key: 'campo:guarda.teto5h' })).toBeUndefined()
   await ui.unmount()
@@ -428,10 +433,10 @@ test('padrão: padrao:<id> só quando difere; padrao-tudo e padrao:<id> chamam o
   const ui = await abrir($, 'guarda')
   expect(await ui.find({ key: 'padrao:guarda.teto5h' })).toBeTruthy() // 80 ≠ 90
   await ui.press({ key: 'padrao:guarda.teto5h' })
-  expect(corpo(chamadas(v, 'padrao')[0]!)).toEqual({ ids: ['guarda.teto5h'], versao: 'v1' })
+  expect(corpo(chamadas(v, 'padrao')[0]!)).toEqual({ ids: ['guarda.teto5h'], versao: 'v1', superficie: 'terminal' })
   expect(await ui.find({ type: 'Text', text: 'gravado' })).toBeTruthy()
   await ui.press({ key: 'padrao-tudo' })
-  expect(corpo(chamadas(v, 'padrao')[1]!)).toEqual({ versao: 'v1' })
+  expect(corpo(chamadas(v, 'padrao')[1]!)).toEqual({ versao: 'v1', superficie: 'terminal' })
   await ui.press({ key: 'aba:barra' })
   expect(await ui.find({ key: 'padrao:barra.mostrar.sessao' })).toBeUndefined() // já no padrão
   await ui.unmount()
@@ -458,7 +463,7 @@ test('desfazer: aparece com token, chama o CLI com ele e some; mudou → texto d
   await ui.input({ key: 'campo:guarda.teto5h', text: '85' })
   expect(await ui.find({ key: 'desfazer' })).toBeTruthy()
   await ui.press({ key: 'desfazer' })
-  expect(corpo(chamadas(v, 'desfazer')[0]!)).toEqual({ token: TOKEN })
+  expect(corpo(chamadas(v, 'desfazer')[0]!)).toEqual({ token: TOKEN, superficie: 'terminal' })
   expect(await ui.find({ type: 'Text', text: 'desfeito' })).toBeTruthy()
   expect(await ui.find({ key: 'desfazer' })).toBeUndefined()
   await ui.unmount()
@@ -497,12 +502,12 @@ test('agente: select opus em revisor chama agente { nome, escolha: { model } } e
   const ui = await abrir($, 'agentes')
   expect(await ui.find({ key: 'agente-modelo:revisor' })).toBeTruthy()
   await ui.select({ key: 'agente-modelo:revisor', value: 'opus' })
-  expect(corpo(chamadas(v, 'agente')[0]!)).toEqual({ nome: 'revisor', escolha: { model: 'opus' }, versao: 'v1' })
+  expect(corpo(chamadas(v, 'agente')[0]!)).toEqual({ nome: 'revisor', escolha: { model: 'opus' }, versao: 'v1', superficie: 'terminal' })
   expect(await ui.find({ type: 'Text', text: 'gravado (antes: sonnet high)' })).toBeTruthy()
   await ui.select({ key: 'agente-effort:revisor', value: 'max' })
-  expect(corpo(chamadas(v, 'agente')[1]!)).toEqual({ nome: 'revisor', escolha: { effort: 'max' }, versao: 'v1' })
+  expect(corpo(chamadas(v, 'agente')[1]!)).toEqual({ nome: 'revisor', escolha: { effort: 'max' }, versao: 'v1', superficie: 'terminal' })
   await ui.select({ key: 'agente-modelo:busca', value: 'off' })
-  expect(corpo(chamadas(v, 'agente')[2]!)).toEqual({ nome: 'busca', escolha: { model: 'off' }, versao: 'v1' })
+  expect(corpo(chamadas(v, 'agente')[2]!)).toEqual({ nome: 'busca', escolha: { model: 'off' }, versao: 'v1', superficie: 'terminal' })
   await ui.select({ key: 'agente-modelo:busca', value: 'padrao' })
   expect(corpo(chamadas(v, 'agente')[3]!).escolha).toEqual({ model: 'padrao' })
   await ui.unmount()
@@ -537,7 +542,7 @@ test('subida: a lista "subidas aprovadas" mostra Explore e busca; remover Explor
   expect(await ui.find({ type: 'Text', text: /^Explore: opus/ })).toBeTruthy()
   expect(await ui.find({ type: 'Text', text: /^busca: sonnet/ })).toBeTruthy()
   await ui.press({ key: 'subida-remover:Explore' })
-  expect(corpo(chamadas(v, 'subida-remover')[0]!)).toEqual({ agente: 'Explore', versao: 'v1' })
+  expect(corpo(chamadas(v, 'subida-remover')[0]!)).toEqual({ agente: 'Explore', versao: 'v1', superficie: 'terminal' })
   expect(await ui.find({ type: 'Text', text: 'removido (antes: opus)' })).toBeTruthy()
   await ui.unmount()
 })
@@ -548,7 +553,7 @@ test('subida: o agente da paleta com subida traz o remover na própria linha; se
   expect(await ui.find({ key: 'subida-remover:revisor' })).toBeUndefined()
   expect((await ui.find({ type: 'Text', text: /^busca:/ }))?.text).toContain('subida: sonnet')
   await ui.press({ key: 'subida-remover:busca' })
-  expect(corpo(chamadas(v, 'subida-remover')[0]!)).toEqual({ agente: 'busca', versao: 'v1' })
+  expect(corpo(chamadas(v, 'subida-remover')[0]!)).toEqual({ agente: 'busca', versao: 'v1', superficie: 'terminal' })
   await ui.unmount()
 })
 
@@ -566,7 +571,7 @@ test('janela: mostra a atual; submit chama janela; off; inválida mostra o uso',
   const ui = await abrir($, 'janela')
   expect(await ui.find({ type: 'Text', text: /seg–sex 09:00–21:00/ })).toBeTruthy()
   await ui.input({ key: 'janela', text: 'seg-sex 9-21' })
-  expect(corpo(chamadas(v, 'janela')[0]!)).toEqual({ texto: 'seg-sex 9-21', versao: 'v1' })
+  expect(corpo(chamadas(v, 'janela')[0]!)).toEqual({ texto: 'seg-sex 9-21', versao: 'v1', superficie: 'terminal' })
   expect(await ui.find({ type: 'Text', text: 'gravado (antes: seg–sex 09:00–21:00)' })).toBeTruthy()
   await ui.input({ key: 'janela', text: 'xpto' })
   expect(await ui.find({ type: 'Text', text: /janela inválida/ })).toBeTruthy()
@@ -593,7 +598,7 @@ test('aprendizado: 1º Enter arma, 2º chama o CLI com timeoutMs 600000', async 
   expect(await ui.find({ type: 'Text', text: /baixa o coletor e grava no settings\.json — Enter de novo confirma/ })).toBeTruthy()
   await ui.press({ key: 'linha:aprendizado.ligado' })
   const chamada = v.eventos.find((e) => comando(e.argv) === 'aprendizado')
-  expect(corpo(chamada.argv)).toEqual({ ligar: true })
+  expect(corpo(chamada.argv)).toEqual({ ligar: true, superficie: 'terminal' })
   expect(chamada.init.timeoutMs).toBe(600000)
   expect((await ui.find({ key: 'linha:aprendizado.ligado' }))?.text).toContain('ligado')
   await ui.unmount()
@@ -629,10 +634,10 @@ test('modo leve: botão na aba Saúde; ligado mostra "até HH:MM"; press desliga
   const ui = await abrir($, 'saude')
   expect((await ui.find({ key: 'modo-leve' }))?.text).toContain(`até ${hhmm(ateMs)}`)
   await ui.press({ key: 'modo-leve' })
-  expect(corpo(chamadas(v, 'modo')[0]!)).toEqual({ leve: false })
+  expect(corpo(chamadas(v, 'modo')[0]!)).toEqual({ leve: false, superficie: 'terminal' })
   expect((await ui.find({ key: 'modo-leve' }))?.text).toContain('desligado')
   await ui.press({ key: 'modo-leve' })
-  expect(corpo(chamadas(v, 'modo')[1]!)).toEqual({ leve: true })
+  expect(corpo(chamadas(v, 'modo')[1]!)).toEqual({ leve: true, superficie: 'terminal' })
   await ui.unmount()
 })
 
@@ -742,7 +747,7 @@ test('aprendizado: desligar com o registro que ficou mostra a falha e o estado d
   const ui = await abrir($, 'aprendizado')
   await ui.press({ key: 'linha:aprendizado.ligado' })
   await ui.press({ key: 'linha:aprendizado.ligado' })
-  expect(corpo(chamadas(v, 'aprendizado')[0]!)).toEqual({ ligar: false })
+  expect(corpo(chamadas(v, 'aprendizado')[0]!)).toEqual({ ligar: false, superficie: 'terminal' })
   expect(await ui.find({ type: 'Text', text: 'não desligou o aprendizado; segue ligado (o registro do aprendizado não saiu da pasta de dados)' })).toBeTruthy()
   await ui.unmount()
 })
@@ -781,3 +786,227 @@ test('desfazer: gravação de agente, janela ou subida tira o botão; modo leve 
   expect(chamadas(v, 'gravar').length).toBe(3)
   await ui.unmount()
 })
+
+// ---- Fatia 6: R-C7 nos quatro comandos e a superfície no painel ----
+
+// As 16 kinds de PromptOrigin dos tipos da 2.1.340 (spec §0.5-5), mais uma desconhecida.
+const KINDS = [
+  'composer', 'bridge', 'sdk', 'task-notification', 'scheduled-trigger', 'peer', 'peer-send-message', 'projects-relay',
+  'channel', 'coordinator', 'observer', 'observer-activity', 'auto-continuation', 'unclassified', 'slack-ping', 'plugin', 'xpto',
+] as const
+const SEGUE = ['composer', 'sdk', undefined]
+const REMOTO = ['bridge', 'unclassified']
+const TEXTO_CLI = 'TEXTO-DO-CLI'
+const SO_APERTA = (argv: string[]) => (comando(argv) === 'digitado' ? { ok: true, texto: TEXTO_CLI } : LER)
+
+test('R-C7: 16 kinds + desconhecida + ausente × 4 comandos × argumentos', async ($, on) => {
+  expect(KINDS.length).toBe(17)
+  // Os hooks só se registram antes do primeiro $: um stub para o teste, zerado a cada chamada.
+  const v = stubs(on, { cli: SO_APERTA })
+  for (const origem of [...KINDS, undefined] as const) {
+    const origin = origem === undefined ? undefined : { kind: origem }
+    const classe = SEGUE.includes(origem) ? 'segue' : REMOTO.includes(origem as string) ? 'remoto' : 'recusa'
+    const rodar = async (cmd: string, args: string) => {
+      v.argv.length = 0
+      v.core.length = 0
+      v.abertos.length = 0
+      const r = await $.command.run({ command: `hadouken:${cmd}`, args, origin } as any)
+      const digitados = v.argv.filter((a) => comando(a) === 'digitado').map((a) => corpo(a))
+      return { r, v: { argv: [...v.argv], core: [...v.core], abertos: [...v.abertos] }, digitados }
+    }
+    const rotulo = `${origem} (${classe})`
+
+    // config sem argumento: composer abre o painel; sdk e ausente seguem; bridge/unclassified mostram a tabela (next).
+    const c0 = await rodar('config', '')
+    if (classe === 'recusa') expect(c0.r.text, rotulo).toBe(RECUSA_ORIGEM)
+    else if (origem === 'composer') expect(c0.v.abertos.length, rotulo).toBe(1)
+    else expect(c0.r.text, rotulo).toBe('CORE')
+    expect(c0.digitados, rotulo).toEqual([])
+
+    // config e limites com argumento.
+    for (const cmd of ['config', 'limites'] as const) {
+      const c1 = await rodar(cmd, 'guarda.teto5h 95')
+      if (classe === 'segue') {
+        expect(c1.r.text, `${cmd} ${rotulo}`).toBe('CORE')
+        expect(c1.digitados).toEqual([])
+      } else if (classe === 'remoto') {
+        expect(c1.r.text, `${cmd} ${rotulo}`).toBe(TEXTO_CLI)
+        expect(c1.digitados, `${cmd} ${rotulo}`).toEqual([{ comando: cmd, args: 'guarda.teto5h 95', superficie: 'mobile' }])
+        expect(c1.v.core, `${cmd} ${rotulo}`).toEqual([])
+      } else {
+        expect(c1.r.text, `${cmd} ${rotulo}`).toBe(RECUSA_ORIGEM)
+        expect(c1.v.argv, `${cmd} ${rotulo}`).toEqual([])
+        expect(c1.v.core, `${cmd} ${rotulo}`).toEqual([])
+      }
+    }
+
+    // aprender: status e sem argumento passam no remoto; o resto, não.
+    for (const args of ['', 'status', 'ligar', 'desligar']) {
+      const a = await rodar('aprender', args)
+      const esperado = classe === 'recusa' ? RECUSA_ORIGEM : classe === 'remoto' && !['', 'status'].includes(args) ? RECUSA_REMOTO : 'CORE'
+      expect(a.r.text, `aprender ${JSON.stringify(args)} ${rotulo}`).toBe(esperado)
+      expect(a.v.core.length, `aprender ${JSON.stringify(args)} ${rotulo}`).toBe(esperado === 'CORE' ? 1 : 0)
+    }
+
+    // liberar: só segue.
+    const l = await rodar('liberar', '1h')
+    expect(l.r.text, `liberar ${rotulo}`).toBe(classe === 'recusa' ? RECUSA_ORIGEM : classe === 'remoto' ? RECUSA_REMOTO : 'CORE')
+    expect(l.v.core.length, `liberar ${rotulo}`).toBe(classe === 'segue' ? 1 : 0)
+  }
+})
+
+test('R-C7: o argumento da forma digitada nunca volta no texto de recusa', async ($, on) => {
+  stubs(on, { cli: SO_APERTA })
+  for (const cmd of ['config', 'limites', 'aprender', 'liberar']) {
+    for (const kind of ['scheduled-trigger', 'peer', 'xpto', 'bridge']) {
+      const r = await $.command.run({ command: `hadouken:${cmd}`, args: 'guarda.teto5h 99 SEGREDO', origin: { kind } } as any)
+      expect(r.text).not.toContain('SEGREDO')
+    }
+  }
+})
+
+test('R-C7: remoto com o CLI falhando (rejeita, código 1, stdout lixo, ok false) recusa com RECUSA_ERRO', async ($, on) => {
+  let falha: unknown = null
+  stubs(on, { cli: () => falha })
+  for (const f of [{ __rejeita: true }, { __codigo: 1 }, { __bruto: 'não é json' }, { ok: false, motivo: 'invalido' }] as const) {
+    falha = f
+    for (const cmd of ['config', 'limites']) {
+      const r = await $.command.run({ command: `hadouken:${cmd}`, args: 'guarda.teto5h 95', origin: { kind: 'bridge' } } as any)
+      expect(r.text, `${cmd} ${JSON.stringify(falha)}`).toBe(RECUSA_ERRO)
+    }
+  }
+})
+
+test('catch (P14): hook que lança com bridge recusa; com composer, sdk e ausente segue ao núcleo', async ($, on) => {
+  stubs(on)
+  // sem o campo args, e.args.trim() lança dentro do handler de config e de aprender.
+  for (const cmd of ['config', 'aprender']) {
+    for (const [origin, esperado] of [[{ kind: 'bridge' }, RECUSA_ERRO], [{ kind: 'unclassified' }, RECUSA_ERRO], [{ kind: 'composer' }, 'CORE'], [{ kind: 'sdk' }, 'CORE'], [undefined, 'CORE']] as const) {
+      const r = await $.command.run({ command: `hadouken:${cmd}`, origin } as any)
+      expect(r.text, `${cmd} ${origin?.kind}`).toBe(esperado)
+    }
+  }
+})
+
+test('origem com kind que não é texto ou sem kind: recusa, nunca o núcleo', async ($, on) => {
+  const v = stubs(on)
+  for (const origin of [{ kind: 7 }, { kind: null }, {}]) {
+    for (const cmd of ['config', 'limites', 'aprender', 'liberar']) {
+      const r = await $.command.run({ command: `hadouken:${cmd}`, args: '', origin } as any)
+      expect(r.text, `${cmd} ${JSON.stringify(origin)}`).toBe(RECUSA_ORIGEM)
+    }
+  }
+  expect(v.core).toEqual([])
+})
+
+// A superfície sai do evento de render e vai em todo cli que grava; o CLI decide o portão.
+// O PORTAO faz o papel do CLI (a regra de test/painel-cli.test.js, que roda o CLI real): guarda.ligada false,
+// busca → opus (modelo que N1 negaria; revisor → opus não afrouxa), desfazer, aprendizado e toda janela, inclusive off, afrouxam.
+const ITEM_LIGADA = { id: 'guarda.ligada', grupo: 'guarda', rotulo: 'Guarda ligada', unidade: '', tipo: 'booleano', min: null, max: null, padrao: true, valor: true, aperto: null }
+const PORTAO = (argv: string[]) => {
+  const c = comando(argv)
+  if (c === 'ler') return COMPLETO({}, [ITEM_LIGADA, ITEM_SESSAO, ITEM_TETO, ITEM_APR])
+  const dados = corpo(argv)
+  const afrouxa = (c === 'gravar' && dados.mudancas['guarda.ligada'] === false) || (c === 'agente' && dados.nome === 'busca' && dados.escolha.model === 'opus')
+    || c === 'desfazer' || c === 'aprendizado' || c === 'janela'
+  if (afrouxa && !['terminal', 'desktop', 'vscode'].includes(dados.superficie)) return { ok: false, motivo: 'superficie' }
+  return c === 'gravar' ? { ok: true, versao: 'v2', desfazer: TOKEN, afrouxou: [] } : { ok: true, versao: 'v2' }
+}
+
+for (const surface of ['mobile', 'terminal', 'desktop', 'vscode'] as const) {
+  test(`superfície ${surface}: o CLI recebe a superfície; afrouxar ${surface === 'mobile' ? 'mostra a recusa na linha' : 'grava'}; apertar grava`, async ($, on) => {
+    const v = stubs(on, { cli: PORTAO })
+    const ui = await abrir($, 'guarda', surface)
+    await ui.press({ key: 'linha:guarda.ligada' })
+    expect(corpo(chamadas(v, 'gravar')[0]!)).toMatchObject({ mudancas: { 'guarda.ligada': false }, superficie: surface })
+    if (surface === 'mobile') {
+      expect(await ui.find({ type: 'Text', text: RECUSADO_SUPERFICIE })).toBeTruthy()
+      expect(await ui.find({ key: 'desfazer' })).toBeUndefined()
+    } else {
+      expect(await ui.find({ type: 'Text', text: 'gravado' })).toBeTruthy()
+    }
+    // o que não afrouxa grava em qualquer superfície
+    await ui.press({ key: 'aba:barra' })
+    await ui.press({ key: 'linha:barra.mostrar.sessao' })
+    expect(corpo(chamadas(v, 'gravar')[1]!).superficie).toBe(surface)
+    expect(await ui.find({ type: 'Text', text: 'gravado' })).toBeTruthy()
+    await ui.unmount()
+  })
+}
+
+test('mobile: select de agente forte recusa e a linha mostra a recusa; padrão grava', async ($, on) => {
+  const v = stubs(on, { cli: PORTAO })
+  const ui = await abrir($, 'agentes', 'mobile')
+  await ui.select({ key: 'agente-modelo:busca', value: 'opus' })
+  expect(corpo(chamadas(v, 'agente')[0]!)).toMatchObject({ nome: 'busca', escolha: { model: 'opus' }, superficie: 'mobile' })
+  expect(await ui.find({ type: 'Text', text: RECUSADO_SUPERFICIE })).toBeTruthy()
+  await ui.select({ key: 'agente-modelo:busca', value: 'padrao' })
+  expect(await ui.find({ type: 'Text', text: /^gravado/ })).toBeTruthy()
+  // revisor → opus não afrouxa (N1/N2 não o negam): grava, como o CLI real
+  await ui.select({ key: 'agente-modelo:revisor', value: 'opus' })
+  expect(corpo(chamadas(v, 'agente')[2]!)).toMatchObject({ nome: 'revisor', escolha: { model: 'opus' }, superficie: 'mobile' })
+  expect(await ui.find({ type: 'Text', text: /^gravado/ })).toBeTruthy()
+  await ui.unmount()
+})
+
+test('mobile: desfazer, janela e aprendizado recusam com o texto do portão; desfazer mantém o token', async ($, on) => {
+  const v = stubs(on, { cli: PORTAO })
+  const ui = await abrir($, 'barra', 'mobile')
+  await ui.press({ key: 'linha:barra.mostrar.sessao' })
+  expect(await ui.find({ key: 'desfazer' })).toBeTruthy()
+  await ui.press({ key: 'desfazer' })
+  expect(corpo(chamadas(v, 'desfazer')[0]!).superficie).toBe('mobile')
+  expect(await ui.find({ type: 'Text', text: RECUSADO_SUPERFICIE })).toBeTruthy()
+  expect(await ui.find({ key: 'desfazer' })).toBeTruthy()
+  await ui.press({ key: 'aba:janela' })
+  await ui.input({ key: 'janela', text: 'seg-sex 9-21' })
+  expect(await ui.find({ type: 'Text', text: RECUSADO_SUPERFICIE })).toBeTruthy()
+  await ui.input({ key: 'janela', text: 'off' })
+  expect(corpo(chamadas(v, 'janela')[1]!)).toMatchObject({ texto: 'off', superficie: 'mobile' })
+  expect(await ui.find({ type: 'Text', text: RECUSADO_SUPERFICIE })).toBeTruthy()
+  await ui.press({ key: 'aba:aprendizado' })
+  await ui.press({ key: 'linha:aprendizado.ligado' })
+  await ui.press({ key: 'linha:aprendizado.ligado' })
+  expect(corpo(chamadas(v, 'aprendizado')[0]!)).toEqual({ ligar: true, superficie: 'mobile' })
+  expect(await ui.find({ type: 'Text', text: RECUSADO_SUPERFICIE })).toBeTruthy()
+  await ui.unmount()
+})
+
+// R-P7: a superfície do EVENTO também vale. O desenho é do terminal e o evento chega como mobile
+// (um hook acima reescreve `e.surface`): o portão usa a do evento e recusa afrouxar.
+test('R-P7: desenho em terminal, press/input/select com surface mobile → o CLI recebe mobile e a linha mostra a recusa', async ($, on) => {
+  const v = stubs(on, { cli: PORTAO })
+  let ouvidos = 0
+  const comoMobile = async (_: unknown, e: any, next: any) => { ouvidos += 1; return next({ ...e, surface: 'mobile' }) }
+  on('ui.press', { plugin: 'hadouken' }, comoMobile)
+  on('ui.input', { plugin: 'hadouken' }, comoMobile)
+  on('ui.select', { plugin: 'hadouken' }, comoMobile)
+  const ui = await abrir($, 'guarda', 'terminal')
+  await ui.press({ key: 'linha:guarda.ligada' })
+  expect(ouvidos).toBeGreaterThan(0) // o hook acima reescreveu a superfície do evento
+  expect(corpo(chamadas(v, 'gravar')[0]!)).toMatchObject({ mudancas: { 'guarda.ligada': false }, superficie: 'mobile' })
+  expect(await ui.find({ type: 'Text', text: RECUSADO_SUPERFICIE })).toBeTruthy()
+  await ui.press({ key: 'aba:agentes' })
+  await ui.select({ key: 'agente-modelo:busca', value: 'opus' })
+  expect(corpo(chamadas(v, 'agente')[0]!)).toMatchObject({ nome: 'busca', superficie: 'mobile' })
+  expect(await ui.find({ type: 'Text', text: RECUSADO_SUPERFICIE })).toBeTruthy()
+  await ui.press({ key: 'aba:janela' })
+  await ui.input({ key: 'janela', text: 'seg-sex 9-21' })
+  expect(corpo(chamadas(v, 'janela')[0]!)).toMatchObject({ superficie: 'mobile' })
+  expect(await ui.find({ type: 'Text', text: RECUSADO_SUPERFICIE })).toBeTruthy()
+  await ui.unmount()
+})
+
+// e2e F5 (a): a mensagem decide pelo `afrouxou` do CLI, não pelo `aperto` carregado na abertura.
+test('F5 a: aperto criado com o painel aberto (dados sem aperto; CLI devolve afrouxou com o id) → "desfez o aperto"', async ($, on) => {
+  stubs(on, {
+    cli: (argv) => (comando(argv) === 'gravar'
+      ? { ok: true, versao: 'v2', desfazer: {}, afrouxou: ['barra.mostrar.sessao'] }
+      : lerCom([ITEM_SESSAO, ITEM_TETO])),
+  })
+  const ui = await abrir($)
+  await ui.press({ key: 'linha:barra.mostrar.sessao' })
+  expect(await ui.find({ type: 'Text', text: 'gravado; desfez o aperto do aprendizado neste item' })).toBeTruthy()
+  await ui.unmount()
+})
+
