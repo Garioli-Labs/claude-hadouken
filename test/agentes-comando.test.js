@@ -160,6 +160,28 @@ test('gravarAgente: config.json ilegível ou fora do formato nunca é sobrescrit
   assert.deepEqual(lerConfig(agentesRuim), { agentes: [1] });
 });
 
+// Mutação (fim da v0.7.0): linhas alteradas que nenhum teste pegava.
+test('gravarAgente: `agentes` que não é objeto responde o motivo formato (agentes/config.js:210)', () => {
+  for (const ruim of [[1], 5, null, 'x']) {
+    const home = novoHome({ agentes: ruim });
+    assert.deepEqual(cfg.gravarAgente(home, 'busca', { model: 'opus' }, { agoraMs: Date.UTC(2026, 11, 18) }), { ok: false, motivo: 'formato' }, JSON.stringify(ruim));
+    assert.deepEqual(lerConfig(home), { agentes: ruim });
+  }
+});
+
+test('lerArgsAgentes: o texto de uso e a lista de modelos e efforts saem inteiros (agentes/config.js:99, 118)', () => {
+  assert.deepEqual(cfg.lerArgsAgentes('busca'), {
+    acao: 'erro', msg: 'Uso: /hadouken:config agentes [<agente> <modelo> [effort] | <agente> off | <agente> on | <agente> padrao]',
+  });
+  assert.deepEqual(cfg.lerArgsAgentes('xpto opus'), { acao: 'erro', msg: `agente desconhecido. Agentes: ${NOMES.join(', ')}.` });
+  assert.deepEqual(cfg.lerArgsAgentes('busca xpto'), { acao: 'erro', msg: 'modelo inválido. Use: haiku, sonnet, opus, fable.' });
+  assert.deepEqual(cfg.lerArgsAgentes('busca opus xpto'), { acao: 'erro', msg: 'effort inválido. Use: low, medium, high, xhigh, max.' });
+});
+
+test('afrouxaAgente: nome que faz a avaliação lançar afrouxa, na dúvida (agentes/config.js:179)', () => {
+  assert.equal(cfg.afrouxaAgente(Symbol('x'), null, null), true);
+});
+
 // --------------------------------------------------------------- o comando
 
 test('revisor opus high grava {model, effort}, preserva a guarda e responde com a linha efetiva', () => {

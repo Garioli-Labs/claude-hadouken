@@ -95,6 +95,28 @@ test('afrouxar guarda.teto7d com aperto vigente solta só esse aperto e bloqueia
   assert.equal(lerConfiguracao(d).itens.find((i) => i.id === 'guarda.teto7d').aperto, null);
 });
 
+// Mutação (fim da v0.7.0): linhas alteradas que nenhum teste pegava.
+test('APERTO liga cada item da configuração ao do aprendizado; afrouxar guarda.fable.tetoPct solta só o dele (gravar.js:25)', () => {
+  assert.deepEqual({ ...APERTO }, { 'guarda.teto7d': 'guarda.teto7d', 'guarda.fable.tetoPct': 'guarda.fableTetoPct' });
+  const d = novo({ guarda: { fable: { tetoPct: 85 } } });
+  ligar(d, { 'guarda.teto7d': 80, 'guarda.fableTetoPct': 80 });
+  const r = gravarConfiguracao(d, { 'guarda.fable.tetoPct': 95 }, { versao: versao(d), agoraMs: AGORA });
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.afrouxou, ['guarda.fable.tetoPct']);
+  const aj = JSON.parse(fs.readFileSync(path.join(d, 'ajustes.json'), 'utf8'));
+  assert.equal(aj.vigentes['guarda.fableTetoPct'], null);
+  assert.equal(aj.vigentes['guarda.teto7d'], 80);
+});
+
+test('gravação sem operação (só __proto__): versão em dia é sem efeito, versão velha é mudou, e o arquivo não é tocado (gravar.js:135)', () => {
+  const d = novo({ guarda: { teto5h: 80 } });
+  const antes = fs.readFileSync(arq(d), 'utf8');
+  assert.deepEqual(gravarConfiguracao(d, { __proto__: 1 }, { versao: versao(d), agoraMs: AGORA }), { ok: true, semEfeito: true, versao: versao(d) });
+  assert.deepEqual(gravarConfiguracao(d, { __proto__: 1 }, { versao: 'velha', agoraMs: AGORA }), { ok: false, motivo: 'mudou' });
+  assert.equal(fs.readFileSync(arq(d), 'utf8'), antes);
+  assert.deepEqual(backups(d), []);
+});
+
 test('voltar ao padrão: remove a chave e o objeto que fica vazio', () => {
   const d = novo({ repos: [], barra: { ctx: { amarelo: 60 }, cache: { verde: 90 } } });
   const r = voltarAoPadrao(d, ['barra.ctx.amarelo'], { versao: versao(d), agoraMs: AGORA });

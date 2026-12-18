@@ -380,3 +380,176 @@ test('skill e hooks.json de hadouken:config', () => {
   const m = hooks.hooks.UserPromptExpansion.find((h) => h.matcher === 'hadouken:config');
   assert.deepEqual(m.hooks, [{ type: 'command', command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/src/hooks/config.js'], timeout: 10 }]);
 });
+
+// --- Mutação (fim da v0.7.0): linhas alteradas que nenhum teste pegava -------
+
+test('lerPedidoConfig: só texto de verdade vira agentes ou janela; objeto com toString não (pedido.js:59)', () => {
+  assert.deepEqual(lerPedidoConfig({ toString: () => 'agentes busca opus' }), { acao: 'invalido' });
+  assert.deepEqual(lerPedidoConfig(['agentes']), { acao: 'invalido' });
+});
+
+test('config: command_args que não é texto vale como vazio e mostra a tabela (hooks/config.js:23)', () => {
+  const home = novoHome();
+  const vazio = saida(rodar(scriptConfig, expansao('config', ''), home));
+  const numero = saida(rodar(scriptConfig, expansao('config', 5), home));
+  assert.equal(numero.reason, vazio.reason);
+  assert.notEqual(numero.reason, msg.CONFIG_INVALIDO);
+});
+
+// Outro gravador com a trava de config.json.lock (recente: mtime == agoraMs).
+function segurarTrava(home) {
+  const trava = path.join(home, 'config.json.lock');
+  fs.writeFileSync(trava, '');
+  fs.utimesSync(trava, AGORA / 1000, AGORA / 1000);
+}
+const executarEm = (home, args, extra = {}) => executarPedidoConfig({ dir: home, comando: 'config', args, agoraMs: AGORA, superficie: 'terminal', ...extra });
+
+test('afrouxaOperacao: forma inválida ou falha afrouxa, na dúvida recusa (comando.js:35-36)', async () => {
+  const { afrouxaOperacao } = await import('../src/config/comando.js');
+  const home = novoHome();
+  assert.equal(await afrouxaOperacao(home, { tipo: 'desfazer' }), true);
+  assert.equal(await afrouxaOperacao(home, { tipo: 'padrao', ids: ['item.que.nao.existe'] }), true);
+  assert.equal(await afrouxaOperacao(home, null), true);
+});
+
+test('executar: args que não é texto vale como vazio (comando.js:145)', async () => {
+  const home = novoHome();
+  for (const [comando, esperado] of [['config', /configuração atual/], ['limites', /limites atuais/]]) {
+    for (const args of [undefined, null, 5]) {
+      assert.match(await executarPedidoConfig({ dir: home, comando, args, agoraMs: AGORA, superficie: 'terminal' }), esperado, `${comando} ${args}`);
+    }
+  }
+});
+
+test('executar: a tabela do limites não leva agentes nem janela; a do config leva, com linha em branco antes da janela (comando.js:86, 154)', async () => {
+  const home = novoHome();
+  const limites = await executarPedidoConfig({ dir: home, comando: 'limites', args: '', agoraMs: AGORA, superficie: 'terminal' });
+  assert.doesNotMatch(limites, /Paleta efetiva|Janela:/);
+  assert.match(limites, /\|\n\nUse \/hadouken:limites para ver a tabela/);
+  const config = await executarEm(home, '');
+  assert.match(config, /\n\nJanela: sem janela, ritmo em 168 h\.\n\nUse \/hadouken:config /);
+});
+
+test('executar config: janela inválida no config.json aparece na tabela e no mostrar (comando.js:85)', async () => {
+  const home = novoHome();
+  fs.writeFileSync(arquivoConfig(home), JSON.stringify({ janela: 5 }));
+  assert.match(await executarEm(home, ''), /\nJanela: janela inválida; usando 168 h\.\n/);
+  assert.equal(await executarEm(home, 'janela'), 'hadouken: janela inválida; usando 168 h.');
+});
+
+test('executar: só o item pedido volta ao padrão; o resto fica (comando.js:158)', async () => {
+  const home = novoHome();
+  fs.writeFileSync(arquivoConfig(home), JSON.stringify({ guarda: { teto5h: 80 }, protecoes: { arquivos: false } }));
+  assert.equal(await executarEm(home, 'protecoes.arquivos padrao'), msg.padrao(ITEM['protecoes.arquivos']));
+  assert.equal(lerArquivo(home).guarda.teto5h, 80);
+  assert.ok(!lerArquivo(home).protecoes || lerArquivo(home).protecoes.arquivos !== false);
+});
+
+test('executar em mobile: padrao que só aperta grava; o que afrouxa recusa (comando.js:159)', async () => {
+  const home = novoHome();
+  fs.writeFileSync(arquivoConfig(home), JSON.stringify({ protecoes: { arquivos: false } }));
+  assert.equal(await executarEm(home, 'protecoes.arquivos padrao', { superficie: 'mobile' }), msg.padrao(ITEM['protecoes.arquivos']));
+  assert.ok(!lerArquivo(home).protecoes || lerArquivo(home).protecoes.arquivos !== false);
+});
+
+test('executar: gravação recusada pela validação, pela trava e por falha respondem cada uma o seu texto (comando.js:164-166)', async () => {
+  // invalido: o par amarelo < vermelho (estrito) com o mesmo valor nos dois.
+  const home = novoHome();
+  const r = await executarEm(home, `barra.ctx.amarelo ${ITEM['barra.ctx.vermelho'].padrao}`);
+  assert.match(r, /^hadouken: nada mudado\. .*precisa ser maior que/);
+  assert.ok(!fs.existsSync(arquivoConfig(home)));
+  // mudou: outro gravador segura a trava.
+  const ocupado = novoHome();
+  segurarTrava(ocupado);
+  assert.equal(await executarEm(ocupado, 'guarda.teto5h 90'), msg.MUDOU);
+  assert.equal(await executarEm(ocupado, 'guarda.teto5h padrao'), msg.MUDOU);
+  // erro: config.json que não abre nunca é sobrescrito.
+  const quebrado = novoHome();
+  fs.writeFileSync(arquivoConfig(quebrado), '{ não é json');
+  assert.equal(await executarEm(quebrado, 'guarda.teto5h 90'), msg.NAO_GRAVADO);
+  assert.equal(fs.readFileSync(arquivoConfig(quebrado), 'utf8'), '{ não é json');
+});
+
+test('executar: agentes e janela com a trava ocupada → MUDOU; config.json ilegível → texto de não gravado (comando.js:109-127)', async () => {
+  const ocupado = novoHome();
+  segurarTrava(ocupado);
+  assert.equal(await executarEm(ocupado, 'agentes varredor opus'), msg.MUDOU);
+  assert.equal(await executarEm(ocupado, 'janela seg-sex 9-21'), msg.MUDOU);
+  const quebrado = novoHome();
+  fs.writeFileSync(arquivoConfig(quebrado), '{ não é json');
+  assert.equal(await executarEm(quebrado, 'agentes varredor opus'), msg.AGENTES_NAO_GRAVADO);
+  assert.equal(await executarEm(quebrado, 'janela seg-sex 9-21'), msg.JANELA_NAO_GRAVADA);
+  assert.equal(fs.readFileSync(arquivoConfig(quebrado), 'utf8'), '{ não é json');
+});
+
+test('executar: afrouxar sem aperto do aprendizado não leva o aviso de aperto desfeito (comando.js:172)', async () => {
+  const home = novoHome();
+  fs.writeFileSync(arquivoConfig(home), JSON.stringify({ guarda: { teto5h: 80 } }));
+  const r = await executarEm(home, 'guarda.teto5h 95');
+  assert.equal(r, msg.gravado(ITEM['guarda.teto5h'], 95, false));
+  assert.ok(!r.includes(msg.AFROUXADO));
+});
+
+test('limites: command_args que não é texto vale como vazio e mostra a tabela (hooks/limites.js:25)', () => {
+  const home = novoHome();
+  const vazio = saida(rodar(scriptLimites, expansao('limites', ''), home));
+  const numero = saida(rodar(scriptLimites, expansao('limites', 5), home));
+  assert.equal(numero.reason, vazio.reason);
+  assert.match(numero.reason, /limites atuais/);
+});
+
+test('mensagens: textos fixos e a forma da tabela, linha a linha (mensagens.js:17-20, 53-64)', async () => {
+  assert.equal(msg.USAR_CONFIG, 'hadouken: nada mudado. Liga e desliga: use /hadouken:config <item> liga|desliga.');
+  assert.equal(msg.USAR_APRENDER, 'hadouken: nada mudado. Para o aprendizado, use /hadouken:aprender ligar|desligar.');
+  assert.equal(msg.PADRAO_LIMITES, 'hadouken: limites voltaram ao padrão; guarda e proteções ligadas: /hadouken:config padrao');
+  assert.equal(msg.CONFIG_PADRAO_TUDO, 'hadouken: tudo voltou ao padrão, menos o aprendizado (/hadouken:aprender).');
+  const { lerConfiguracao } = await import('../src/config/ler.js');
+  const itens = lerConfiguracao(novoHome()).itens.filter((i) => i.id === 'guarda.teto5h');
+  const item = ITEM['guarda.teto5h'];
+  const limites = msg.tabela(itens, []).split('\n');
+  assert.equal(limites[0], 'hadouken: limites atuais.');
+  assert.equal(limites[1], '');
+  assert.equal(limites[2], '| item | atual | padrão | faixa | aprendizado |');
+  assert.equal(limites[3], '| --- | --- | --- | --- | --- |');
+  assert.equal(limites[4], `| guarda.teto5h | ${item.padrao} ${item.unidade} | ${item.padrao} ${item.unidade} | ${item.min}–${item.max} | — |`);
+  assert.deepEqual(limites.slice(5, 7), ['', limites[6]]);
+  assert.match(limites[6], /^Use \/hadouken:limites para ver a tabela/);
+  assert.equal(limites.length, 7);
+  const config = msg.tabela(itens, [], 'config').split('\n');
+  assert.equal(config[0], 'hadouken: configuração atual.');
+  assert.equal(config[1], '');
+  assert.equal(config[2], '| item | descrição | atual | padrão | faixa | aprendizado |');
+  assert.equal(config[3], '| --- | --- | --- | --- | --- | --- |');
+  assert.equal(config[4], `| guarda.teto5h | ${item.rotulo} | ${item.padrao} ${item.unidade} | ${item.padrao} ${item.unidade} | ${item.min}–${item.max} | — |`);
+  assert.equal(config[5], '');
+  assert.match(config[6], /^Use \/hadouken:config para ver a tabela/);
+  // sem `extras`, a tabela é a mesma de extras vazio.
+  assert.equal(msg.tabela(itens, [], 'config'), msg.tabela(itens, [], 'config', []));
+  assert.equal(config.length, 7);
+  const comExtras = msg.tabela(itens, [], 'config', ['extra 1', 'extra 2']).split('\n');
+  assert.deepEqual(comExtras.slice(5, 9), ['', 'extra 1', 'extra 2', '']);
+  assert.match(comExtras[9], /^Use \/hadouken:config para ver a tabela/);
+});
+
+test('a reserva do hook de config é o mesmo texto de NAO_GRAVADO (hooks/config.js:16)', () => {
+  const t = fs.readFileSync(path.join(repo, 'src', 'hooks', 'config.js'), 'utf8');
+  assert.ok(t.includes(`const NAO_GRAVADO_RESERVA = '${msg.NAO_GRAVADO}';`));
+});
+
+test('tabela: grupo e rótulo dos booleanos de guarda, barra e roteamento (tabela.js:34, 44-48, 55-56)', () => {
+  const esperado = {
+    'guarda.perguntar': ['guarda', 'Perguntar em vez de bloquear'],
+    'barra.mostrar.modelo': ['barra', 'Barra: mostrar modelo'],
+    'barra.mostrar.ctx': ['barra', 'Barra: mostrar contexto'],
+    'barra.mostrar.cache': ['barra', 'Barra: mostrar cache'],
+    'barra.mostrar.sessao': ['barra', 'Barra: mostrar id da sessão'],
+    'barra.mostrar.versao': ['barra', 'Barra: mostrar versão'],
+    'roteamento.negarN1': ['roteamento', 'Roteamento: negar N1'],
+    'roteamento.negarN2': ['roteamento', 'Roteamento: negar N2'],
+  };
+  for (const [id, [grupo, rotulo]] of Object.entries(esperado)) {
+    assert.deepEqual([ITEM[id].grupo, ITEM[id].rotulo], [grupo, rotulo], id);
+    assert.deepEqual([...ITEM[id].caminho], id.split('.'), id);
+  }
+  assert.deepEqual([...ITEM['guarda.perguntar'].caminho], ['guarda', 'perguntar']);
+});
