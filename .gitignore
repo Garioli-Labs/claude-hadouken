@@ -1,3 +1,5 @@
 node_modules/
 *.log
 .hadouken-tmp/
+.claude-plugin/types/
+/tsconfig.json
