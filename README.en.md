@@ -13,7 +13,7 @@
 </p>
 
 > [!IMPORTANT]
-> **After updating, close open sessions with `/exit` and come back with `claude -c`.** Since v0.5.7 Hadouken keeps the plugin, the VS Code extension and the shortcuts on the same version on any PC; `/hadouken:saude` shows anything out of step (the `Instal.` line). In 0.6.0 agents were renamed and the kit's dependencies changed: see the [breaking changes](https://github.com/Garioli-Labs/claude-hadouken/wiki/Home-en#breaking-changes-in-060).
+> **After updating, close open sessions with `/exit` and come back with `claude -c`.** Since v0.5.7 Hadouken keeps the plugin, the VS Code extension and the shortcuts on the same version on any PC; `/hadouken:saude` shows anything out of step (the `Instal.` line). In 0.6.0 agents were renamed and the kit's dependencies changed: see the [breaking changes](https://github.com/Garioli-Labs/claude-hadouken/wiki/Home-en#breaking-changes-in-060). In 0.7.0, `/hadouken:agentes` and `/hadouken:janela` became `/hadouken:config agentes …` and `/hadouken:config janela …` ([notes](https://github.com/Garioli-Labs/claude-hadouken/wiki/Home-en#breaking-changes-in-070)).
 
 ## Features
 
@@ -22,8 +22,9 @@
 | 📊 **Limits on screen** | 5-hour session, week and Fable week in a VS Code status bar item, with the animated logo, spending no tokens. |
 | 🧠 **Context and cache** | How much context each session uses and how much came from cache, in the Claude Code status line. |
 | 🛡️ **Usage guard** | Warns Claude when the pace will run out the window and holds expensive dispatches until you release them (`/hadouken:liberar`, including `noite`). |
-| 🧭 **Routing** | Suggests model, effort and when to launch an agent, so Fable or high effort is not burned for nothing; ten ready-made agents, and `/hadouken:agentes` changes each one's model, effort and whether it is on. [Details](https://github.com/Garioli-Labs/claude-hadouken/wiki/Commands#agents-claude-uses) |
-| 🕘 **Work window** | `/hadouken:janela seg-sex 9-21`: the week's pace and forecast count only your hours, not the 168. [Details](https://github.com/Garioli-Labs/claude-hadouken/wiki/Usage-guard#the-work-window) |
+| 🧭 **Routing** | Suggests model, effort and when to launch an agent, so Fable or high effort is not burned for nothing; ten ready-made agents, and `/hadouken:config agentes` changes each one's model, effort and whether it is on. [Details](https://github.com/Garioli-Labs/claude-hadouken/wiki/Commands#agents-claude-uses) |
+| 🕘 **Work window** | `/hadouken:config janela seg-sex 9-21`: the week's pace and forecast count only your hours, not the 168. [Details](https://github.com/Garioli-Labs/claude-hadouken/wiki/Usage-guard#the-work-window) |
+| ⚙️ **Central configuration** | `/hadouken:config`: with no argument, opens the panel in the terminal (Claude Code 2.1.286 or newer; below that, the table as text). Typed: `/hadouken:config <item> <value>`, `<item> padrao`, `padrao`, `agentes …`, `janela …`; it only counts when you type it. `/hadouken:limites` is numeric items only; `/hadouken:agentes` and `/hadouken:janela` are gone (use `/hadouken:config agentes\|janela`). The bar has five `barra.mostrar.*` boxes; the session id one is off by default ([image](docs/imagens/barra-sessao.svg)). Loosening only counts typed by you or in the panel, in the terminal, Desktop or VS Code; through Remote Control (phone), the typed form can only tighten. Limitation: on Desktop and VS Code the origin was not measured; if it comes as `unclassified`, it can only tighten. [Details](https://github.com/Garioli-Labs/claude-hadouken/wiki/Commands#the-panel-and-the-typed-form) |
 | 📈 **Report** | `/hadouken:consumo`: tokens per project and per model·effort, account plan (Pro, Max, Ultra) and GitHub Actions minutes. |
 | 🖥️ **PC health** | `/hadouken:saude`: RAM, temperatures, battery, disk, idle sessions, light mode and the install check. |
 | ⚙️ **VS Code window** | Every setting one click away on the status bar: caps, bands, alerts, routing and protections. |
@@ -44,7 +45,7 @@ On Windows, in PowerShell:
 irm https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/install.ps1 | iex
 ```
 
-Requirements: **Node 20** or newer and **Claude Code 2.1.251** or newer, on Windows, Linux or macOS. The installer checks both and installs the plugin, the status line and the VS Code item. Details in the [wiki](https://github.com/Garioli-Labs/claude-hadouken/wiki/Home-en#one-command).
+Requirements: **Node 20** or newer and **Claude Code 2.1.251** or newer, on Windows, Linux or macOS. The installer checks both and installs the plugin, the status line and the VS Code item. Details in the [wiki](https://github.com/Garioli-Labs/claude-hadouken/wiki/Home-en#one-command). Already inside Claude Code (2.1.275 or newer): `/plugin install hadouken --marketplace Garioli-Labs/claude-hadouken`.
 
 ## Update
 

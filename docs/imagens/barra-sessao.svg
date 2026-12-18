@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="956" height="87" viewBox="0 0 956 87" role="img" aria-label="Barra de status do hadouken com a caixa &quot;id da sessão&quot; marcada: Opus 5.5·high; contexto em 37% e acerto de cache em 92%; depois o id inteiro da sessão, sem rótulo, e por último hadouken 0.7.0.">
+  <title>Barra de status do hadouken com a caixa &quot;id da sessão&quot; marcada: Opus 5.5·high; contexto em 37% e acerto de cache em 92%; depois o id inteiro da sessão, sem rótulo, e por último hadouken 0.7.0.</title>
+  <rect x="0.5" y="0.5" width="955" height="86" rx="8" fill="#0D1117" stroke="#30363D"/>
+  <path d="M0.5 34 V8.5 a8 8 0 0 1 8 -8 H947.5 a8 8 0 0 1 8 8 V34 Z" fill="#161B22" stroke="#30363D"/>
+  <circle cx="18" cy="17" r="5" fill="#484F58"/>
+  <circle cx="34" cy="17" r="5" fill="#484F58"/>
+  <circle cx="50" cy="17" r="5" fill="#484F58"/>
+  <text x="478" y="22" text-anchor="middle" font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="12" fill="#8B949E">barra de status com o id da sessão</text>
+  <g font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="14">
+    <text x="20" y="65" xml:space="preserve"><tspan fill="#E6EDF3">Opus 5.5·high │ </tspan><tspan fill="#3FB950">ctx ▰▰▰▱▱▱▱▱ 37%</tspan><tspan fill="#E6EDF3"> │ </tspan><tspan fill="#3FB950">cache ▰▰▰▰▰▰▰▱ 92%</tspan><tspan fill="#E6EDF3"> │ 3f2a9c1e-7b4d-4e21-9a0c-5d6e7f8a9b01 │ hadouken 0.7.0</tspan></text>
+  </g>
+</svg>
