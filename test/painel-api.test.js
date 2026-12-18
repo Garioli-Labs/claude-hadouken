@@ -92,3 +92,57 @@ test('raizDoPlugin: a raiz do repositório, com o install.ps1 e o install.sh (v0
   assert.equal(fs.existsSync(path.join(r, 'install.ps1')), true);
   assert.equal(fs.existsSync(path.join(r, 'install.sh')), true);
 });
+
+// Fatia 8, achado da auditoria: a janela do VS Code grava por esta API e deixa o rastro de afrouxar (spec v0.7.0 §3.5).
+const afrouxadas = async () => (await import('../src/guarda/registros.js')).lerEventos(home, Date.now() + 60_000).filter((e) => e.tipo === 'config-afrouxada').map((e) => e.detalhe);
+const arquivoAviso = path.join(home, 'config-afrouxada-avisar.json');
+
+test('painel-api: gravar, voltar ao padrão e desfazer que afrouxam gravam o evento vscode:<alvo> e o aviso', async () => {
+  const m = await import('../src/uso/painel-api.js');
+  fs.rmSync(path.join(home, 'guarda-eventos.json'), { force: true });
+  fs.rmSync(arquivoAviso, { force: true });
+  fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ guarda: { teto5h: 80 } }));
+  const g = await m.gravarConfiguracao({ 'guarda.ligada': false, 'guarda.teto5h': 99 }, { versao: (await m.lerConfiguracao()).versao });
+  assert.deepEqual(g.afrouxou.slice().sort(), ['guarda.ligada', 'guarda.teto5h']);
+  assert.deepEqual((await afrouxadas()).sort(), ['vscode:guarda.ligada', 'vscode:guarda.teto5h']);
+  assert.deepEqual(JSON.parse(fs.readFileSync(arquivoAviso, 'utf8')).alvos.map((a) => a.alvo).sort(), ['guarda.ligada', 'guarda.teto5h']);
+  fs.rmSync(arquivoAviso);
+  const antes = (await afrouxadas()).length;
+  const p = await m.gravarConfiguracao({ 'guarda.teto5h': 70 }, { versao: (await m.lerConfiguracao()).versao });
+  assert.equal(p.ok, true);
+  assert.equal((await afrouxadas()).length, antes, 'apertar não registra');
+  assert.equal((await m.desfazer(p.desfazer)).ok, true);
+  assert.equal((await afrouxadas()).length, antes + 1, 'desfazer um aperto solta');
+  assert.ok((await afrouxadas()).includes('vscode:desfazer'));
+  fs.rmSync(arquivoAviso);
+  await m.gravarConfiguracao({ 'guarda.teto5h': 50 }, { versao: (await m.lerConfiguracao()).versao });
+  const v = (await m.lerConfiguracao()).versao;
+  assert.equal((await m.voltarAoPadrao(['guarda.teto5h'], { versao: v })).ok, true);
+  assert.equal((await afrouxadas()).at(-1), 'vscode:guarda.teto5h');
+});
+
+test('painel-api: a superfície de opcoes vale no lugar de vscode (o CLI do painel passa a da sessão)', async () => {
+  const m = await import('../src/uso/painel-api.js');
+  fs.rmSync(path.join(home, 'guarda-eventos.json'), { force: true });
+  fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ guarda: { teto5h: 80 } }));
+  await m.gravarConfiguracao({ 'guarda.teto5h': 99 }, { versao: (await m.lerConfiguracao()).versao, superficie: 'desktop' });
+  assert.deepEqual(await afrouxadas(), ['desktop:guarda.teto5h']);
+});
+
+test('painel-api: desligar o aprendizado grava vscode:aprendizado; desligar o que já está desligado não', async () => {
+  const m = await import('../src/uso/painel-api.js');
+  fs.rmSync(path.join(home, 'guarda-eventos.json'), { force: true });
+  fs.mkdirSync(path.join(home, 'otel'), { recursive: true });
+  fs.writeFileSync(path.join(home, 'otel', 'ligado.json'), JSON.stringify({ v: 1 }));
+  const antes = process.env.HADOUKEN_SETTINGS;
+  process.env.HADOUKEN_SETTINGS = path.join(home, 'settings-aprendizado.json');
+  try {
+    assert.equal((await m.desligarAprendizado()).ok, true);
+    assert.deepEqual(await afrouxadas(), ['vscode:aprendizado']);
+    await m.desligarAprendizado();
+    assert.deepEqual(await afrouxadas(), ['vscode:aprendizado']);
+  } finally {
+    if (antes === undefined) delete process.env.HADOUKEN_SETTINGS;
+    else process.env.HADOUKEN_SETTINGS = antes;
+  }
+});

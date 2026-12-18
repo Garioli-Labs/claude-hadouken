@@ -1,7 +1,8 @@
 import { combinarAgente, EFFORTS, gravarAgente, lerAgentes } from './agentes/config.js';
 import { PALETA, paletaEfetiva } from './agentes/paleta.js';
 import { dirDados } from './base.js';
-import { afrouxaOperacao, executarPedidoConfig, SUPERFICIES_AFROUXAR } from './config/comando.js';
+import { avisoAfrouxadas, marcarAfrouxadasVistas } from './config/afrouxada.js';
+import { afrouxaOperacao, executarPedidoConfig, registrarAfrouxadas, SUPERFICIES_AFROUXAR } from './config/comando.js';
 import { validar } from './config/ler.js';
 import { ITEM, ITENS } from './config/tabela.js';
 import { descreverJanela, gravarJanela, lerArgsJanela, lerJanela } from './janela.js';
@@ -36,11 +37,20 @@ const MOTIVO_FIXO = /^[a-z0-9-]{1,40}$/;
 
 const temSuperficie = (dados) => typeof dados.superficie === 'string';
 
-// null deixa seguir; o resultado de recusa fecha o comando. Só chamar com
-// `superficie` já conferida por temSuperficie.
+// `recusa` null deixa seguir; o resultado de recusa fecha o comando. `afrouxa`
+// é calculado em toda superfície (spec §3.5, R-E1): depois de uma gravação com
+// sucesso que afrouxou, registrar() deixa o rastro. Só chamar com `superficie`
+// já conferida por temSuperficie.
 async function portao(dados, op) {
-  if (SUPERFICIES_AFROUXAR.includes(dados.superficie)) return null;
-  return (await afrouxaOperacao(dirDados(), op)) ? { ...SUPERFICIE } : null;
+  const afrouxa = await afrouxaOperacao(dirDados(), op);
+  const recusa = afrouxa && !SUPERFICIES_AFROUXAR.includes(dados.superficie) ? { ...SUPERFICIE } : null;
+  return { recusa, afrouxa };
+}
+
+// R-E1: o evento e o aviso só depois de gravação com sucesso, que mudou algo e
+// afrouxou. Nunca lança; falha aqui não muda a resposta (E5).
+async function registrar(dados, afrouxa, r, alvos) {
+  if (afrouxa && r.ok === true && r.semEfeito !== true) await registrarAfrouxadas(dirDados(), dados.superficie, alvos, Date.now());
 }
 
 // O resultado de gravarConfiguracao, voltarAoPadrao e gravarSubida/Agente/Janela
@@ -55,7 +65,10 @@ function resultado(r) {
   return r.motivo === 'valor' || r.motivo === 'nome' ? { ...INVALIDO } : { ...ERRO };
 }
 
-async function ler() {
+// `visto: true` (só a abertura do painel, caminho de pessoa) consome o aviso de
+// config afrouxada depois de lê-lo; qualquer outro valor, ou a ausência, só lê.
+// Nenhum outro comando deste CLI consome (decisão do Fernando, 18/12).
+async function ler(dados) {
   const lido = await lerConfiguracao();
   const dir = dirDados();
   if (lido === null || dir === null) return { ...ERRO };
@@ -71,6 +84,8 @@ async function ler() {
   const subidas = Object.entries(subir).map(([agente, familia]) => ({ agente, familia })).sort((a, b) => (a.agente < b.agente ? -1 : 1));
   const j = lerJanela(dir);
   const modo = lerModo(dir, Date.now());
+  const afrouxadas = avisoAfrouxadas(dir);
+  if (dados.visto === true && afrouxadas !== null) marcarAfrouxadasVistas(dir);
   return {
     ok: true,
     versao: lido.versao,
@@ -81,6 +96,7 @@ async function ler() {
     janela: { texto: j.janela === null ? null : descreverJanela(j.janela), aviso: j.aviso },
     aprendizado: { ligado: lido.itens.find((i) => i.id === 'aprendizado.ligado')?.valor === true },
     modo: { leve: modo.leve, ateMs: modo.ateMs },
+    afrouxadas,
   };
 }
 
@@ -89,7 +105,7 @@ async function gravar(dados) {
   if (!ehObjeto(mudancas) || typeof versao !== 'string') return INVALIDO;
   const ids = Object.keys(mudancas);
   if (ids.length === 0 || !ids.every(gravavel) || !temSuperficie(dados)) return INVALIDO;
-  const recusa = await portao(dados, { tipo: 'gravar', mudancas });
+  const { recusa } = await portao(dados, { tipo: 'gravar', mudancas });
   if (recusa !== null) return recusa;
   const lido = await lerConfiguracao();
   if (lido === null) return { ...ERRO };
@@ -98,7 +114,8 @@ async function gravar(dados) {
   // (validar.afrouxa não vazio), então a gravação segue (auditoria v0.7.0, achado 3).
   const atual = new Map(lido.itens.map((i) => [i.id, i.valor]));
   if (lido.versao === versao && ids.every((id) => atual.has(id) && Object.is(atual.get(id), mudancas[id])) && validar(mudancas, lido).afrouxa.length === 0) return { ok: true, semEfeito: true, versao };
-  return resultado(soApertados(await gravarConfiguracao(mudancas, { versao }), lido));
+  // O registro de quem afrouxou (R-E1) mora no gravador, que recebe a superfície.
+  return resultado(soApertados(await gravarConfiguracao(mudancas, { versao, superficie: dados.superficie }), lido));
 }
 
 // O `afrouxou` que o painel recebe lista só o item que tinha aperto do aprendizado quando a gravação
@@ -114,7 +131,7 @@ async function padrao(dados) {
   if (typeof versao !== 'string') return INVALIDO;
   const ids = dados.ids === undefined ? ITENS.map((i) => i.id).filter(gravavel) : dados.ids;
   if (!Array.isArray(ids) || ids.length === 0 || !ids.every(gravavel) || !temSuperficie(dados)) return INVALIDO;
-  const recusa = await portao(dados, { tipo: 'padrao', ids });
+  const { recusa } = await portao(dados, { tipo: 'padrao', ids });
   if (recusa !== null) return recusa;
   const lido = await lerConfiguracao();
   if (lido === null) return { ...ERRO };
@@ -123,7 +140,7 @@ async function padrao(dados) {
   // Com aperto do aprendizado a soltar (validar.afrouxa não vazio), segue para gravar (mesmo furo de `gravar`).
   const valoresDoPadrao = Object.fromEntries(ids.map((id) => [id, ITEM[id].padrao]));
   if (ids.every((id) => atual.has(id) && Object.is(atual.get(id), ITEM[id].padrao)) && validar(valoresDoPadrao, lido).afrouxa.length === 0) return { ok: true, semEfeito: true, versao };
-  return resultado(soApertados(await voltarAoPadrao(ids, { versao }), lido));
+  return resultado(soApertados(await voltarAoPadrao(ids, { versao, superficie: dados.superficie }), lido));
 }
 
 // Desfaz a última gravação de itens pelo token (D9: só itens têm token).
@@ -135,9 +152,9 @@ async function desfazer(dados) {
   if (ids.length === 0 || !ids.every(gravavel) || !temSuperficie(dados)) return INVALIDO;
   // O token vem do painel (estado do módulo): quem o forja não solta a guarda
   // sem o portão. Os valores do token passam por afrouxaOperacao como qualquer gravação.
-  const recusa = await portao(dados, { tipo: 'desfazer', token });
+  const { recusa } = await portao(dados, { tipo: 'desfazer', token });
   if (recusa !== null) return recusa;
-  const r = await desfazerGravacao(token);
+  const r = await desfazerGravacao(token, { superficie: dados.superficie });
   // O token novo que a gravação devolve não vale: desfazer não se desfaz.
   return r.ok ? { ok: true, versao: r.versao } : resultado(r);
 }
@@ -176,10 +193,12 @@ async function agente(dados) {
   } else return INVALIDO;
   // Resultado igual ao padrão do agente (modelo e effort padrão, ativo): sai a entrada, sem `model` redundante.
   if (valor !== null && ehPadraoDoAgente(nome, valor)) valor = null;
-  const recusa = await portao(dados, { tipo: 'agente', nome, valor });
+  const { recusa, afrouxa } = await portao(dados, { tipo: 'agente', nome, valor });
   if (recusa !== null) return recusa;
   if (valor !== null && (await semMudanca(dir, nome, valor, versao))) return { ok: true, semEfeito: true, versao };
-  return resultado(gravarAgente(dir, nome, valor, { versao, agoraMs: Date.now() }));
+  const r = gravarAgente(dir, nome, valor, { versao, agoraMs: Date.now() });
+  await registrar(dados, afrouxa, r, [`agente.${nome}`]);
+  return resultado(r);
 }
 
 // Escolha que deixa modelo, effort e estado do agente como já valem (R-P4):
@@ -204,7 +223,7 @@ async function subidaRemover(dados) {
   if (typeof versao !== 'string' || typeof nome !== 'string' || !AGENTE_SUBIDA.test(nome) || !temSuperficie(dados)) return INVALIDO;
   const dir = dirDados();
   if (dir === null) return { ...ERRO };
-  const recusa = await portao(dados, { tipo: 'subida-remover' });
+  const { recusa } = await portao(dados, { tipo: 'subida-remover' });
   if (recusa !== null) return recusa;
   return resultado(removerSubida(dir, nome, { versao, agoraMs: Date.now() }));
 }
@@ -216,17 +235,20 @@ async function trocarJanela(dados) {
   if (pedido.acao !== 'gravar' && pedido.acao !== 'remover') return INVALIDO;
   const dir = dirDados();
   if (dir === null) return { ...ERRO };
-  const recusa = await portao(dados, { tipo: 'janela', remover: pedido.acao === 'remover' });
+  const { recusa, afrouxa } = await portao(dados, { tipo: 'janela', remover: pedido.acao === 'remover' });
   if (recusa !== null) return recusa;
-  return resultado(gravarJanela(dir, pedido.acao === 'remover' ? null : pedido.valor, { versao, agoraMs: Date.now() }));
+  const r = gravarJanela(dir, pedido.acao === 'remover' ? null : pedido.valor, { versao, agoraMs: Date.now() });
+  await registrar(dados, afrouxa, r, ['janela']);
+  return resultado(r);
 }
 
 // Liga ou desliga o aprendizado (baixa o coletor: o módulo chama com prazo de 600 s, R-P5).
 async function aprendizado(dados) {
   if (typeof dados.ligar !== 'boolean' || !temSuperficie(dados)) return INVALIDO;
-  const recusa = await portao(dados, { tipo: 'aprendizado' });
+  const { recusa } = await portao(dados, { tipo: 'aprendizado' });
   if (recusa !== null) return recusa;
-  const r = dados.ligar ? await ligarAprendizado() : await desligarAprendizado();
+  // O rastro de afrouxar (R-E1) sai do painel-api, que só registra se o estado mudou (E2).
+  const r = dados.ligar ? await ligarAprendizado({ superficie: dados.superficie }) : await desligarAprendizado({ superficie: dados.superficie });
   // Desligou, mas o ligado.json não saiu: para o resto do plugin segue ligado.
   if (r.ok) return r.registroFicou === true ? { ok: false, motivo: 'registro' } : { ok: true };
   return { ok: false, motivo: typeof r.motivo === 'string' && MOTIVO_FIXO.test(r.motivo) ? r.motivo : 'erro' };
@@ -234,7 +256,7 @@ async function aprendizado(dados) {
 
 async function modo(dados) {
   if (typeof dados.leve !== 'boolean' || !temSuperficie(dados)) return INVALIDO;
-  const recusa = await portao(dados, { tipo: 'modo' });
+  const { recusa } = await portao(dados, { tipo: 'modo' });
   if (recusa !== null) return recusa;
   const r = await mudarModo(dados.leve);
   const dir = dirDados();

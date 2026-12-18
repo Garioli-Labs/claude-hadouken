@@ -13,19 +13,30 @@ const PAINEL = 'hadouken-config'
 const RECUSA_ERRO = 'hadouken: nada mudado. O hadouken não conseguiu conferir a origem deste comando.'
 const RECUSA_ORIGEM = 'hadouken: nada mudado. Este comando só vale digitado por você numa sessão (terminal, Desktop ou VS Code).'
 const RECUSA_REMOTO = 'hadouken: nada mudado. Pelo Controle Remoto este comando não vale.'
+// A recusa de -p e SDK de cada comando: os mesmos textos dos hooks (src/config/mensagens.js,
+// src/aprendizado/mensagens.js, src/guarda/mensagens.js); o módulo não importa o JS do plugin.
+const RECUSA_SDK = {
+  config: 'hadouken: nada mudado. /hadouken:config só vale digitado numa sessão normal, não em -p nem no SDK.',
+  limites: 'hadouken: nada mudado. /hadouken:limites só vale digitado numa sessão normal, não em -p nem no SDK.',
+  aprender: 'hadouken: o aprendizado só aceita comandos digitados pelo usuário numa sessão interativa. Nada foi mudado.',
+  liberar: 'hadouken: nada liberado. A liberação só vale digitada pelo usuário numa sessão interativa.',
+} as const
 // Mesmo texto de RECUSADO_SUPERFICIE em src/config/mensagens.js (o módulo não importa o JS do plugin).
 const RECUSADO_SUPERFICIE = 'hadouken: nada mudado. Afrouxar só vale no terminal, no Desktop ou no VS Code; daqui só dá para apertar.'
 
 // R-C7: o que fazer de cada origem do comando (lista fechada, D1). Origem
-// ausente, composer e sdk seguem o núcleo; bridge e unclassified são o
-// Controle Remoto (superfície mobile: só se aperta); as outras 12 kinds dos
+// ausente e composer seguem o núcleo; sdk é `claude -p` ou o Agent SDK, que o
+// motor carimba e o ambiente não forja (o entrypoint que o hook lê, o filho
+// herda): recusa com o texto de -p/SDK do comando; bridge e unclassified são o
+// Controle Remoto (superfície mobile: só se aperta); as outras 11 kinds dos
 // tipos e qualquer kind desconhecido recusam.
-type Classe = 'segue' | 'remoto' | 'recusa'
+type Classe = 'segue' | 'sdk' | 'remoto' | 'recusa'
 function classe(origin: { kind?: unknown } | null | undefined): Classe {
   try {
     if (origin === undefined || origin === null) return 'segue'
     const kind = origin.kind
-    if (kind === 'composer' || kind === 'sdk') return 'segue'
+    if (kind === 'composer') return 'segue'
+    if (kind === 'sdk') return 'sdk'
     if (kind === 'bridge' || kind === 'unclassified') return 'remoto'
     return 'recusa'
   } catch {
@@ -46,7 +57,7 @@ const superficieDo = (desenho: string, evento: unknown): string => {
 const inicial: PainelEstado = { aba: 'guarda', foco: null, editando: null, mensagem: null, desfazer: null, armado: null, executando: false, dados: null }
 // Mude a etiqueta quando um campo do estado mudar: ela recusa o que uma versão
 // anterior guardou, que sobrevive ao hot reload.
-const painel = atom({ plugin: 'hadouken', key: 'painel' } as const, inicial, { shape: 'painel-3' })
+const painel = atom({ plugin: 'hadouken', key: 'painel' } as const, inicial, { shape: 'painel-4' })
 
 // Ordem das abas (R-P2); só aparecem as que têm conteúdo nesta leitura.
 const ABAS = ['guarda', 'barra', 'alertas', 'protecoes', 'saude', 'painel', 'aprendizado', 'roteamento', 'agentes', 'janela'] as const
@@ -99,13 +110,24 @@ async function cli($: EngineInterface, comando: string, dados: object, timeoutMs
   }
 }
 
+// Painel que não abriu: o núcleo responde no lugar dele, e o aviso já consumido
+// vai antes do texto dele.
+const comLinha = <T,>(linha: string | null, resposta: T): T => {
+  const r = resposta as { text?: unknown } | null
+  return linha !== null && r !== null && typeof r === 'object' && typeof r.text === 'string' ? ({ ...r, text: `${linha}\n${r.text}` } as T) : resposta
+}
+
 const ehObjeto = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v)
 const lista = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : [])
 
-// Relê o arquivo pelo CLI e guarda no estado; false quando o CLI falha.
-async function ler($: EngineInterface): Promise<boolean> {
-  const r = await cli($, 'ler', {})
-  if (!r.ok || !Array.isArray(r.itens)) return false
+// Relê o arquivo pelo CLI e guarda no estado; null quando o CLI falha. Com
+// `visto`, o CLI também consome o aviso de config afrouxada e devolve a linha;
+// só a abertura do painel (caminho de pessoa) pede isso. A linha fica no estado
+// e as releituras (sem `visto`) a mantêm.
+async function lerPainel($: EngineInterface, visto: boolean): Promise<{ linha: string | null } | null> {
+  const r = await cli($, 'ler', visto ? { visto: true } : {})
+  if (!r.ok || !Array.isArray(r.itens)) return null
+  const linha = typeof r.afrouxadas === 'string' && r.afrouxadas !== '' ? r.afrouxadas : null
   const modo = ehObjeto(r.modo) ? { leve: r.modo.leve === true, ateMs: typeof r.modo.ateMs === 'number' ? r.modo.ateMs : null } : null
   const dados: DadosPainel = {
     versao: r.versao as string,
@@ -116,9 +138,14 @@ async function ler($: EngineInterface): Promise<boolean> {
     janela: ehObjeto(r.janela) ? { texto: typeof r.janela.texto === 'string' ? r.janela.texto : null, aviso: typeof r.janela.aviso === 'string' ? r.janela.aviso : null } : null,
     aprendizado: ehObjeto(r.aprendizado) ? { ligado: r.aprendizado.ligado === true } : null,
     modo,
+    afrouxadas: null,
   }
-  await update($, painel, (p) => ({ ...p, dados }))
-  return true
+  await update($, painel, (p) => ({ ...p, dados: { ...dados, afrouxadas: visto ? linha : (p.dados?.afrouxadas ?? null) } }))
+  return { linha }
+}
+
+async function ler($: EngineInterface): Promise<boolean> {
+  return (await lerPainel($, false)) !== null
 }
 
 const formatar = (i: ItemPainel, v: boolean | number): string => (typeof v === 'boolean' ? (v ? 'ligado' : 'desligado') : `${v}${i.unidade ? ` ${i.unidade}` : ''}`)
@@ -381,20 +408,24 @@ export const register: Register = (on) => {
 
   // Os quatro comandos que gravam a configuração ou soltam a guarda decidem
   // pela origem (R-C7, tabela da Tarefa 6.3). Todo registro leva `.catch`: a
-  // falha com origem que segue vai ao núcleo; com as outras, recusa.
+  // falha com origem que segue vai ao núcleo; com as outras (sdk inclusive), recusa.
   on('command.run', { command: 'hadouken:config' }, async ($, e, next) => {
     const origem = classe(e.origin)
+    if (origem === 'sdk') return texto(RECUSA_SDK.config)
     if (origem === 'recusa') return texto(RECUSA_ORIGEM)
     if (origem === 'remoto') return e.args.trim() === '' ? next(e) : digitado($, 'config', e.args)
     if (e.args.trim() !== '' || e.origin?.kind !== 'composer') return next(e)
-    if (!(await ler($))) return next(e)
+    // A abertura é o caminho de pessoa que consome o aviso de config afrouxada.
+    const lido = await lerPainel($, true)
+    if (lido === null) return next(e)
     const aberto = await $.ui.open({ id: PAINEL, title: 'hadouken: configuração', focus: true, closeOnEscape: true })
-    if (!aberto.isPlaced) return next(e)
+    if (!aberto.isPlaced) return comLinha(lido.linha, await next(e))
     return texto('hadouken: painel de configuração aberto.')
   }).catch(($, e, next) => aoFalhar(e, next))
 
   on('command.run', { command: 'hadouken:limites' }, async ($, e, next) => {
     const origem = classe(e.origin)
+    if (origem === 'sdk') return texto(RECUSA_SDK.limites)
     if (origem === 'recusa') return texto(RECUSA_ORIGEM)
     if (origem === 'remoto') return digitado($, 'limites', e.args)
     return next(e)
@@ -402,6 +433,7 @@ export const register: Register = (on) => {
 
   on('command.run', { command: 'hadouken:aprender' }, async ($, e, next) => {
     const origem = classe(e.origin)
+    if (origem === 'sdk') return texto(RECUSA_SDK.aprender)
     if (origem === 'recusa') return texto(RECUSA_ORIGEM)
     if (origem === 'remoto') return ['', 'status'].includes(e.args.trim()) ? next(e) : texto(RECUSA_REMOTO)
     return next(e)
@@ -409,6 +441,7 @@ export const register: Register = (on) => {
 
   on('command.run', { command: 'hadouken:liberar' }, async ($, e, next) => {
     const origem = classe(e.origin)
+    if (origem === 'sdk') return texto(RECUSA_SDK.liberar)
     if (origem === 'recusa') return texto(RECUSA_ORIGEM)
     if (origem === 'remoto') return texto(RECUSA_REMOTO)
     return next(e)
@@ -531,6 +564,7 @@ export const register: Register = (on) => {
             </Button>
           ))}
         </Box>
+        {dados?.afrouxadas != null && <Text>{dados.afrouxadas}</Text>}
         {(dados?.avisos ?? []).map((aviso) => (
           <Text dimColor>{aviso}</Text>
         ))}

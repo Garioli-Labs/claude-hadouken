@@ -54,6 +54,17 @@ async function afrouxaEntradaAgente(dir, { nome, valor }) {
 }
 
 const podeAfrouxar = (superficie) => SUPERFICIES_AFROUXAR.includes(superficie);
+
+// Depois de uma gravação de agente ou de janela com sucesso que afrouxou (spec
+// §3.5, R-E1): um evento e um item de aviso por alvo, no módulo carregado só
+// aqui. Os itens registram no gravador (gravar.js). Nunca lança e a resposta ao
+// usuário não depende dele (E5); o CLI do painel usa a mesma.
+export async function registrarAfrouxadas(dir, superficie, alvos, agoraMs) {
+  try {
+    const { registrarAfrouxada } = await import('./afrouxada.js');
+    for (const alvo of alvos) registrarAfrouxada(dir, superficie, alvo, agoraMs);
+  } catch { /* sem registro; a config já foi gravada */ }
+}
 const DESCRICAO_APRENDIZADO = 'Aprendizado ligado: /hadouken:aprender ligar\\|desligar';
 
 // Os itens que /hadouken:limites mostra e restaura: os inteiros dos grupos dele.
@@ -105,9 +116,11 @@ async function executarAgentes({ dir, args, agoraMs, superficie }, msg) {
   const versao = versaoConfig(dir);
   const atual = c.lerAgentes(dir).agentes[pedido.nome];
   const valor = pedido.acao === 'remover' ? null : c.combinarAgente(atual, pedido.valor);
-  if (!podeAfrouxar(superficie) && await afrouxaOperacao(dir, { tipo: 'agente', nome: pedido.nome, valor })) return msg.RECUSADO_SUPERFICIE;
+  const afrouxa = await afrouxaOperacao(dir, { tipo: 'agente', nome: pedido.nome, valor });
+  if (!podeAfrouxar(superficie) && afrouxa) return msg.RECUSADO_SUPERFICIE;
   const r = c.gravarAgente(dir, pedido.nome, valor, { versao, agoraMs });
   if (!r.ok) return r.motivo === 'mudou' ? msg.MUDOU : msg.AGENTES_NAO_GRAVADO;
+  if (afrouxa && r.semEfeito !== true) await registrarAfrouxadas(dir, superficie, [`agente.${pedido.nome}`], agoraMs);
   const linha = linhas().linhas.find((l) => l.startsWith(`${pedido.nome}:`));
   return pedido.acao === 'remover' ? msg.agentePadrao(pedido.nome, linha) : msg.agenteGravado(linha);
 }
@@ -122,9 +135,11 @@ async function executarJanela({ dir, args, agoraMs, superficie }, msg) {
     if (janela !== null) return msg.janelaAtual(j.descreverJanela(janela));
     return aviso === null ? msg.JANELA_SEM : `hadouken: ${aviso}.`;
   }
-  if (!podeAfrouxar(superficie) && await afrouxaOperacao(dir, { tipo: 'janela', remover: pedido.acao === 'remover' })) return msg.RECUSADO_SUPERFICIE;
+  const afrouxa = await afrouxaOperacao(dir, { tipo: 'janela', remover: pedido.acao === 'remover' });
+  if (!podeAfrouxar(superficie) && afrouxa) return msg.RECUSADO_SUPERFICIE;
   const r = j.gravarJanela(dir, pedido.acao === 'remover' ? null : pedido.valor, { versao: versaoConfig(dir), agoraMs });
   if (!r.ok) return r.motivo === 'mudou' ? msg.MUDOU : msg.JANELA_NAO_GRAVADA;
+  if (afrouxa && r.semEfeito !== true) await registrarAfrouxadas(dir, superficie, ['janela'], agoraMs);
   if (pedido.acao === 'remover') return msg.JANELA_REMOVIDA;
   return msg.janelaGravada(j.descreverJanela(j.validarJanela(pedido.valor).janela));
 }
@@ -154,10 +169,12 @@ export async function executarPedidoConfig({ dir, comando, args, agoraMs, superf
     const extras = config ? await linhasAgentesEJanela(dir, msg) : [];
     return msg.tabela(await itensDaTabela(dir, lido, comando, GRUPOS_LIMITES), lido.avisos, comando, extras);
   }
-  const opcoes = { versao: lido.versao, agoraMs };
+  // O registro de quem afrouxou (R-E1) mora no gravador, que recebe a superfície.
+  const opcoes = { versao: lido.versao, agoraMs, superficie };
   const ids = pedido.acao === 'padrao-tudo' ? idsDoPadraoTudo(comando, ITENS, GRUPOS_LIMITES) : [pedido.id];
   const op = pedido.acao === 'gravar' ? { tipo: 'gravar', mudancas: { [pedido.id]: pedido.valor } } : { tipo: 'padrao', ids };
-  if (!podeAfrouxar(superficie) && await afrouxaOperacao(dir, op)) return msg.RECUSADO_SUPERFICIE;
+  const afrouxa = await afrouxaOperacao(dir, op);
+  if (!podeAfrouxar(superficie) && afrouxa) return msg.RECUSADO_SUPERFICIE;
   let r;
   if (pedido.acao === 'gravar') r = gravarConfiguracao(dir, op.mudancas, opcoes);
   else r = voltarAoPadrao(dir, ids, opcoes);
