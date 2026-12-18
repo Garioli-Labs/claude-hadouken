@@ -1,26 +1,29 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Aba, DadosPainel, ItemPainel, PainelEstado } from '../types'
+import type { Aba, AgentePainel, DadosPainel, ItemPainel, PainelEstado, SubidaPainel, TokenDesfazer } from '../types'
 
 // Painel do /hadouken:config no terminal (spec v0.7.0 §3.3, §4.1). O módulo só
 // desenha, intercepta o command.run e chama src/painel-cli.js; a regra mora no
 // JS puro do plugin. Nenhum valor mora só aqui: o que aparece vem do arquivo,
-// pelo CLI (T9).
+// pelo CLI (T9). O token de desfazer é a exceção declarada: o CLI o confere
+// (prazo e versão) e recusa o que venceu (RF4).
 
 const PAINEL = 'hadouken-config'
 const RECUSA_ERRO = 'hadouken: nada mudado. O hadouken não conseguiu conferir a origem deste comando.'
 const ORIGENS_SEGUEM = new Set(['composer', 'sdk'])
 
-const inicial: PainelEstado = { aba: 'guarda', foco: null, editando: null, mensagem: null, desfazer: null, armado: null, dados: null }
+const inicial: PainelEstado = { aba: 'guarda', foco: null, editando: null, mensagem: null, desfazer: null, armado: null, executando: false, dados: null }
 // Mude a etiqueta quando um campo do estado mudar: ela recusa o que uma versão
 // anterior guardou, que sobrevive ao hot reload.
-const painel = atom({ plugin: 'hadouken', key: 'painel' } as const, inicial, { shape: 'painel-1' })
+const painel = atom({ plugin: 'hadouken', key: 'painel' } as const, inicial, { shape: 'painel-3' })
 
-// Ordem das abas (R-P2); só aparecem as que têm itens nesta versão do painel.
-const ABAS: readonly Aba[] = ['guarda', 'barra', 'alertas', 'protecoes', 'saude', 'painel', 'aprendizado', 'roteamento', 'agentes', 'janela']
-// Ligar e desligar o aprendizado baixa um binário (R-P5, Fatia 5): aqui só se lê.
-const SO_LEITURA = new Set(['aprendizado.ligado'])
+// Ordem das abas (R-P2); só aparecem as que têm conteúdo nesta leitura.
+const ABAS = ['guarda', 'barra', 'alertas', 'protecoes', 'saude', 'painel', 'aprendizado', 'roteamento', 'agentes', 'janela'] as const
+const APRENDIZADO = 'aprendizado.ligado'
+const PRAZO_APRENDIZADO_MS = 600_000
+const MODELOS = ['padrao', 'haiku', 'sonnet', 'opus', 'fable', 'off'] as const
+const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const
 
 const MSG = {
   gravado: 'gravado',
@@ -28,7 +31,26 @@ const MSG = {
   desfezAperto: 'gravado; desfez o aperto do aprendizado neste item',
   mudou: 'o config.json mudou; valores recarregados',
   naoGravado: 'não gravado',
+  desfeito: 'desfeito',
+  desfazerVenceu: 'desfazer não vale mais: o config.json mudou ou passaram 15 min',
+  janelaInvalida: 'janela inválida: use dias e horas, como seg-sex 9-21, ou off',
+  armaLigar: 'baixa o coletor e grava no settings.json — Enter de novo confirma',
+  armaDesligar: 'tira o coletor do settings.json — Enter de novo confirma',
+  ligando: 'ligando o aprendizado; o download pode levar alguns minutos',
+  desligando: 'desligando o aprendizado',
+  ligou: 'aprendizado ligado',
+  desligou: 'aprendizado desligado',
+  naoLigou: 'não ligou o aprendizado; segue desligado',
+  naoDesligou: 'não desligou o aprendizado; segue ligado',
+  aguarde: 'aguarde: o aprendizado está mudando',
 } as const
+
+// Motivos do CLI que o painel explica; texto fixo, nunca o que vem de fora.
+const MOTIVOS_APRENDIZADO: Readonly<Record<string, string>> = {
+  download: 'o download do coletor falhou',
+  ocupado: 'outra operação do aprendizado está em andamento; tente de novo',
+  registro: 'o registro do aprendizado não saiu da pasta de dados',
+}
 
 type Resposta = { ok: boolean; [campo: string]: unknown }
 const FALHA_CLI: Resposta = { ok: false, motivo: 'cli' }
@@ -46,11 +68,24 @@ async function cli($: EngineInterface, comando: string, dados: object, timeoutMs
   }
 }
 
+const ehObjeto = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v)
+const lista = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : [])
+
 // Relê o arquivo pelo CLI e guarda no estado; false quando o CLI falha.
 async function ler($: EngineInterface): Promise<boolean> {
   const r = await cli($, 'ler', {})
   if (!r.ok || !Array.isArray(r.itens)) return false
-  const dados = { versao: r.versao, itens: r.itens, avisos: r.avisos } as DadosPainel
+  const modo = ehObjeto(r.modo) ? { leve: r.modo.leve === true, ateMs: typeof r.modo.ateMs === 'number' ? r.modo.ateMs : null } : null
+  const dados: DadosPainel = {
+    versao: r.versao as string,
+    itens: r.itens as ItemPainel[],
+    avisos: lista<string>(r.avisos),
+    agentes: lista<AgentePainel>(r.agentes),
+    subidas: lista<SubidaPainel>(r.subidas),
+    janela: ehObjeto(r.janela) ? { texto: typeof r.janela.texto === 'string' ? r.janela.texto : null, aviso: typeof r.janela.aviso === 'string' ? r.janela.aviso : null } : null,
+    aprendizado: ehObjeto(r.aprendizado) ? { ligado: r.aprendizado.ligado === true } : null,
+    modo,
+  }
   await update($, painel, (p) => ({ ...p, dados }))
   return true
 }
@@ -68,60 +103,227 @@ function descrever(i: ItemPainel): string {
   return partes.join(' ')
 }
 
-const dizer = ($: EngineInterface, linha: string, texto: string) => update($, painel, (p) => ({ ...p, mensagem: { linha, texto } }))
+function descreverAgente(a: AgentePainel): string {
+  const partes = [`${a.nome}: ${a.model} ${a.effort}`]
+  if (!a.ativo) partes.push('desligado')
+  if (a.model !== a.padrao.model || a.effort !== a.padrao.effort) partes.push(`(padrão: ${a.padrao.model} ${a.padrao.effort})`)
+  if (a.subida !== null) partes.push(`subida: ${a.subida}`)
+  return partes.join(' ')
+}
 
-// Enter num booleano: grava o valor invertido (R-P3, R-P4).
-async function alternar($: EngineInterface, id: string): Promise<void> {
-  const { dados } = await read($, painel)
-  const item = dados?.itens.find((i) => i.id === id)
-  if (!dados || !item || typeof item.valor !== 'boolean') return
-  const r = await cli($, 'gravar', { mudancas: { [id]: !item.valor }, versao: dados.versao })
+const doisDigitos = (n: number) => String(n).padStart(2, '0')
+const horaDe = (ms: number) => `${doisDigitos(new Date(ms).getHours())}:${doisDigitos(new Date(ms).getMinutes())}`
+const faixaDe = (i: ItemPainel) => (i.min !== null && i.max !== null ? `informe um número inteiro de ${i.min} a ${i.max}` : 'informe um número inteiro')
+
+const dizer = ($: EngineInterface, linha: string, texto: string) => update($, painel, (p) => ({ ...p, mensagem: { linha, texto } }))
+const ehToken = (v: unknown): v is TokenDesfazer => ehObjeto(v) && ehObjeto(v.antes) && typeof v.versaoDepois === 'string' && typeof v.ate === 'number'
+const primeiroErro = (r: Resposta): string | null => {
+  const texto = (lista<{ texto?: unknown }>(r.erros)[0] ?? {}).texto
+  return typeof texto === 'string' ? texto : null
+}
+
+type Opcoes = { texto?: (r: Resposta) => string; invalido?: string; token?: boolean }
+
+// O desfecho de uma gravação: ok relê, fecha o campo, guarda o token (só
+// gravar e padrao, D9) e diz o texto; recusa mostra o motivo; 'mudou', 'erro' e
+// falha do CLI devolvem o valor mostrado ao do arquivo (T3, T4). Sem efeito:
+// nada é dito nem relido (R-P4).
+async function aplicar($: EngineInterface, linha: string, r: Resposta, opcoes: Opcoes = {}): Promise<void> {
   if (r.ok) {
-    if (r.semEfeito === true) return
-    if (!(await ler($))) {
-      await dizer($, id, MSG.gravadoSemRelida)
+    if (r.semEfeito === true) {
+      await update($, painel, (p) => ({ ...p, editando: null }))
       return
     }
-    const desfez = Array.isArray(r.afrouxou) && r.afrouxou.includes(id) && item.aperto !== null
-    await dizer($, id, desfez ? MSG.desfezAperto : MSG.gravado)
+    const lido = await ler($)
+    const token = opcoes.token === true && ehToken(r.desfazer) ? r.desfazer : null
+    const texto = lido ? (opcoes.texto ? opcoes.texto(r) : MSG.gravado) : MSG.gravadoSemRelida
+    // Só itens têm token (D9): gravar agente, janela ou subida invalida o que
+    // havia, porque o config.json mudou e o CLI recusaria o token velho.
+    await update($, painel, (p) => ({ ...p, editando: null, desfazer: opcoes.token === true ? token : null, mensagem: { linha, texto } }))
     return
   }
   if (r.motivo === 'invalido') {
-    const erros = Array.isArray(r.erros) ? r.erros : []
-    const texto = (erros[0] as { texto?: unknown } | undefined)?.texto
-    await dizer($, id, typeof texto === 'string' ? texto : MSG.naoGravado)
+    await dizer($, linha, primeiroErro(r) ?? opcoes.invalido ?? MSG.naoGravado)
     return
   }
-  // 'mudou', 'erro' e falha do CLI: o valor mostrado volta ao do arquivo (T3, T4).
   await ler($)
-  await dizer($, id, r.motivo === 'mudou' ? MSG.mudou : MSG.naoGravado)
+  await dizer($, linha, r.motivo === 'mudou' ? MSG.mudou : MSG.naoGravado)
 }
 
-// Erro inesperado no Enter não vira rejeição solta: avisa e relê o arquivo.
-async function pressionar($: EngineInterface, id: string): Promise<void> {
+// Todo clique passa por aqui: desarma a confirmação do aprendizado (R-P5) e
+// transforma erro inesperado em aviso com releitura, nunca em rejeição solta.
+async function agir($: EngineInterface, linha: string, fazer: () => Promise<void>, mantemArmado = false): Promise<void> {
   try {
-    await alternar($, id)
+    if (!mantemArmado && (await read($, painel)).armado !== null) await update($, painel, (p) => ({ ...p, armado: null }))
+    await fazer()
   } catch {
     try {
       await ler($)
-      await dizer($, id, MSG.naoGravado)
+      await dizer($, linha, MSG.naoGravado)
     } catch {
       // sem estado para atualizar: o próximo desenho relê.
     }
   }
 }
 
+// Booleano (Enter) e inteiro (submit do campo): grava o valor pelo `gravar`.
+async function gravarItem($: EngineInterface, id: string, valor: boolean | number): Promise<void> {
+  const { dados } = await read($, painel)
+  const item = dados?.itens.find((i) => i.id === id)
+  if (!dados || !item) return
+  const r = await cli($, 'gravar', { mudancas: { [id]: valor }, versao: dados.versao })
+  await aplicar($, id, r, { token: true, texto: (ok) => (desfezAperto(ok, id, item) ? MSG.desfezAperto : MSG.gravado) })
+}
+
+const desfezAperto = (r: Resposta, id: string, item: ItemPainel) => Array.isArray(r.afrouxou) && r.afrouxou.includes(id) && item.aperto !== null
+
+async function alternar($: EngineInterface, id: string): Promise<void> {
+  const item = (await read($, painel)).dados?.itens.find((i) => i.id === id)
+  if (item && typeof item.valor === 'boolean') await gravarItem($, id, !item.valor)
+}
+
+async function gravarInteiro($: EngineInterface, id: string, texto: string): Promise<void> {
+  const item = (await read($, painel)).dados?.itens.find((i) => i.id === id)
+  if (!item) return
+  // Sem chamar o CLI: o texto que não é inteiro curto só mostra a faixa (T7).
+  if (!/^\d{1,4}$/.test(texto.trim())) {
+    await dizer($, id, faixaDe(item))
+    return
+  }
+  await gravarItem($, id, Number(texto.trim()))
+}
+
+async function trocarAba($: EngineInterface, aba: Aba): Promise<void> {
+  await update($, painel, (p) => ({ ...p, aba, editando: null, mensagem: null }))
+}
+
+async function abrirCampo($: EngineInterface, id: string): Promise<void> {
+  await update($, painel, (p) => ({ ...p, editando: p.editando === id ? null : id, mensagem: null }))
+}
+
+// Volta um item (`ids`) ou todos os de ITENS ao padrão (R-P3).
+async function voltarAoPadrao($: EngineInterface, id: string | null): Promise<void> {
+  const { dados } = await read($, painel)
+  if (!dados) return
+  const item = id === null ? undefined : dados.itens.find((i) => i.id === id)
+  const r = await cli($, 'padrao', id === null ? { versao: dados.versao } : { ids: [id], versao: dados.versao })
+  await aplicar($, id ?? 'padrao-tudo', r, { token: true, texto: (ok) => (id !== null && item !== undefined && desfezAperto(ok, id, item) ? MSG.desfezAperto : MSG.gravado) })
+}
+
+// "Desfazer última": só itens têm token (D9). 'mudou' é token vencido ou
+// arquivo alterado, inclusive o token que sobreviveu a um hot reload (RF4).
+async function desfazerUltima($: EngineInterface): Promise<void> {
+  const { desfazer } = await read($, painel)
+  if (desfazer === null) return
+  const r = await cli($, 'desfazer', { token: desfazer })
+  if (r.ok) {
+    const lido = await ler($)
+    await update($, painel, (p) => ({ ...p, desfazer: null, mensagem: { linha: 'desfazer', texto: lido ? MSG.desfeito : MSG.gravadoSemRelida } }))
+    return
+  }
+  await ler($)
+  if (r.motivo === 'mudou' || r.motivo === 'invalido') {
+    const texto = r.motivo === 'mudou' ? MSG.desfazerVenceu : (primeiroErro(r) ?? MSG.naoGravado)
+    await update($, painel, (p) => ({ ...p, desfazer: null, mensagem: { linha: 'desfazer', texto } }))
+    return
+  }
+  await dizer($, 'desfazer', MSG.naoGravado)
+}
+
+async function escolherAgente($: EngineInterface, nome: string, escolha: { model: string } | { effort: string }): Promise<void> {
+  const { dados } = await read($, painel)
+  const a = dados?.agentes.find((x) => x.nome === nome)
+  if (!dados || !a) return
+  const antes = a.ativo ? `${a.model} ${a.effort}` : `off (${a.model} ${a.effort})`
+  const r = await cli($, 'agente', { nome, escolha, versao: dados.versao })
+  await aplicar($, `agente:${nome}`, r, { texto: () => `${MSG.gravado} (antes: ${antes})` })
+}
+
+async function removerSubida($: EngineInterface, agente: string, linha: string): Promise<void> {
+  const { dados } = await read($, painel)
+  const subida = dados?.subidas.find((s) => s.agente === agente)
+  if (!dados || !subida) return
+  const r = await cli($, 'subida-remover', { agente, versao: dados.versao })
+  await aplicar($, linha, r, { texto: () => `removido (antes: ${subida.familia})` })
+}
+
+async function gravarJanela($: EngineInterface, texto: string): Promise<void> {
+  const { dados } = await read($, painel)
+  if (!dados) return
+  const antes = dados.janela?.texto ?? 'sem janela'
+  const r = await cli($, 'janela', { texto, versao: dados.versao })
+  await aplicar($, 'janela', r, { texto: () => `${MSG.gravado} (antes: ${antes})`, invalido: MSG.janelaInvalida })
+}
+
+// Ligar baixa o coletor (R-P5): o primeiro Enter arma, o segundo confirma e
+// espera até 600 s. Falha deixa o estado real, o do arquivo (T11).
+// O armado guarda a direção e `executando` segura o botão enquanto o CLI roda:
+// a decisão sai de um update só, sem intervalo entre ler e escrever.
+async function apertarAprendizado($: EngineInterface): Promise<void> {
+  const linha = APRENDIZADO
+  let passo: 'armou' | 'aguarde' | 'confirmou' = 'aguarde'
+  let ligado = false
+  await update($, painel, (p) => {
+    const item = p.dados?.itens.find((i) => i.id === APRENDIZADO)
+    if (!p.dados || !item) {
+      passo = 'aguarde'
+      return p
+    }
+    ligado = p.dados.aprendizado?.ligado ?? item.valor === true
+    const direcao = ligado ? 'aprendizado:desligar' : 'aprendizado:ligar'
+    if (p.executando) {
+      passo = 'aguarde'
+      return { ...p, mensagem: { linha, texto: MSG.aguarde } }
+    }
+    if (p.armado !== direcao) {
+      passo = 'armou'
+      return { ...p, armado: direcao, mensagem: { linha, texto: ligado ? MSG.armaDesligar : MSG.armaLigar } }
+    }
+    passo = 'confirmou'
+    return { ...p, armado: null, executando: true, mensagem: { linha, texto: ligado ? MSG.desligando : MSG.ligando } }
+  })
+  if (passo !== 'confirmou') return
+  let texto: string = ligado ? MSG.naoDesligou : MSG.naoLigou
+  try {
+    const r = await cli($, 'aprendizado', { ligar: !ligado }, PRAZO_APRENDIZADO_MS)
+    const lido = await ler($)
+    if (r.ok) texto = lido ? (ligado ? MSG.desligou : MSG.ligou) : MSG.gravadoSemRelida
+    else if (typeof r.motivo === 'string' && Object.hasOwn(MOTIVOS_APRENDIZADO, r.motivo)) texto = `${texto} (${MOTIVOS_APRENDIZADO[r.motivo]})`
+  } finally {
+    await update($, painel, (p) => ({ ...p, armado: null, executando: false, mensagem: { linha, texto } }))
+  }
+}
+
+async function alternarModo($: EngineInterface): Promise<void> {
+  const { dados } = await read($, painel)
+  if (!dados?.modo) return
+  const r = await cli($, 'modo', { leve: !dados.modo.leve })
+  if (!r.ok) {
+    await ler($)
+    await dizer($, 'modo-leve', MSG.naoGravado)
+    return
+  }
+  const lido = await ler($)
+  const texto = !lido ? MSG.gravadoSemRelida : dados.modo.leve ? 'modo leve desligado' : typeof r.ateMs === 'number' ? `modo leve ligado até ${horaDe(r.ateMs)}` : 'modo leve ligado'
+  await dizer($, 'modo-leve', texto)
+}
+
 export const register: Register = (on) => {
-  // O módulo recarrega com o painel aberto: redesenha lendo o arquivo (T9).
+  // O módulo recarrega com o painel aberto: redesenha lendo o arquivo (T9). O
+  // token de desfazer fica no estado e o CLI o confere (RF4).
   on('session.start', async ($, e, next) => {
-    if ((await read($, painel)).dados !== null) await ler($)
+    if ((await read($, painel)).dados !== null) {
+      // O CLI que rodava antes do reload não devolve mais: solta o botão do aprendizado.
+      await update($, painel, (p) => ({ ...p, executando: false }))
+      await ler($)
+    }
     return next(e)
   })
 
   on('command.run', { command: 'hadouken:config' }, async ($, e, next) => {
     if (e.args.trim() !== '' || e.origin?.kind !== 'composer') return next(e)
     if (!(await ler($))) return next(e)
-    const aberto = await $.ui.open({ id: PAINEL, title: 'hadouken: configuração' })
+    const aberto = await $.ui.open({ id: PAINEL, title: 'hadouken: configuração', focus: true, closeOnEscape: true })
     if (!aberto.isPlaced) return next(e)
     return { text: 'hadouken: painel de configuração aberto.', isTextDisplayOnly: true }
   }).catch(($, e, next) => {
@@ -130,16 +332,116 @@ export const register: Register = (on) => {
   })
 
   on('ui.render', { component: 'Pane', requestId: PAINEL }, async ($, e) => {
-    const { Box, Text, Button } = $.ui.resolve(e)
-    const { dados, aba, mensagem } = await read($, painel)
+    const { Box, Text, Button, Input, Select } = $.ui.resolve(e)
+    const { dados, aba, mensagem, editando, desfazer } = await read($, painel)
     const itens = dados?.itens ?? []
-    const abas = ABAS.filter((nome) => itens.some((i) => i.grupo === nome))
+    const agentes = dados?.agentes ?? []
+    const subidas = dados?.subidas ?? []
+    const temAba = (nome: (typeof ABAS)[number]) => (nome === 'agentes' ? agentes.length > 0 : nome === 'janela' ? dados?.janela != null : itens.some((i) => i.grupo === nome))
+    const abas = ABAS.filter(temAba)
     const atual = abas.includes(aba) ? aba : abas[0]
+    const gravaveis = atual === 'agentes' || atual === 'janela' ? [] : itens.filter((i) => i.id !== APRENDIZADO)
+    const msg = (linha: string) => (mensagem?.linha === linha ? <Text dimColor>{mensagem.texto}</Text> : null)
+
+    const linhaDoItem = (i: ItemPainel) => {
+      const botao = (onPress: () => void) => (
+        <Button key={`linha:${i.id}`} plain onPress={onPress}>
+          {descrever(i)}
+        </Button>
+      )
+      return (
+        <Box flexDirection="column">
+          {i.id === APRENDIZADO
+            ? botao(() => agir($, i.id, () => apertarAprendizado($), true))
+            : i.tipo === 'booleano'
+              ? botao(() => agir($, i.id, () => alternar($, i.id)))
+              : botao(() => agir($, i.id, () => abrirCampo($, i.id)))}
+          {editando === i.id && (
+            <Input key={`campo:${i.id}`} label={i.rotulo} placeholder={faixaDe(i)} submitLabel="gravar" autoFocus onSubmit={(texto) => agir($, i.id, () => gravarInteiro($, i.id, texto))} />
+          )}
+          {i.id !== APRENDIZADO && i.valor !== i.padrao && (
+            <Button key={`padrao:${i.id}`} plain dimColor onPress={() => agir($, i.id, () => voltarAoPadrao($, i.id))}>
+              {'  voltar ao padrão'}
+            </Button>
+          )}
+          {msg(i.id)}
+        </Box>
+      )
+    }
+
+    const linhaDoAgente = (a: AgentePainel) => {
+      const difere = a.model !== a.padrao.model || a.effort !== a.padrao.effort
+      const modelo = !a.ativo ? 'off' : difere ? a.model : 'padrao'
+      return (
+        <Box flexDirection="column">
+          <Text key={`agente:${a.nome}`}>{descreverAgente(a)}</Text>
+          <Box flexDirection="row" flexWrap="wrap">
+            <Select
+              key={`agente-modelo:${a.nome}`}
+              label="modelo"
+              options={MODELOS.map((m) => ({ value: m, label: m === 'padrao' ? 'padrão' : m }))}
+              value={modelo}
+              onSelect={(valor) => agir($, `agente:${a.nome}`, () => escolherAgente($, a.nome, { model: valor }))}
+            />
+            <Select
+              key={`agente-effort:${a.nome}`}
+              label="effort"
+              options={EFFORTS.map((x) => ({ value: x }))}
+              value={a.effort}
+              onSelect={(valor) => agir($, `agente:${a.nome}`, () => escolherAgente($, a.nome, { effort: valor }))}
+            />
+            {a.subida !== null && (
+              <Button key={`subida-remover:${a.nome}`} plain onPress={() => agir($, `agente:${a.nome}`, () => removerSubida($, a.nome, `agente:${a.nome}`))}>
+                {` remover subida (${a.subida})`}
+              </Button>
+            )}
+          </Box>
+          {msg(`agente:${a.nome}`)}
+        </Box>
+      )
+    }
+
+    const abaJanela = (
+      <Box flexDirection="column">
+        <Text>{`Janela: ${dados?.janela?.texto ?? 'sem janela (168 h corridas)'}`}</Text>
+        {dados?.janela?.aviso != null && <Text dimColor>{dados.janela.aviso}</Text>}
+        <Input key="janela" label="janela" placeholder="seg-sex 9-21, ou off" submitLabel="gravar" onSubmit={(texto) => agir($, 'janela', () => gravarJanela($, texto))} />
+        {msg('janela')}
+      </Box>
+    )
+
+    const subidasAprovadas = (
+      <Box flexDirection="column">
+        <Text bold>subidas aprovadas</Text>
+        {subidas.length === 0 && <Text dimColor>nenhuma</Text>}
+        {subidas.map((s) => (
+          <Box flexDirection="column">
+            <Box flexDirection="row">
+              <Text key={`subida:${s.agente}`}>{`${s.agente}: ${s.familia} `}</Text>
+              <Button key={`subida-remover:${s.agente}`} plain onPress={() => agir($, `subida:${s.agente}`, () => removerSubida($, s.agente, `subida:${s.agente}`))}>
+                remover
+              </Button>
+            </Box>
+            {msg(`subida:${s.agente}`)}
+          </Box>
+        ))}
+      </Box>
+    )
+
+    const modoLeve = dados?.modo != null && (
+      <Box flexDirection="column">
+        <Button key="modo-leve" plain onPress={() => agir($, 'modo-leve', () => alternarModo($))}>
+          {dados.modo.leve ? `Modo leve: ligado${dados.modo.ateMs !== null ? ` até ${horaDe(dados.modo.ateMs)}` : ''}` : 'Modo leve: desligado'}
+        </Button>
+        {msg('modo-leve')}
+      </Box>
+    )
+
     return (
       <Box flexDirection="column">
         <Box flexDirection="row" flexWrap="wrap">
           {abas.map((nome) => (
-            <Button key={`aba:${nome}`} plain dimColor={nome !== atual} onPress={() => update($, painel, (p) => ({ ...p, aba: nome, mensagem: null }))}>
+            <Button key={`aba:${nome}`} plain dimColor={nome !== atual} autoFocus={nome === atual ? true : undefined} onPress={() => agir($, 'aba', () => trocarAba($, nome))}>
               {nome === atual ? `[${nome}] ` : `${nome} `}
             </Button>
           ))}
@@ -147,20 +449,21 @@ export const register: Register = (on) => {
         {(dados?.avisos ?? []).map((aviso) => (
           <Text dimColor>{aviso}</Text>
         ))}
-        {itens
-          .filter((i) => i.grupo === atual)
-          .map((i) => (
-            <Box flexDirection="column">
-              {i.tipo === 'booleano' && !SO_LEITURA.has(i.id) ? (
-                <Button key={`linha:${i.id}`} plain onPress={() => pressionar($, i.id)}>
-                  {descrever(i)}
-                </Button>
-              ) : (
-                <Text>{descrever(i)}</Text>
-              )}
-              {mensagem?.linha === i.id && <Text dimColor>{mensagem.texto}</Text>}
-            </Box>
-          ))}
+        {desfazer !== null && (
+          <Button key="desfazer" plain onPress={() => agir($, 'desfazer', () => desfazerUltima($))}>
+            Desfazer última
+          </Button>
+        )}
+        {msg('desfazer')}
+        {gravaveis.some((i) => i.valor !== i.padrao) && (
+          <Button key="padrao-tudo" plain onPress={() => agir($, 'padrao-tudo', () => voltarAoPadrao($, null))}>
+            Voltar tudo ao padrão
+          </Button>
+        )}
+        {msg('padrao-tudo')}
+        {atual === 'agentes' ? agentes.map(linhaDoAgente) : atual === 'janela' ? abaJanela : itens.filter((i) => i.grupo === atual).map(linhaDoItem)}
+        {atual === 'roteamento' && subidasAprovadas}
+        {atual === 'saude' && modoLeve}
       </Box>
     )
   })

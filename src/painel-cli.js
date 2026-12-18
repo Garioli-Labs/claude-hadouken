@@ -1,5 +1,13 @@
-import { ITEM } from './config/tabela.js';
-import { gravarConfiguracao, lerConfiguracao } from './uso/painel-api.js';
+import { combinarAgente, EFFORTS, gravarAgente, lerAgentes } from './agentes/config.js';
+import { PALETA, paletaEfetiva } from './agentes/paleta.js';
+import { dirDados } from './base.js';
+import { ITEM, ITENS } from './config/tabela.js';
+import { descreverJanela, gravarJanela, lerArgsJanela, lerJanela } from './janela.js';
+import { AGENTE_SUBIDA, lerConfigRoteamento, removerSubida } from './roteamento/config.js';
+import { lerModo } from './saude/modo.js';
+import {
+  desfazer as desfazerGravacao, desligarAprendizado, gravarConfiguracao, lerConfiguracao, ligarAprendizado, mudarModo, voltarAoPadrao,
+} from './uso/painel-api.js';
 
 // CLI do painel do /hadouken:config (spec v0.7.0 §4.1): o módulo de hooks
 // chama `node painel-cli.js <comando> <json>` por $.process.run e lê uma linha
@@ -7,31 +15,176 @@ import { gravarConfiguracao, lerConfiguracao } from './uso/painel-api.js';
 // (R-C6): só texto fixo, ou o texto de tabela.js que o validar devolve.
 
 const INVALIDO = Object.freeze({ ok: false, motivo: 'invalido' });
+const ERRO = Object.freeze({ ok: false, motivo: 'erro' });
+const MUDOU = Object.freeze({ ok: false, motivo: 'mudou' });
 const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const idDeItem = (id) => typeof id === 'string' && Object.hasOwn(ITEM, id);
+// O aprendizado liga e desliga por outro caminho (baixa um binário, R-P5): não é item gravável.
+const gravavel = (id) => idDeItem(id) && id !== 'aprendizado.ligado';
+const NOMES_AGENTE = new Set(PALETA.map((p) => p.nome));
+const MODELOS_AGENTE = new Set(['padrao', 'haiku', 'sonnet', 'opus', 'fable', 'off']);
+const MOTIVO_FIXO = /^[a-z0-9-]{1,40}$/;
+
+// O resultado de gravarConfiguracao, voltarAoPadrao e gravarSubida/Agente/Janela
+// para o painel; nada do que o usuário digitou volta (R-C6).
+function resultado(r) {
+  if (r.ok) {
+    if (r.semEfeito === true) return { ok: true, semEfeito: true, versao: r.versao };
+    return r.desfazer === undefined ? { ok: true, versao: r.versao } : { ok: true, versao: r.versao, desfazer: r.desfazer, afrouxou: r.afrouxou };
+  }
+  if (r.motivo === 'invalido') return Array.isArray(r.erros) ? { ok: false, motivo: 'invalido', erros: r.erros } : { ...INVALIDO };
+  if (r.motivo === 'mudou') return { ...MUDOU };
+  return r.motivo === 'valor' || r.motivo === 'nome' ? { ...INVALIDO } : { ...ERRO };
+}
 
 async function ler() {
   const lido = await lerConfiguracao();
-  if (lido === null) return { ok: false, motivo: 'erro' };
+  const dir = dirDados();
+  if (lido === null || dir === null) return { ...ERRO };
   const itens = lido.itens.map(({ id, grupo, rotulo, unidade, tipo, min, max, padrao, valor, aperto }) => ({ id, grupo, rotulo, unidade, tipo, min, max, padrao, valor, aperto }));
-  return { ok: true, versao: lido.versao, itens, avisos: lido.avisos };
+  const subir = lerConfigRoteamento(dir).config.subir;
+  const agentes = paletaEfetiva(lerAgentes(dir).agentes).map((a) => {
+    const p = PALETA.find((x) => x.nome === a.nome);
+    return { nome: a.nome, model: a.model, effort: a.effort, ativo: a.ativo, padrao: { model: p.model, effort: p.effort }, subida: Object.hasOwn(subir, a.nome) ? subir[a.nome] : null };
+  });
+  const subidas = Object.entries(subir).map(([agente, familia]) => ({ agente, familia })).sort((a, b) => (a.agente < b.agente ? -1 : 1));
+  const j = lerJanela(dir);
+  const modo = lerModo(dir, Date.now());
+  return {
+    ok: true,
+    versao: lido.versao,
+    itens,
+    avisos: lido.avisos,
+    agentes,
+    subidas,
+    janela: { texto: j.janela === null ? null : descreverJanela(j.janela), aviso: j.aviso },
+    aprendizado: { ligado: lido.itens.find((i) => i.id === 'aprendizado.ligado')?.valor === true },
+    modo: { leve: modo.leve, ateMs: modo.ateMs },
+  };
 }
 
 async function gravar(dados) {
   const { mudancas, versao } = dados;
   if (!ehObjeto(mudancas) || typeof versao !== 'string') return INVALIDO;
   const ids = Object.keys(mudancas);
-  if (ids.length === 0 || ids.includes('aprendizado.ligado') || !ids.every((id) => Object.hasOwn(ITEM, id))) return INVALIDO;
+  if (ids.length === 0 || !ids.every(gravavel)) return INVALIDO;
   const lido = await lerConfiguracao();
-  if (lido === null) return { ok: false, motivo: 'erro' };
+  if (lido === null) return { ...ERRO };
   // Enter num valor igual ao gravado não grava nem gira backup (R-P4, T18).
   const atual = new Map(lido.itens.map((i) => [i.id, i.valor]));
   if (lido.versao === versao && ids.every((id) => atual.has(id) && Object.is(atual.get(id), mudancas[id]))) return { ok: true, semEfeito: true, versao };
-  const r = await gravarConfiguracao(mudancas, { versao });
-  if (r.ok) return { ok: true, versao: r.versao, desfazer: r.desfazer, afrouxou: r.afrouxou };
-  return r.motivo === 'invalido' ? { ok: false, motivo: 'invalido', erros: r.erros } : { ok: false, motivo: r.motivo === 'mudou' ? 'mudou' : 'erro' };
+  return resultado(await gravarConfiguracao(mudancas, { versao }));
 }
 
-const COMANDOS = Object.freeze({ ler, gravar });
+// Volta itens ao padrão (sem `ids`: todos os de ITENS, menos o aprendizado).
+async function padrao(dados) {
+  const { versao } = dados;
+  if (typeof versao !== 'string') return INVALIDO;
+  const ids = dados.ids === undefined ? ITENS.map((i) => i.id).filter(gravavel) : dados.ids;
+  if (!Array.isArray(ids) || ids.length === 0 || !ids.every(gravavel)) return INVALIDO;
+  const lido = await lerConfiguracao();
+  if (lido === null) return { ...ERRO };
+  if (lido.versao !== versao) return { ...MUDOU };
+  const atual = new Map(lido.itens.map((i) => [i.id, i.valor]));
+  if (ids.every((id) => atual.has(id) && Object.is(atual.get(id), ITEM[id].padrao))) return { ok: true, semEfeito: true, versao };
+  return resultado(await voltarAoPadrao(ids, { versao }));
+}
+
+// Desfaz a última gravação de itens pelo token (D9: só itens têm token).
+async function desfazer(dados) {
+  const { token } = dados;
+  if (!ehObjeto(token) || !ehObjeto(token.antes)) return INVALIDO;
+  // antes vazio não desfaz nada: gravaria sem mudar item algum.
+  const ids = Object.keys(token.antes);
+  if (ids.length === 0 || !ids.every(gravavel)) return INVALIDO;
+  const r = await desfazerGravacao(token);
+  // O token novo que a gravação devolve não vale: desfazer não se desfaz.
+  return r.ok ? { ok: true, versao: r.versao } : resultado(r);
+}
+
+// A entrada nova de agentes.<nome> para a escolha do painel (R-P3).
+function entradaDoAgente(nome, atual, escolha) {
+  if (Object.hasOwn(escolha, 'effort')) {
+    const efetivo = typeof atual.model === 'string' ? atual.model : PALETA.find((p) => p.nome === nome).model;
+    return combinarAgente(atual, { model: efetivo, effort: escolha.effort });
+  }
+  if (escolha.model === 'off') return combinarAgente(atual, { ativo: false });
+  // Escolher um modelo religa o agente: combinarAgente mantém `ativo: false`.
+  const { ativo: _ativo, ...nova } = combinarAgente(atual, { model: escolha.model });
+  return nova;
+}
+
+async function agente(dados) {
+  const { nome, escolha, versao } = dados;
+  if (typeof versao !== 'string' || typeof nome !== 'string' || !NOMES_AGENTE.has(nome) || !ehObjeto(escolha)) return INVALIDO;
+  const chaves = Object.keys(escolha);
+  if (chaves.length !== 1) return INVALIDO;
+  const dir = dirDados();
+  if (dir === null) return { ...ERRO };
+  let valor;
+  if (chaves[0] === 'model' && typeof escolha.model === 'string' && MODELOS_AGENTE.has(escolha.model)) {
+    if (escolha.model === 'padrao') valor = null;
+    else valor = entradaDoAgente(nome, atualDoAgente(dir, nome), { model: escolha.model });
+  } else if (chaves[0] === 'effort' && typeof escolha.effort === 'string' && EFFORTS.has(escolha.effort)) {
+    valor = entradaDoAgente(nome, atualDoAgente(dir, nome), { effort: escolha.effort });
+  } else return INVALIDO;
+  if (valor !== null && (await semMudanca(dir, nome, valor, versao))) return { ok: true, semEfeito: true, versao };
+  return resultado(gravarAgente(dir, nome, valor, { versao, agoraMs: Date.now() }));
+}
+
+// Escolha que deixa modelo, effort e estado do agente como já valem (R-P4):
+// não grava entrada redundante. Só com a versão em dia; versão velha segue
+// para o gravarAgente, que devolve 'mudou'.
+async function semMudanca(dir, nome, valor, versao) {
+  const lido = await lerConfiguracao();
+  if (lido === null || lido.versao !== versao) return false;
+  const efetivo = (agentes) => paletaEfetiva(agentes).find((a) => a.nome === nome);
+  const atual = efetivo(lerAgentes(dir).agentes);
+  const novo = efetivo({ [nome]: valor });
+  return atual.model === novo.model && atual.effort === novo.effort && atual.ativo === novo.ativo;
+}
+
+function atualDoAgente(dir, nome) {
+  const { agentes } = lerAgentes(dir);
+  return Object.hasOwn(agentes, nome) ? agentes[nome] : {};
+}
+
+async function subidaRemover(dados) {
+  const { agente: nome, versao } = dados;
+  if (typeof versao !== 'string' || typeof nome !== 'string' || !AGENTE_SUBIDA.test(nome)) return INVALIDO;
+  const dir = dirDados();
+  if (dir === null) return { ...ERRO };
+  return resultado(removerSubida(dir, nome, { versao, agoraMs: Date.now() }));
+}
+
+async function trocarJanela(dados) {
+  const { texto, versao } = dados;
+  if (typeof versao !== 'string' || typeof texto !== 'string') return INVALIDO;
+  const pedido = lerArgsJanela(texto);
+  if (pedido.acao !== 'gravar' && pedido.acao !== 'remover') return INVALIDO;
+  const dir = dirDados();
+  if (dir === null) return { ...ERRO };
+  return resultado(gravarJanela(dir, pedido.acao === 'remover' ? null : pedido.valor, { versao, agoraMs: Date.now() }));
+}
+
+// Liga ou desliga o aprendizado (baixa o coletor: o módulo chama com prazo de 600 s, R-P5).
+async function aprendizado(dados) {
+  if (typeof dados.ligar !== 'boolean') return INVALIDO;
+  const r = dados.ligar ? await ligarAprendizado() : await desligarAprendizado();
+  // Desligou, mas o ligado.json não saiu: para o resto do plugin segue ligado.
+  if (r.ok) return r.registroFicou === true ? { ok: false, motivo: 'registro' } : { ok: true };
+  return { ok: false, motivo: typeof r.motivo === 'string' && MOTIVO_FIXO.test(r.motivo) ? r.motivo : 'erro' };
+}
+
+async function modo(dados) {
+  if (typeof dados.leve !== 'boolean') return INVALIDO;
+  const r = await mudarModo(dados.leve);
+  const dir = dirDados();
+  if (!r.ok || dir === null) return { ...ERRO };
+  return { ok: true, ateMs: lerModo(dir, Date.now()).ateMs };
+}
+
+const COMANDOS = Object.freeze({ ler, gravar, padrao, desfazer, agente, 'subida-remover': subidaRemover, janela: trocarJanela, aprendizado, modo });
 
 async function principal(comando, texto) {
   if (typeof comando !== 'string' || !Object.hasOwn(COMANDOS, comando)) return INVALIDO;
