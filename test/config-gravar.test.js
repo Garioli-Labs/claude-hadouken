@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { lerConfiguracao } from '../src/config/ler.js';
-import { desfazer, gravarConfiguracao, voltarAoPadrao } from '../src/config/gravar.js';
+import { APERTO, desfazer, gravarConfiguracao, voltarAoPadrao } from '../src/config/gravar.js';
 import { BLOQUEIO_MS } from '../src/aprendizado/ajustar.js';
 
 // Gravar a configuração (spec v0.5.3 VS Code §2.1): atômico, com backup dos
@@ -164,4 +164,51 @@ test('otimizações do roteamento: lidas da chave aninhada e gravadas sem tocar 
   const r = gravarConfiguracao(d, { 'roteamento.otimizacoes.compactar': false }, { versao: l.versao, agoraMs: AGORA });
   assert.equal(r.ok, true);
   assert.deepEqual(lerArq(d).roteamento, { negarN1: false, otimizacoes: { mcpOciosos: false, compactar: false } });
+});
+
+test('Tarefa 6.1: desligar negarN1 afrouxa mas não solta aperto do aprendizado (soltarApertos filtra APERTO)', () => {
+  const d = novo({ guarda: { teto7d: 85 } });
+  ligar(d, { 'guarda.teto7d': 80, 'guarda.fableTetoPct': 85 });
+  const antes = fs.readFileSync(path.join(d, 'ajustes.json'), 'utf8');
+  const r = gravarConfiguracao(d, { 'roteamento.negarN1': false }, { versao: versao(d), agoraMs: AGORA });
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.afrouxou, ['roteamento.negarN1']);
+  assert.equal(fs.readFileSync(path.join(d, 'ajustes.json'), 'utf8'), antes);
+});
+
+test('Tarefa 6.1: vscode/janela/janela.js COM_APERTO tem as mesmas chaves de APERTO e reconhece frouxo ligar', () => {
+  const fonte = fs.readFileSync(new URL('../vscode/janela/janela.js', import.meta.url), 'utf8');
+  const m = /const COM_APERTO = \[([^\]]*)\]/.exec(fonte);
+  assert.notEqual(m, null, 'COM_APERTO ausente em janela.js');
+  const chaves = [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]);
+  assert.deepEqual(chaves.sort(), Object.keys(APERTO).sort());
+  assert.match(fonte, /i\.frouxo === 'ligar'/);
+});
+
+// --- Pendente 1 (revisão da Fatia 4): ops vazio não grava nem gira backup ---
+
+test('gravarConfiguracao com só __proto__ (ops vazio): semEfeito, sem reescrever o config.json nem girar backup', () => {
+  const d = novo({ guarda: { teto5h: 80 } });
+  const velho = new Date(Date.UTC(2026, 0, 1));
+  fs.utimesSync(arq(d), velho, velho);
+  const bytes = fs.readFileSync(arq(d), 'utf8');
+  const r = gravarConfiguracao(d, JSON.parse('{"__proto__":true}'), { versao: versao(d), agoraMs: AGORA });
+  assert.equal(r.ok, true);
+  assert.equal(r.semEfeito, true);
+  assert.equal(r.desfazer, undefined);
+  assert.equal(fs.statSync(arq(d)).mtimeMs, velho.getTime());
+  assert.equal(fs.readFileSync(arq(d), 'utf8'), bytes);
+  assert.deepEqual(backups(d), []);
+});
+
+test('voltarAoPadrao com ids vazio e desfazer com antes vazio: semEfeito, sem gravar nem girar backup', () => {
+  const d = novo({ guarda: { teto5h: 80 } });
+  const velho = new Date(Date.UTC(2026, 0, 1));
+  fs.utimesSync(arq(d), velho, velho);
+  const v = versao(d);
+  const a = voltarAoPadrao(d, [], { versao: v, agoraMs: AGORA });
+  const b = desfazer(d, { antes: {}, versaoDepois: v, ate: AGORA + 1000 }, { agoraMs: AGORA });
+  assert.deepEqual([a.ok, a.semEfeito, b.ok, b.semEfeito], [true, true, true, true]);
+  assert.equal(fs.statSync(arq(d)).mtimeMs, velho.getTime());
+  assert.deepEqual(backups(d), []);
 });

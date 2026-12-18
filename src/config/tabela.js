@@ -5,7 +5,8 @@ import { PADRAO_ROTEAMENTO } from '../roteamento/config.js';
 // cada item com o id do /hadouken:limites, o caminho no config.json, o
 // rótulo (o nome que aparece em erro e aviso vem daqui, nunca do arquivo), a
 // faixa e o padrão. `frouxo` diz para que lado o item afrouxa: 'maior',
-// 'menor', 'desligar' (true → false) ou null (nunca conta como afrouxar).
+// 'menor', 'desligar' (true → false), 'ligar' (false → true) ou null (nunca
+// conta como afrouxar).
 
 const GUARDA = Object.freeze({
   teto5h: ['Teto da janela de 5 h', '%', 'maior'],
@@ -30,7 +31,7 @@ const booleano = (id, caminho, grupo, rotulo, padrao, frouxo = null) => Object.f
 
 export const ITENS = Object.freeze([
   booleano('guarda.ligada', ['guarda', 'ligada'], 'guarda', 'Guarda ligada', PADRAO_GUARDA.ligada, 'desligar'),
-  booleano('guarda.perguntar', ['guarda', 'perguntar'], 'guarda', 'Perguntar em vez de bloquear', PADRAO_GUARDA.perguntar),
+  booleano('guarda.perguntar', ['guarda', 'perguntar'], 'guarda', 'Perguntar em vez de bloquear', PADRAO_GUARDA.perguntar, 'ligar'),
   ...CAMPOS.map(([chave, caminho, rotulo, min, max]) => {
     const [nome, unidade, frouxo] = GUARDA[chave];
     return inteiro(`guarda.${rotulo}`, ['guarda', ...caminho], 'guarda', nome, unidade, min, max, PADRAO_GUARDA[chave], frouxo);
@@ -51,8 +52,8 @@ export const ITENS = Object.freeze([
   booleano('painel.avisarVersaoNova', ['painel', 'avisarVersaoNova'], 'painel', 'Avisar versão nova', true),
   booleano('painel.animarLogo', ['painel', 'animarLogo'], 'painel', 'Animar o logo', true),
   booleano('aprendizado.ligado', ['aprendizado', 'ligado'], 'aprendizado', 'Aprendizado ligado', true),
-  booleano('roteamento.negarN1', ['roteamento', 'negarN1'], 'roteamento', 'Roteamento: negar N1', PADRAO_ROTEAMENTO.negarN1),
-  booleano('roteamento.negarN2', ['roteamento', 'negarN2'], 'roteamento', 'Roteamento: negar N2', PADRAO_ROTEAMENTO.negarN2),
+  booleano('roteamento.negarN1', ['roteamento', 'negarN1'], 'roteamento', 'Roteamento: negar N1', PADRAO_ROTEAMENTO.negarN1, 'desligar'),
+  booleano('roteamento.negarN2', ['roteamento', 'negarN2'], 'roteamento', 'Roteamento: negar N2', PADRAO_ROTEAMENTO.negarN2, 'desligar'),
   booleano('roteamento.avisos', ['roteamento', 'avisos'], 'roteamento', 'Roteamento: avisos', PADRAO_ROTEAMENTO.avisos),
   booleano('roteamento.sugerirSessao', ['roteamento', 'sugerirSessao'], 'roteamento', 'Roteamento: sugerir sessão', PADRAO_ROTEAMENTO.sugerirSessao),
   // Spec do roteamento §9: as cinco otimizações, todas na aba Roteamento.

@@ -767,3 +767,46 @@ test('paletaEfetiva: entrada nula, que não é objeto ou herdada do protótipo v
   // Com a entrada própria, vale (controle).
   assert.deepEqual(paletaEfetiva({ busca: { model: 'opus', ativo: false } })[0], { nome: 'busca', model: 'opus', effort: 'low', ativo: false, override: true });
 });
+
+// --- Tarefa 6.2 (A6): afrouxaAgente = só aprovação nova em relação ao valor anterior ---
+
+test('afrouxaAgente: modelo forte ou effort alto que N1/N2 negariam; o resto aperta', () => {
+  const e = (model, effort, ativo = true) => ({ model, effort, ativo });
+  const { afrouxaAgente } = agcfg;
+  assert.equal(afrouxaAgente('busca', e('haiku', 'low'), e('opus', 'low')), true);
+  assert.equal(afrouxaAgente('busca', e('opus', 'low'), e('opus', 'xhigh')), true);
+  assert.equal(afrouxaAgente('busca', e('opus', 'xhigh'), e('opus', 'low')), false);
+  assert.equal(afrouxaAgente('busca', e('opus', 'xhigh'), e('opus', 'high')), false);
+  assert.equal(afrouxaAgente('busca', e('opus', 'low'), e('opus', 'low', false)), false);
+  assert.equal(afrouxaAgente('busca', e('opus', 'low', false), e('opus', 'low')), true);
+  assert.equal(afrouxaAgente('busca', e('opus', 'low'), e('haiku', 'low')), false);
+  assert.equal(afrouxaAgente('busca', e('opus', 'low'), e('opus', 'low')), false);
+  assert.equal(afrouxaAgente('varredor', e('haiku', 'medium'), e('fable', 'medium')), true);
+  assert.equal(afrouxaAgente('varredor', e('haiku', 'medium'), e('haiku', 'max')), true);
+  assert.equal(afrouxaAgente('mecanico', e('haiku', 'low'), e('opus', 'low')), true);
+  assert.equal(afrouxaAgente('mecanico', e('haiku', 'low'), e('haiku', 'max')), false);
+  for (const nome of ['revisor', 'auditor', 'implementador', 'e2e', 'redator', 'pesquisa']) {
+    assert.equal(afrouxaAgente(nome, e('sonnet', 'low'), e('fable', 'max')), false, nome);
+  }
+  assert.equal(afrouxaAgente('busca', undefined, e('opus', 'low')), true);
+  assert.equal(afrouxaAgente('busca', e('haiku', 'low'), null), false);
+});
+
+// --- Auditoria da Fatia 6 (A6, spec §3.4): afrouxa por VALOR, não pela marca 'model'/'effort' ---
+
+test('afrouxaAgente por valor: trocar um modelo forte por outro, ou um effort alto por outro, afrouxa', () => {
+  const e = (model, effort, ativo = true) => ({ model, effort, ativo });
+  const { afrouxaAgente } = agcfg;
+  assert.equal(afrouxaAgente('busca', e('opus', 'low'), e('fable', 'low')), true);
+  assert.equal(afrouxaAgente('busca', e('fable', 'low'), e('opus', 'low')), true);
+  assert.equal(afrouxaAgente('busca', e('haiku', 'xhigh'), e('haiku', 'max')), true);
+  assert.equal(afrouxaAgente('busca', e('haiku', 'max'), e('haiku', 'xhigh')), true);
+  assert.equal(afrouxaAgente('varredor', e('haiku', 'medium'), e('opus', 'medium')), true);
+  assert.equal(afrouxaAgente('mecanico', e('opus', 'low'), e('fable', 'low')), true);
+  // o que só aperta ou não muda
+  assert.equal(afrouxaAgente('busca', e('opus', 'xhigh'), e('opus', 'low')), false);
+  assert.equal(afrouxaAgente('busca', e('fable', 'low'), e('fable', 'low')), false);
+  assert.equal(afrouxaAgente('busca', e('opus', 'low'), e('opus', 'low', false)), false);
+  assert.equal(afrouxaAgente('busca', e('opus', 'low'), e('haiku', 'low')), false);
+  assert.equal(afrouxaAgente('busca', e('opus', 'xhigh'), e('haiku', 'low')), false);
+});

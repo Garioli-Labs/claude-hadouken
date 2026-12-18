@@ -26,6 +26,9 @@ export const AGENTES_NAO_GRAVADO = 'hadouken: nada mudado. Os agentes não puder
 export const JANELA_NAO_GRAVADA = 'hadouken: nada mudado. A janela não pôde ser gravada (config.json ilegível ou sem permissão de escrita).';
 export const JANELA_SEM = 'hadouken: sem janela: ritmo em 168 h.';
 export const JANELA_REMOVIDA = 'hadouken: janela removida: ritmo em 168 h.';
+// Portão de afrouxar por superfície (v0.7.0 R-P7): fora do terminal, do Desktop
+// e do VS Code só se aperta.
+export const RECUSADO_SUPERFICIE = 'hadouken: nada mudado. Afrouxar só vale no terminal, no Desktop ou no VS Code; daqui só dá para apertar.';
 export const AFROUXADO = 'Afrouxado: vale agora e desfaz o aperto do aprendizado neste item.';
 
 const valorTexto = (item, v) => (item.tipo === 'booleano' ? (v ? 'ligada' : 'desligada') : `${v} ${item.unidade}`);
