@@ -89,18 +89,20 @@ async function principal() {
   // deste script; formatarBarra valida o formato e a põe no canto direito.
   const plugin = lerJson(fileURLToPath(new URL('../.claude-plugin/plugin.json', import.meta.url)), 64 * 1024);
   const versao = plugin.ok && plugin.valor !== null && typeof plugin.valor === 'object' ? plugin.valor.version : undefined;
-  // v0.5.4: faixas da barra do config.json; uma falha deixa as de sempre.
+  // v0.5.4: faixas da barra do config.json; v0.7.0: as caixas de marcar na
+  // mesma leitura. Uma falha deixa as faixas de sempre e todas as partes (B6).
   let faixas;
+  let partes;
   try {
-    faixas = (await import('./config/ler.js')).faixasBarra(dirDados());
-  } catch { /* faixas de sempre */ }
+    ({ faixas, partes } = (await import('./config/ler.js')).barraDaConfig(dirDados()));
+  } catch { /* faixas e partes de sempre */ }
   // v0.5.5 §6.B e §6.C: o segmento da saúde do PC, só de saude.json; com a
   // leitura velha, o coletor é disparado depois da escrita da barra.
   let saude = { barra: null, depois: async () => {} };
   try {
     saude = (await import('./saude/barra.js')).saudeNaBarra(dirDados(), agoraMs);
   } catch { /* sem o segmento */ }
-  process.stdout.write(formatarBarra({ entrada, cor, guarda, versao, marca, faixas, saude: saude.barra }));
+  process.stdout.write(formatarBarra({ entrada, cor, guarda, versao, marca, faixas, partes, sessao: entrada.session_id, saude: saude.barra }));
   await saude.depois();
 }
 
