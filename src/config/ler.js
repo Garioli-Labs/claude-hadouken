@@ -169,13 +169,27 @@ function valoresDoDir(dir) {
   }
 }
 
-export function faixasBarra(dir) {
+// A barra inteira numa leitura só do config.json: faixas de cor e caixas de
+// marcar (v0.7.0 §4.4). Tipo errado ou arquivo ilegível: o padrão do item.
+export function barraDaConfig(dir) {
   const v = valoresDoDir(dir);
   return {
-    ctx: { amarelo: v['barra.ctx.amarelo'], vermelho: v['barra.ctx.vermelho'] },
-    cache: { amarelo: v['barra.cache.amarelo'], verde: v['barra.cache.verde'] },
+    faixas: {
+      ctx: { amarelo: v['barra.ctx.amarelo'], vermelho: v['barra.ctx.vermelho'] },
+      cache: { amarelo: v['barra.cache.amarelo'], verde: v['barra.cache.verde'] },
+    },
+    partes: {
+      modelo: v['barra.mostrar.modelo'],
+      ctx: v['barra.mostrar.ctx'],
+      cache: v['barra.mostrar.cache'],
+      sessao: v['barra.mostrar.sessao'],
+      versao: v['barra.mostrar.versao'],
+    },
   };
 }
+
+export const faixasBarra = (dir) => barraDaConfig(dir).faixas;
+export const partesBarra = (dir) => barraDaConfig(dir).partes;
 
 // Spec v0.5.5 §7: a configuração da saúde, já validada, para o coletor e os hooks.
 export function configSaude(dir) {
