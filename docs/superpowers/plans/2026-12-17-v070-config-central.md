@@ -787,6 +787,44 @@ Sem ação humana nesta fatia: o Fernando usa só o terminal (sem Controle Remot
 
 ---
 
+## Fatia 8 — Registro do que afrouxou e kit no CI
+
+Base: `1a7bc4e` (frente completa, achados da auditoria do diff e as duas rodadas de mutação). Spec §3.5, §4.1, §4.2, §4.4, §4.5, casos E1–E8.
+
+### Tarefa 8.1: `src/config/afrouxada.js` e o tipo de evento
+
+**Files:**
+- Create: `src/config/afrouxada.js`, `test/config-afrouxada.test.js`
+- Modify: `src/guarda/registros.js` (`TIPOS_EVENTO`)
+
+- [ ] **Passo 1:** testes que falham: `registrarAfrouxada` grava o evento `config-afrouxada` com o detalhe `<superficie>:<alvo>` e o item no aviso pendente; 11 registros → `itens` com os 10 mais novos e `total` 11; `avisoAfrouxadas` monta a linha da R-E3 (até 5 itens, "e mais N", `dd/mm HH:MM` no fuso local) e apaga o arquivo; segunda chamada → `null`; aviso ilegível, acima de 4 KiB, link simbólico ou fora do formato → `null` e apagado (E3); pasta sem permissão de escrita → nada lança (E5).
+- [ ] **Passo 2:** implementação mínima, seguindo `src/saude/reparo.js:76-103` (leitura com `lstat`, `gravarJsonAtomico`).
+
+### Tarefa 8.2: registro nas gravações que afrouxam
+
+**Files:**
+- Modify: `src/config/comando.js`, `src/painel-cli.js`; `test/config-comando.test.js`, `test/painel-cli.test.js`
+
+- [ ] **Passo 1:** testes que falham: forma digitada em `terminal` afrouxando `guarda.teto5h`, `agentes busca opus`, `janela seg-sex 9-21` e `padrao` geral → um evento cada, com o alvo da R-E2; apertar, sem efeito, `mudou`, `invalido` e recusa em `mobile` → nenhum (E1, E2); CLI do painel `gravar`, `padrao`, `desfazer` (de um aperto), `agente`, `janela` e `aprendizado` afrouxando em `terminal` → evento; o mesmo CLI com `superficie: 'terminal'` chamado como o shell chamaria → evento (§4.5).
+- [ ] **Passo 2:** `afrouxa` calculado em toda superfície; `registrarAfrouxada` só depois de gravação com sucesso que afrouxou.
+
+### Tarefa 8.3: aviso no SessionStart, segurança e CI
+
+**Files:**
+- Modify: `src/hooks/session-start.js`, `SECURITY.md` (R1, S14), `.github/workflows/ci.yml`; teste do SessionStart que já existe
+
+- [ ] **Passo 1:** teste que falha: SessionStart com aviso pendente → `systemMessage` com a linha da R-E3 e o arquivo apagado; `additionalContext` sem a linha; sem aviso → saída igual à de hoje.
+- [ ] **Passo 2:** `avisoAfrouxadas` no `aoUsuario`; `SECURITY.md` R1 e S14 com o registro da §3.5 e o que fica sem rastro (E8); job `kit` (spec §4.2).
+- [ ] **Passo 3:** `node --test` completo; `claude plugin validate .claude-plugin/plugin.json`; `claude plugin test .`.
+
+**Revisão:** `hadouken:auditor` (segurança) no diff da fatia.
+
+**e2e F8 (subagente):** spec §10-8 na sessão do harness; o job `kit` só se prova no push do PR.
+
+**Commit local:** `feat: registro do que afrouxou a config e kit no CI (Fatia 8 da v0.7.0)`.
+
+---
+
 ## 5. Ações humanas por fatia
 
 | Fatia | Subagente faz sozinho | Precisa do Fernando |
@@ -798,6 +836,7 @@ Sem ação humana nesta fatia: o Fernando usa só o terminal (sem Controle Remot
 | 5 | testes; painel no screen; lado VS Code pela função | ok para baixar o coletor do aprendizado no e2e (passo 7) |
 | 6 | kit; §9.1-2 com a cópia do intruso; `aprender status`; `/hadouken:liberar`, `/hadouken:limites` e `/hadouken:aprender` com `bridge` pelo kit | — |
 | 7 | versão, docs, `/hadouken:saude` | revisão do README no PR |
+| 8 | testes; sessões do harness; aprendizado com o coletor (decisão 23) | ok de push e PR (o job `kit` só roda no GitHub) |
 
 O Fernando usa só o terminal (sem Desktop, sem extensão Claude Code do VS Code, sem Controle Remoto; decisão de 17/12/2026). Não há ação humana de VS Code, de Controle Remoto nem `/hadouken:liberar` digitado por ele: o kit de teste (`claude plugin test`) é a evidência do portão. Portões do Fernando: decidir se a medida da Fatia 4 falhar (A3); `claude plugin test` no CI (A4, Fatia 4); ok para baixar o coletor do aprendizado no e2e (Fatia 5).
 
@@ -810,16 +849,17 @@ O Fernando usa só o terminal (sem Desktop, sem extensão Claude Code do VS Code
 5. **Agentes e janela (F3):** e2e F3.
 6. **Painel (F4–F5):** Tarefa 4.2; e2e F4 e F5.
 7. **Portão (F6):** e2e F6.
-8. **Mutação:** skill `hadouken-kit:mutacao` só nas linhas alteradas do branch contra `0f60e6d`; sobreviventes tratados com teste ou justificados um a um.
-9. **Auditoria:** `hadouken:auditor` no diff final contra `0f60e6d`, uma rodada.
-10. **Resíduo zero:** seção 7.
+8. **Registro (F8):** e2e F8.
+9. **Mutação:** skill `hadouken-kit:mutacao` só nas linhas alteradas do branch contra `0f60e6d`; sobreviventes tratados com teste ou justificados um a um.
+10. **Auditoria:** `hadouken:auditor` no diff final contra `0f60e6d`, uma rodada.
+11. **Resíduo zero:** seção 7.
 
-## 7. Resíduo zero (spec §10-10)
+## 7. Resíduo zero (spec §10-11)
 
 1. `screen -ls` → encerrar `ZZE2E-v070`, `ZZE2E-v070b`.
 2. `cp /Users/fernando.garioli/.claude/jobs/7b901deb/tmp/ZZE2E-config.json /Users/fernando.garioli/.claude/hadouken/config.json`; `shasum -a 256` igual ao da cópia de §4-1; leitura do `config.json` restaurado.
 3. Apagar (prefixo `ZZE2E-`, criados por esta frente): `/Users/fernando.garioli/.claude/jobs/7b901deb/tmp/ZZE2E-*` (inclui `ZZE2E-v070`, `ZZE2E-real-*`, `ZZE2E-intruso`, `ZZE2E-config.json` por último), `/tmp/ZZE2E-baseline-v070.txt`, `/tmp/ZZE2E-ciclo/`.
-4. Apagar `~/.claude/dev-mods/7b901deb-…/hadouken-proto` e `proto-intruso` (spec §10-10; ok do Fernando, porque são da sessão de protótipo).
+4. Apagar `~/.claude/dev-mods/7b901deb-…/hadouken-proto` e `proto-intruso` (spec §10-11; ok do Fernando, porque são da sessão de protótipo).
 5. Levar ao ok do Fernando o que não tem prefixo em `~/.claude/jobs/7b901deb/tmp/`: `npmcache` (2,7 GB), `cfg-old`, `cfg-new`, `old-copy`, `old-ctrl`, `home`, `msg-spec.txt`, `proto-*.txt`, `validate*.txt`, `test*.txt`, `changelog.md`.
 6. Transcripts das sessões do harness em `~/.claude/projects/<pasta do cwd ZZE2E>/`: listar e levar ao ok (não têm prefixo no nome do arquivo).
 7. Worktrees `/Users/fernando.garioli/.claude/jobs/7b901deb/tmp/wt-v070-f1`…`wt-v070-f4` removidos depois da integração; `git worktree list` colado.
