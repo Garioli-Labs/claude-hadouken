@@ -4,6 +4,8 @@
 
 ## The usage guard
 
+**Since v0.8.0, quota does not interrupt the work.** With a G1 to G7 lock active, agent dispatches, prompts and model switches go through, with no question; the bar and the notices show the lock to you only. P4 (child `claude` session) also acts only with that stop on: before, it denied ordinary commands, such as a commit that mentioned hadouken. P5 (hadouken's files) and the refusal of a release asked by an automatic session or a scheduled task still apply. To have the guard hold again, turn on **Parar o trabalho por cota** (Stop work on quota) in the window's Guarda tab, or run `/hadouken:config guarda.interromper liga`. If you had already turned off "Perguntar em vez de bloquear" (Ask instead of block), the blocking stays unless you turn `guarda.interromper` off. What follows about G1 to G7 applies with that option on.
+
 Since v0.4.0, hadouken locks spending where it starts: at the subagent dispatch, at Fable use and at the expensive dispatch. The lock stays until **you** release it with `/hadouken:liberar`, or until the reset of the window that tripped it; since v0.5.4, while it is active, hadouken asks before denying what is your decision (see [Ask instead of block](#ask-instead-of-block-default-since-v054)). A release only counts when you type it in the conversation: a child `claude` session, a scheduled task, a `/loop` or a routine does not release. Claude does not release itself without forging hadouken's files or tampering with the plugin itself; the guard is a brake against carelessness, not a barrier against a model set on getting around it (see R1 in [SECURITY.md](https://github.com/Garioli-Labs/claude-hadouken/blob/main/SECURITY.md)).
 
 ### What locks
@@ -17,11 +19,11 @@ Since v0.4.0, hadouken locks spending where it starts: at the subagent dispatch,
 | G5 | expensive dispatch: effort `max` on any model, or Fable at `xhigh` or `max` | that dispatch |
 | G6 | the Fable limit was reached (Claude Code's limit notice, or the official Fable week reading at 100%, at most 15 min old) | Fable dispatch, the switch to Fable and the prompt in a Fable session |
 | G7 | the fifth Fable dispatch in 5 h, or any Fable dispatch with the Fable week at 90% or more (official reading at most 15 min old) | the same |
-| P4 | any active lock | opening a child `claude` session through Bash or PowerShell (directly or through `npx`, `node`, `bash`, `sh`, `cmd`, `pwsh`, `powershell` and, in PowerShell, `Start-Process`) |
+| P4 | any active lock, with `guarda.interromper` on | opening a child `claude` session through Bash or PowerShell (directly or through `npx`, `node`, `bash`, `sh`, `cmd`, `pwsh`, `powershell` and, in PowerShell, `Start-Process`) |
 | P5 | always, even with the guard off | editing hadouken's data folder (`~/.claude/hadouken`) with Write, Edit, MultiEdit or NotebookEdit |
 | P5 (settings and plugin) | always, even with the guard off | editing with those tools the user's `settings.json` and `settings.local.json` (in `~/.claude` and in `CLAUDE_CONFIG_DIR`) and the plugin itself (its root and `claude-hadouken` under `plugins/`); in project settings, only an edit that changes the value of `disableAllHooks`, `enabledPlugins` or `hooks` (P5 applies it to the current file and compares) or that adds or removes one of those words or `claude-hadouken` and, in a file that already has one of them, a Write or the replacement of a short stretch (under 40 characters). Above 1 MiB, an edit that names `settings` or `hadouken` is denied without being read; one that names neither passes (SECURITY.md, R2). If the change is needed, you apply it by hand |
 | P5 (config) | always, in a registered session, even with the guard off | a change to `disableAllHooks`, `enabledPlugins` or `hooks` in the user's `settings.json` or in the project's `.claude/settings.json` and `.claude/settings.local.json`, wherever it comes from (the regular P5 covers the edit tools first; Bash, PowerShell, you or another program land here). It is held only for the current session: the file on disk stays changed, and the next session reads it. Measured live only on the project settings; the user and local settings are covered by the code, with no live measurement |
-| release | always, even with the guard off | a child `claude` session with `/hadouken:liberar` in its text; a scheduled task, a `/loop` or a routine (CronCreate, ScheduleWakeup, RemoteTrigger, and MCP schedulers with `cron`, `schedule`, `trigger` or `task` in the name) with `/hadouken:liberar`, `/hadouken:aprender` (since local learning), `/hadouken:limites` or `/hadouken:config` (since v0.7.0; the watch also keeps the old names `/hadouken:janela` and `/hadouken:agentes`) in its text |
+| release | always, even with the guard off | a child `claude` session with `/hadouken:liberar` in its text (only with `guarda.interromper` on); a scheduled task, a `/loop` or a routine (CronCreate, ScheduleWakeup, RemoteTrigger, and MCP schedulers with `cron`, `schedule`, `trigger` or `task` in the name) with `/hadouken:liberar`, `/hadouken:aprender` (since local learning), `/hadouken:limites` or `/hadouken:config` (since v0.7.0; the watch also keeps the old names `/hadouken:janela` and `/hadouken:agentes`) in its text |
 
 The numbers can be tuned under the `guarda` key of `config.json` (the Fable 90% is `guarda.fable.tetoPct`). Loosening the configuration does not immediately lift a ceiling (G3, G4) that has already tripped; a projection lock (G1, G2) lifts on its own once the projection no longer holds (see below).
 
@@ -54,7 +56,7 @@ With a G1 to G7 lock active, hadouken **asks** instead of stopping the turn, bec
 
 - Subagent dispatch from the main conversation (G1 to G4, G6, G7) and expensive dispatch (G5): Claude Code shows the approval prompt with the reason. Approved, that dispatch goes ahead; declined, the lock stays. The turn does not stop.
 - Switching to Fable with `/model`: the picker asks for confirmation.
-- Prompt in a Fable session: it passes, and Claude says in one line that `/model sonnet` costs less.
+- Prompt in a Fable session: it passes, and Claude is told about the lock and that `/model sonnet` costs less.
 - Inside a subagent there is no one to ask: the new dispatch is still denied, without stopping the turn.
 - In permission modes that approve on their own (for example `bypassPermissions`), Claude Code may accept the prompt without showing it. Not measured.
 
@@ -113,18 +115,20 @@ A scheduled prompt (`CronCreate`, `ScheduleWakeup`, `RemoteTrigger` or an MCP sc
 
 ### Protections you turn on and off
 
-Besides the guard, hadouken has four fixed blocks: child `claude` session, hadouken files, hook changes, and a hadouken command (liberar, aprender, janela or agentes) requested by a scheduled task. Since v0.5.4, each one can be turned off in the Proteções tab of the VS Code window or through `/hadouken:limites`. The table with the risk of each is in [Protections](Limits#protections).
+Besides the guard, hadouken has four blocks: child `claude` session (since v0.8.0, only with `guarda.interromper` on), hadouken files, hook changes, and a hadouken command (liberar, aprender, janela or agentes) requested by a scheduled task. Since v0.5.4, each one can be turned off in the Proteções tab of the VS Code window or through `/hadouken:limites`. The table with the risk of each is in [Protections](Limits#protections).
 
 ## Model and effort routing
 
 hadouken checks every agent Claude launches, and the main session, without calling any model:
 
-- **Denies (N1):** a search agent (`Explore`, `hadouken:busca`, `hadouken:varredor`) on Opus or Fable, or with effort `xhigh` or `max`.
-- **Denies (N2):** `hadouken:busca`, `hadouken:varredor` or `hadouken:mecanico` with the model switched to Opus or Fable at dispatch.
+- **Warns (N1):** a search agent (`Explore`, `hadouken:busca`, `hadouken:varredor`) on Opus or Fable, or with effort `xhigh` or `max`.
+- **Warns (N2):** `hadouken:busca`, `hadouken:varredor` or `hadouken:mecanico` with the model switched to Opus or Fable at dispatch.
 - **Warns (A1 to A3):** an agent on Fable or effort `max` when the agent file does not ask for it; an expensive agent with a search description; more than 5 short dispatches in 10 minutes.
-- **Suggests for the session:** `/effort medium` or `/model sonnet` when nearly everything was simple work, `/effort high` when there are signs of difficulty; at most once every 30 minutes.
-- **Optimizations:** a file read in full several times, a command with huge output, idle MCP servers, expensive fixed context, and suggesting `/compact` when context swells and the cache drops.
+- **Suggests for the session:** `/effort high` when there are signs of difficulty; at most once every 30 minutes. Since v0.8.0, it never suggests a smaller model or lower effort.
+- **Optimizations:** a file read in full several times, a command with huge output, idle MCP servers and expensive fixed context. The `/compact` suggestion was removed in v0.8.0.
 
-Each rule has its own on-off switch in the Roteamento tab of the window (`roteamento.negarN1`, `roteamento.negarN2`, `roteamento.avisos`, `roteamento.sugerirSessao` and `roteamento.otimizacoes.*` in `config.json`). A release through `/hadouken:liberar` also lifts N1 and N2 while it lasts. The model and effort you approved for an agent, through `/hadouken:config agentes` or `roteamento.subir`, are not denied by N1 or N2.
+Since v0.8.0, N1 and N2 only warn: Claude picks the model by how hard the task is, and the dispatch goes ahead. To block again, turn on `roteamento.negarN1` and `roteamento.negarN2`.
+
+Each rule has its own on-off switch in the Roteamento tab of the window (`roteamento.negarN1`, `roteamento.negarN2`, `roteamento.avisos`, `roteamento.sugerirSessao` and `roteamento.otimizacoes.*` in `config.json`). A release through `/hadouken:liberar` also lifts N1 and N2 while it lasts. The model and effort you approved for an agent, through `/hadouken:config agentes` or `roteamento.subir`, trigger no N1 or N2 warning or block.
 
 ---

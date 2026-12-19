@@ -55,7 +55,7 @@ test('afrouxa: guarda mais frouxa que o efetivo; texto do erro sem o valor digit
 });
 
 test('Tarefa 6.1: afrouxa com frouxo ligar (perguntar false→true) e desligar (negarN1/N2 true→false); o contrário aperta', () => {
-  const l = lerConfiguracao(com({ guarda: { perguntar: false } }));
+  const l = lerConfiguracao(com({ guarda: { perguntar: false }, roteamento: { negarN1: true, negarN2: true } }));
   assert.deepEqual(validar({ 'guarda.perguntar': true }, l).afrouxa, ['guarda.perguntar']);
   assert.deepEqual(validar({ 'roteamento.negarN1': false, 'roteamento.negarN2': false }, l).afrouxa.sort(), ['roteamento.negarN1', 'roteamento.negarN2']);
   // o padrão de perguntar é true: desligar é apertar

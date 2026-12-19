@@ -10,12 +10,10 @@ const resp = (ferramentas, resultados = [], pensamento = 0) => ({ em: 1, ferrame
 const simples = () => resp([ferr('Read'), ferr('Edit', { linhasMudadas: 3 })]);
 const varias = (n, f = simples) => Array.from({ length: n }, f);
 
-test('15 simples em Fable high: effort-medium', () => {
-  assert.deepEqual(sugerirSessao({ respostas: varias(15), modelo: 'Fable 5.1', effort: 'high' }), { chave: 'effort-medium', economia: 2 });
-});
-
-test('15 simples em Opus medium: model-sonnet', () => {
-  assert.deepEqual(sugerirSessao({ respostas: varias(15), modelo: 'Opus 5.5', effort: 'medium' }), { chave: 'model-sonnet', economia: 3 });
+test('v0.8.0: trabalho simples em modelo forte ou effort alto não sugere baixar nada', () => {
+  for (const [modelo, effort] of [['Fable 5.1', 'high'], ['Opus 5.5', 'medium'], ['Opus 5.5', 'max'], ['Sonnet 5.5', 'xhigh']]) {
+    assert.equal(sugerirSessao({ respostas: varias(15), modelo, effort }), null, `${modelo} ${effort}`);
+  }
 });
 
 test('Sonnet medium: nada', () => {

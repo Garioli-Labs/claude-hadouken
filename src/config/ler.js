@@ -29,6 +29,7 @@ const doItem = (id) => (typeof id === 'string' && Object.hasOwn(ITEM, id) ? ITEM
 // id da guarda → chave em ConfigGuarda.
 const CHAVE_GUARDA = Object.freeze({
   'guarda.ligada': 'ligada',
+  'guarda.interromper': 'interromper',
   'guarda.perguntar': 'perguntar',
   ...Object.fromEntries(CAMPOS.map(([chave, , rotulo]) => [`guarda.${rotulo}`, chave])),
 });
@@ -210,6 +211,10 @@ export function configSaude(dir) {
     economia: v['saude.economia'],
   };
 }
+
+export const avisarCompactacoes = (dir) => valoresDoDir(dir)['alertas.compactacoes'];
+export const devolverPedidos = (dir) => valoresDoDir(dir)['alertas.pedidos'];
+export const mostrarDicas = (dir) => valoresDoDir(dir)['alertas.dicas'];
 
 // No formato de FAIXAS_PROJECAO (alerta.js). O nome de cada faixa sai do
 // valor desta tabela ('60', '30', '24h' nos padrões, como sempre), nunca do

@@ -29,9 +29,14 @@ export const LIBERACAO_TETO_H = 24;
 // o despacho e a troca de modelo pedem a aprovação do usuário na tela do
 // Claude Code (permissionDecision 'ask') em vez de negar e parar o turno, e o
 // prompt digitado numa sessão Fable passa com um aviso. false volta ao
-// bloqueio rígido.
+// bloqueio rígido. interromper (v0.8.0, decisão do Sr. Garioli em 2026-12-18:
+// cota nunca interrompe o trabalho): false, o padrão, deixa passar o despacho,
+// o prompt e a troca de modelo com trava ou despacho caro; a barra segue
+// mostrando a trava. true volta à P1, à P2, à P3 e ao G5, e aí `perguntar`
+// escolhe entre perguntar e bloquear. As proteções P4, P5 e da agenda não
+// dependem dele.
 export const PADRAO_GUARDA = Object.freeze({
-  ligada: true, perguntar: true, teto5h: 90, horizonte5hMin: 90, margemReset5hMin: 15, teto7d: 85, horizonte7dH: 24,
+  ligada: true, interromper: false, perguntar: true, teto5h: 90, horizonte5hMin: 90, margemReset5hMin: 15, teto7d: 85, horizonte7dH: 24,
   fableDespachosMax: 4, fableDespachosHoras: 5, liberacaoPadraoH: 2, liberacaoMaxH: LIBERACAO_TETO_H, liberacaoTetoPontos7d: 10,
   fableTetoPct: 90,
 });
@@ -71,6 +76,13 @@ export function guardaDaConfig(valor) {
     if (perguntar !== undefined) {
       if (typeof perguntar === 'boolean') config.perguntar = perguntar;
       else avisos.push('config.json: guarda.perguntar inválido, usando true');
+    }
+    // Sem a chave, quem já tinha escolhido o bloqueio rígido continua nele.
+    if (perguntar === false) config.interromper = true;
+    const interromper = proprio(g, 'interromper');
+    if (interromper !== undefined) {
+      if (typeof interromper === 'boolean') config.interromper = interromper;
+      else avisos.push(`config.json: guarda.interromper inválido, usando ${config.interromper}`);
     }
     for (const [chave, caminho, rotulo, min, max] of CAMPOS) {
       let v = g;

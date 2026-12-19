@@ -25,6 +25,8 @@ function novoHome() {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'hdk caminho ç '));
   homes.push(d);
   fs.mkdirSync(path.join(d, 'cfg'), { recursive: true });
+  // v0.8.0: a P4 só vale com guarda.interromper.
+  fs.writeFileSync(path.join(d, 'config.json'), JSON.stringify({ guarda: { interromper: true } }));
   return d;
 }
 after(() => { for (const h of homes) fs.rmSync(h, { recursive: true, force: true }); });

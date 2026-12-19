@@ -501,8 +501,8 @@ test('portão: superfície ausente em todo comando que grava → invalido, nada 
 });
 
 test('portão em mobile: afrouxar recusa (superficie), apertar e o que só aperta gravam', () => {
-  const d = novo({ guarda: { teto5h: 80, perguntar: false }, roteamento: { subir: { Explore: 'opus' } } });
-  const mobile = (comando, dados) => rodar(d, comando, { ...dados, superficie: 'mobile' }).saida;
+  const d = novo({ guarda: { teto5h: 80, perguntar: false }, roteamento: { negarN1: true, subir: { Explore: 'opus' } } });
+  const mobile =(comando, dados) => rodar(d, comando, { ...dados, superficie: 'mobile' }).saida;
   const v = () => versaoDe(d);
   const antes = fs.readFileSync(arquivo(d), 'utf8');
   assert.deepEqual(mobile('gravar', { mudancas: { 'guarda.teto5h': 95 }, versao: v() }), SUPERFICIE);

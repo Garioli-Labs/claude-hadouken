@@ -7,7 +7,7 @@ import { resumoRoteamento } from '../roteamento/retrabalho.js';
 // Resumo semanal de economia (spec v0.5.5 §6.J e §9.1 item 3). Conta só o que
 // já é registrado: da guarda, os despachos negados ou perguntados e as trocas
 // de modelo seguradas (guarda-eventos.json); do roteamento, os rebaixamentos
-// exigidos (negar) ou sugeridos (avisar) em roteamento.json. Tokens só com
+// exigidos (negar) em roteamento.json; um aviso não rebaixa nada (v0.8.0). Tokens só com
 // base medida (a mediana das respostas de Haiku, como o resumo do
 // roteamento); sem base, só as contagens. O texto sempre diz "estimativa".
 
@@ -43,7 +43,7 @@ export function resumoEconomia({ dir, agoraMs = Date.now(), respostasSubagente =
       else if (e.tipo === 'troca-bloqueada') contagens.trocas++;
     }
     const despachos = lerDespachos(dir, agoraMs);
-    contagens.rebaixamentos = despachos.filter((r) => r.decisao === 'negar' || r.decisao === 'avisar').length;
+    contagens.rebaixamentos = despachos.filter((r) => r.decisao === 'negar').length;
     const t = resumoRoteamento({ despachos, respostasSubagente }).custoEvitado?.tokens;
     if (Number.isSafeInteger(t) && t > 0) tokensEstimados = t;
   } catch { /* o que deu até aqui */ }

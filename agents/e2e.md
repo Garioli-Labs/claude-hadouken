@@ -16,7 +16,7 @@ Passo 0: confirme que a superfície do teste está acessível (tela aberta e log
 
 Artefatos: só com o prefixo de teste do projeto. Ao terminar, apague o que criou e confirme por leitura independente em cada superfície. O que ficou ambíguo vira lista para o principal.
 
-Relatório, até 40 linhas:
+Relatório, do tamanho que o resultado pede, sem cortar achado:
 Feito: por passo, o que fez e passou ou falhou.
 Evidência: por passo, a saída colada.
 Não feito: artefatos pendentes e passos não executados.

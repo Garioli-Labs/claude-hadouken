@@ -21,16 +21,19 @@ test('skill roteamento: não cita agente removido', () => {
   assert.doesNotMatch(texto, /revisor-critico/);
 });
 
-test('skill roteamento: critério de "faça direto" e escada de modelos', () => {
-  for (const s of ['3 chamadas de ferramenta', '~50 linhas', 'Haiku → Sonnet → Opus → Fable']) assert.ok(texto.includes(s), s);
+test('skill roteamento: fazer direto é o padrão, critério pela dificuldade e escada de modelos', () => {
+  for (const s of ['Fazer direto é o padrão', 'pela dificuldade da tarefa', 'Haiku → Sonnet → Opus → Fable']) assert.ok(texto.includes(s), s);
 });
 
 test('skill roteamento: linha por despacho, brief e relatório', () => {
   for (const s of [
     'tipo → modelo·effort — motivo',
     'Tarefa / Objetivo / Arquivos / Não mexer / Pronto quando / Relatório',
-    'até 40 linhas',
+    'do tamanho que o resultado pede',
   ]) assert.ok(texto.includes(s), s);
+  // v0.8.0: sem teto de linhas, nem aqui nem nos agentes.
+  assert.doesNotMatch(texto, /até \d+ linhas/i);
+  for (const n of NOMES) assert.doesNotMatch(fs.readFileSync(path.join(repo, 'agents', `${n}.md`), 'utf8'), /até \d+ linhas/i, n);
 });
 
 test('skill roteamento: aponta /hadouken:config agentes e janela, não os comandos que saíram', () => {
@@ -44,8 +47,8 @@ test('skill roteamento: prevalência do usuário, effort por despacho e faixa de
   assert.match(texto, /prevalece/);
   assert.match(texto, /parâmetro `effort`/);
   assert.match(texto, /`max`[^\n]*ok do usuário/);
-  assert.match(texto, /modo econômico/);
-  assert.match(texto, /modo folga/);
+  assert.match(texto, /só ao usuário/);
+  assert.doesNotMatch(texto, /modo econômico|desce um degrau/);
 });
 
 test('skill roteamento: sem model·effort fixo por agente na tabela', () => {

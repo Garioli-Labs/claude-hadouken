@@ -14,7 +14,7 @@ Limites: sem push na branch principal, sem git destrutivo sobre trabalho não co
 
 Prova: se a mudança altera comportamento, aponte ou escreva antes o teste ou o comando que prova, rode e veja FALHAR; depois da mudança, veja PASSAR. Mudança sem efeito de comportamento (rename, import, doc) prova-se pela suíte existente verde antes e depois.
 
-Relatório, até 40 linhas:
+Relatório, do tamanho que o resultado pede, sem cortar achado:
 Feito: o que mudou, com `arquivo:linha`.
 Evidência: comando literal e saída cortada (vermelho quando houver comportamento novo, e verde).
 Não feito: o que não coube na descrição.

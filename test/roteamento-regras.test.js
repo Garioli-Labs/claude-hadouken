@@ -6,7 +6,9 @@ import { PADRAO_ROTEAMENTO } from '../src/roteamento/config.js';
 const M = 60_000;
 const ag = 1_800_000_000_000;
 const perfil = (agente, familia, effort, origem = 'parametro', doArquivo = null) => ({ agente, familia, effort, origem, doArquivo });
-const av = (o) => avaliarRoteamento({ descricao: '', prompt: 'x'.repeat(1000), recentes: [], config: PADRAO_ROTEAMENTO, liberado: false, agoraMs: ag, ...o });
+// v0.8.0: negar é opção; as regras de negar são testadas com ela ligada.
+const NEGAR = { ...PADRAO_ROTEAMENTO, negarN1: true, negarN2: true };
+const av = (o) => avaliarRoteamento({ descricao: '', prompt: 'x'.repeat(1000), recentes: [], config: NEGAR, liberado: false, agoraMs: ag, ...o });
 
 test('N1: busca com Opus/Fable ou effort xhigh/max é negada', () => {
   assert.deepEqual(av({ perfil: perfil('Explore', 'fable', null) }), { decisao: 'negar', regra: 'N1' });
@@ -17,6 +19,17 @@ test('N1: busca com Opus/Fable ou effort xhigh/max é negada', () => {
   assert.notEqual(av({ perfil: { ...perfil('Explore', 'haiku', 'xhigh'), effortDaSessao: true } }).regra, 'N1');
 });
 
+test('v0.8.0: no padrão, N1 e N2 avisam e o despacho segue; sem avisos, passam', () => {
+  const casos = [['N1', perfil('Explore', 'fable', null)], ['N1', perfil('Explore', 'opus', 'low')], ['N1', perfil('hadouken:busca', 'haiku', 'max')], ['N2', perfil('hadouken:mecanico', 'opus', 'low')]];
+  for (const [regra, p] of casos) {
+    assert.deepEqual(av({ perfil: p, config: PADRAO_ROTEAMENTO }), { decisao: 'avisar', regra }, p.agente);
+    assert.equal(av({ perfil: p, config: { ...PADRAO_ROTEAMENTO, avisos: false } }).decisao, 'passar', p.agente);
+    assert.notEqual(av({ perfil: p, config: PADRAO_ROTEAMENTO, liberado: true }).regra, regra, p.agente);
+  }
+  // O que o usuário aprovou para o agente não gera aviso.
+  assert.equal(av({ perfil: perfil('hadouken:mecanico', 'opus', 'low'), config: PADRAO_ROTEAMENTO, agentes: { mecanico: { model: 'opus' } } }).decisao, 'passar');
+});
+
 test('N2: busca/mecanico com modelo forte no parâmetro', () => {
   assert.deepEqual(av({ perfil: perfil('hadouken:mecanico', 'opus', 'low') }), { decisao: 'negar', regra: 'N2' });
   assert.equal(av({ perfil: perfil('hadouken:mecanico', 'opus', 'low', 'frontmatter') }).regra, null);
@@ -25,7 +38,7 @@ test('N2: busca/mecanico com modelo forte no parâmetro', () => {
 test('liberação e config desligam N1/N2; avisos seguem', () => {
   // Sem o N1, o Fable fora do auditor ainda cai no A1: os avisos seguem.
   assert.deepEqual(av({ perfil: perfil('Explore', 'fable', null), liberado: true }), { decisao: 'avisar', regra: 'A1' });
-  assert.deepEqual(av({ perfil: perfil('Explore', 'fable', null), config: { ...PADRAO_ROTEAMENTO, negarN1: false } }), { decisao: 'avisar', regra: 'A1' });
+  assert.deepEqual(av({ perfil: perfil('Explore', 'fable', null), config: { ...NEGAR, negarN1: false } }), { decisao: 'avisar', regra: 'N1' });
   assert.equal(av({ perfil: perfil('Explore', 'opus', 'xhigh'), liberado: true }).decisao, 'passar');
 });
 
@@ -56,7 +69,7 @@ test('config.avisos=false cala A1–A3; perfil vazio passa', () => {
 
 // ===================== Mutação (Tarefa 13, M1a): N2, `aprovado` e A1 por effort max
 
-const SEM_N1 = { ...PADRAO_ROTEAMENTO, negarN1: false };
+const SEM_N1 = { ...NEGAR, negarN1: false };
 const N1 = { decisao: 'negar', regra: 'N1' };
 
 test('N2: busca, varredor e mecanico com modelo forte no parâmetro são negados; liberação e negarN2:false soltam', () => {
@@ -64,14 +77,14 @@ test('N2: busca, varredor e mecanico com modelo forte no parâmetro são negados
     assert.deepEqual(av({ perfil: perfil(a, 'opus', 'low'), config: SEM_N1 }), { decisao: 'negar', regra: 'N2' }, a);
     assert.deepEqual(av({ perfil: perfil(a, 'fable', 'low'), config: SEM_N1 }), { decisao: 'negar', regra: 'N2' }, a);
     assert.equal(av({ perfil: perfil(a, 'opus', 'low'), config: SEM_N1, liberado: true }).decisao, 'passar', `${a} liberado`);
-    assert.equal(av({ perfil: perfil(a, 'opus', 'low'), config: { ...SEM_N1, negarN2: false } }).decisao, 'passar', `${a} negarN2:false`);
+    assert.equal(av({ perfil: perfil(a, 'opus', 'low'), config: { ...SEM_N1, negarN2: false } }).decisao, 'avisar', `${a} negarN2:false`);
   }
   // Os outros agentes do plugin não entram na N2.
   assert.equal(av({ perfil: perfil('hadouken:implementador', 'opus', 'low'), config: SEM_N1 }).decisao, 'passar');
 });
 
 test('N1: config.subir ausente, nulo, sem o agente ou só herdado não aprova a família; a chave própria aprova', () => {
-  const nega = (subir) => av({ perfil: perfil('Explore', 'fable', null), config: { ...PADRAO_ROTEAMENTO, subir } });
+  const nega = (subir) => av({ perfil: perfil('Explore', 'fable', null), config: { ...NEGAR, subir } });
   for (const subir of [undefined, null, 'x', 5, [], {}, { 'hadouken:busca': 'fable' }, { Explore: 'opus' }, Object.create({ Explore: 'fable' })]) {
     assert.deepEqual(nega(subir), N1, String(subir));
   }

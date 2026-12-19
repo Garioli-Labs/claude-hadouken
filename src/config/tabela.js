@@ -31,6 +31,7 @@ const booleano = (id, caminho, grupo, rotulo, padrao, frouxo = null) => Object.f
 
 export const ITENS = Object.freeze([
   booleano('guarda.ligada', ['guarda', 'ligada'], 'guarda', 'Guarda ligada', PADRAO_GUARDA.ligada, 'desligar'),
+  booleano('guarda.interromper', ['guarda', 'interromper'], 'guarda', 'Parar o trabalho por cota', PADRAO_GUARDA.interromper, 'desligar'),
   booleano('guarda.perguntar', ['guarda', 'perguntar'], 'guarda', 'Perguntar em vez de bloquear', PADRAO_GUARDA.perguntar, 'ligar'),
   ...CAMPOS.map(([chave, caminho, rotulo, min, max]) => {
     const [nome, unidade, frouxo] = GUARDA[chave];
@@ -49,20 +50,25 @@ export const ITENS = Object.freeze([
   inteiro('alertas.projecao5hMin.0', ['alertas', 'projecao5hMin', 0], 'alertas', 'Projeção de 5 h: primeiro aviso', 'min', 10, 180, 60, 'menor'),
   inteiro('alertas.projecao5hMin.1', ['alertas', 'projecao5hMin', 1], 'alertas', 'Projeção de 5 h: segundo aviso', 'min', 5, 120, 30, 'menor'),
   inteiro('alertas.projecao7dH', ['alertas', 'projecao7dH'], 'alertas', 'Projeção da semana: aviso', 'h', 1, 72, 24, 'menor'),
+  // v0.8.0: só ao usuário; o hadouken nunca muda o limite de contexto.
+  booleano('alertas.compactacoes', ['alertas', 'compactacoes'], 'alertas', 'Avisar compactações repetidas', true),
+  // v0.8.0, fatia 7: os pedidos do usuário de volta ao Claude depois do resumo.
+  booleano('alertas.pedidos', ['alertas', 'pedidos'], 'alertas', 'Devolver seus pedidos após cada resumo', true),
+  // v0.8.0, fatia 9: boas práticas, uma linha por sessão, só ao usuário.
+  booleano('alertas.dicas', ['alertas', 'dicas'], 'alertas', 'Mostrar dicas de boas práticas', true),
   booleano('painel.avisarVersaoNova', ['painel', 'avisarVersaoNova'], 'painel', 'Avisar versão nova', true),
   booleano('painel.animarLogo', ['painel', 'animarLogo'], 'painel', 'Animar o logo', true),
   booleano('aprendizado.ligado', ['aprendizado', 'ligado'], 'aprendizado', 'Aprendizado ligado', true),
-  booleano('roteamento.negarN1', ['roteamento', 'negarN1'], 'roteamento', 'Roteamento: negar N1', PADRAO_ROTEAMENTO.negarN1, 'desligar'),
-  booleano('roteamento.negarN2', ['roteamento', 'negarN2'], 'roteamento', 'Roteamento: negar N2', PADRAO_ROTEAMENTO.negarN2, 'desligar'),
+  booleano('roteamento.negarN1', ['roteamento', 'negarN1'], 'roteamento', 'Bloquear modelo forte em busca (N1)', PADRAO_ROTEAMENTO.negarN1, 'desligar'),
+  booleano('roteamento.negarN2', ['roteamento', 'negarN2'], 'roteamento', 'Bloquear modelo forte em agente simples (N2)', PADRAO_ROTEAMENTO.negarN2, 'desligar'),
   booleano('roteamento.avisos', ['roteamento', 'avisos'], 'roteamento', 'Roteamento: avisos', PADRAO_ROTEAMENTO.avisos),
   booleano('roteamento.sugerirSessao', ['roteamento', 'sugerirSessao'], 'roteamento', 'Roteamento: sugerir sessão', PADRAO_ROTEAMENTO.sugerirSessao),
-  // Spec do roteamento §9: as cinco otimizações, todas na aba Roteamento.
+  // Spec do roteamento §9: as quatro otimizações (a de /compact saiu na v0.8.0), todas na aba Roteamento.
   ...[
     ['leiturasRepetidas', 'Otimização: arquivo lido várias vezes'],
     ['saidaGrande', 'Otimização: comando com saída enorme'],
     ['mcpOciosos', 'Otimização: servidores MCP parados'],
     ['contextoFixo', 'Otimização: contexto fixo caro'],
-    ['compactar', 'Otimização: sugerir /compact'],
   ].map(([chave, rotulo]) => booleano(`roteamento.otimizacoes.${chave}`, ['roteamento', 'otimizacoes', chave], 'roteamento', rotulo, PADRAO_ROTEAMENTO.otimizacoes[chave])),
   // Emenda 3 (§12.2): os interruptores das proteções fixas (guarda/protecoes.js).
   booleano('protecoes.sessaoFilha', ['protecoes', 'sessaoFilha'], 'protecoes', 'Bloquear sessão claude filha', true, 'desligar'),

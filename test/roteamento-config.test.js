@@ -13,7 +13,8 @@ const com = (valor) => {
   return d;
 };
 
-test('sem arquivo ou sem chave: padrões, todos true, sem aviso', () => {
+test('sem arquivo ou sem chave: padrões, sem aviso; negar N1 e N2 vem desligado (v0.8.0)', () => {
+  assert.deepEqual([PADRAO_ROTEAMENTO.negarN1, PADRAO_ROTEAMENTO.negarN2, PADRAO_ROTEAMENTO.avisos], [false, false, true]);
   for (const d of [com(), com({ repos: [] }), null]) {
     const r = lerConfigRoteamento(d);
     assert.deepEqual(r.config, PADRAO_ROTEAMENTO);
@@ -23,19 +24,20 @@ test('sem arquivo ou sem chave: padrões, todos true, sem aviso', () => {
 });
 
 test('chaves booleanas valem; inválidas usam o padrão com aviso fixo', () => {
-  const r = lerConfigRoteamento(com({ roteamento: { negarN1: false, avisos: 'nao', otimizacoes: { compactar: false, mcpOciosos: 1 } } }));
-  assert.equal(r.config.negarN1, false);
+  const r = lerConfigRoteamento(com({ roteamento: { negarN1: true, negarN2: 1, avisos: 'nao', otimizacoes: { saidaGrande: false, mcpOciosos: 1 } } }));
+  assert.equal(r.config.negarN1, true);
+  assert.equal(r.config.negarN2, false);
   assert.equal(r.config.avisos, true);
-  assert.equal(r.config.otimizacoes.compactar, false);
+  assert.equal(r.config.otimizacoes.saidaGrande, false);
   assert.equal(r.config.otimizacoes.mcpOciosos, true);
-  assert.deepEqual(r.avisos, ['config.json: roteamento.avisos inválido, usando true', 'config.json: roteamento.otimizacoes.mcpOciosos inválido, usando true']);
+  assert.deepEqual(r.avisos, ['config.json: roteamento.negarN2 inválido, usando false', 'config.json: roteamento.avisos inválido, usando true', 'config.json: roteamento.otimizacoes.mcpOciosos inválido, usando true']);
 });
 
 test('JSON quebrado ou roteamento não-objeto: padrões com um aviso; __proto__ ignorado', () => {
   assert.deepEqual(lerConfigRoteamento(com('{')).config, PADRAO_ROTEAMENTO);
   assert.equal(lerConfigRoteamento(com({ roteamento: [] })).avisos.length, 1);
-  const r = lerConfigRoteamento(com('{"roteamento":{"__proto__":{"negarN1":false}}}'));
-  assert.equal(r.config.negarN1, true);
+  const r = lerConfigRoteamento(com('{"roteamento":{"__proto__":{"negarN1":true}}}'));
+  assert.equal(r.config.negarN1, false);
 });
 
 test('revisão do branch, achado 13: roteamento.subir é lido e a N2 respeita a subida', async () => {

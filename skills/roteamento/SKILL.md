@@ -1,6 +1,6 @@
 ---
 name: roteamento
-description: Escolhe modelo, effort e se lança agente ou faz direto. Carregue antes de lançar qualquer agente.
+description: Critério para delegar ou fazer direto, escolher o modelo e o effort de um agente e escrever o brief dele. Use quando houver dúvida se vale delegar, ou com que agente e modelo.
 ---
 
 # Roteamento: modelo, effort e agente
@@ -9,11 +9,11 @@ Instrução do usuário (CLAUDE.md do usuário ou do projeto) prevalece sobre es
 
 ## Fazer direto
 
-Faça direto quando a tarefa cabe em até 3 chamadas de ferramenta e ~50 linhas de saída somadas. Acima disso, lance agente.
+Fazer direto é o padrão. Um agente começa sem o contexto da conversa e devolve só um resumo: vale quando há ganho claro, como os casos abaixo.
 
 ## Lançar agente
 
-- Busca ampla da qual só interessa a conclusão (protege o contexto principal).
+- Busca ampla e volumosa que um modelo mais barato lê por menos, quando um erro dele é fácil de notar.
 - Trabalhos independentes que correm em paralelo.
 - Tarefa longa e bem especificada que um modelo mais barato faz sem errar.
 - Revisão que precisa de olhos frescos.
@@ -41,10 +41,10 @@ Agente desativado: a guarda nega o despacho e indica o substituto; sem substitut
 
 Em ordem:
 1. Acerto domina quando o erro custa caro: produção, dinheiro, autenticação, dado real, ação irreversível.
-2. Senão, o modelo mais barato que acerta de primeira. Retrabalho conta no custo.
+2. Senão, o modelo que acerta de primeira, pela dificuldade da tarefa. Retrabalho conta no custo; entre dois que acertam, o mais barato.
 3. Empate: o mais rápido.
 
-Escada: Haiku → Sonnet → Opus → Fable. Falha ou certeza baixa: suba um degrau, uma vez, nunca em laço.
+Escada: Haiku → Sonnet → Opus → Fable. Falha ou certeza baixa: suba um degrau. Se falhar de novo, reveja o brief antes de subir outra vez.
 
 ## Effort
 
@@ -52,10 +52,7 @@ Decida por despacho pela mesma regra, no parâmetro `effort` do Agent. `max` só
 
 ## Faixa de consumo
 
-O usuário vê o ritmo da semana na linha `7d X% vs Y% esperado → modo …` que o hadouken injeta, e em `/hadouken:consumo` (seção "Limites e ritmo"). O esperado conta só a janela de trabalho (`/hadouken:config janela`).
-
-- `modo econômico` (adiantado mais de 10 pontos): o padrão desce um degrau, exceto no critério 1.
-- `modo folga` (atrasado mais de 10 pontos): o padrão sobe um degrau.
+O hadouken mostra cota e ritmo só ao usuário, nos avisos e em `/hadouken:consumo` (seção "Limites e ritmo"; o esperado conta só a janela de trabalho, `/hadouken:config janela`). Não mude modelo, effort nem método por causa deles, a não ser que o usuário peça.
 
 ## Linha por despacho
 
@@ -71,15 +68,15 @@ Objetivo: <uma frase>
 Arquivos: <caminhos; trechos ou assinaturas que importam>
 Não mexer: <lista>
 Pronto quando: <teste, comando ou saída esperada>
-Relatório: Feito / Evidência / Não feito / Certeza, até 40 linhas
+Relatório: Feito / Evidência / Não feito / Certeza, do tamanho que o resultado pede
 ```
 
 Se o brief não fecha sem adivinhar, a tarefa fica com você, não com um agente barato.
 
 ## Relatório do subagente
 
-Até 40 linhas: Feito / Evidência (comando literal, saída cortada e `arquivo:linha`; sem despejo de arquivo) / Não feito / Certeza (com o motivo). Antes de dizer "pronto", re-rode uma checagem final de aceite (teste, comando ou leitura do diff).
+Do tamanho que o resultado pede, sem cortar achado: Feito / Evidência (comando literal, saída cortada e `arquivo:linha`; sem despejo de arquivo) / Não feito / Certeza (com o motivo). Antes de dizer "pronto", re-rode uma checagem final de aceite (teste, comando ou leitura do diff).
 
-## O que a guarda barra
+## Avisos no despacho
 
-N1 nega `Explore`, `hadouken:busca` ou `hadouken:varredor` em Opus ou Fable, ou com effort `xhigh` ou `max` pedido no despacho. N2 nega `hadouken:busca`, `hadouken:varredor` ou `hadouken:mecanico` com o modelo trocado para Opus ou Fable. Só o usuário solta: `/hadouken:liberar` por um tempo, ou `/hadouken:config agentes <nome> <modelo>`, que grava o modelo ou o effort como padrão do agente.
+O hadouken avisa, e o despacho segue, quando um agente de busca (`Explore`, `hadouken:busca`, `hadouken:varredor`) vai em Opus ou Fable, ou com effort `xhigh` ou `max` (N1), e quando `hadouken:busca`, `hadouken:varredor` ou `hadouken:mecanico` recebe Opus ou Fable (N2). Se a tarefa pede o modelo maior, siga. O usuário pode trocar o aviso por bloqueio (`roteamento.negarN1` e `roteamento.negarN2` em `/hadouken:config`); aí só ele solta, com `/hadouken:liberar` ou `/hadouken:config agentes <nome> <modelo>`.

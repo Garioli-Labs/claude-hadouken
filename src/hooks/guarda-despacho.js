@@ -100,7 +100,9 @@ async function avaliarDespacho(entrada, dir, sessionId, agoraMs, agentes, injeca
   });
 
   const chaves = g.ativas.filter((k) => GERAIS.has(k) || (perfil.modelo === 'fable' && DO_FABLE.has(k)));
-  if (chaves.length > 0) {
+  // v0.8.0: com guarda.interromper desligado (o padrão), a cota não para nem
+  // pergunta, na thread principal e nos subagentes; a barra mostra a trava.
+  if (g.config.interromper && chaves.length > 0) {
     const motivos = g.motivos.filter((mo) => chaves.includes(mo.trava));
     if (!noSubagente && g.config.perguntar) {
       perguntar(msg.p1Perguntar(motivos, agoraMs), injecao);
@@ -116,7 +118,7 @@ async function avaliarDespacho(entrada, dir, sessionId, agoraMs, agentes, injeca
     reg.anexarEvento(dir, 'negado', chaves.join(':'), agoraMs);
     return;
   }
-  if (desp.despachoCaro(perfil) && !g.cobertura.solta.has('despacho-caro')) {
+  if (g.config.interromper && desp.despachoCaro(perfil) && !g.cobertura.solta.has('despacho-caro')) {
     if (!noSubagente && g.config.perguntar) {
       perguntar(msg.caroPerguntar(perfil), injecao);
       reg.anexarEvento(dir, 'perguntado', 'G5', agoraMs);
@@ -127,8 +129,8 @@ async function avaliarDespacho(entrada, dir, sessionId, agoraMs, agentes, injeca
     reg.anexarEvento(dir, 'negado', 'G5', agoraMs);
     return;
   }
-  // Spec roteamento §6: depois das travas e do G5 (foco 2), N1/N2 negam e
-  // A1–A3 avisam. Workflow não tem agente: fica de fora. A negação não para o
+  // Spec roteamento §6: depois das travas e do G5 (foco 2), N1/N2 avisam (ou
+  // negam, com negarN1/negarN2) e A1–A3 avisam. Workflow não tem agente: fica de fora. A negação não para o
   // turno: o modelo relança com o agente barato. emitirJson roda no máximo
   // uma vez: depois do aviso, o resto só grava registros.
   if (entrada.tool_name !== 'Workflow') {
@@ -150,7 +152,7 @@ async function avaliarDespacho(entrada, dir, sessionId, agoraMs, agentes, injeca
       return;
     }
     if (d.decisao === 'avisar') {
-      const aviso = { hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: msg[`${d.regra}_CLAUDE`] } };
+      const aviso = { hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: msg[d.regra.startsWith('N') ? `${d.regra}_AVISO` : `${d.regra}_CLAUDE`] } };
       if (injecao !== null) aviso.hookSpecificOutput.updatedInput = injecao;
       emitir(aviso);
       reg.anexarEvento(dir, 'roteamento-aviso', d.regra, agoraMs);

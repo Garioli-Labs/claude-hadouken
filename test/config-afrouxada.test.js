@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 
 // O fuso da linha do aviso é o local (spec v0.7.0 R-E3): fixo antes de qualquer Date.
 process.env.TZ = 'America/Sao_Paulo';
@@ -101,7 +100,7 @@ test('sem arquivo pendente, ou dir que não é texto: null, sem lançar', () => 
   assert.equal(avisoAfrouxadas(path.join(tmp, 'nao-existe')), null);
 });
 
-test('aviso ilegível, grande, link simbólico ou fora do formato: a linha fixa e o caminho apagado (E3)', () => {
+test('aviso ilegível, grande, link simbólico ou fora do formato: a linha fixa e o caminho apagado (E3)', (t) => {
   const ok = { alvo: 'janela', superficies: ['terminal'], n: 1, ultimo: new Date(T0).toISOString() };
   const com = (alvos, extra = {}) => JSON.stringify({ v: 1, alvos, ...extra });
   const casos = {
@@ -133,7 +132,10 @@ test('aviso ilegível, grande, link simbólico ou fora do formato: a linha fixa 
   const d = novoDir();
   const alvo = path.join(d, 'alvo.json');
   fs.writeFileSync(alvo, com([ok]));
-  fs.symlinkSync(alvo, pendente(d));
+  try { fs.symlinkSync(alvo, pendente(d)); } catch (e) {
+    if (process.platform === 'win32' && e?.code === 'EPERM') return t.diagnostic('link simbólico não conferido: esta conta do Windows não pode criar um');
+    throw e;
+  }
   assert.equal(avisoAfrouxadas(d), LINHA_ILEGIVEL, 'link simbólico');
   assert.equal(fs.lstatSync(pendente(d)).isSymbolicLink(), true, 'a leitura não apaga');
   assert.equal(marcarAfrouxadasVistas(d), true);
@@ -209,7 +211,8 @@ test('superfície ausente vira "desconhecida"; agoraMs inválido não grava e n�
 test('pasta que não existe ou sem permissão de escrita: nada lança (E5)', (t) => {
   assert.doesNotThrow(() => registrarAfrouxada(path.join(tmp, 'nao-existe', 'x'), 'terminal', 'janela', T0));
   assert.doesNotThrow(() => registrarAfrouxada(null, 'terminal', 'janela', T0));
-  if (typeof process.getuid === 'function' && process.getuid() === 0) return t.skip('root escreve em pasta sem permissão');
+  if (process.platform === 'win32') return t.diagnostic('pasta sem permissão não conferida: no Windows o chmod não fecha a pasta');
+  if (process.getuid() === 0) return t.skip('root escreve em pasta sem permissão');
   const d = novoDir();
   fs.chmodSync(d, 0o500);
   try {
@@ -221,7 +224,7 @@ test('pasta que não existe ou sem permissão de escrita: nada lança (E5)', (t)
 
 // ---- Trava própria do aviso e consumo só do que foi lido (2ª auditoria, achado F) ----
 
-const MODULO = fileURLToPath(new URL('../src/config/afrouxada.js', import.meta.url));
+const MODULO = new URL('../src/config/afrouxada.js', import.meta.url).href;
 const registrarEmProcesso = (d, alvo) => new Promise((resolve, reject) => {
   const filho = spawn(process.execPath, ['--input-type=module', '-e',
     `import { registrarAfrouxada } from ${JSON.stringify(MODULO)}; process.stdout.write(JSON.stringify(registrarAfrouxada(${JSON.stringify(d)}, 'terminal', ${JSON.stringify(alvo)}, ${T0})));`],
@@ -238,6 +241,7 @@ test('24 processos registrando juntos: os 24 alvos ficam no aviso (sem perda por
   const saidas = await Promise.all(alvos.map((a) => registrarEmProcesso(d, a)));
   for (const s of saidas) assert.deepEqual(JSON.parse(s), { ok: true });
   assert.deepEqual(lerPendente(d).alvos.map((a) => a.alvo).sort(), [...alvos].sort());
+  assert.equal(lerEventos(d, T0).filter((e) => e.tipo === 'config-afrouxada').length, 24, 'o histórico também guarda os 24');
   assert.equal(fs.existsSync(path.join(d, 'config-afrouxada-avisar.lock')), false, 'a trava sai ao fim');
 });
 

@@ -5,12 +5,13 @@ import { ARQ_CONFIG } from '../guarda/config.js';
 
 // Chave `roteamento` do config.json (spec roteamento §6.3 e §9), no mesmo
 // jeito de guardaDaConfig: só propriedade própria, só booleano; o que não
-// passa usa o padrão (true) e gera aviso de texto fixo com o nome vindo
-// desta tabela. Nunca lança.
+// passa usa o padrão e gera aviso de texto fixo com o nome vindo desta
+// tabela. Nunca lança. v0.8.0 (decisão do Sr. Garioli, 2026-12-18): N1 e N2
+// avisam por padrão; negar é opção de quem liga.
 const CONFIG_MAX_BYTES = 64 * 1024;
 export const PADRAO_ROTEAMENTO = Object.freeze({
-  negarN1: true, negarN2: true, avisos: true, sugerirSessao: true,
-  otimizacoes: Object.freeze({ leiturasRepetidas: true, saidaGrande: true, mcpOciosos: true, contextoFixo: true, compactar: true }),
+  negarN1: false, negarN2: false, avisos: true, sugerirSessao: true,
+  otimizacoes: Object.freeze({ leiturasRepetidas: true, saidaGrande: true, mcpOciosos: true, contextoFixo: true }),
   subir: Object.freeze({}),
 });
 const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -30,7 +31,7 @@ export function roteamentoDaConfig(valor) {
       const v = proprio(r, k);
       if (v === undefined) continue;
       if (typeof v === 'boolean') config[k] = v;
-      else avisos.push(`config.json: roteamento.${k} inválido, usando true`);
+      else avisos.push(`config.json: roteamento.${k} inválido, usando ${PADRAO_ROTEAMENTO[k]}`);
     }
     const o = proprio(r, 'otimizacoes');
     if (o !== undefined && !ehObjeto(o)) avisos.push('config.json: roteamento.otimizacoes inválido, usando os padrões');

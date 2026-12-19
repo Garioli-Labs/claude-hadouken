@@ -29,7 +29,7 @@ test('conta só eventos dos últimos 7 dias', () => {
   eventos(dir, [['negado', AGORA - DIA], ['perguntado', AGORA - 2 * DIA], ['negado', AGORA - 8 * DIA], ['liberacao', AGORA - DIA], ['troca-bloqueada', AGORA - DIA]]);
   despachos(dir, [['negar', 'N1', AGORA - DIA], ['avisar', 'A2', AGORA - DIA], ['passar', null, AGORA - DIA], ['negar', 'N2', AGORA - 9 * DIA]]);
   const r = resumoEconomia({ dir, agoraMs: AGORA });
-  assert.deepEqual(r.contagens, { guarda: 2, trocas: 1, rebaixamentos: 2 });
+  assert.deepEqual(r.contagens, { guarda: 2, trocas: 1, rebaixamentos: 1 });
 });
 
 test('sem base medida: sem tokens, e o texto ainda diz estimativa', () => {

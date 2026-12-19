@@ -90,6 +90,12 @@
     "PostModelSwitch": [
       { "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/modelo-trocado.js"], "timeout": 5 } ] }
     ],
+    "PreCompact": [
+      { "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/antes-do-resumo.js"], "timeout": 5 } ] }
+    ],
+    "PostCompact": [
+      { "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/compactacao.js"], "timeout": 5 } ] }
+    ],
     "ConfigChange": [
       { "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/guarda-config.js"], "timeout": 10 } ] }
     ],

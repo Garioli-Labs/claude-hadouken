@@ -71,6 +71,7 @@ test('P1: exceção depois da avaliação deixa o despacho passar e registra err
   const home = novoHome();
   comHome(home, () => registrarSessao('s1', Date.now()));
   gravarEstadoDisparado(home);
+  fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ guarda: { interromper: true } }));
   // Pré-carregado no filho: a escrita no stdout lança (emitirJson do deny).
   const preload = path.join(home, 'stdout-quebrado.cjs');
   fs.writeFileSync(preload, "process.stdout.write = () => { throw new Error('stdout quebrado'); };\n");

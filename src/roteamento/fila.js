@@ -12,12 +12,9 @@ const VELHO_MS = 24 * 3_600_000;
 const APAGAR_MAX = 50;
 
 export const TEXTOS = Object.freeze({
-  'effort-medium': Object.freeze({ linha: 'hadouken: as últimas respostas são trabalho simples; sugira ao usuário /effort medium (economiza sem perder qualidade aqui).', marca: '↓ effort medium' }),
-  'model-sonnet': Object.freeze({ linha: 'hadouken: as últimas respostas são trabalho simples; sugira ao usuário /model sonnet.', marca: '↓ sonnet' }),
-  'effort-high': Object.freeze({ linha: 'hadouken: sinais de dificuldade (testes falhando, edições desfeitas); sugira ao usuário /effort high.', marca: '↑ effort high' }),
-  O5: Object.freeze({ linha: 'hadouken: contexto alto e cache caindo; sugira ao usuário /compact agora, ou uma sessão nova com um resumo.', marca: '⇣ compact' }),
-  O1: Object.freeze({ linha: 'hadouken: o mesmo arquivo grande foi lido inteiro várias vezes; leia só o trecho (offset/limit) ou use Grep.', marca: null }),
-  O2: Object.freeze({ linha: 'hadouken: um comando devolveu mais de 30 KB; filtre (grep, head, tail) ou mande a saída para um arquivo e leia o fim.', marca: null }),
+  'effort-high': Object.freeze({ linha: 'hadouken: sinais de dificuldade nas últimas respostas (comando falhando de novo ou edição desfeita). O usuário pode subir o effort com /effort high.', marca: '↑ effort high' }),
+  O1: Object.freeze({ linha: 'hadouken: o mesmo arquivo grande foi lido inteiro várias vezes; o Read aceita offset e limit, e o Grep acha o trecho.', marca: null }),
+  O2: Object.freeze({ linha: 'hadouken: um comando devolveu mais de 30 KB; filtrada ou gravada em arquivo, a saída ocupa menos contexto.', marca: null }),
 });
 
 const arquivo = (dir, id) => path.join(dir, DIR_SESSOES, `${id}.json`);

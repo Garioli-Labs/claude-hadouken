@@ -123,15 +123,16 @@ const CASOS = [
 
 for (const [chave, script, entrada] of CASOS) {
   test(`§12.2 ${script}: nega ligado, passa desligado`, () => {
-    const ligado = novoHome();
+    const guarda = { interromper: true }; // a sessão filha só é negada com ele (v0.8.0)
+    const ligado = novoHome({ guarda });
     assert.match(rodar(script, entrada(ligado), ligado), /deny|block/, 'controle: ligado nega');
-    const desligado = novoHome({ protecoes: { [chave]: false } });
+    const desligado = novoHome({ guarda, protecoes: { [chave]: false } });
     assert.equal(rodar(script, entrada(desligado), desligado).trim(), '', 'desligado passa calado');
   });
 }
 
 test('§12.1 guarda-filha usa o cwd do stdin', () => {
-  const home = novoHome();
+  const home = novoHome({ guarda: { interromper: true } }); // sem ele a P4 nem avalia
   const saida = rodar('guarda-filha.js', { session_id: SID, cwd: CWD, tool_name: 'Bash', tool_input: { command: `node "${CWD}/x.mjs" $HOME *.js` } }, home);
   assert.equal(saida.trim(), '');
 });

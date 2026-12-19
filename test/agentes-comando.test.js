@@ -485,7 +485,7 @@ function gravarEstado(home) {
 }
 // Guarda ligada (padrão), sem pergunta: a negação é um deny, não um ask.
 function homeDaGuarda() {
-  const home = novoHome({ guarda: { perguntar: false } });
+  const home = novoHome({ guarda: { perguntar: false }, roteamento: { negarN1: true, negarN2: true } });
   gravarEstado(home);
   const antes = process.env.HADOUKEN_HOME;
   process.env.HADOUKEN_HOME = home;
