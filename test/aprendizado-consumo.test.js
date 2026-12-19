@@ -181,7 +181,7 @@ function promptComHistorico(ligado) {
   const r = hook('prompt-submit.js', d, { session_id: id, hook_event_name: 'UserPromptSubmit', prompt: 'oi' });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stderr, '');
-  const texto = JSON.parse(r.stdout).hookSpecificOutput.additionalContext;
+  const texto = JSON.parse(r.stdout).systemMessage;
   const projecao = texto.split('\n').filter((l) => l.startsWith('hadouken: no ritmo atual'));
   const memoria = JSON.parse(fs.readFileSync(path.join(d, 'projecao.json'), 'utf8'));
   return { projecao, faixa: memoria[id]?.five_hour?.faixa };

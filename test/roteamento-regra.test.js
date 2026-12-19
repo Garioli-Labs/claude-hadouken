@@ -70,10 +70,10 @@ test('regra curta: linha completa do auditor', () => {
 
 // ===================== Mutação (Tarefa 13, M1a): textos fixos e o "use para" de cada agente
 
-test('regra curta: abertura e fechamento literais; o fechamento manda fazer direto, sem agente', () => {
+test('regra curta: abertura e fechamento literais; fazer direto é o padrão, dito como fato', () => {
   const linhas = linhasRegra(paletaEfetiva());
-  assert.equal(linhas[0], 'Roteamento: antes de lançar um agente, carregue hadouken:roteamento.');
-  assert.equal(linhas.at(-1), 'Cabe em poucas chamadas sobre arquivos conhecidos: faça direto, sem agente.');
+  assert.equal(linhas[0], 'Roteamento: agentes disponíveis, com modelo·effort e uso. O critério para delegar e o formato do brief estão em hadouken:roteamento.');
+  assert.equal(linhas.at(-1), 'Fazer direto é o padrão: um agente começa sem o contexto da conversa e devolve só um resumo.');
   assert.deepEqual(linhasRegra(null), [linhas[0], linhas.at(-1)]);
 });
 

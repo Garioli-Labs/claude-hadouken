@@ -12,7 +12,7 @@ import { decimal, horaLocal, quandoLocal, janelaValida, numeroFinito, TOLERANCIA
 // Spec v0.4.0 §10, item 1: sem leitura fresca nem piso, a linha diz desde
 // quando não há leitura e o último modo conhecido; sem leitura nenhuma, esta.
 export const LINHA_SEM_LEITURA_NUNCA = 'Consumo ainda sem leitura nesta máquina.';
-// Rótulos dos modos de 7d nas linhas ao Claude.
+// Rótulos dos modos de 7d nas linhas ao usuário.
 const NOME_MODO = Object.freeze({ __proto__: null, normal: 'normal', economico: 'econômico', folga: 'folga', 'so-leitura': 'só leitura' });
 const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -107,7 +107,7 @@ export function linhaSemLeitura(ultima, agoraMs, trabalho = null) {
       ? faixa7d({ usado: f7.used_percentage, resetsAt: f7.resets_at, agoraMs: desdeMs, trabalho }).faixa
       : 'normal';
     const quando = quandoLocal(desdeMs / 1000, agoraMs);
-    return `Consumo sem leitura nova desde ${quando}; trate como o último modo conhecido (${NOME_MODO[faixa] ?? 'normal'}).`;
+    return `Consumo sem leitura nova desde ${quando}; último modo conhecido (${NOME_MODO[faixa] ?? 'normal'}).`;
   } catch {
     return LINHA_SEM_LEITURA_NUNCA;
   }
@@ -189,15 +189,15 @@ function linha5h(faixa, anterior, f5, agoraMs) {
     if (perto) return `5h voltou a ${em(f5, reset)}: sem mudança de ritmo.`;
     switch (faixa) {
       case 'atencao': return `5h voltou a ${em(f5, reset)}: faixa atenção.`;
-      case 'serializar': return `5h voltou a ${em(f5, reset)}: ainda serializar — sem Workflow nem subagentes em paralelo.`;
+      case 'serializar': return `5h voltou a ${em(f5, reset)}: ainda uso alto; para poupar, peça uma tarefa por vez.`;
       default: return `5h voltou a ${em(f5)}: faixa normal.`;
     }
   }
   if (perto) return `5h em ${em(f5, reset)}: sem mudança de ritmo.`;
   switch (faixa) {
     case 'atencao': return `5h em ${em(f5, reset)}: atenção ao ritmo.`;
-    case 'serializar': return `5h em ${em(f5, reset)}: serializar — sem Workflow nem subagentes em paralelo.`;
-    case 'fechar': return `5h em ${em(f5)}: fechar a tarefa em curso e não abrir etapa nova; reset às ${horaLocal(f5.resets_at)} (o usuário vê as opções em /rate-limit-options). Se agendar a volta, marque ${horaLocal(f5.resets_at + VOLTA_S)}.`;
+    case 'serializar': return `5h em ${em(f5, reset)}: uso alto; para poupar, peça uma tarefa por vez.`;
+    case 'fechar': return `5h em ${em(f5)}: perto do limite, bom momento para fechar a tarefa em curso; reset às ${horaLocal(f5.resets_at)} (opções em /rate-limit-options). Se agendar a volta, marque ${horaLocal(f5.resets_at + VOLTA_S)}.`;
     default: return null;
   }
 }
@@ -205,9 +205,9 @@ function linha5h(faixa, anterior, f5, agoraMs) {
 function linha7d(faixa, f7, esperado, agoraMs, ritmoH, trabalho) {
   const base = `7d ${em(f7)} vs ${pct(esperado)} esperado`;
   switch (faixa) {
-    case 'economico': return `${base} → modo econômico: o padrão de modelo e effort desce um degrau, exceto em tarefa de erro caro; menos volume e paralelismo, sem cortar testes nem review${parteRitmo(f7, ritmoH, agoraMs, trabalho)}.`;
-    case 'folga': return `${base} → modo folga: o padrão de modelo e effort sobe um degrau; qualidade (review extra), não volume.`;
-    case 'so-leitura': return `7d em ${em(f7)} com reset ${quandoLocal(f7.resets_at, agoraMs)}: só leitura; recomendar parar.`;
+    case 'economico': return `${base} → modo econômico: semana adiantada; o Claude segue no mesmo modelo e effort, só você decide poupar${parteRitmo(f7, ritmoH, agoraMs, trabalho)}.`;
+    case 'folga': return `${base} → modo folga: sobra cota na semana; dá para pedir modelo maior, mais effort ou uma review extra.`;
+    case 'so-leitura': return `7d em ${em(f7)} com reset ${quandoLocal(f7.resets_at, agoraMs)}: quase no limite; para poupar, deixe só leitura até o reset.`;
     default: return `${base} → modo normal.`;
   }
 }
@@ -237,14 +237,14 @@ function tabelaProjecao(limiares, janela) {
 // A linha fixa do aviso de projeção: só rótulos do código, horários
 // formatados e o número de sessões ativas (spec v0.2.0 §12.7). 5h com a hora
 // local; 7d com quandoLocal (spec v0.4.0 §10, item 7: nunca só o dia da
-// semana). A última frase é a de §8.1, regra 2 (§10, item 2).
-const FRASE_DECISAO = 'Se isso conflitar com uma decisão explícita do usuário, pergunte antes de mudar o plano.';
+// semana). v0.8.0: todo texto deste arquivo é para o usuário, nunca para o
+// Claude (systemMessage): informa e sugere, não dá ordem de trabalho.
 function linhaProjecao(janela, quandoMs, resetsAt, sessoes, agoraMs) {
   const n = Number.isInteger(sessoes) && sessoes >= 2 && sessoes <= MAX_SESSOES_ATIVAS ? ` (${sessoes} sessões ativas)` : '';
   const tempos = janela === 'five_hour'
     ? `às ${horaLocal(quandoMs / 1000)}, antes do reset das ${horaLocal(resetsAt)}`
     : `${quandoLocal(quandoMs / 1000, agoraMs)}, antes do reset ${quandoLocal(resetsAt, agoraMs)}`;
-  return `hadouken: no ritmo atual${n}, ${ROTULO_PROJECAO[janela]} chega a 100% ${tempos}. Reduza o paralelismo ou serialize. ${FRASE_DECISAO}`;
+  return `hadouken: no ritmo atual${n}, ${ROTULO_PROJECAO[janela]} chega a 100% ${tempos}. Para durar mais, peça menos trabalho em paralelo.`;
 }
 
 // Aviso de projeção da sessão (spec v0.2.0 §12, avisos ao Claude).

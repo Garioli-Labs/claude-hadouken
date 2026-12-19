@@ -14,7 +14,7 @@ import { anexarEvento } from '../guarda/registros.js';
 
 export const ARQUIVOS_ESTADO = Object.freeze([
   'estado.json', 'conta-plano.json', 'liberacao.json', 'guarda-eventos.json', 'alertas.json', 'projecao.json',
-  'uso-oficial.json', 'config.json', 'saude-avisos.json', 'tetos.json', 'saude-modo.json',
+  'uso-oficial.json', 'config.json', 'saude-avisos.json', 'tetos.json', 'saude-modo.json', 'dicas.json',
 ]);
 const COPIAS_MAX = 3;
 export const MARCA_QUARENTENA = '.corrompido-';

@@ -178,11 +178,12 @@ test('N1/N2: hadouken:varredor com model opus explícito é negado (guarda ligad
   assert.equal(av({ perfil: perfil('hadouken:varredor', 'haiku', 'medium', 'frontmatter') }).decisao, 'passar');
 
   const home = sessaoArmada();
+  fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ guarda: { perguntar: false }, roteamento: { negarN1: true, negarN2: true } }));
   const o = saida(rodar('guarda-despacho.js', despacho({ subagent_type: 'hadouken:varredor', model: 'opus', prompt: 'x', description: 'y' }), home));
   assert.equal(o.hookSpecificOutput.permissionDecision, 'deny');
   assert.equal(o.hookSpecificOutput.permissionDecisionReason, mensagens.N1_CLAUDE);
   const h2 = sessaoArmada();
-  fs.writeFileSync(path.join(h2, 'config.json'), JSON.stringify({ guarda: { perguntar: false }, roteamento: { negarN1: false } }));
+  fs.writeFileSync(path.join(h2, 'config.json'), JSON.stringify({ guarda: { perguntar: false }, roteamento: { negarN2: true } }));
   const o2 = saida(rodar('guarda-despacho.js', despacho({ subagent_type: 'hadouken:varredor', model: 'opus', prompt: 'x', description: 'y' }), h2));
   assert.equal(o2.hookSpecificOutput.permissionDecisionReason, mensagens.N2_CLAUDE);
 });
@@ -212,7 +213,7 @@ test('A1: revisor em fable explícito não avisa; implementador em fable avisa; 
   const imp = saida(rodar('guarda-despacho.js', despacho({ subagent_type: 'hadouken:implementador', model: 'fable', prompt: 'x', description: 'y' }), home, { CLAUDE_EFFORT: 'high' }));
   assert.equal(imp.hookSpecificOutput.additionalContext, mensagens.A1_CLAUDE);
 
-  assert.equal(mensagens.A1_CLAUDE, 'hadouken (aviso): despacho em Fable ou effort max fora de hadouken:revisor e hadouken:auditor. Fable só vale para segurança, autenticação, dinheiro e arquitetura; no resto use hadouken:revisor ou hadouken:implementador.');
+  assert.equal(mensagens.A1_CLAUDE, 'hadouken (aviso): despacho em Fable ou effort max fora de hadouken:revisor e hadouken:auditor. É a opção mais cara; costuma compensar em segurança, autenticação, dinheiro, arquitetura e problemas difíceis.');
   assert.doesNotMatch(mensagens.A1_CLAUDE, /revisor-critico|executor/);
 });
 

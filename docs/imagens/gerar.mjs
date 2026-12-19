@@ -144,13 +144,13 @@ gravar('barra-calma.svg', janela({
 const comSessao = formatarBarra({
   entrada: sessao,
   cor: true,
-  versao: '0.7.0',
+  versao: '0.8.0',
   sessao: '3f2a9c1e-7b4d-4e21-9a0c-5d6e7f8a9b01',
   partes: { modelo: true, ctx: true, cache: true, sessao: true, versao: true },
 });
 gravar('barra-sessao.svg', janela({
   titulo: 'barra de status com o id da sessão',
-  descricao: 'Barra de status do hadouken com a caixa "id da sessão" marcada: Opus 5.5·high; contexto em 37% e acerto de cache em 92%; depois o id inteiro da sessão, sem rótulo, e por último hadouken 0.7.0.',
+  descricao: 'Barra de status do hadouken com a caixa "id da sessão" marcada: Opus 5.5·high; contexto em 37% e acerto de cache em 92%; depois o id inteiro da sessão, sem rótulo, e por último hadouken 0.8.0.',
   linhas: [deAnsi(comSessao)],
 }));
 

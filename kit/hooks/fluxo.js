@@ -4,18 +4,21 @@
 // não importa nada de forma estática: a avaliação das dependências mora em
 // ./dependencias.js e a régua em ./regua.js, carregados com import() dentro de
 // try, sem sintaxe que exija ESM (funciona como CommonJS). Qualquer exceção
-// (módulo ausente, leitura, avaliação) → o additionalContext com a régua padrão
-// embutida abaixo, sem aviso.
+// (módulo ausente, leitura, avaliação) → o additionalContext com a linha da
+// régua padrão abaixo, sem aviso.
 // Até 2 400 caracteres e 5 linhas (o teste confere): a linha de abertura, a
-// régua (até 2 000 caracteres, prefixo incluído) e a linha de Web/Grafo/consumo.
+// régua (até 2 000 caracteres, prefixo incluído) e a linha de Web/Grafo.
 // As citadas com / só o usuário aciona (disable-model-invocation no autor do
 // plugin): o modelo as sugere, não as aciona (C1 da revisão final).
-const ABERTURA = 'hadouken-kit: acione as skills sozinho, no momento certo; as citadas com / só o usuário aciona: no momento delas, sugira que ele digite o comando (tabela: hadouken-kit:fluxo).';
-const FINAL = 'Web: hadouken-kit:yu-ux-web-expert. Grafo do código: hadouken-kit:graphify. Antes de etapa cara (Fable, muitos subagentes, Workflow), leia a linha de consumo.';
+// v0.8.0 (decisão do mantenedor, 2026-12-18): régua curta, sem ordens. O texto
+// diz o que existe e onde está o mapa; a lista por etapa só entra quando o
+// usuário ou o repositório montou a própria régua.
+const ABERTURA = 'hadouken-kit: skills opcionais, para quando a tarefa pede; nenhuma etapa é obrigatória. O mapa completo, com o caso de uso de cada uma, está em hadouken-kit:fluxo. As citadas com / só o usuário digita.';
+const FINAL = 'Web: hadouken-kit:yu-ux-web-expert. Grafo do código: hadouken-kit:graphify.';
 
-// A régua padrão (kit/regua-padrao.json) já renderizada: vale quando o regua.js
-// não carrega. test/kit-regua.test.js garante que é igual à renderizada.
-const REGUA_RESERVA = 'Régua (padrão): Ideia → superpowers:brainstorming (alt.: mattpocock-skills:grilling — plano ou decisão a pôr à prova | /mattpocock-skills:grill-with-docs — projeto tem glossário/ADRs); Protótipo → mattpocock-skills:prototype (alt.: /mattpocock-skills:handoff — contexto longo ou troca de sessão); Registrar a forma → superpowers:brainstorming (alt.: /mattpocock-skills:to-spec — a conversa já decidiu tudo); Auditoria da spec → agente hadouken:auditor; Quebrar o trabalho → superpowers:writing-plans (alt.: /mattpocock-skills:to-tickets — vai para um tracker | /mattpocock-skills:wayfinder — não cabe numa sessão); Executar → superpowers:subagent-driven-development; Teste e bug → superpowers:test-driven-development, superpowers:systematic-debugging (alt.: mattpocock-skills:diagnosing-bugs — lentidão ou regressão); Revisar → superpowers:requesting-code-review, mattpocock-skills:code-review; Mutação → hadouken-kit:mutacao; Auditoria do diff → agente hadouken:auditor; Transversais: mattpocock-skills:codebase-design — interface ou costura de módulo; /mattpocock-skills:improve-codebase-architecture — o mesmo atrito se repete; mattpocock-skills:domain-modeling — termo novo ou decisão de arquitetura; mattpocock-skills:research — fato de doc/API a confirmar; /mattpocock-skills:triage — issues/PRs a separar; /mattpocock-skills:teach — o usuário quer aprender; mattpocock-skills:pr — corpo de PR; mattpocock-skills:wizard — passo só do usuário; poka-yoke:audit — segurança; poka-yoke:retro — depois de incidente';
+// A régua padrão em uma linha. Inteira, por etapa (kit/regua-padrao.json), ela
+// está em /hadouken-kit:regua e na skill hadouken-kit:fluxo.
+const REGUA_PADRAO = 'Régua (padrão): superpowers (ideia, plano, execução, teste, revisão); mattpocock-skills (pôr um plano à prova, protótipo, desenho de módulo, domínio, pesquisa, revisão de branch, corpo de PR); poka-yoke (segurança e incidentes); hadouken-kit:mutacao (teste de mutação). Por etapa: /hadouken-kit:regua.';
 
 // IIFE async, não await de topo: sem o package.json do kit ao lado, o Node
 // lê este arquivo como CommonJS, e await de topo seria erro de sintaxe (hook
@@ -28,8 +31,8 @@ const REGUA_RESERVA = 'Régua (padrão): Ideia → superpowers:brainstorming (al
   } catch { /* sem aviso */ }
   try {
     regua = (await import('./regua.js')).reguaDaSessao();
-  } catch { /* régua padrão embutida */ }
-  const texto = typeof regua?.texto === 'string' && regua.texto !== '' ? regua.texto : REGUA_RESERVA;
+  } catch { /* régua padrão */ }
+  const texto = typeof regua?.texto === 'string' && regua.texto !== '' ? regua.texto : REGUA_PADRAO;
   const avisos = [aviso, ...(Array.isArray(regua?.avisos) ? regua.avisos : [])].filter((a) => typeof a === 'string' && a !== '');
   const saida = { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: [ABERTURA, texto, FINAL].join('\n') } };
   if (avisos.length > 0) saida.systemMessage = avisos.join('\n');

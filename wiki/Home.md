@@ -15,8 +15,9 @@ Plugin do Claude Code que mostra o consumo real (sessão de 5 horas, semana, sem
 - [Limites e configuração](Limites)
 - [hadouken-kit](Kit) e [hadouken-rea](REA)
 - [Comandos](Comandos)
+- [Boas práticas com o Claude](Boas-praticas)
 - [Problemas comuns](Problemas-comuns), incluindo "atualizei e o plugin sumiu"
-- Nesta página: [Instalação](#instalação), [Roteiro](#roteiro), [Notas de quebra da 0.7.0](#notas-de-quebra-da-070), [da 0.6.0](#notas-de-quebra-da-060), [Contribuindo](#contribuindo) e [Licença](#licença)
+- Nesta página: [Instalação](#instalação), [Roteiro](#roteiro), [Notas de quebra da 0.8.0](#notas-de-quebra-da-080), [da 0.7.0](#notas-de-quebra-da-070), [da 0.6.0](#notas-de-quebra-da-060), [Contribuindo](#contribuindo) e [Licença](#licença)
 
 ## Por que existe
 
@@ -43,7 +44,7 @@ O plugin faz quatro coisas:
 
    ![Item do hadouken na barra de status do VS Code, com o mouse em cima: 5h 42% · sem 59% · Fable 71%. A dica mostra, por janela, a porcentagem, o reinício e a previsão: sessão de 5h em 42%, reinicia às 15:30 e, nesse ritmo, esgota por volta das 14:04; semana de todos os modelos em 59%, não esgota antes do reinício de segunda às 22:00; semana do Fable em 71%, esgota segunda de manhã. Depois, 2 sessões ativas, a idade da leitura oficial (12 s) e a fonte: statusline do Claude Code e claude /usage, sem tokens](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/painel.svg)
 
-3. **Avisos curtos para o Claude.** Quando uma janela muda de faixa (por exemplo, a de 5 horas passa de 80 %), ou quando o ritmo atual a leva a 100 % antes do reset, o Claude recebe uma linha no contexto e ajusta o jeito de trabalhar.
+3. **Avisos curtos para você.** Quando uma janela muda de faixa (por exemplo, a de 5 horas passa de 80 %), ou quando o ritmo atual a leva a 100 % antes do reset, você vê uma linha no chat. O Claude não recebe esses avisos e não muda o jeito de trabalhar por causa da cota.
 4. **Um relatório sob demanda**, `/hadouken:consumo`: para onde foram os tokens (por projeto, modelo, subagentes e sessão, e quanto pesou cada sessão aberta na última hora) e os minutos do GitHub Actions.
 
 > [!TIP]
@@ -199,9 +200,17 @@ O plugin completo tem quatro subprojetos, cada um com spec, plano e revisão pr�
 - **v0.5.9** = planos Pro, Max e Ultra; o kit só com as skills do Garioli e sugestão das de terceiros; a barra em cada perfil do VS Code; uma conta do Claude Code por janela.
 - **v0.5.10** = no macOS, a RAM livre passa a contar a memória disponível (a leitura oficial do uso e o aviso de RAM voltam a funcionar) e o próprio Claude deixa de ser sugerido para fechar; a extensão do VS Code não fica mais presa no módulo antigo depois de uma atualização.
 - **v0.6.0** = a paleta de dez agentes (`hadouken:busca`, `varredor`, `pesquisa`, `mecanico`, `implementador-mecanico`, `implementador`, `revisor`, `auditor`, `e2e` e `redator`), com o modelo e o effort de cada um mudando pelo `/hadouken:agentes` (na 0.7.0, `/hadouken:config agentes`; veja [Comandos](Comandos#agentes-que-o-claude-usa)); a janela de trabalho do ritmo, pelo `/hadouken:janela` (na 0.7.0, `/hadouken:config janela`; veja [A janela de trabalho](Guarda-de-consumo#a-janela-de-trabalho)); o `hadouken-kit` 1.3.0, que desliga a cópia em dobro que ele instalou (veja [Dependências e cópias em dobro](Kit#dependências-e-cópias-em-dobro)), com a régua de desenvolvimento, a auditoria e o teste de mutação; e a skill `roteamento` reescrita, com o critério de modelo e effort, o brief e o relatório do subagente. Antes de atualizar, leia as [notas de quebra](#notas-de-quebra-da-060).
-- **v0.7.0** (esta) = o `/hadouken:config` como entrada central da configuração (painel no terminal e forma digitada, com `agentes` e `janela` dentro; `/hadouken:limites` só numérico) e o id da sessão na barra, com cinco caixas para escolher o que ela mostra.
-- **v0.8.0** = avisos no [app de celular] (prioridade), no WhatsApp ou nos dois, à escolha do usuário (pushes e tarefas concluídas). Ganha spec própria, e a segurança é pré-condição: a credencial fica fora do repo, a ativação é por projeto e as mensagens levam o mínimo, sem código, caminhos pessoais nem segredos.
+- **v0.7.0** = o `/hadouken:config` como entrada central da configuração (painel no terminal e forma digitada, com `agentes` e `janela` dentro; `/hadouken:limites` só numérico) e o id da sessão na barra, com cinco caixas para escolher o que ela mostra.
+- **v0.8.0** (esta) = qualidade primeiro. A cota avisa e não interrompe; os avisos de consumo, ritmo e RAM vão só a você, fora do contexto do Claude; o roteamento informa em vez de bloquear; a régua do kit (1.4.0) vira um resumo opcional; os seus pedidos voltam ao Claude depois de cada resumo da conversa; o limite de contexto fica à vista; e entram as dicas e o guia de [boas práticas](Boas-praticas), com o advisor. Leia as [notas de quebra](#notas-de-quebra-da-080).
+- **v0.8.1** = orientação para desenho técnico (IFC, DWG e outros).
 - **v1.0** = A + B + C + D.
+
+### Notas de quebra da 0.8.0
+
+- **A cota não interrompe mais.** Para a guarda voltar a perguntar ou bloquear: `/hadouken:config guarda.interromper liga`. O bloqueio de sessões `claude` abertas pelo Claude também só vale com essa opção. A proteção dos arquivos do hadouken continua.
+- **Modelo forte em busca só gera aviso.** Para voltar a bloquear: `/hadouken:config roteamento.negarN1 liga` e `/hadouken:config roteamento.negarN2 liga`.
+- **O Claude deixa de ver cota, ritmo e RAM.** Com a memória cheia, ele não reduz o ritmo sozinho: peça `/hadouken:saude leve`.
+- **Palavras suas voltam ao contexto depois de um resumo** ([como funciona](Avisos-e-alertas#seus-pedidos-depois-de-um-resumo-v080)). Para desligar: `/hadouken:config alertas.pedidos desliga`.
 
 ### Notas de quebra da 0.7.0
 

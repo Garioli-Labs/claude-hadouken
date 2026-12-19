@@ -396,7 +396,7 @@ test('trava: com exatamente 10 s ainda vale (retém); com 10 s e 1 ms vence (tra
 test('versaoConfig: pasta dentro de um arquivo é ausente; pasta sem permissão de leitura é ilegível; erro na leitura dos bytes é ilegível (trava.js:34, 39)', (t) => {
   const d = novo({ a: 1 });
   assert.equal(versaoConfig(path.join(arq(d), 'dentro')), 'ausente');
-  if (process.getuid?.() !== 0) {
+  if (process.platform !== 'win32' && process.getuid() !== 0) { // no Windows o chmod não fecha a pasta
     const fechada = novo({ a: 1 });
     fs.chmodSync(fechada, 0o000);
     try { assert.equal(versaoConfig(fechada), 'ilegivel'); } finally { fs.chmodSync(fechada, 0o755); }

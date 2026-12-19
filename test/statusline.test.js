@@ -384,7 +384,7 @@ test('leitura velha de sessao ociosa nao baixa o snapshot da conta', () => {
   assert.equal(b.stdout, BARRA_SESSAO);
   const estadoDe = () => validarEstado(lerJson(path.join(home, 'estado.json')).valor, Date.now());
   const vistoB = avaliarAlertas({ limites: limitesValidos(estadoDe(), Date.now()), anteriores: null, sessionId: 'sessaoB', agoraMs: Date.now() });
-  assert.ok(vistoB.linhas.some((l) => /serializar/.test(l)), JSON.stringify(vistoB.linhas));
+  assert.ok(vistoB.linhas.some((l) => /uso alto/.test(l)), JSON.stringify(vistoB.linhas));
   const a = rodar(JSON.stringify(entradaValida({ session_id: 'sessaoA', rate_limits: limites(60, s + 3603) })), home);
   assert.equal(a.status, 0, a.stderr);
   assert.equal(a.stdout, BARRA_SESSAO);

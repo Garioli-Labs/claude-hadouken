@@ -42,7 +42,7 @@ async function decidir(entrada, dir, agoraMs, depois) {
     dirProjeto: typeof entrada.cwd === 'string' ? entrada.cwd : undefined,
     disparar: (o) => { depois.pedido = o; },
   });
-  return relatorioSaude({ dir, agoraMs, raizPlugin: process.env.CLAUDE_PLUGIN_ROOT });
+  return relatorioSaude({ dir, agoraMs, raizPlugin: process.env.CLAUDE_PLUGIN_ROOT, sessionId: entrada.session_id, cwd: entrada.cwd });
 }
 
 rodarHook(async (entrada) => {
