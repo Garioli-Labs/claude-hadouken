@@ -29,6 +29,7 @@ const doItem = (id) => (typeof id === 'string' && Object.hasOwn(ITEM, id) ? ITEM
 // id da guarda → chave em ConfigGuarda.
 const CHAVE_GUARDA = Object.freeze({
   'guarda.ligada': 'ligada',
+  'guarda.interromper': 'interromper',
   'guarda.perguntar': 'perguntar',
   ...Object.fromEntries(CAMPOS.map(([chave, , rotulo]) => [`guarda.${rotulo}`, chave])),
 });
@@ -121,6 +122,7 @@ function afrouxa(item, antes, depois) {
   if (item.frouxo === 'maior') return depois > antes;
   if (item.frouxo === 'menor') return depois < antes;
   if (item.frouxo === 'desligar') return antes === true && depois === false;
+  if (item.frouxo === 'ligar') return antes === false && depois === true;
   return false;
 }
 
@@ -169,13 +171,27 @@ function valoresDoDir(dir) {
   }
 }
 
-export function faixasBarra(dir) {
+// A barra inteira numa leitura só do config.json: faixas de cor e caixas de
+// marcar (v0.7.0 §4.4). Tipo errado ou arquivo ilegível: o padrão do item.
+export function barraDaConfig(dir) {
   const v = valoresDoDir(dir);
   return {
-    ctx: { amarelo: v['barra.ctx.amarelo'], vermelho: v['barra.ctx.vermelho'] },
-    cache: { amarelo: v['barra.cache.amarelo'], verde: v['barra.cache.verde'] },
+    faixas: {
+      ctx: { amarelo: v['barra.ctx.amarelo'], vermelho: v['barra.ctx.vermelho'] },
+      cache: { amarelo: v['barra.cache.amarelo'], verde: v['barra.cache.verde'] },
+    },
+    partes: {
+      modelo: v['barra.mostrar.modelo'],
+      ctx: v['barra.mostrar.ctx'],
+      cache: v['barra.mostrar.cache'],
+      sessao: v['barra.mostrar.sessao'],
+      versao: v['barra.mostrar.versao'],
+    },
   };
 }
+
+export const faixasBarra = (dir) => barraDaConfig(dir).faixas;
+export const partesBarra = (dir) => barraDaConfig(dir).partes;
 
 // Spec v0.5.5 §7: a configuração da saúde, já validada, para o coletor e os hooks.
 export function configSaude(dir) {
@@ -195,6 +211,10 @@ export function configSaude(dir) {
     economia: v['saude.economia'],
   };
 }
+
+export const avisarCompactacoes = (dir) => valoresDoDir(dir)['alertas.compactacoes'];
+export const devolverPedidos = (dir) => valoresDoDir(dir)['alertas.pedidos'];
+export const mostrarDicas = (dir) => valoresDoDir(dir)['alertas.dicas'];
 
 // No formato de FAIXAS_PROJECAO (alerta.js). O nome de cada faixa sai do
 // valor desta tabela ('60', '30', '24h' nos padrões, como sempre), nunca do

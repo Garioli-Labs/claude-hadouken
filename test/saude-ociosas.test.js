@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { atualizarOciosas, CPU_PARADA_MS, paradas, tempoCpuMs } from '../src/saude/ociosas.js';
-import { linhaParadas, textoParadas } from '../src/saude/mensagens.js';
+import { textoParadas } from '../src/saude/mensagens.js';
 import { decidirAvisos } from '../src/saude/avisos.js';
 import { semNovidade } from '../src/saude/faixas.js';
 import { coletar } from '../src/saude/coletor.js';
@@ -108,10 +108,7 @@ test('paradas soma a RAM das sessões paradas há 30 min ou mais', () => {
 test('textos: singular, plural e nada de pid, nome ou caminho', () => {
   assert.equal(textoParadas({ n: 1, rssBytes: 1.5 * GB }), 'hadouken: 1 sessão do Claude parada há mais de 30 min ocupa 1,5 GB. Fechar libera memória para esta.');
   assert.equal(textoParadas({ n: 3, rssBytes: 4 * GB }), 'hadouken: 3 sessões do Claude paradas há mais de 30 min ocupam 4,0 GB. Fechar libera memória para esta.');
-  assert.equal(linhaParadas({ n: 2, rssBytes: 3 * GB }), 'hadouken: 2 sessões do Claude paradas ocupam 3,0 GB; se o usuário fechar, a RAM folga.');
-  for (const t of [textoParadas({ n: 2, rssBytes: 3 * GB }), linhaParadas({ n: 2, rssBytes: 3 * GB })]) {
-    assert.doesNotMatch(t, /\d{3,}|\.exe|[\\/]/);
-  }
+  assert.doesNotMatch(textoParadas({ n: 2, rssBytes: 3 * GB }), /\d{3,}|\.exe|[\\/]/);
 });
 
 const CONFIG = { ligado: true, ram: { amarelo: 85, vermelho: 93 }, gpuMax: 85, cpuMax: 90, bateriaMin: 15, discoMinGB: 5 };
@@ -146,11 +143,11 @@ test('avisos: com aviso de faixa no mesmo hook, o das paradas espera o próximo'
   assert.equal(r2.usuario, textoParadas({ n: 1, rssBytes: 2 * GB }));
 });
 
-test('avisos: ao Claude só com RAM amarela ou pior, uma vez por sessão', () => {
+test('avisos: sessão parada nunca vai ao Claude, nem com a RAM amarela', () => {
   const r1 = decidir({ leitura: leituraSaude({ ram: 88, ociosas: [PARADA] }) });
-  assert.ok(r1.claude.includes(linhaParadas({ n: 1, rssBytes: 2 * GB })));
+  assert.equal(r1.claude, null);
   const r2 = decidir({ leitura: leituraSaude({ ram: 88, ociosas: [PARADA] }), registro: r1.registro });
-  assert.ok(r2.claude === null || !r2.claude.includes('paradas'));
+  assert.equal(r2.claude, null);
 });
 
 test('semNovidade: sessão parada sem aviso ainda não é "nada novo"', () => {

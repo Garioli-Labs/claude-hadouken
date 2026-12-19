@@ -43,8 +43,8 @@ export function hashComando(texto) {
   return crypto.createHash('sha256').update(texto, 'utf8').digest('hex').slice(0, 16);
 }
 
-// Caracteres que o hook pôs no contexto (decisão 12): additionalContext +
-// systemMessage do stdout em JSON; stdout sem JSON só conta em SessionStart e
+// Caracteres que o hook pôs no contexto (decisão 12): o additionalContext do
+// stdout em JSON (v0.8.0: o systemMessage é só do usuário e não conta); stdout sem JSON só conta em SessionStart e
 // UserPromptSubmit, onde o Claude Code o põe no contexto. Saída com exitCode
 // diferente de 0 não injeta. Só o tamanho sai daqui.
 export function injetados(stdout, evento, exitCode) {
@@ -57,8 +57,7 @@ export function injetados(stdout, evento, exitCode) {
       try { o = JSON.parse(t); } catch { o = null; }
       if (ehObjeto(o)) {
         const extra = ehObjeto(o.hookSpecificOutput) && typeof o.hookSpecificOutput.additionalContext === 'string' ? o.hookSpecificOutput.additionalContext.length : 0;
-        const sistema = typeof o.systemMessage === 'string' ? o.systemMessage.length : 0;
-        return Math.min(CHARS_MAX, extra + sistema);
+        return Math.min(CHARS_MAX, extra);
       }
     }
     return SEM_JSON_NO_CONTEXTO.has(evento) ? Math.min(CHARS_MAX, stdout.length) : 0;

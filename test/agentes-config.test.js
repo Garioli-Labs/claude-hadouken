@@ -85,6 +85,7 @@ const despacho = (tool_input, extra = {}) => ({
 const ti = (subagent_type, extra = {}) => ({ subagent_type, prompt: 'x', description: 'y', ...extra });
 const GUARDA_OFF = { guarda: { ligada: false } };
 const PERGUNTAR_OFF = { guarda: { perguntar: false } };
+const NEGAR = { roteamento: { negarN1: true, negarN2: true } };
 const lerSaida = (r) => {
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stderr, '');
@@ -411,7 +412,7 @@ test('hook N1/N2: config agentes e roteamento.subir aprovam o parâmetro explíc
 
 test('hook N1/N2 (guarda de regressão): sem aprovação, o parâmetro explícito é negado, só com deny', () => {
   const razao = (config, agente, extra) => {
-    const o = lerSaida(camada(config, agente, extra));
+    const o = lerSaida(camada({ ...NEGAR, ...config }, agente, extra));
     assert.equal(Object.hasOwn(o.hookSpecificOutput, 'updatedInput'), false);
     return deny(o);
   };
@@ -530,11 +531,11 @@ test('perfilDoDespacho: parâmetro > config > frontmatter para model e para effo
 });
 
 test('saída final: guarda.perguntar ligado e injeção pendente -> ask com updatedInput (trava do 5h e G5)', () => {
-  const trava = homeCom({ guarda: { perguntar: true }, agentes: { revisor: { model: 'opus' } } }, TRAVA_5H);
+  const trava = homeCom({ guarda: { interromper: true, perguntar: true }, agentes: { revisor: { model: 'opus' } } }, TRAVA_5H);
   const o = lerSaida(rodar(despacho(ti('hadouken:revisor')), trava));
   assert.equal(o.hookSpecificOutput.permissionDecision, 'ask');
   assert.deepEqual(injecao(o), { ...ti('hadouken:revisor'), model: 'opus' });
-  const caro = homeCom({ guarda: { perguntar: true }, agentes: { revisor: { model: 'fable', effort: 'max' } } });
+  const caro = homeCom({ guarda: { interromper: true, perguntar: true }, agentes: { revisor: { model: 'fable', effort: 'max' } } });
   const c = lerSaida(rodar(despacho(ti('hadouken:revisor')), caro));
   assert.equal(c.hookSpecificOutput.permissionDecision, 'ask');
   assert.deepEqual(injecao(c), { ...ti('hadouken:revisor'), model: 'fable', effort: 'max' });
@@ -546,13 +547,18 @@ test('saída final: deny da guarda (trava) com injeção pendente sai só com de
   deny(o);
   assert.equal(Object.hasOwn(o.hookSpecificOutput, 'updatedInput'), false);
   // N2 negando um model explícito sem config e sem injeção: só deny também.
-  const n2 = lerSaida(rodar(despacho(ti('hadouken:mecanico', { model: 'opus' })), homeCom(PERGUNTAR_OFF)));
+  const n2 = lerSaida(rodar(despacho(ti('hadouken:mecanico', { model: 'opus' })), homeCom({ ...PERGUNTAR_OFF, ...NEGAR })));
   deny(n2);
   assert.equal(Object.hasOwn(n2.hookSpecificOutput, 'updatedInput'), false);
   // N1 negando o explícito com injeção pendente de outro campo: só deny.
-  const n1 = lerSaida(rodar(despacho(ti('hadouken:busca', { model: 'opus' })), homeCom({ ...PERGUNTAR_OFF, agentes: { busca: { effort: 'low' } } })));
+  const n1 = lerSaida(rodar(despacho(ti('hadouken:busca', { model: 'opus' })), homeCom({ ...PERGUNTAR_OFF, ...NEGAR, agentes: { busca: { effort: 'low' } } })));
   deny(n1);
   assert.equal(Object.hasOwn(n1.hookSpecificOutput, 'updatedInput'), false);
+  // v0.8.0, no padrão: o mesmo despacho segue, com o aviso e a injeção.
+  const av1 = lerSaida(rodar(despacho(ti('hadouken:busca', { model: 'opus' })), homeCom({ ...PERGUNTAR_OFF, agentes: { busca: { effort: 'low' } } })));
+  semPermissao(av1);
+  assert.equal(av1.hookSpecificOutput.additionalContext, mensagens.N1_AVISO);
+  assert.deepEqual(injecao(av1), { ...ti('hadouken:busca', { model: 'opus' }), effort: 'low' });
 });
 
 test('saída final: aviso A1 com injeção pendente leva additionalContext e updatedInput na mesma saída', () => {
@@ -572,7 +578,7 @@ test('saída final: injeção sem aviso nem ask -> updatedInput e nenhum permiss
   const casos = [
     homeCom({ ...GUARDA_OFF, agentes: { revisor: { model: 'opus' } } }),
     homeCom({ ...PERGUNTAR_OFF, agentes: { revisor: { model: 'opus', effort: 'high' } } }),
-    homeCom({ guarda: { perguntar: true }, agentes: { revisor: { effort: 'xhigh' } } }),
+    homeCom({ guarda: { interromper: true, perguntar: true }, agentes: { revisor: { effort: 'xhigh' } } }),
   ];
   for (const home of casos) {
     const o = lerSaida(rodar(despacho(ti('hadouken:revisor')), home));
@@ -697,7 +703,7 @@ test('hook: ramo status erro de avaliarGuarda registra erro P1, injeta e não se
 });
 
 test('saída final: subagente (agent_id) com injeção pendente e trava sai só com deny, sem updatedInput', () => {
-  const home = homeCom({ guarda: { perguntar: true }, agentes: { revisor: { model: 'opus' } } }, TRAVA_5H);
+  const home = homeCom({ guarda: { interromper: true, perguntar: true }, agentes: { revisor: { model: 'opus' } } }, TRAVA_5H);
   const o = lerSaida(rodar(despacho(ti('hadouken:revisor'), { agent_id: 'sub1' }), home));
   deny(o);
   assert.equal(Object.hasOwn(o.hookSpecificOutput, 'updatedInput'), false);
@@ -766,4 +772,64 @@ test('paletaEfetiva: entrada nula, que não é objeto ou herdada do protótipo v
   assert.deepEqual(paletaEfetiva(Object.create({ busca: { model: 'opus', effort: 'max', ativo: false } })), padrao);
   // Com a entrada própria, vale (controle).
   assert.deepEqual(paletaEfetiva({ busca: { model: 'opus', ativo: false } })[0], { nome: 'busca', model: 'opus', effort: 'low', ativo: false, override: true });
+});
+
+// --- Tarefa 6.2 (A6): afrouxaAgente = só aprovação nova em relação ao valor anterior ---
+
+test('afrouxaAgente: modelo forte ou effort alto que N1/N2 negariam; o resto aperta', () => {
+  const e = (model, effort, ativo = true) => ({ model, effort, ativo });
+  const { afrouxaAgente } = agcfg;
+  assert.equal(afrouxaAgente('busca', e('haiku', 'low'), e('opus', 'low')), true);
+  assert.equal(afrouxaAgente('busca', e('opus', 'low'), e('opus', 'xhigh')), true);
+  assert.equal(afrouxaAgente('busca', e('opus', 'xhigh'), e('opus', 'low')), false);
+  assert.equal(afrouxaAgente('busca', e('opus', 'xhigh'), e('opus', 'high')), false);
+  assert.equal(afrouxaAgente('busca', e('opus', 'low'), e('opus', 'low', false)), false);
+  assert.equal(afrouxaAgente('busca', e('opus', 'low', false), e('opus', 'low')), true);
+  assert.equal(afrouxaAgente('busca', e('opus', 'low'), e('haiku', 'low')), false);
+  assert.equal(afrouxaAgente('busca', e('opus', 'low'), e('opus', 'low')), false);
+  assert.equal(afrouxaAgente('varredor', e('haiku', 'medium'), e('fable', 'medium')), true);
+  assert.equal(afrouxaAgente('varredor', e('haiku', 'medium'), e('haiku', 'max')), true);
+  assert.equal(afrouxaAgente('mecanico', e('haiku', 'low'), e('opus', 'low')), true);
+  assert.equal(afrouxaAgente('mecanico', e('haiku', 'low'), e('haiku', 'max')), false);
+  for (const nome of ['revisor', 'auditor', 'implementador', 'e2e', 'redator', 'pesquisa']) {
+    assert.equal(afrouxaAgente(nome, e('sonnet', 'low'), e('fable', 'max')), false, nome);
+  }
+  assert.equal(afrouxaAgente('busca', undefined, e('opus', 'low')), true);
+  assert.equal(afrouxaAgente('busca', e('haiku', 'low'), null), false);
+});
+
+// --- Auditoria da Fatia 6 (A6, spec §3.4): afrouxa por VALOR, não pela marca 'model'/'effort' ---
+
+test('afrouxaAgente por valor: trocar um modelo forte por outro, ou um effort alto por outro, afrouxa', () => {
+  const e = (model, effort, ativo = true) => ({ model, effort, ativo });
+  const { afrouxaAgente } = agcfg;
+  assert.equal(afrouxaAgente('busca', e('opus', 'low'), e('fable', 'low')), true);
+  assert.equal(afrouxaAgente('busca', e('fable', 'low'), e('opus', 'low')), true);
+  assert.equal(afrouxaAgente('busca', e('haiku', 'xhigh'), e('haiku', 'max')), true);
+  assert.equal(afrouxaAgente('busca', e('haiku', 'max'), e('haiku', 'xhigh')), true);
+  assert.equal(afrouxaAgente('varredor', e('haiku', 'medium'), e('opus', 'medium')), true);
+  assert.equal(afrouxaAgente('mecanico', e('opus', 'low'), e('fable', 'low')), true);
+  // o que só aperta ou não muda
+  assert.equal(afrouxaAgente('busca', e('opus', 'xhigh'), e('opus', 'low')), false);
+  assert.equal(afrouxaAgente('busca', e('fable', 'low'), e('fable', 'low')), false);
+  assert.equal(afrouxaAgente('busca', e('opus', 'low'), e('opus', 'low', false)), false);
+  assert.equal(afrouxaAgente('busca', e('opus', 'low'), e('haiku', 'low')), false);
+  assert.equal(afrouxaAgente('busca', e('opus', 'xhigh'), e('haiku', 'low')), false);
+});
+
+// --- Auditoria da v0.7.0, achado 2: religar um agente desligado afrouxa ---
+
+test('afrouxaAgente: antes desligado e depois ligado afrouxa, qualquer modelo (inclui o padrão do agente)', () => {
+  const e = (model, effort, ativo = true) => ({ model, effort, ativo });
+  const { afrouxaAgente } = agcfg;
+  // O despacho de um agente desligado é negado (guarda-despacho): ligar aprova o que não passava.
+  assert.equal(afrouxaAgente('auditor', e('fable', 'high', false), e('fable', 'high')), true);
+  assert.equal(afrouxaAgente('revisor', e('sonnet', 'high', false), e('sonnet', 'high')), true);
+  assert.equal(afrouxaAgente('busca', e('haiku', 'low', false), e('haiku', 'low')), true);
+  assert.equal(afrouxaAgente('busca', e('haiku', 'low', false), e('haiku', 'medium')), true);
+  assert.equal(afrouxaAgente('busca', e('haiku', 'low', false), null), true);
+  // continua desligado, ou liga a partir de ligado: aperta ou não muda
+  assert.equal(afrouxaAgente('auditor', e('fable', 'high', false), e('fable', 'high', false)), false);
+  assert.equal(afrouxaAgente('auditor', e('fable', 'high'), e('fable', 'high', false)), false);
+  assert.equal(afrouxaAgente('auditor', e('fable', 'high'), e('fable', 'high')), false);
 });

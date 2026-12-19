@@ -24,7 +24,8 @@ process.stdout.on('error', () => {});
 
 // Escreve { hookSpecificOutput: { hookEventName, additionalContext } }. O
 // JSON.stringify escapa todo controle C0; o texto vem só de rótulos do código
-// e números validados (spec 8.1, S1), então nada de fora chega aqui.
+// e números validados (spec 8.1, S1), com uma exceção: os pedidos do próprio
+// usuário depois de um resumo (saude/pedidos.js), citados entre aspas.
 export function emitirContexto(evento, texto) {
   if (typeof evento !== 'string' || typeof texto !== 'string' || texto.length === 0) return;
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: evento, additionalContext: texto } }));

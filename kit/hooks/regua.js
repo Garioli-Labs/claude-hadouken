@@ -290,7 +290,7 @@ function niveisDeUsuario({ raiz, dirH, avisos }) {
 // (R12), e os desconhecidos dos níveis pelos quais desceu seguem contados, sem
 // repetição (R15); os itens descartados pelo saneamento também somam, nível a
 // nível. `limite` troca o teto de LIMITE_TEXTO. O texto fica '' só
-// quando a régua padrão não pôde ser lida (o fluxo.js usa a reserva).
+// quando a régua padrão não pôde ser lida.
 export function reguaEfetiva({ raiz, dirHadouken: dirH, padrao, catalogo: cat, limite = LIMITE_TEXTO } = {}) {
   const avisos = [];
   const skills = new Set();
@@ -595,18 +595,18 @@ export function avisosDaRegua({ origem, desconhecidos, descartes } = {}) {
 const ARQUIVO_PADRAO = fileURLToPath(new URL('../regua-padrao.json', import.meta.url));
 
 // O que o SessionStart do kit injeta e avisa: {texto, avisos}. Nunca lança;
-// qualquer falha → null e o fluxo.js usa a régua padrão que carrega embutida.
-// Régua padrão ilegível só pesa quando o nível que vale seria o padrão: a régua
-// do repo ou a global válida seguem valendo, e `texto` vazio faz o fluxo.js usar
-// a reserva (os avisos dos níveis ilegíveis continuam).
+// qualquer falha → null e o fluxo.js usa a linha curta da régua padrão. Com
+// origem padrão o `texto` sai vazio pelo mesmo motivo (v0.8.0): a lista por
+// etapa só vai ao contexto quando alguém montou a régua (repo ou global). Os
+// avisos dos níveis ilegíveis continuam.
 export function reguaDaSessao(env = process.env, cwd = process.cwd()) {
   try {
     const padrao = lerJson(ARQUIVO_PADRAO);
     const valorPadrao = padrao.ok ? padrao.valor : null;
     const { raiz } = raizProjeto({ env, cwd });
     const cat = catalogo({ pastaConfig: pastaConfigDe(env), raiz });
-    const { texto, avisos } = reguaEfetiva({ raiz, dirHadouken: dirHadouken(env), padrao: valorPadrao, catalogo: cat });
-    return { texto, avisos };
+    const { origem, texto, avisos } = reguaEfetiva({ raiz, dirHadouken: dirHadouken(env), padrao: valorPadrao, catalogo: cat });
+    return { texto: origem === 'padrão' ? '' : texto, avisos };
   } catch {
     return null;
   }

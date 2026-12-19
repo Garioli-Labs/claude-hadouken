@@ -7,15 +7,17 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { registrarSessao } from '../src/ativas.js';
 import * as mensagens from '../src/guarda/mensagens.js';
+import * as msg from '../src/config/mensagens.js';
 import { lerEventos } from '../src/guarda/registros.js';
 import * as cfg from '../src/agentes/config.js';
 import { PALETA, paletaEfetiva } from '../src/agentes/paleta.js';
 import { linhasRegra } from '../src/roteamento/regra.js';
 
-// Tarefa 7 da v0.6.0 (spec §4 "Fatia 4", histórias 3, 4 e 6): o comando
-// /hadouken:agentes mostra, grava e remove a chave `agentes` do config.json
-// pelo mesmo UserPromptExpansion dos outros comandos digitados, e o texto de
-// roteamento do SessionStart sai da paleta efetiva. A namespace `cfg` evita
+// Tarefa 7 da v0.6.0 (spec §4 "Fatia 4", histórias 3, 4 e 6), migrada para a
+// Fatia 3 da v0.7.0 (spec §3.2, R-C3): o comando /hadouken:config agentes
+// mostra, grava e remove a chave `agentes` do config.json pelo
+// UserPromptExpansion de hadouken:config (o /hadouken:agentes saiu), e o texto
+// de roteamento do SessionStart sai da paleta efetiva. A namespace `cfg` evita
 // que um import ausente derrube o arquivo inteiro antes do primeiro teste.
 
 const repo = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -58,12 +60,14 @@ const expansao = (comando, args, entrada = {}) => ({
   command_name: `hadouken:${comando}`, command_args: args, command_source: 'plugin', prompt: `/hadouken:${comando} ${args}`,
   ...entrada,
 });
-const comando = (args, home, { extra = {}, entrada = {} } = {}) => rodarScript('agentes.js', expansao('agentes', args, entrada), home, extra);
+const comando = (args, home, { extra = {}, entrada = {} } = {}) => rodarScript('config.js', expansao('config', `agentes ${args}`, entrada), home, extra);
 const bloqueio = (saida) => {
   assert.ok(saida !== null, 'sem saída do hook');
   assert.equal(saida.decision, 'block');
   assert.equal(typeof saida.reason, 'string');
-  return saida.reason;
+  // Comandos em sequência na mesma pasta: o afrouxamento do anterior fica no aviso e a
+  // linha dele abre a resposta seguinte (consumo do aviso); estes testes olham a resposta do comando.
+  return saida.reason.replace(/^hadouken: a config foi afrouxada desde a última sessão: [^\n]*\n/, '');
 };
 const arqConfig = (home) => path.join(home, 'config.json');
 const lerConfig = (home) => JSON.parse(fs.readFileSync(arqConfig(home), 'utf8'));
@@ -93,8 +97,14 @@ test('lerArgsAgentes: maiúsculas, espaços e NFC; nome com dígito (e2e) e com 
 test('lerArgsAgentes: nome desconhecido lista os dez; modelo e effort inválidos; formas fora da gramática', () => {
   const desconhecido = cfg.lerArgsAgentes('xyz opus');
   assert.equal(desconhecido.acao, 'erro');
-  assert.ok(desconhecido.msg.includes('agente desconhecido: xyz'), desconhecido.msg);
+  assert.ok(desconhecido.msg.includes('agente desconhecido.'), desconhecido.msg);
+  assert.equal(desconhecido.msg.includes('xyz'), false, desconhecido.msg);
   for (const n of NOMES) assert.ok(desconhecido.msg.includes(n), n);
+  // R-C6: o que o usuário digitou nunca volta no texto.
+  const segredo = cfg.lerArgsAgentes('xyzsegredo opus');
+  assert.equal(segredo.acao, 'erro');
+  assert.equal(segredo.msg.includes('xyzsegredo'), false, segredo.msg);
+  for (const n of NOMES) assert.ok(segredo.msg.includes(n), n);
   const modelo = cfg.lerArgsAgentes('revisor gpt');
   assert.equal(modelo.acao, 'erro');
   assert.ok(modelo.msg.includes('modelo inválido'), modelo.msg);
@@ -116,26 +126,26 @@ test('lerArgsAgentes: nome desconhecido lista os dez; modelo e effort inválidos
 
 test('gravarAgente: troca só agentes.<nome>, preserva o resto e remove agentes quando esvazia', () => {
   const home = novoHome({ guarda: { ligada: false }, janela: { dias: ['seg'], inicio: '09:00', fim: '21:00' }, agentes: { busca: { model: 'opus' } } });
-  assert.deepEqual(cfg.gravarAgente(home, 'revisor', { model: 'opus', effort: 'high' }), { ok: true });
+  assert.equal(cfg.gravarAgente(home, 'revisor', { model: 'opus', effort: 'high' }).ok, true);
   assert.deepEqual(lerConfig(home).agentes, { busca: { model: 'opus' }, revisor: { model: 'opus', effort: 'high' } });
   assert.deepEqual(lerConfig(home).guarda, { ligada: false });
-  assert.deepEqual(cfg.gravarAgente(home, 'busca', null), { ok: true });
+  assert.equal(cfg.gravarAgente(home, 'busca', null).ok, true);
   assert.deepEqual(lerConfig(home).agentes, { revisor: { model: 'opus', effort: 'high' } });
-  assert.deepEqual(cfg.gravarAgente(home, 'revisor', null), { ok: true });
+  assert.equal(cfg.gravarAgente(home, 'revisor', null).ok, true);
   assert.equal(Object.hasOwn(lerConfig(home), 'agentes'), false);
   assert.deepEqual(Object.keys(lerConfig(home)).sort(), ['guarda', 'janela']);
 });
 
 test('gravarAgente: sem config.json cria; remover sem config.json não cria; valor e nome inválidos não gravam', () => {
   const home = novoHome();
-  assert.deepEqual(cfg.gravarAgente(home, 'busca', null), { ok: true });
+  assert.equal(cfg.gravarAgente(home, 'busca', null).semEfeito, true);
   assert.equal(fs.existsSync(arqConfig(home)), false);
   assert.equal(cfg.gravarAgente(home, 'busca', { model: 'gpt' }).ok, false);
   assert.equal(cfg.gravarAgente(home, 'xyz', { model: 'opus' }).ok, false);
   assert.equal(cfg.gravarAgente(home, '__proto__', { model: 'opus' }).ok, false);
   assert.equal(cfg.gravarAgente(home, 'busca', {}).ok, false);
   assert.equal(fs.existsSync(arqConfig(home)), false);
-  assert.deepEqual(cfg.gravarAgente(home, 'e2e', { ativo: false }), { ok: true });
+  assert.equal(cfg.gravarAgente(home, 'e2e', { ativo: false }).ok, true);
   assert.deepEqual(lerConfig(home), { agentes: { e2e: { ativo: false } } });
   assert.equal(cfg.gravarAgente('', 'busca', { model: 'opus' }).ok, false);
 });
@@ -150,6 +160,28 @@ test('gravarAgente: config.json ilegível ou fora do formato nunca é sobrescrit
   const agentesRuim = novoHome({ agentes: [1] });
   assert.equal(cfg.gravarAgente(agentesRuim, 'busca', { model: 'opus' }).ok, false);
   assert.deepEqual(lerConfig(agentesRuim), { agentes: [1] });
+});
+
+// Mutação (fim da v0.7.0): linhas alteradas que nenhum teste pegava.
+test('gravarAgente: `agentes` que não é objeto responde o motivo formato (agentes/config.js:210)', () => {
+  for (const ruim of [[1], 5, null, 'x']) {
+    const home = novoHome({ agentes: ruim });
+    assert.deepEqual(cfg.gravarAgente(home, 'busca', { model: 'opus' }, { agoraMs: Date.UTC(2026, 11, 18) }), { ok: false, motivo: 'formato' }, JSON.stringify(ruim));
+    assert.deepEqual(lerConfig(home), { agentes: ruim });
+  }
+});
+
+test('lerArgsAgentes: o texto de uso e a lista de modelos e efforts saem inteiros (agentes/config.js:99, 118)', () => {
+  assert.deepEqual(cfg.lerArgsAgentes('busca'), {
+    acao: 'erro', msg: 'Uso: /hadouken:config agentes [<agente> <modelo> [effort] | <agente> off | <agente> on | <agente> padrao]',
+  });
+  assert.deepEqual(cfg.lerArgsAgentes('xpto opus'), { acao: 'erro', msg: `agente desconhecido. Agentes: ${NOMES.join(', ')}.` });
+  assert.deepEqual(cfg.lerArgsAgentes('busca xpto'), { acao: 'erro', msg: 'modelo inválido. Use: haiku, sonnet, opus, fable.' });
+  assert.deepEqual(cfg.lerArgsAgentes('busca opus xpto'), { acao: 'erro', msg: 'effort inválido. Use: low, medium, high, xhigh, max.' });
+});
+
+test('afrouxaAgente: nome que faz a avaliação lançar afrouxa, na dúvida (agentes/config.js:179)', () => {
+  assert.equal(cfg.afrouxaAgente(Symbol('x'), null, null), true);
 });
 
 // --------------------------------------------------------------- o comando
@@ -198,14 +230,15 @@ test('e2e: nome com dígito grava e aparece na tabela', () => {
 test('xyz opus: agente desconhecido com a lista dos dez; revisor gpt: modelo inválido; nada gravado', () => {
   const home = novoHome();
   const desconhecido = bloqueio(comando('xyz opus', home));
-  assert.ok(desconhecido.includes('agente desconhecido: xyz'), desconhecido);
+  assert.ok(desconhecido.includes('agente desconhecido.'), desconhecido);
+  assert.equal(desconhecido.includes('xyz'), false, desconhecido);
   for (const n of NOMES) assert.ok(desconhecido.includes(n), n);
   assert.ok(bloqueio(comando('revisor gpt', home)).includes('modelo inválido'));
   assert.equal(fs.existsSync(arqConfig(home)), false);
 });
 
 const CABECALHO = 'Paleta efetiva (agente: padrão → config):';
-const SINTAXE = 'Mude com /hadouken:agentes <agente> <modelo> [effort], <agente> off|on ou <agente> padrao.';
+const SINTAXE = 'Mude com /hadouken:config agentes <agente> <modelo> [effort], <agente> off|on ou <agente> padrao.';
 
 test('sem argumento: cabeçalho, dez linhas de agente e a sintaxe; o revisor mostra o padrão e o override', () => {
   const home = novoHome({ agentes: { revisor: { model: 'opus' }, auditor: { ativo: false } } });
@@ -277,13 +310,70 @@ test('recusa -p/SDK e origem que não é o comando digitado, sem gravar', () => 
 
 test('outro comando passa sem saída', () => {
   const home = novoHome();
-  assert.equal(rodarScript('agentes.js', expansao('saude', 'revisor opus'), home), null);
+  assert.equal(rodarScript('config.js', expansao('saude', 'agentes revisor opus'), home), null);
   assert.equal(fs.existsSync(arqConfig(home)), false);
+});
+
+test('RF2: prefixo em maiúscula e argumentos em qualquer caixa valem a mesma gramática da 0.6.0', () => {
+  const home = novoHome();
+  const reason = bloqueio(rodarScript('config.js', expansao('config', 'AGENTES Busca OPUS'), home));
+  assert.equal(reason, `hadouken: busca: haiku·low → opus·low. ${VALE}`);
+  assert.deepEqual(lerConfig(home).agentes, { busca: { model: 'opus' } });
+  bloqueio(rodarScript('config.js', expansao('config', '  agentes   Auditor   OFF '), home));
+  assert.deepEqual(lerConfig(home).agentes.auditor, { ativo: false });
+});
+
+test('config agentes com a trava ocupada → MUDOU, nada gravado', () => {
+  const home = novoHome({ guarda: { teto5h: 80 } });
+  const antes = fs.readFileSync(arqConfig(home), 'utf8');
+  fs.writeFileSync(path.join(home, 'config.json.lock'), '');
+  const reason = bloqueio(comando('busca opus', home));
+  assert.equal(reason, msg.MUDOU);
+  assert.equal(fs.readFileSync(arqConfig(home), 'utf8'), antes);
+});
+
+test('config agentes: pedido sem efeito (padrao de quem já é padrão) responde como o sucesso e não toca o arquivo', () => {
+  const home = novoHome({ guarda: { teto5h: 80 } });
+  const velho = new Date(Date.now() - 3_600_000);
+  fs.utimesSync(arqConfig(home), velho, velho);
+  const mtime = fs.statSync(arqConfig(home)).mtimeMs;
+  assert.equal(bloqueio(comando('busca padrao', home)), `hadouken: busca: padrão (haiku·low). ${VALE}`);
+  assert.equal(fs.statSync(arqConfig(home)).mtimeMs, mtime);
+  assert.equal(fs.readdirSync(home).filter((n) => n.startsWith('config.json.bak-')).length, 0);
+});
+
+test('config sem argumento lista a tabela, os 10 agentes e a janela', () => {
+  const home = novoHome({ agentes: { revisor: { model: 'opus' } }, janela: { dias: ['seg', 'ter', 'qua', 'qui', 'sex'], inicio: '09:00', fim: '21:00' } });
+  const linhas = bloqueio(rodarScript('config.js', expansao('config', ''), home)).split('\n');
+  assert.ok(linhas.some((l) => l.includes('guarda.teto5h')), 'a tabela de itens segue');
+  const i = linhas.indexOf(msg.CABECALHO_AGENTES);
+  assert.ok(i >= 0, 'sem o cabeçalho dos agentes');
+  assert.deepEqual(linhas.slice(i + 1, i + 11).map((l) => l.split(':')[0]), NOMES);
+  assert.ok(linhas.slice(i + 1, i + 11).includes('revisor: sonnet·high → opus·high'));
+  assert.ok(linhas.includes('Janela: seg–sex 09:00–21:00.'), linhas.join('\n'));
+  const sem = bloqueio(rodarScript('config.js', expansao('config', ''), novoHome())).split('\n');
+  assert.ok(sem.includes('Janela: sem janela, ritmo em 168 h.'), sem.join('\n'));
+});
+
+test('config agentes <desconhecido>: o nome digitado não volta no texto do hook', () => {
+  const home = novoHome();
+  const texto = bloqueio(rodarScript('config.js', expansao('config', 'agentes xyzsegredo'), home));
+  assert.equal(texto.includes('agente desconhecido.'), true, texto);
+  assert.equal(texto.includes('xyzsegredo'), false, texto);
+});
+
+test('o uso do config: argumento inválido devolve CONFIG_INVALIDO citando agentes e janela', async () => {
+  const { executarPedidoConfig } = await import('../src/config/comando.js');
+  const texto = await executarPedidoConfig({ dir: novoHome(), comando: 'config', args: 'nada-valido', agoraMs: Date.now() });
+  assert.equal(texto, msg.CONFIG_INVALIDO);
+  assert.match(texto, /agentes …/);
+  assert.match(texto, /janela …/);
+  assert.equal(texto.includes('nada-valido'), false);
 });
 
 test('RF3: janela, agentes e liberar off em sequência: nenhum comando apaga a chave do outro', () => {
   const home = novoHome();
-  bloqueio(rodarScript('janela.js', expansao('janela', 'seg-sex 9-21'), home));
+  bloqueio(rodarScript('config.js', expansao('config', 'janela seg-sex 9-21'), home));
   bloqueio(comando('revisor opus', home));
   bloqueio(rodarScript('liberar.js', expansao('liberar', 'off'), home));
   const c = lerConfig(home);
@@ -298,19 +388,13 @@ test('RF3: janela, agentes e liberar off em sequência: nenhum comando apaga a c
   assert.deepEqual(d.agentes, { auditor: { ativo: false } });
 });
 
-test('hooks.json liga o matcher hadouken:agentes ao hook, timeout 10', () => {
+test('o /hadouken:agentes saiu: sem matcher, sem hook, sem skill; o config cobre o comando', () => {
   const hooks = JSON.parse(fs.readFileSync(path.join(repo, 'hooks', 'hooks.json'), 'utf8'));
-  const e = hooks.hooks.UserPromptExpansion.find((x) => x.matcher === 'hadouken:agentes');
-  assert.ok(e, 'sem matcher hadouken:agentes');
-  assert.deepEqual(e.hooks, [{ type: 'command', command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/src/hooks/agentes.js'], timeout: 10 }]);
-});
-
-test('skill agentes: sem invocação pelo modelo, com a sintaxe na descrição', () => {
-  const texto = fs.readFileSync(path.join(repo, 'skills', 'agentes', 'SKILL.md'), 'utf8');
-  assert.match(texto, /^---\nname: agentes\n/);
-  assert.match(texto, /\ndisable-model-invocation: true\n/);
-  assert.match(texto, /\ndescription: .*\/hadouken:agentes .*revisor opus high.*off.*on.*padrao/);
-  assert.match(texto, /reiniciar a sessão ou rodar \/reload-plugins/);
+  const matchers = hooks.hooks.UserPromptExpansion.map((x) => x.matcher);
+  assert.equal(matchers.includes('hadouken:agentes'), false);
+  assert.equal(matchers.includes('hadouken:config'), true);
+  assert.equal(fs.existsSync(path.join(repo, 'src', 'hooks', 'agentes.js')), false);
+  assert.equal(fs.existsSync(path.join(repo, 'skills', 'agentes')), false);
 });
 
 // --------------------------------------------------------------- SessionStart
@@ -401,7 +485,7 @@ function gravarEstado(home) {
 }
 // Guarda ligada (padrão), sem pergunta: a negação é um deny, não um ask.
 function homeDaGuarda() {
-  const home = novoHome({ guarda: { perguntar: false } });
+  const home = novoHome({ guarda: { perguntar: false }, roteamento: { negarN1: true, negarN2: true } });
   gravarEstado(home);
   const antes = process.env.HADOUKEN_HOME;
   process.env.HADOUKEN_HOME = home;
@@ -447,10 +531,10 @@ test('agente desligado pelo comando é negado no despacho com o substituto; reli
 // ===================== Mutação (Tarefa 13, M1a): o texto das respostas e o fail-open do hook
 
 const VALE = 'Vale nos próximos despachos; o texto do início da sessão só muda na próxima.';
-const RESPOSTA_INTERNA = 'hadouken: nada mudado. Erro interno ao tratar /hadouken:agentes.';
+const RESPOSTA_INTERNA = msg.NAO_GRAVADO;
 const lerErros = (home) => lerEventos(home, Date.now()).filter((e) => e.tipo === 'erro').map((e) => e.detalhe);
 const rodarCru = (home, input, { preload } = {}, extra = {}) => spawnSync(
-  process.execPath, [...(preload === undefined ? [] : ['--require', preload]), path.join(repo, 'src', 'hooks', 'agentes.js')],
+  process.execPath, [...(preload === undefined ? [] : ['--require', preload]), path.join(repo, 'src', 'hooks', 'config.js')],
   { input, env: ambiente(home, extra), encoding: 'utf8', timeout: 15_000 },
 );
 
@@ -473,24 +557,24 @@ test('sem pasta de dados válida (HADOUKEN_HOME relativo): bloqueia com a respos
   assert.equal(fs.existsSync(arqConfig(home)), false);
 });
 
-test('exceção ao tratar o comando: bloqueia com a resposta de erro interno e registra o evento erro "agentes"', () => {
+test('exceção ao tratar o comando: bloqueia com a resposta de erro interno e registra o evento erro "config"', () => {
   const home = novoHome();
   // Só a chamada que vem de paleta.js lança: o hook roda inteiro até a tabela.
   const preload = path.join(home, 'quebra-paleta.cjs');
   fs.writeFileSync(preload, "const map = Array.prototype.map; Array.prototype.map = function (...a) { if (new Error().stack.includes('paleta.js')) throw new Error('paleta quebrada'); return map.apply(this, a); };\n");
-  const r = rodarCru(home, JSON.stringify(expansao('agentes', '')), { preload });
+  const r = rodarCru(home, JSON.stringify(expansao('config', 'agentes')), { preload });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stderr, '');
   assert.deepEqual(JSON.parse(r.stdout), { decision: 'block', reason: RESPOSTA_INTERNA });
-  assert.deepEqual(lerErros(home), ['agentes']);
+  assert.deepEqual(lerErros(home), ['config']);
   assert.equal(fs.existsSync(arqConfig(home)), false);
 });
 
-test('stdin acima do teto: sem resposta (fail-open) e o evento erro "agentes" registrado', () => {
+test('stdin acima do teto: sem resposta (fail-open) e o evento erro "config" registrado', () => {
   const home = novoHome();
-  const r = rodarCru(home, `{"command_name":"hadouken:agentes","x":"${'a'.repeat(2 * 1024 * 1024)}"}`);
+  const r = rodarCru(home, `{"command_name":"hadouken:config","x":"${'a'.repeat(2 * 1024 * 1024)}"}`);
   assert.equal(r.stdout, '');
-  assert.deepEqual(lerErros(home), ['agentes']);
+  assert.deepEqual(lerErros(home), ['config']);
   // Entrada pequena e ilegível: nada na saída, nenhum evento.
   const ok = novoHome();
   const j = rodarCru(ok, '{ não é json');

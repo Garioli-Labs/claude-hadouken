@@ -18,7 +18,7 @@ Opus 5.5·high │ ctx ▰▰▰▱▱▱▱▱ 37% │ cache ▰▰▰▰▰▰
 | 2 | `ctx ▰▰▰▱▱▱▱▱ 37%` | **37 %** da janela de contexto desta sessão está ocupada (3 de 8 quadradinhos). | O Claude Code manda para a barra. | Verde abaixo de 70 %, amarelo de 70 % a 84 %, vermelho de 85 % em diante. | Amarelo ou vermelho e vai mudar de assunto? Uma sessão nova (ou `/compact`) começa mais leve. |
 | 3 | `cache ▰▰▰▰▰▰▰▱ 92%` | **92 %** do que foi enviado ao modelo nesta sessão veio do cache de prompt. | O Claude Code manda para a barra. | Verde de 80 % em diante, amarelo de 50 % a 79 %, vermelho abaixo de 50 %. | Alto é bom: você reaproveita contexto em vez de pagar por ele de novo. Baixo logo no começo da sessão é normal. |
 
-Os limites da conta (5 horas, semana e Fable) não ficam na barra: são os mesmos em todas as sessões e aparecem uma vez só, no [painel do VS Code](Painel-e-janela-do-VS-Code#o-painel-no-vs-code). A barra continua gravando, a cada atualização, a leitura de 5 horas e 7 dias que o Claude Code manda junto: é dela que saem o painel, os avisos ao Claude e o relatório.
+Os limites da conta (5 horas, semana e Fable) não ficam na barra: são os mesmos em todas as sessões e aparecem uma vez só, no [painel do VS Code](Painel-e-janela-do-VS-Code#o-painel-no-vs-code). A barra continua gravando, a cada atualização, a leitura de 5 horas e 7 dias que o Claude Code manda junto: é dela que saem o painel, os avisos de consumo e o relatório.
 
 ### As barrinhas
 
@@ -38,7 +38,7 @@ Os dois percentuais vêm também numa barrinha de 8 quadradinhos: `▰` é uma c
 
 A janela de contexto é quanto de conversa, arquivos e resultados de ferramentas o modelo consegue considerar de uma vez. `ctx 37%` quer dizer que 37 % dela está ocupada nesta sessão. O número vem do próprio Claude Code. Quanto mais cheio, mais cada resposta carrega; ao mudar de assunto, uma sessão nova costuma sair mais barata.
 
-A cor avisa quando o contexto enche (as faixas de ctx e cache são só visuais: não mandam aviso ao Claude):
+A cor avisa quando o contexto enche (as faixas de ctx e cache são só visuais: não mandam aviso):
 
 | Uso | Cor |
 |---|---|
@@ -61,6 +61,14 @@ A cor segue o acerto:
 | abaixo de 50 % | vermelho |
 
 Vermelho no começo de uma sessão, ou logo depois de trocar de modelo, é normal: o cache ainda está sendo criado.
+
+### O id da sessão
+
+Cinco caixas escolhem o que a barra mostra: `barra.mostrar.modelo`, `ctx`, `cache`, `sessao` e `versao`, no painel (aba barra) ou em `/hadouken:config barra.mostrar.<parte> liga|desliga`. Modelo, contexto, cache e versão vêm ligados; a **sessão** vem desligada. Sem a chave no `config.json`, vale o padrão. Sem a caixa do modelo, o effort some junto.
+
+Ligada, a barra ganha o `session_id` inteiro, sem rótulo e sem cor, na penúltima posição: depois da guarda, da saúde e da marca do roteamento, e antes de `hadouken N.N.N`. Ele serve para achar a sessão pelo `claude -r` ou nos arquivos do projeto. Sem id válido no que o Claude Code manda, o segmento some. A guarda, a saúde e a marca do roteamento não têm caixa: seguem os interruptores que já têm.
+
+![Barra com o id da sessão: Opus 5.5·high; ctx 37%; cache 92%; o id inteiro da sessão; hadouken 0.8.0](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-sessao.svg)
 
 ### A barra em outras situações
 

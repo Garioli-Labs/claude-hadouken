@@ -1140,7 +1140,7 @@ test('I-4: leitura velha de sessao ociosa nao dispara "voltou a" na sessao ativa
   atualizarEstado(entrada({ session_id: 'B', rate_limits: rl(85, R5, 86, R7) }), agora);
   const vistoB = avaliarAlertas({ limites: limitesValidos(lerEstado(), agora), anteriores: null, sessionId: 'B', agoraMs: agora });
   assert.equal(vistoB.linhas.length, 1);
-  assert.match(vistoB.linhas[0], /serializar/);
+  assert.match(vistoB.linhas[0], /uso alto/);
   // A ociosa redesenha com a leitura antiga de 60% da mesma janela.
   atualizarEstado(entrada({ session_id: 'A', rate_limits: rl(60, R5 + 3, 86, R7) }), agora + 30_000);
   const e = lerEstado();

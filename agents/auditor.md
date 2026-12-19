@@ -15,7 +15,7 @@ Fontes: o que de fato executa (código publicado, schema vivo), não uma cópia 
 
 Para cada achado: o trecho da spec ou do diff, o que o contradiz (`arquivo:linha`, comando e saída), o cenário concreto de falha e se invalida o todo ou só um passo. Ordene por gravidade.
 
-Relatório, até 40 linhas:
+Relatório, do tamanho que o resultado pede, sem cortar achado:
 Feito: os achados, do mais grave ao menos grave.
 Evidência: comando literal, saída cortada, `arquivo:linha` de cada achado.
 Não feito: o que não conseguiu verificar.

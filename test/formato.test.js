@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { formatarBarra, PARTES_BARRA } from '../src/formato.js';
+import * as formato from '../src/formato.js';
+import { ITEM } from '../src/config/tabela.js';
 
 const H = 3600_000;
 const reset7 = 1_800_000_000;
@@ -17,9 +19,9 @@ const BCACHE = '▰▰▰▰▰▰▰▱';
 const LINHA = `Opus 5.5·high │ ctx ${BCTX} 31% │ cache ${BCACHE} 97%`;
 const MIN = 60_000;
 
-test('E6: barra completa sem cor é só modelo·effort, ctx e cache', () => {
+test('E6: barra completa sem cor é modelo·effort, ctx e cache; as 5 partes são modelo, ctx, cache, sessao e versao', () => {
   assert.equal(formatarBarra({ entrada, cor: false }), LINHA);
-  assert.deepEqual(PARTES_BARRA, ['modelo', 'ctx', 'cache']);
+  assert.deepEqual(PARTES_BARRA, ['modelo', 'ctx', 'cache', 'sessao', 'versao']);
   assert.ok(Object.isFrozen(PARTES_BARRA));
 });
 
@@ -264,7 +266,8 @@ test('segmento da guarda: vai no fim, saneado; vazio não muda a barra', () => {
 test('versão do hadouken: último segmento, sempre; inválida some', () => {
   assert.equal(formatarBarra({ entrada, cor: false, versao: '0.5.3' }), `${LINHA} │ hadouken 0.5.3`);
   assert.equal(formatarBarra({ entrada, cor: false, guarda: 'guarda: 7d', versao: '0.5.3' }), `${LINHA} │ guarda: 7d │ hadouken 0.5.3`);
-  for (const v of [undefined, null, 53, '', '0.5', '0.5.3\u001b[31m', '1.2.3 │ x']) {
+  // Mutação (formato.js:131): só texto vale; objeto ou lista que vira N.N.N pelo toString não.
+  for (const v of [undefined, null, 53, '', '0.5', '0.5.3\u001b[31m', '1.2.3 │ x', ['0.5.3'], { toString: () => '0.5.3' }]) {
     assert.equal(formatarBarra({ entrada, cor: false, versao: v }), LINHA);
   }
 });
@@ -272,11 +275,81 @@ test('versão do hadouken: último segmento, sempre; inválida some', () => {
 // Task 10 do roteamento: a marca da sugestão, sem cor e só da lista fixa;
 // a versão continua o último segmento.
 test('marca do roteamento: só da lista fixa, antes da versão', () => {
-  assert.equal(formatarBarra({ entrada, cor: false, guarda: '', marca: '↓ effort medium' }), `${LINHA} │ ↓ effort medium`);
-  assert.equal(formatarBarra({ entrada, cor: true, marca: '⇣ compact', versao: '0.5.3' }).endsWith(' │ ⇣ compact │ hadouken 0.5.3'), true);
-  for (const m of ['↓ effort low', 'x', '', null, 7, '↓ sonnet\u001b[31m']) {
+  assert.equal(formatarBarra({ entrada, cor: false, guarda: '', marca: '↑ effort high' }), `${LINHA} │ ↑ effort high`);
+  assert.equal(formatarBarra({ entrada, cor: true, marca: '↑ effort high', versao: '0.5.3' }).endsWith(' │ ↑ effort high │ hadouken 0.5.3'), true);
+  for (const m of ['⇣ compact', '↓ effort medium', '↓ sonnet', 'x', '', null, 7, '↑ effort high\u001b[31m']) {
     assert.equal(formatarBarra({ entrada, cor: false, marca: m }), LINHA);
   }
+});
+
+// v0.7.0 §3.1 e §6 (B1–B10): caixas de marcar e o id da sessão.
+const ID = '7b901deb-8b2c-40c5-b8d2-3a3a9a751bc0';
+const SEP = ' │ ';
+
+test('PARTES_PADRAO casa com os padrões de tabela.js', () => {
+  const p = formato.PARTES_PADRAO;
+  assert.ok(Object.isFrozen(p));
+  assert.deepEqual(Object.keys(p), PARTES_BARRA);
+  for (const nome of PARTES_BARRA) assert.equal(p[nome], ITEM[`barra.mostrar.${nome}`].padrao, nome);
+});
+
+test('R-B3: sessão marcada fica penúltima, depois de guarda, saúde e marca', () => {
+  const s = formatarBarra({ entrada, cor: false, guarda: 'G', saude: 'PC: RAM 94%', marca: '↑ effort high', versao: '0.6.0', partes: { sessao: true }, sessao: ID });
+  assert.ok(s.endsWith(`G${SEP}PC: RAM 94%${SEP}↑ effort high${SEP}${ID}${SEP}hadouken 0.6.0`), s);
+});
+
+test('sessão desmarcada (padrão) ou sem partes: o id não aparece', () => {
+  for (const partes of [undefined, {}, { sessao: false }, { sessao: 'true' }, { sessao: 1 }, null]) {
+    assert.equal(formatarBarra({ entrada, cor: false, versao: '0.6.0', partes, sessao: ID }), `${LINHA}${SEP}hadouken 0.6.0`);
+  }
+});
+
+test('B1: id fora do formato UUID sai inteiro', () => {
+  const s = formatarBarra({ entrada, cor: false, versao: '0.6.0', partes: { sessao: true }, sessao: 'abc_DEF-1' });
+  assert.equal(s, `${LINHA}${SEP}abc_DEF-1${SEP}hadouken 0.6.0`);
+});
+
+test('B2: id ausente, __proto__, com espaço ou com 65 caracteres: o segmento some, sem — extra', () => {
+  const base = { entrada, cor: false, versao: '0.6.0' };
+  const sem = formatarBarra(base);
+  for (const sessao of [undefined, null, 7, '', '__proto__', 'constructor', 'a b', 'a'.repeat(65), 'x\ny', `${ID}\x1b[31m`]) {
+    assert.equal(formatarBarra({ ...base, partes: { sessao: true }, sessao }), sem, JSON.stringify(sessao));
+  }
+});
+
+test('B3: 5 caixas desmarcadas, sem guarda, saúde e marca → linha vazia', () => {
+  const partes = { modelo: false, ctx: false, cache: false, sessao: false, versao: false };
+  assert.equal(formatarBarra({ entrada, cor: false, versao: '0.6.0', partes, sessao: ID }), '');
+});
+
+test('B4: modelo desmarcado leva o effort junto', () => {
+  const s = formatarBarra({ entrada, cor: false, partes: { modelo: false } });
+  assert.equal(s, `ctx ${BCTX} 31%${SEP}cache ${BCACHE} 97%`);
+  assert.ok(!s.includes('Opus') && !s.includes('·high'));
+});
+
+test('ctx desmarcado some; cache desmarcado some; versão desmarcada some', () => {
+  assert.equal(formatarBarra({ entrada, cor: false, partes: { ctx: false } }), `Opus 5.5·high${SEP}cache ${BCACHE} 97%`);
+  assert.equal(formatarBarra({ entrada, cor: false, partes: { cache: false } }), `Opus 5.5·high${SEP}ctx ${BCTX} 31%`);
+  assert.equal(formatarBarra({ entrada, cor: false, versao: '0.6.0', partes: { versao: false } }), LINHA);
+});
+
+test('partes parciais ou com tipo errado: a chave faltante vale o padrão', () => {
+  assert.equal(formatarBarra({ entrada, cor: false, versao: '0.6.0', partes: { ctx: 'x', sessao: undefined } }), `${LINHA}${SEP}hadouken 0.6.0`);
+});
+
+test('B9: id de 64 caracteres não é cortado', () => {
+  const id = 'a'.repeat(64);
+  const s = formatarBarra({ entrada, cor: false, partes: { sessao: true }, sessao: id });
+  assert.ok(s.endsWith(`${SEP}${id}`), s);
+});
+
+test('B10: com cor, o segmento da sessão não tem escape', () => {
+  const s = formatarBarra({ entrada, cor: true, versao: '0.6.0', partes: { sessao: true }, sessao: ID });
+  assert.ok(s.endsWith(`${SEP}${ID}${SEP}hadouken 0.6.0`), JSON.stringify(s));
+  const segmento = s.split(SEP).find((p) => p.includes(ID));
+  assert.equal(segmento, ID);
+  assertLinhaSegura(s, true);
 });
 
 // v0.5.4 (spec VS Code §2.1): faixas da barra vindas do config.json; sem

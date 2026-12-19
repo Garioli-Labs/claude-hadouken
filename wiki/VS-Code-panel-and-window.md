@@ -17,7 +17,7 @@ The account limits (5-hour session, week and Fable) are the same in every sessio
 | `Fable 71%` | You have used **71 %** of Fable's own weekly limit. | Current week (Fable) |
 
 - **Percentages are rounded down.** A window with no reliable reading shows as `—` (for example, `Fable —` before the first official reading); with none at all, the item says `Hadouken: sem leitura` (no reading).
-- **The colour follows the worst window:** no colour below 75 %, warning background (yellow) from 75 % to 89 % and error background (red) from 90 % on. These bands are the panel's own; the notices to Claude follow theirs (see [The notices Claude receives](Warnings-and-alerts#the-notices-claude-receives)).
+- **The colour follows the worst window:** no colour below 75 %, warning background (yellow) from 75 % to 89 % and error background (red) from 90 % on. These bands are the panel's own; the usage notices follow theirs (see [Usage notices](Warnings-and-alerts#usage-notices)).
 - **The logo sits at the start of the item**, in the status bar's text colour, so it shows in light and dark themes. Since v0.5.8 it loops non-stop, like a gif, and holds on the first frame with "reduce motion" on, with the animation off in the window's Painel tab, or while VS Code is not focused.
 - **Click** the item to open the hadouken window. To read usage right away, run the `Claude Hadouken: atualizar uso agora` (update usage now) command or use the window's button; before v0.5.3, the click read directly. A manual read still respects the lock between windows, the RAM pause and the cost block (see [No tokens, little RAM](#no-tokens-little-ram)).
 
@@ -64,7 +64,7 @@ The sentence is the same one claude.ai uses, built from the average pace of the 
 
 In the image, at 12:00, the 5-hour session is at 42 % and resets at 15:30. It started at 10:30, so 1.5 h have passed: the pace is 42 ÷ 1.5 = 28 % an hour. The remaining 58 % run out in 58 ÷ 28 = 2.07 h, around 14:04, before 15:30. Hence `Nesse ritmo, esgota por volta das 14:04, antes do reinício das 15:30.`
 
-This sentence is not the projection in the notices to Claude. The projection uses the pace of the last minutes (see [Projection and several sessions](Warnings-and-alerts#projection-and-several-sessions)); the sentence, the average of the whole window, like claude.ai. The session-start line uses the weekly sentence.
+This sentence is not the projection in the usage notices. The projection uses the pace of the last minutes (see [Projection and several sessions](Warnings-and-alerts#projection-and-several-sessions)); the sentence, the average of the whole window, like claude.ai. The session-start line uses the weekly sentence.
 
 ### No tokens, little RAM
 

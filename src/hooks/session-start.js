@@ -14,9 +14,11 @@ import { registrarSessao } from '../ativas.js';
 // 2. sincroniza os shims estáveis de <dirDados>/bin/ com a versão do plugin
 //    em uso: a registrada no Claude Code (instalacao.js, v0.5.7), senão a
 //    desta sessão (CLAUDE_PLUGIN_ROOT);
-// 3. injeta uma linha com o consumo atual, mais uma linha fixa para cada
-//    passo anterior que falhou e, se a instalação do item do VS Code falhou
-//    (v0.5.2), uma com o motivo;
+// 3. mostra ao usuário (systemMessage) uma linha com o consumo atual, mais uma
+//    linha fixa para cada passo anterior que falhou e, se a instalação do item
+//    do VS Code falhou (v0.5.2), uma com o motivo. Desde a v0.8.0 nada disso
+//    entra no contexto do Claude, que recebe só a regra do roteamento, as
+//    subidas de agente e o modo leve;
 // 4. depois da saída, com os shims em dia e sem HADOUKEN_SEM_PAINEL=1,
 //    dispara em segundo plano a instalação da extensão do painel no VS Code
 //    (dispararPainel). Nada deste passo entra no contexto (zero tokens), e o
@@ -155,9 +157,12 @@ rodarHook(async (entrada) => {
   try {
     trabalhoProjecao = (await import('../previsao.js')).trabalhoDaProjecao({ historico: estado?.historico, agoraMs, trabalho: janela.janela });
   } catch { /* a janela */ }
-  const saida = [linhas.linhaEstado(leiturasComPiso(estado, agoraMs), agoraMs, ultimaLeitura(estado, agoraMs), plano, janela.janela, trabalhoProjecao)];
-  if (!registro.ok) saida.push(linhas.linhaSemRegistro(registro.motivo));
-  if (!shims.ok) saida.push(linhas.linhaShimIndisponivel(shims.motivo));
+  // v0.8.0: `manutencao` (consumo, shims, registro, painel) vai só ao usuário;
+  // `saida` é o contexto do Claude.
+  const saida = [];
+  const manutencao = [linhas.linhaEstado(leiturasComPiso(estado, agoraMs), agoraMs, ultimaLeitura(estado, agoraMs), plano, janela.janela, trabalhoProjecao)];
+  if (!registro.ok) manutencao.push(linhas.linhaSemRegistro(registro.motivo));
+  if (!shims.ok) manutencao.push(linhas.linhaShimIndisponivel(shims.motivo));
   // v0.5.2: a instalação do item do VS Code falhou e a versão atual não está
   // instalada: uma linha com o motivo e o conserto (rótulos fixos). Com
   // HADOUKEN_SEM_PAINEL=1, nada. Um import que falha só tira a linha.
@@ -166,7 +171,7 @@ rodarHook(async (entrada) => {
     try {
       const motivo = (await import('../painel/falha.js')).falhaPendente({ dir, raizPlugin: raizEmUso });
       painelPendente = motivo !== null;
-      if (motivo !== null) saida.push(linhas.linhaPainel(motivo));
+      if (motivo !== null) manutencao.push(linhas.linhaPainel(motivo));
     } catch { /* sem a linha do painel nesta sessão */ }
   }
   // Aprendizado (spec aprendizado §4.6, §11, R13): arquivos.js é leve;
@@ -198,11 +203,11 @@ rodarHook(async (entrada) => {
     saude = await hookSaude.saudeNoHook({ dir, sessionId, agoraMs, tetos, dirProjeto: typeof entrada.cwd === 'string' ? entrada.cwd : undefined });
   } catch { /* sem saúde nesta sessão */ }
   if (saude.claude !== null) saida.push(saude.claude);
-  // Ao usuário, fora do contexto do Claude (systemMessage): a linha de
-  // retomada (spec v0.4.0 §10, item 11: ao retomar com o cache expirado) e
+  // Ao usuário, fora do contexto do Claude (systemMessage): o consumo e a
+  // manutenção, a linha de retomada (spec v0.4.0 §10, item 11: ao retomar com o cache expirado) e
   // as do aprendizado (R13).
   const retomada = linhas.linhaRetomada(entrada);
-  const aoUsuario = [retomada, janela.aviso, ...aprendizado, saude.usuario].filter((x) => typeof x === 'string' && x.length > 0);
+  const aoUsuario = [...manutencao, retomada, janela.aviso, ...aprendizado, saude.usuario].filter((x) => typeof x === 'string' && x.length > 0);
   // Spec roteamento §2: a regra curta vai sempre, por último; um import que
   // falha só a tira.
   try {
@@ -218,7 +223,7 @@ rodarHook(async (entrada) => {
   try {
     const { subir } = (await import('../roteamento/config.js')).lerConfigRoteamento(dir).config;
     const pares = Object.entries(subir).map(([a, f]) => `${a} com model: ${f}`);
-    if (pares.length > 0) saida.push(`hadouken: o usuário subiu estes agentes; despache-os assim: ${pares.join('; ')}.`);
+    if (pares.length > 0) saida.push(`hadouken: modelo que o usuário escolheu para estes agentes, informado no despacho: ${pares.join('; ')}.`);
   } catch { /* sem a linha nesta sessão */ }
   // Spec v0.5.5 §6.G e §6.H: versão abaixo do suportado e conflito com outro
   // plugin (conflitos.json, do coletor), ao usuário, uma vez por combinação.
@@ -249,6 +254,17 @@ rodarHook(async (entrada) => {
       if (typeof aviso === 'string') aoUsuario.push(aviso);
     }
   } catch { /* fica para a próxima sessão */ }
+  // Spec v0.7.0 §3.5 (R-E3): o que afrouxou a config desde a última sessão, só
+  // ao usuário, em toda sessão enquanto o aviso existir. Este hook só lê: quem
+  // consome é a pessoa abrindo o /hadouken:config (digitado ou painel), nunca uma
+  // sessão sem pessoa (-p, SDK, agendada). Sem aviso custa um lstat (pega também
+  // link solto); o módulo só carrega quando há.
+  try {
+    if (fs.lstatSync(path.join(dir, 'config-afrouxada-avisar.json'), { throwIfNoEntry: false }) !== undefined) {
+      const aviso = (await import('../config/afrouxada.js')).avisoAfrouxadas(dir);
+      if (typeof aviso === 'string') aoUsuario.push(aviso);
+    }
+  } catch { /* fica para a próxima sessão */ }
   // O teto que desligou o aprendizado ou o coletor neste hook avisa já; o do
   // painel, que roda depois da saída, fica no evento 'reparo' e no
   // /hadouken:saude.
@@ -260,7 +276,33 @@ rodarHook(async (entrada) => {
       if (linha !== null) aoUsuario.push(linha);
     } catch { /* sem a linha nesta sessão */ }
   }
+  // v0.8.0: compactações repetidas, só ao usuário (saude/contexto.js).
+  try {
+    if (entrada.source === 'compact' && (await import('../config/ler.js')).avisarCompactacoes(dir)) {
+      const aviso = (await import('../saude/contexto.js')).avisoContexto({ dir, sessionId, agoraMs, cwd: entrada.cwd });
+      if (aviso !== null) aoUsuario.push(aviso);
+    }
+  } catch { /* sem o aviso nesta sessão */ }
+  // v0.8.0, fatia 9: no máximo uma dica de boas práticas por sessão, só ao
+  // usuário. Depois de um resumo não: ali já sai o aviso do contexto.
+  try {
+    if (entrada.source !== 'compact' && (await import('../config/ler.js')).mostrarDicas(dir)) {
+      const { modeloDaSessao } = await import('../guarda/registros.js');
+      const dica = (await import('../dicas.js')).dicaDaSessao({ dir, sessionId, agoraMs, cwd: entrada.cwd, modelo: modeloDaSessao(dir, sessionId, agoraMs) });
+      if (dica !== null) aoUsuario.push(dica);
+    }
+  } catch { /* sem a dica nesta sessão */ }
+  // v0.8.0, fatia 7: os pedidos do usuário, relidos do transcript desta
+  // conversa, de volta ao contexto. 9.800: a folga até o teto de 10.000
+  // caracteres que o Claude Code dá ao additionalContext de cada hook.
+  try {
+    if (entrada.source === 'compact' && (await import('../config/ler.js')).devolverPedidos(dir)) {
+      const bloco = (await import('../saude/pedidos.js')).blocoPedidos({ transcript: entrada.transcript_path, teto: 9800 - saida.join('\n').length });
+      if (bloco !== null) saida.push(bloco);
+    }
+  } catch { /* sem os pedidos nesta sessão */ }
   if (aoUsuario.length === 0) emitirContexto('SessionStart', saida.join('\n'));
+  else if (saida.length === 0) emitirJson({ systemMessage: aoUsuario.join('\n') });
   else emitirJson({ systemMessage: aoUsuario.join('\n'), hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: saida.join('\n') } });
   if (shims.ok && process.env.HADOUKEN_SEM_PAINEL !== '1') await tetos.rodar('painel', () => dispararPainel(dir, agoraMs, raizEmUso));
   tetos.fechar();

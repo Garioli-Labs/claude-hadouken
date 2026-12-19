@@ -6,8 +6,10 @@ import { ligadoExiste } from '../aprendizado/arquivos.js';
 import { gravarAjustes, lerAjustes, pegarTrava } from '../aprendizado/registro.js';
 import { ARQ_CONFIG } from '../guarda/config.js';
 import { anexarEvento } from '../guarda/registros.js';
+import { registrarAfrouxada } from './afrouxada.js';
 import { lerConfiguracao, validar } from './ler.js';
 import { ITEM, ITENS } from './tabela.js';
+import { guardarBackupConfig, pegarTravaConfig } from './trava.js';
 
 // Gravar a configuração (spec v0.5.3 VS Code §2.1). A validação que vale é
 // a de quem grava. Confere a versão lida (sha256 do arquivo), para não
@@ -19,11 +21,9 @@ import { ITEM, ITENS } from './tabela.js';
 // sobreviver a JSON), vale 15 min e só na versão gravada. Nunca lança.
 
 const CONFIG_MAX_BYTES = 64 * 1024;
-const BACKUPS = 3;
-const BACKUP = /^config\.json\.bak-\d{8}T\d{9}$/;
 const DESFAZER_MS = 15 * 60_000;
 // id da configuração → item do aprendizado com aperto.
-const APERTO = Object.freeze({ 'guarda.teto7d': 'guarda.teto7d', 'guarda.fable.tetoPct': 'guarda.fableTetoPct' });
+export const APERTO = Object.freeze({ 'guarda.teto7d': 'guarda.teto7d', 'guarda.fable.tetoPct': 'guarda.fableTetoPct' });
 
 const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 function proprio(o, k) {
@@ -108,21 +108,6 @@ function aplicar(json, ops) {
   return novo;
 }
 
-const carimbo = (ms) => new Date(ms).toISOString().replace(/[-:.Z]/g, '');
-
-function guardarBackup(dir, arquivo, agoraMs) {
-  for (let i = 0; i < 1000; i++) {
-    try {
-      fs.copyFileSync(arquivo, path.join(dir, `${ARQ_CONFIG}.bak-${carimbo(agoraMs + i)}`), fs.constants.COPYFILE_EXCL);
-      break;
-    } catch (e) {
-      if (e?.code !== 'EEXIST') throw e;
-    }
-  }
-  const nomes = fs.readdirSync(dir).filter((n) => BACKUP.test(n) && fs.lstatSync(path.join(dir, n)).isFile()).sort();
-  for (const n of nomes.slice(0, -BACKUPS)) fs.rmSync(path.join(dir, n), { force: true });
-}
-
 function soltarApertos(dir, ids, agoraMs) {
   const itens = ids.filter((id) => Object.hasOwn(APERTO, id)).map((id) => APERTO[id]);
   if (itens.length === 0 || !ligadoExiste(dir)) return;
@@ -142,40 +127,32 @@ function soltarApertos(dir, ids, agoraMs) {
   }
 }
 
-// Um gravador por vez (a janela, o /hadouken:limites e o desfazer): sem a
-// trava, dois liam a mesma versão e o segundo apagava o primeiro (revisão do
-// branch, achado 18). Arquivo criado com 'wx'; vencido em 10 s.
-const ARQ_TRAVA_CONFIG = 'config.json.lock';
-const TRAVA_CONFIG_VENCIDA_MS = 10_000;
-function pegarTravaConfig(dir, agoraMs) {
-  const arquivo = path.join(dir, ARQ_TRAVA_CONFIG);
-  for (let tentativa = 0; tentativa < 2; tentativa++) {
-    try {
-      fs.closeSync(fs.openSync(arquivo, 'wx'));
-      return () => fs.rmSync(arquivo, { force: true });
-    } catch (e) {
-      if (e?.code !== 'EEXIST' || tentativa > 0) return null;
-      try {
-        const info = fs.lstatSync(arquivo);
-        if (!info.isFile() || Math.abs(agoraMs - info.mtimeMs) <= TRAVA_CONFIG_VENCIDA_MS) return null;
-        fs.rmSync(arquivo, { force: true });
-      } catch {
-        return null;
-      }
-    }
-  }
-  return null;
-}
-
 // O núcleo: confere a versão, aplica, faz o backup e grava, com a trava.
-function gravarOps(dir, ops, versao, agoraMs, afrouxou) {
+// `registro` = { superficie, alvos }: depois de gravar com sucesso, um evento e
+// um item de aviso por alvo (spec v0.7.0 §3.5, R-E1). Mora aqui, e não em quem
+// chama, para a janela do VS Code, o CLI do painel, a forma digitada e o import
+// direto deixarem o mesmo rastro sem duplicar. Fora da trava; nunca lança.
+function gravarOps(dir, ops, versao, agoraMs, afrouxou, registro = null) {
+  // Sem operação (ex.: só `__proto__`, que o validar ignora, ou ids vazio): não
+  // reescreve o arquivo nem gira backup. Versão velha segue valendo 'mudou'.
+  if (Object.keys(ops).length === 0) {
+    const atual = lerConfiguracao(dir).versao;
+    return atual === versao ? { ok: true, semEfeito: true, versao: atual } : { ok: false, motivo: 'mudou' };
+  }
   const soltar = pegarTravaConfig(dir, agoraMs);
   if (soltar === null) return { ok: false, motivo: 'mudou' };
+  let r;
   try {
-    return gravarOpsTravado(dir, ops, versao, agoraMs, afrouxou);
+    r = gravarOpsTravado(dir, ops, versao, agoraMs, afrouxou);
   } finally {
     soltar();
   }
+  if (r.ok === true && registro !== null) {
+    try {
+      for (const alvo of registro.alvos) registrarAfrouxada(dir, registro.superficie, alvo, agoraMs);
+    } catch { /* sem registro; a config já foi gravada */ }
+  }
+  return r;
 }
 
 function gravarOpsTravado(dir, ops, versao, agoraMs, afrouxou) {
@@ -189,11 +166,16 @@ function gravarOpsTravado(dir, ops, versao, agoraMs, afrouxou) {
     antes[id] = v === undefined ? null : v;
   }
   const novo = aplicar(bruto.json, ops);
-  if (bruto.existe) guardarBackup(dir, arquivo, agoraMs);
+  if (bruto.existe) guardarBackupConfig(dir, agoraMs);
   if (!gravarJsonAtomico(arquivo, novo).ok) return { ok: false, motivo: 'erro' };
   soltarApertos(dir, afrouxou, agoraMs);
   const versaoDepois = lerConfiguracao(dir).versao;
   return { ok: true, versao: versaoDepois, desfazer: { antes, versaoDepois, ate: agoraMs + DESFAZER_MS }, afrouxou };
+}
+
+// A superfície de quem grava: opcoes.superficie, ou 'desconhecida' (import direto).
+function registroDe(opcoes, alvos) {
+  return { superficie: typeof opcoes.superficie === 'string' ? opcoes.superficie : 'desconhecida', alvos };
 }
 
 function opcoesValidas(dir, opcoes) {
@@ -206,7 +188,7 @@ export function gravarConfiguracao(dir, mudancas, opcoes) {
     const v = validar(mudancas, lerConfiguracao(dir));
     if (!v.ok) return { ok: false, motivo: 'invalido', erros: v.erros };
     const ops = Object.fromEntries(Object.keys(mudancas).filter(conhecido).map((id) => [id, mudancas[id]]));
-    return gravarOps(dir, ops, opcoes.versao, opcoes.agoraMs, v.afrouxa);
+    return gravarOps(dir, ops, opcoes.versao, opcoes.agoraMs, v.afrouxa, registroDe(opcoes, v.afrouxa));
   } catch {
     return { ok: false, motivo: 'erro' };
   }
@@ -218,7 +200,9 @@ export function voltarAoPadrao(dir, ids, opcoes) {
     if (!ids.every(conhecido)) return { ok: false, motivo: 'invalido', erros: [{ id: null, texto: 'item desconhecido' }] };
     const v = validar(Object.fromEntries(ids.map((id) => [id, ITEM[id].padrao])), lerConfiguracao(dir));
     if (!v.ok) return { ok: false, motivo: 'invalido', erros: v.erros };
-    return gravarOps(dir, Object.fromEntries(ids.map((id) => [id, null])), opcoes.versao, opcoes.agoraMs, v.afrouxa);
+    // Um alvo por id que afrouxou: um alvo genérico ('padrao-tudo') ficava na
+    // prioridade mais baixa do aviso e escondia os guarda.*.
+    return gravarOps(dir, Object.fromEntries(ids.map((id) => [id, null])), opcoes.versao, opcoes.agoraMs, v.afrouxa, registroDe(opcoes, v.afrouxa));
   } catch {
     return { ok: false, motivo: 'erro' };
   }
@@ -236,7 +220,9 @@ export function desfazer(dir, token, opcoes) {
     const valores = Object.fromEntries(Object.entries(token.antes).map(([id, v]) => [id, v === null ? ITEM[id].padrao : v]));
     const v = validar(valores, lerConfiguracao(dir));
     if (!v.ok) return { ok: false, motivo: 'invalido', erros: v.erros };
-    return gravarOps(dir, { ...token.antes }, token.versaoDepois, opcoes.agoraMs, []);
+    // Os apertos do aprendizado não se soltam ao desfazer (afrouxou []), mas os
+    // ids cujos valores que voltam afrouxam são o rastro, um por id.
+    return gravarOps(dir, { ...token.antes }, token.versaoDepois, opcoes.agoraMs, [], registroDe(opcoes, v.afrouxa));
   } catch {
     return { ok: false, motivo: 'erro' };
   }

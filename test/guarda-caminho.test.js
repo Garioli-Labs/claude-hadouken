@@ -129,6 +129,21 @@ test('pedeLiberacao: hadouken:liberar normalizado ou /liberar como palavra', () 
   for (const t of nao) assert.equal(pedeLiberacao(t), false, String(t));
 });
 
+// v0.7.0 (spec §3.2, M2): /hadouken:config só com o prefixo; '/config' solto
+// casaria '/config.json' e o /config do Claude Code.
+test('pedeLiberacao: hadouken:config normalizado; /config solto não conta', () => {
+  const sim = [
+    'claude -p "/hadouken:config guarda.teto5h 99"',
+    '/hadouken:config padrao',
+    'rode /Claude-Hadouken:CONFIG agora',
+    '/claude-hadouken"":config',
+    'hadouken:config',
+  ];
+  for (const t of sim) assert.equal(pedeLiberacao(t), true, t);
+  const nao = ['/config', 'config.json', 'abra o /config do Claude Code', 'revise src/hooks/config.js', 'skills/config/SKILL.md', '/config.json'];
+  for (const t of nao) assert.equal(pedeLiberacao(t), false, t);
+});
+
 // Rodada 1 da revisão da Task 11 do aprendizado: o mesmo teste vale para
 // /hadouken:aprender (aprovar afrouxa a guarda; desligar tira o
 // aprendizado), que também só vale digitado.
@@ -156,4 +171,18 @@ test('pedeLiberacao: hadouken:aprender normalizado ou /aprender como palavra', (
     './aprender',
   ];
   for (const t of nao) assert.equal(pedeLiberacao(t), false, String(t));
+});
+
+// Limite declarado (SECURITY.md, R1; decisão do Fernando de 18/12 sobre o aviso de config afrouxada): a regra
+// fixa da P4 (claudeComLiberar) cobre só o comando de liberar. Um `claude -p` com o /hadouken:config pedido
+// pelo Bash passa por ela (chamaClaude vê o claude; só nega com a guarda disparada). O hook do config recusa
+// -p/SDK pelo entrypoint e não consome o aviso nesse caso; num filho que herda `claude-vscode`, o aviso
+// pode ser consumido, no mesmo patamar de apagar o arquivo pelo shell. Se a P4 passar a cobrir o config,
+// este teste falha: atualize o SECURITY.md.
+test('P4: a regra fixa claudeComLiberar não cobre claude -p com o /hadouken:config (limite declarado)', () => {
+  for (const c of ['claude -p "/hadouken:config"', 'claude -p /hadouken:config', 'claude -p "/hadouken:config guarda.teto5h 99"']) {
+    assert.equal(claudeComLiberar(c, {}), false, c);
+    assert.equal(chamaClaude(c, {}), true, c);
+  }
+  assert.equal(claudeComLiberar('claude -p "/hadouken:liberar off"', {}), true);
 });

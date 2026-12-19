@@ -47,11 +47,16 @@ const rotuloDe = (nome) => {
 // /hadouken:agentes entra desde a Tarefa 7 da v0.6.0 (spec Fatia 4: só o
 // usuário grava); a palavra solta "agentes" também não. O /hadouken:limites
 // entra desde o P-d da v0.6.0 (ele sobe `guarda.teto7d`); a palavra solta
-// "limites" ("os limites de 5 h") também não.
-const VIGIA = /liberar|aprender|hadouken:janela|\/janela\b|hadouken:agentes|\/agentes\b|hadouken:limites|\/limites\b/i;
+// "limites" ("os limites de 5 h") também não. O /hadouken:config entra desde a
+// v0.7.0 (ele grava qualquer item da configuração); só com o prefixo, nunca
+// '/config' solto, que casaria '/config.json' e o /config do Claude Code.
+// Desde a Fatia 3 da v0.7.0 o /hadouken:janela e o /hadouken:agentes não
+// existem mais (viraram /hadouken:config janela … e agentes …), mas os nomes
+// antigos seguem vigiados (D6); a negação só cita os comandos que existem.
+const VIGIA = /liberar|aprender|hadouken:janela|\/janela\b|hadouken:agentes|\/agentes\b|hadouken:limites|\/limites\b|hadouken:config/i;
 // O mesmo texto de AGENDA_LIBERAR_TEXTO (mensagens.js), só para quando o
 // import dele falha. test/guarda-hooks.test.js confere que os dois são iguais.
-const AGENDA_LIBERAR_RESERVA = 'hadouken: bloqueado: uma tarefa agendada, um loop ou uma rotina não libera a guarda, não mexe no aprendizado, não muda os limites, a janela de trabalho nem os agentes. Pare e pergunte ao usuário; só ele faz isso, digitando /hadouken:liberar, /hadouken:aprender, /hadouken:limites, /hadouken:janela ou /hadouken:agentes. Se o texto só cita o comando, tire-o do prompt agendado.';
+const AGENDA_LIBERAR_RESERVA = 'hadouken: bloqueado: uma tarefa agendada, um loop ou uma rotina não libera a guarda, não mexe no aprendizado, não muda os limites, a janela de trabalho nem os agentes. Pare e pergunte ao usuário; só ele faz isso, digitando /hadouken:liberar, /hadouken:aprender, /hadouken:limites ou /hadouken:config. Se o texto só cita o comando, tire-o do prompt agendado.';
 
 // Todo texto da entrada, a qualquer profundidade, sem recursão: o JSON.parse
 // aceita 200 mil níveis de lista, e uma varredura recursiva estouraria a pilha.
@@ -107,7 +112,8 @@ async function semEntrada(leitura) {
 // o stop) com a guarda travada na janela de 5h ou de 7d ganha uma linha de
 // contexto com o reset: acordar antes dele só gasta cota. A avaliação é a da
 // guarda (respeita a liberação ativa), por import dinâmico; qualquer falha
-// deixa passar calado (fail-open, como a P2).
+// deixa passar calado (fail-open, como a P2). v0.8.0: só com
+// guarda.interromper; sem ele a cota não segura nada e a linha seria falsa.
 const AGENDA_COM_ESPERA = new Set(['CronCreate', 'ScheduleWakeup']);
 async function avisarTrava(entrada) {
   if (!AGENDA_COM_ESPERA.has(entrada.tool_name) || entrada.tool_input?.stop === true) return;
@@ -118,7 +124,9 @@ async function avisarTrava(entrada) {
     const agoraMs = Date.now();
     const [{ avaliarGuarda }, msg] = await Promise.all([import('../guarda/avaliar.js'), import('../guarda/mensagens.js')]);
     const sessionId = typeof entrada.session_id === 'string' ? entrada.session_id : undefined;
-    const motivo = avaliarGuarda({ dir, agoraMs, sessionId }).motivos?.find((m) => m.trava === 'seven_day' || m.trava === 'five_hour');
+    const g = avaliarGuarda({ dir, agoraMs, sessionId });
+    if (!g.config?.interromper) return;
+    const motivo = g.motivos?.find((m) => m.trava === 'seven_day' || m.trava === 'five_hour');
     const texto = motivo ? msg.textoAgendaTrava(motivo, entrada.tool_name, agoraMs) : null;
     if (typeof texto === 'string') emitirJson({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: texto } });
   } catch { /* passa calado */ }

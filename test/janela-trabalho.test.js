@@ -369,7 +369,7 @@ test('prompt-submit: o % esperado e o aviso de projeção de 7 dias usam a janel
     return d;
   };
   const prompt = { session_id: 's1', hook_event_name: 'UserPromptSubmit', cwd: '/tmp/x', prompt: 'olá' };
-  const textoDe = (saida) => JSON.parse(saida).hookSpecificOutput.additionalContext;
+  const textoDe = (saida) => JSON.parse(saida).systemMessage;
 
   const sem = textoDe(hook('prompt-submit.js', montar(), prompt, { agoraMs }));
   assert.match(sem, /7d 80% vs 43% esperado/);
@@ -541,7 +541,7 @@ test('A1: prompt-submit: o ritmo, o sustentável e o "acaba" da linha econômica
     return d;
   };
   const prompt = { session_id: 's1', hook_event_name: 'UserPromptSubmit', cwd: '/tmp/x', prompt: 'olá' };
-  const textoDe = (saida) => JSON.parse(saida).hookSpecificOutput.additionalContext;
+  const textoDe = (saida) => JSON.parse(saida).systemMessage;
 
   // Sem janela: 1,0 pt/h, 20 pt restantes em 95 h corridas (0,2 pt/h), acaba 20 h depois (amanhã, sábado, 16:00).
   const sem = textoDe(hook('prompt-submit.js', montar(), prompt, { agoraMs }));
@@ -717,7 +717,7 @@ test('P-b: prompt-submit fora da janela e subindo: a linha econômica traz o rit
     else process.env.HADOUKEN_HOME = antes;
   }
   const prompt = { session_id: 's1', hook_event_name: 'UserPromptSubmit', cwd: '/tmp/x', prompt: 'olá' };
-  const texto = JSON.parse(hook('prompt-submit.js', d, prompt, { agoraMs: SAB_16 })).hookSpecificOutput.additionalContext;
+  const texto = JSON.parse(hook('prompt-submit.js', d, prompt, { agoraMs: SAB_16 })).systemMessage;
   assert.match(texto, /7d 80% vs 63% esperado → modo econômico/, 'o esperado segue com a janela');
   // 0,3 pt/h de relógio; 20 pt em 75 h até o reset: 0,3 pt/h (com a janela seriam 0,9: 22 h úteis).
   assert.match(texto, /ritmo 0,3 pt\/h, sustentável 0,3 pt\/h; nesse ritmo acaba ter 17\/11 04:00/);

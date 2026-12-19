@@ -19,6 +19,7 @@ import { medirDados } from './limpeza.js';
 import { conferirCompat, descreverItem } from './compat.js';
 import { lerArquivoConflitos, lerConflitos } from './aviso-compat.js';
 import { resumoEconomia } from './economia.js';
+import { linhaContexto } from './contexto.js';
 import { ROTULO_PARTE } from './mensagens.js';
 import { conferirInstalacao, textoInstalacao } from '../instalacao.js';
 
@@ -176,7 +177,8 @@ export function resumoCurto({ dir, agoraMs = Date.now(), config, raizPlugin = nu
 }
 
 // opções: dir, agoraMs, config (configSaude), raizPlugin, dirConfig (a pasta
-// do Claude Code), versaoNode, versaoClaude. Devolve o texto. Nunca lança.
+// do Claude Code), versaoNode, versaoClaude, sessionId e cwd (o contexto da
+// conversa). Devolve o texto. Nunca lança.
 export function relatorioSaude(opcoes) {
   const {
     dir, agoraMs = Date.now(), versaoNode = process.version, versaoClaude = process.env.CLAUDE_CODE_VERSION,
@@ -204,6 +206,7 @@ export function relatorioSaude(opcoes) {
     const m = lerModo(dir, agoraMs);
     return m.leve ? `leve até ${hhmm(m.ateMs)} (/hadouken:saude normal para voltar)` : 'normal (/hadouken:saude leve para aliviar o PC por 4 h)';
   }));
+  L.push(secao('Ctx', () => linhaContexto({ dir, agoraMs, dirConfig, sessionId: opcoes.sessionId, cwd: opcoes.cwd })));
   L.push(secao('Hooks', () => hooks(ctx)));
   L.push(secao('Reparo', () => reparos(dir, agoraMs)));
   L.push(secao('Compat', () => compat(ctx)));
