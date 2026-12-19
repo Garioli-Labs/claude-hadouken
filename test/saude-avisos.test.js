@@ -28,19 +28,20 @@ function leitura({ ram = 50, gpu = null, cpu = null, bateria = null, discoGB = 1
 
 const decidir = (o) => decidirAvisos({ config: CONFIG, modo: NORMAL, registro: undefined, sessao: 'sessao-aaaa-1111', agoraMs: AGORA, ...o });
 
-test('RAM 94% na primeira mensagem: usuário e Claude avisados, barra PC: RAM 94%', () => {
+test('RAM 94% na primeira mensagem: só o usuário avisado, nada ao Claude, barra PC: RAM 94%', () => {
   const r = decidir({ leitura: leitura({ ram: 94 }) });
   assert.equal(r.barra, 'PC: RAM 94%');
-  assert.equal(r.claude, 'hadouken: RAM do PC em 94%. Até baixar: testes com concorrência 1, sem subagentes em paralelo, sem build em watch; prefira ler trechos a arquivos inteiros.');
+  assert.equal(r.claude, null);
   assert.match(r.usuario, /^hadouken: RAM do PC em 94%/);
   assert.match(r.usuario, /\/hadouken:saude leve alivia o PC por 4 h; \/hadouken:saude mostra o que fechar\.$/);
   assert.ok(r.usuario.length <= 300);
   assert.equal(r.registro.episodios.ram.avisadoUsuario, true);
 });
 
-test('RAM amarela: orientação branda', () => {
+test('RAM amarela: só o usuário', () => {
   const r = decidir({ leitura: leitura({ ram: 88 }) });
-  assert.equal(r.claude, 'hadouken: RAM do PC em 88%. Prefira testes e subagentes em série enquanto durar.');
+  assert.equal(r.claude, null);
+  assert.match(r.usuario, /^hadouken: RAM do PC em 88%/);
   assert.equal(r.barra, 'PC: RAM 88%');
 });
 
@@ -52,17 +53,17 @@ test('segunda mensagem da mesma sessão: nada, mas a barra continua', () => {
   assert.equal(r2.barra, 'PC: RAM 95%');
 });
 
-test('outra sessão no mesmo episódio: só o Claude dela, usuário não', () => {
+test('outra sessão no mesmo episódio: nada de novo', () => {
   const r1 = decidir({ leitura: leitura({ ram: 94 }) });
   const r2 = decidir({ leitura: leitura({ ram: 94 }), registro: r1.registro, sessao: 'sessao-bbbb-2222', agoraMs: AGORA + MIN });
   assert.equal(r2.usuario, null);
-  assert.match(r2.claude, /RAM do PC em 94%/);
+  assert.equal(r2.claude, null);
 });
 
 test('amarelo que vira vermelho no mesmo episódio: avisa de novo', () => {
   const r1 = decidir({ leitura: leitura({ ram: 88 }) });
   const r2 = decidir({ leitura: leitura({ ram: 94 }), registro: r1.registro, agoraMs: AGORA + MIN });
-  assert.match(r2.claude, /Até baixar/);
+  assert.equal(r2.claude, null);
   assert.notEqual(r2.usuario, null);
   // e o vermelho que volta ao amarelo não repete
   const r3 = decidir({ leitura: leitura({ ram: 88 }), registro: r2.registro, agoraMs: AGORA + 2 * MIN });
@@ -80,19 +81,15 @@ test('RAM cai e volta em menos de 30 min: mesmo episódio; depois de 30 min: epi
   const baixa2 = decidir({ leitura: leitura({ ram: 60 }), registro: volta.registro, agoraMs: AGORA + 21 * MIN });
   const nova = decidir({ leitura: leitura({ ram: 94 }), registro: baixa2.registro, agoraMs: AGORA + 52 * MIN });
   assert.notEqual(nova.usuario, null);
-  assert.notEqual(nova.claude, null);
+  assert.equal(nova.claude, null);
 });
 
-test('vários tipos: um aviso ao usuário, o mais grave; ao Claude, uma linha por tipo', () => {
+test('vários tipos: um aviso ao usuário, o mais grave; ao Claude, nada', () => {
   const r = decidir({ leitura: leitura({ ram: 88, gpu: 89, cpu: 95 }) });
   // vermelho (GPU, CPU) vence o amarelo da RAM; entre os vermelhos, a ordem ram, gpu, cpu.
   assert.match(r.usuario, /^hadouken: GPU a 89 °C\./);
   assert.equal(r.barra, 'PC: GPU 89°C');
-  const linhas = r.claude.split('\n');
-  assert.deepEqual(linhas.map((l) => l.slice(0, 25)), [
-    'hadouken: GPU a 89 °C. Ev', 'hadouken: CPU a 95 °C. Ev', 'hadouken: RAM do PC em 88',
-  ]);
-  assert.equal(linhas[0], 'hadouken: GPU a 89 °C. Evite tarefas pesadas em paralelo (builds, testes e subagentes ao mesmo tempo); faça em série.');
+  assert.equal(r.claude, null);
   // os outros tipos não voltam a avisar o usuário depois
   const r2 = decidir({ leitura: leitura({ ram: 88, gpu: 89, cpu: 95 }), registro: r.registro, sessao: 'outra', agoraMs: AGORA + MIN });
   assert.equal(r2.usuario, null);
@@ -105,7 +102,8 @@ test('bateria baixa só fora da tomada; disco abaixo do mínimo', () => {
   assert.match(b.usuario, /^hadouken: bateria em 10%, fora da tomada\./);
   const d = decidir({ leitura: leitura({ discoGB: 3.4 }) });
   assert.equal(d.barra, 'PC: disco 3 GB');
-  assert.match(d.claude, /disco/);
+  assert.match(d.usuario, /disco com 3 GB livres/);
+  assert.equal(d.claude, null);
 });
 
 test('leitura velha ou do futuro: sem aviso', () => {
@@ -124,13 +122,13 @@ test('modo leve: linha ao Claude só quando muda; barra mostra leve', () => {
   const hhmm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   const leve = { leve: true, ateMs: ate };
   const r1 = decidir({ leitura: leitura(), modo: leve });
-  assert.equal(r1.claude, `hadouken: modo leve até ${hhmm}. Um subagente por vez, effort mínimo necessário, Haiku/Sonnet para busca, sem Fable nem Workflow sem pedido explícito, testes com concorrência 1.`);
+  assert.equal(r1.claude, `hadouken: o usuário ligou o modo leve até ${hhmm}, para aliviar este PC. O que mais pesa nele são subagentes em paralelo, Workflow e testes com concorrência alta.`);
   assert.equal(r1.barra, 'leve');
   const r2 = decidir({ leitura: leitura({ ram: 94 }), modo: leve, registro: r1.registro, agoraMs: AGORA + MIN });
-  assert.doesNotMatch(r2.claude, /modo leve/);
+  assert.equal(r2.claude, null);
   assert.equal(r2.barra, 'PC: RAM 94%, leve');
   const r3 = decidir({ leitura: leitura(), modo: NORMAL, registro: r2.registro, agoraMs: AGORA + 2 * MIN });
-  assert.equal(r3.claude, 'hadouken: modo leve encerrado; ritmo normal de trabalho.');
+  assert.equal(r3.claude, 'hadouken: o modo leve terminou.');
   const r4 = decidir({ leitura: leitura(), modo: NORMAL, registro: r3.registro, agoraMs: AGORA + 3 * MIN });
   assert.equal(r4.claude, null);
   // sessão que nunca viu o modo leve não recebe "encerrado"
@@ -142,14 +140,14 @@ test('saude.ligado false: tudo null', () => {
   assert.deepEqual([r.usuario, r.claude, r.barra], [null, null, null]);
 });
 
-test('texto ao Claude nunca traz nome de processo; o do usuário traz, saneado e no teto', () => {
+test('nome de processo só ao usuário, saneado e no teto', () => {
   const processos = [
     { pid: 50, ppid: 1, nome: 'segredo-do-app.exe', rssBytes: 3 * GB, cpuPct: 0, classe: 'outro' },
     { pid: 51, ppid: 1, nome: 'chrome.exe', rssBytes: 2 * GB, cpuPct: 0, classe: 'navegador' },
     ...Array.from({ length: 6 }, (_, i) => ({ pid: 60 + i, ppid: 1, nome: 'x'.repeat(60) + i, rssBytes: GB, cpuPct: 0, classe: 'outro' })),
   ];
   const r = decidir({ leitura: leitura({ ram: 95, processos }) });
-  assert.doesNotMatch(r.claude, /segredo|chrome/);
+  assert.equal(r.claude, null);
   assert.match(r.usuario, /segredo-do-app 3,0 GB/);
   assert.ok(r.usuario.length <= 300, String(r.usuario.length));
   assert.match(r.usuario, /\/hadouken:saude mostra o que fechar\.$/);

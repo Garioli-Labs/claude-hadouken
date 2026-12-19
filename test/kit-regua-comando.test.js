@@ -85,12 +85,13 @@ function gravarRascunho(tmpDir, conteudo) {
   fs.chmodSync(pasta, 0o700);
   fs.writeFileSync(rascunhoDe(tmpDir), typeof conteudo === 'string' ? conteudo : JSON.stringify(conteudo));
 }
-// os.tmpdir() lê TMPDIR a cada chamada: o teste que usa o tmp padrão do hook aponta para uma pasta de fixture.
+// os.tmpdir() lê TMPDIR (no Windows, TEMP) a cada chamada: o teste que usa o tmp padrão do hook aponta para uma pasta de fixture.
+const VAR_TMP = process.platform === 'win32' ? 'TEMP' : 'TMPDIR';
 async function comTmpdir(fn) {
-  const antes = process.env.TMPDIR;
+  const antes = process.env[VAR_TMP];
   const tmp = novoTmp();
-  process.env.TMPDIR = tmp;
-  try { return await fn(tmp); } finally { if (antes === undefined) delete process.env.TMPDIR; else process.env.TMPDIR = antes; }
+  process.env[VAR_TMP] = tmp;
+  try { return await fn(tmp); } finally { if (antes === undefined) delete process.env[VAR_TMP]; else process.env[VAR_TMP] = antes; }
 }
 const reguaDe = (fases, transversais = []) => ({ fases, transversais });
 
@@ -327,7 +328,7 @@ test('gravarJson: grava por tmp + rename, cria a pasta, sem tmp sobrando; erro �
 // ------------------------------------------------------------ o hook de ponta a ponta
 
 function rodarHook(stdin, { tmp, hadouken, cfg, projeto }) {
-  const env = envIsolado(novoTmp(), { TMPDIR: tmp, HADOUKEN_HOME: hadouken, CLAUDE_CONFIG_DIR: cfg, CLAUDE_PROJECT_DIR: projeto, CLAUDE_CODE_ENTRYPOINT: 'cli' });
+  const env = envIsolado(novoTmp(), { [VAR_TMP]: tmp, HADOUKEN_HOME: hadouken, CLAUDE_CONFIG_DIR: cfg, CLAUDE_PROJECT_DIR: projeto, CLAUDE_CODE_ENTRYPOINT: 'cli' });
   return spawnSync(process.execPath, [HOOK], { input: stdin, env, encoding: 'utf8', timeout: 15000 });
 }
 

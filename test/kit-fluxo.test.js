@@ -62,6 +62,8 @@ const EXISTENTES = new Set([
   'hadouken:roteamento',
   // v0.6.0 (Fatia 7): a régua padrão cita o agente auditor e a skill de mutação (Tarefa 12).
   'hadouken:auditor', 'hadouken-kit:mutacao',
+  // v0.8.0: a linha curta aponta para o comando que mostra a régua inteira.
+  'hadouken-kit:regua',
 ]);
 
 // v0.5.1: os nomes de superpowers e poka-yoke da lista existem no cache
@@ -92,8 +94,12 @@ test('fluxo.js: sai 0 com stdin vazio e imprime JSON de SessionStart', () => {
   assert.ok(t.length <= 2400, `${t.length} caracteres`);
   assert.ok(t.split('\n').length <= 5);
   assert.match(t, /Régua \(padrão\): /);
-  assert.match(t, /superpowers:brainstorming/);
+  // v0.8.0: a régua padrão é uma linha curta, sem a lista por etapa.
+  assert.ok(t.length <= 700, `${t.length} caracteres`);
+  assert.doesNotMatch(t, /→|alt\.:/);
   assert.match(t, /hadouken-kit:fluxo/);
+  // v0.8.0: consumo é só do usuário; o kit não manda o Claude lê-lo.
+  assert.doesNotMatch(t, /consumo/);
 });
 
 test('fluxo.js: mesma saída com stdin de verdade e com cwd com espaço', () => {
@@ -195,17 +201,11 @@ test('SO_USUARIO bate com o frontmatter do mattpocock-skills instalado', { skip:
   assert.equal(conferidas, POCOCK.length, `${conferidas} conferidas`);
 });
 
-test('o resumo do hook cita só nomes existentes e manda acionar sozinho', () => {
+test('o resumo do hook cita só nomes existentes, diz o que cada grupo cobre e não dá ordem', () => {
   const t = contexto();
   for (const m of t.matchAll(/([a-z0-9-]+:[a-z0-9-]+)/g)) assert.ok(EXISTENTES.has(m[1]), m[1]);
-  assert.match(t, /sozinho/);
-  assert.match(t, /sugira/);
+  assert.match(t, /opcionais/);
+  assert.doesNotMatch(t, /\b(acione|carregue|sugira|siga|use|sempre|nunca|antes de)\b/i);
   conferirBarras(t);
-  // Os momentos do Matt Pocock que só ele cobre estão no resumo, não só na skill.
-  for (const s of ['grilling', 'prototype', 'to-spec', 'to-tickets', 'wayfinder', 'handoff',
-    'code-review', 'codebase-design', 'improve-codebase-architecture',
-    'domain-modeling', 'research', 'triage', 'teach', 'pr', 'wizard']) {
-    // Nome inteiro: "pr" não pode casar com "prototype" (revisão v0.5.1).
-    assert.ok(citacoes(t).some((c) => c.nome === `mattpocock-skills:${s}`), s);
-  }
+  for (const g of ['superpowers', 'mattpocock-skills', 'poka-yoke', 'hadouken-kit:mutacao', 'hadouken-kit:yu-ux-web-expert', 'hadouken-kit:graphify', 'hadouken-kit:fluxo']) assert.ok(t.includes(g), g);
 });

@@ -62,7 +62,7 @@ Desde a v0.5.4, os quatro bloqueios abaixo podem ser desligados, na aba Proteç�
 
 | Item | Ligado (padrão) | Desligado: o risco |
 |---|---|---|
-| `protecoes.sessaoFilha` | Bloqueia o Claude de abrir outra sessão `claude` (`claude -p`, `claude plugin install`) quando a guarda disparou. | O Claude pode contornar a guarda abrindo uma sessão nova. |
+| `protecoes.sessaoFilha` | Bloqueia o Claude de abrir outra sessão `claude` (`claude -p`, `claude plugin install`) quando a guarda disparou. Desde a v0.8.0, só com `guarda.interromper` ligado. | O Claude pode contornar a guarda abrindo uma sessão nova. |
 | `protecoes.arquivos` | Bloqueia o Claude de editar a configuração do hadouken e os `settings.json` do Claude Code. | O Claude pode afrouxar a guarda ou mudar os seus settings sozinho. |
 | `protecoes.hooks` | Segura, na sessão em curso, mudanças em hooks, plugins e `disableAllHooks` feitas nos settings por fora (pelo shell, por exemplo); a próxima sessão lê o arquivo novo. | Uma mudança desse tipo vale na hora, inclusive a que desliga o próprio hadouken. |
 | `protecoes.agenda` | Nega tarefa agendada, `/loop` ou rotina que peça o liberar, o aprender, os limites, a janela ou os agentes. | Uma tarefa sem o senhor presente pode pedi-los (o liberar ainda recusa o que não foi digitado). |

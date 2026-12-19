@@ -556,8 +556,8 @@ test('tabela: grupo e rótulo dos booleanos de guarda, barra e roteamento (tabel
     'barra.mostrar.cache': ['barra', 'Barra: mostrar cache'],
     'barra.mostrar.sessao': ['barra', 'Barra: mostrar id da sessão'],
     'barra.mostrar.versao': ['barra', 'Barra: mostrar versão'],
-    'roteamento.negarN1': ['roteamento', 'Roteamento: negar N1'],
-    'roteamento.negarN2': ['roteamento', 'Roteamento: negar N2'],
+    'roteamento.negarN1': ['roteamento', 'Bloquear modelo forte em busca (N1)'],
+    'roteamento.negarN2': ['roteamento', 'Bloquear modelo forte em agente simples (N2)'],
   };
   for (const [id, [grupo, rotulo]] of Object.entries(esperado)) {
     assert.deepEqual([ITEM[id].grupo, ITEM[id].rotulo], [grupo, rotulo], id);

@@ -73,7 +73,7 @@ export const p1Perguntar = (motivos, agoraMs) => `hadouken: ${textoMotivos(motiv
 export const caroPerguntar = (perfil) => `hadouken: ${caroMotivo(perfil)}. ${RODAPE_PERGUNTA}`;
 export const p3Perguntar = (motivos, agoraMs) => `hadouken: ${textoMotivos(motivos, agoraMs)}. Trocar para o Fable gasta mais. ${RODAPE_PERGUNTA}`;
 // P2 com perguntar: o prompt digitado passa; o Claude repassa o aviso.
-export const p2Aviso = (motivos, agoraMs) => `hadouken: guarda ativa (${textoMotivos(motivos, agoraMs)}) e esta sessão está no Fable. O usuário decidiu seguir: faça o que ele pediu e avise numa linha que /model sonnet gasta menos.`;
+export const p2Aviso = (motivos, agoraMs) => `hadouken: guarda ativa (${textoMotivos(motivos, agoraMs)}) e esta sessão está no Fable. O usuário decidiu seguir com ela; /model sonnet gasta menos.`;
 export const caroSubagente = (perfil) => `hadouken: ${caroMotivo(perfil)}. Despacho bloqueado. Termine sua tarefa sem abrir esse subagente e relate o bloqueio.`;
 
 export const p2Usuario = (motivos, ativas, agoraMs) => `hadouken: guarda ativa: ${textoMotivos(motivos, agoraMs)}. Esta sessão está no Fable. Troque com /model ou libere com /hadouken:liberar${sufixoLiberar(ativas)}.`;
@@ -85,9 +85,13 @@ export const P5_TEXTO = 'hadouken: bloqueado: arquivos do hadouken só o usuári
 export const N1_CLAUDE = 'hadouken: busca não usa Opus/Fable nem effort alto. Relance o mesmo agente sem model/effort explícitos. Se o usuário quiser mesmo assim, só ele libera com /hadouken:liberar.';
 export const N2_CLAUDE = 'hadouken: este agente existe para ser barato. Use hadouken:implementador ou hadouken:revisor se a tarefa pede mais. Se o usuário quiser mesmo assim, só ele libera com /hadouken:liberar.';
 export const N_SUBAGENTE = 'hadouken: despacho negado pelo roteamento (modelo ou effort caro para esta tarefa). Relance com o agente barato indicado ou termine sem ele e relate.';
-export const A1_CLAUDE = 'hadouken (aviso): despacho em Fable ou effort max fora de hadouken:revisor e hadouken:auditor. Fable só vale para segurança, autenticação, dinheiro e arquitetura; no resto use hadouken:revisor ou hadouken:implementador.';
-export const A2_CLAUDE = 'hadouken (aviso): parece busca em Opus/Fable. hadouken:busca (Haiku) faz isso mais barato.';
-export const A3_CLAUDE = 'hadouken (aviso): muitos despachos curtos em 10 min. Faça direto ou junte num agente só.';
+// v0.8.0: os avisos dizem o fato e não mandam (hooks reference da Anthropic,
+// "Add context for Claude"); quem escolhe o modelo é o Claude, pela tarefa.
+export const N1_AVISO = 'hadouken (aviso): este despacho de busca usa Opus/Fable ou effort alto; o padrão da paleta para busca é Haiku. O despacho seguiu: numa busca difícil, o modelo maior se justifica.';
+export const N2_AVISO = 'hadouken (aviso): este agente foi feito para trabalho simples e recebeu Opus/Fable. O despacho seguiu; hadouken:implementador e hadouken:revisor têm instruções para tarefas que pedem mais.';
+export const A1_CLAUDE = 'hadouken (aviso): despacho em Fable ou effort max fora de hadouken:revisor e hadouken:auditor. É a opção mais cara; costuma compensar em segurança, autenticação, dinheiro, arquitetura e problemas difíceis.';
+export const A2_CLAUDE = 'hadouken (aviso): parece busca em Opus/Fable; hadouken:busca (Haiku) costuma bastar para busca simples.';
+export const A3_CLAUDE = 'hadouken (aviso): mais de 5 despachos curtos em 10 min; cada agente recomeça sem o contexto da conversa.';
 // P5 estendida (Task 0 da parte 2): os settings do usuário e o próprio
 // plugin, negados sempre; nos settings de projeto, só a edição que mexe nos
 // hooks ou nos plugins. O texto nunca ecoa o pedido: o Claude mostra o trecho

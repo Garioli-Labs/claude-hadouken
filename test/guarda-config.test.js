@@ -15,7 +15,7 @@ test('padrões quando não há chave guarda', () => {
   assert.deepEqual(PADRAO_GUARDA, {
     ligada: true, teto5h: 90, horizonte5hMin: 90, margemReset5hMin: 15, teto7d: 85, horizonte7dH: 24,
     fableDespachosMax: 4, fableDespachosHoras: 5, liberacaoPadraoH: 2, liberacaoMaxH: 24, liberacaoTetoPontos7d: 10,
-    fableTetoPct: 90, perguntar: true,
+    fableTetoPct: 90, interromper: false, perguntar: true,
   });
 });
 
@@ -24,6 +24,17 @@ test('perguntar: booleano, inválido volta a true com aviso', () => {
   const r = guardaDaConfig({ guarda: { perguntar: 'sim' } });
   assert.equal(r.config.perguntar, true);
   assert.deepEqual(r.avisos, ['config.json: guarda.perguntar inválido, usando true']);
+});
+
+test('interromper: desligado por padrão; perguntar false sem a chave mantém o bloqueio rígido', () => {
+  assert.equal(guardaDaConfig({ guarda: { teto7d: 90 } }).config.interromper, false);
+  assert.equal(guardaDaConfig({ guarda: { perguntar: true } }).config.interromper, false);
+  assert.equal(guardaDaConfig({ guarda: { perguntar: false } }).config.interromper, true);
+  assert.equal(guardaDaConfig({ guarda: { perguntar: false, interromper: false } }).config.interromper, false);
+  assert.equal(guardaDaConfig({ guarda: { interromper: true } }).config.interromper, true);
+  const r = guardaDaConfig({ guarda: { interromper: 'sim' } });
+  assert.equal(r.config.interromper, false);
+  assert.deepEqual(r.avisos, ['config.json: guarda.interromper inválido, usando false']);
 });
 
 test('fable.tetoPct: padrão 90, faixa 50–100', () => {

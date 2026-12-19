@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { gravarJsonAtomico } from '../estado.js';
-import { esperar, numeroFinito } from '../base.js';
+import { esperar, numeroFinito, renomearDeNovo } from '../base.js';
 import { lerSemLink } from '../guarda/arquivo.js';
 import { anexarEvento, detalheValido } from '../guarda/registros.js';
 
@@ -68,6 +68,10 @@ function prioridade(alvo) {
 }
 const maisImportante = (a, b) => prioridade(a.alvo) - prioridade(b.alvo) || Date.parse(b.ultimo) - Date.parse(a.ultimo);
 
+// No Windows, criar um arquivo que outro processo está apagando dá EPERM,
+// EACCES ou EBUSY em vez de EEXIST: a trava está de saída, e vale esperar.
+const saindo = (e) => process.platform === 'win32' && renomearDeNovo(e, 1);
+
 // Pega a trava do aviso, esperando até TRAVA_ESPERA_MS; vencida em 10 s (de
 // processo que morreu). Devolve a função que a solta, ou null se não veio.
 function pegarTravaAviso(dir) {
@@ -84,7 +88,7 @@ function pegarTravaAviso(dir) {
         try { fs.mkdirSync(dir, { recursive: true }); } catch { return null; }
         continue;
       }
-      if (e?.code !== 'EEXIST') return null;
+      if (e?.code !== 'EEXIST' && !saindo(e)) return null;
       try {
         const info = fs.lstatSync(arquivo);
         if (info.isFile() && Date.now() - info.mtimeMs > TRAVA_VENCIDA_MS) {
@@ -127,10 +131,12 @@ export function registrarAfrouxada(dir, superficie, alvo, agoraMs) {
   try {
     if (typeof dir !== 'string' || !numeroFinito(agoraMs)) return { ok: false };
     const origem = typeof superficie === 'string' ? superficie : DESCONHECIDA;
-    const evento = anexarEvento(dir, 'config-afrouxada', detalheValido(`${origem}:${alvo}`), agoraMs);
     const alvoAviso = typeof alvo === 'string' && ALVO.test(alvo) ? alvo : DESCONHECIDO;
     const superficieAviso = SUPERFICIE.test(origem) ? origem : DESCONHECIDA;
+    // O evento vai na mesma trava: fora dela, registros juntos se apagavam no histórico.
+    let evento = { ok: false };
     const aviso = comTravaAviso(dir, 'segue', () => {
+      evento = anexarEvento(dir, 'config-afrouxada', detalheValido(`${origem}:${alvo}`), agoraMs);
       let alvos = somar(lerPendente(dir) ?? [], alvoAviso, superficieAviso, new Date(agoraMs).toISOString());
       // Passou do teto: sai o menos importante e mais antigo.
       if (alvos.length > ALVOS_MAX) alvos = [...alvos].sort(maisImportante).slice(0, ALVOS_MAX);

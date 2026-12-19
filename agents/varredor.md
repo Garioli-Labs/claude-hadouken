@@ -13,7 +13,7 @@ Não use para: editar, decidir, revisar.
 
 Método: escolha o método pelo tipo do artefato e diga qual usou. Código: `grep` no repositório inteiro, não só no arquivo aberto. Banco: query no schema vivo, não em tipo gerado. Documento compactado (pptx, xlsx): descompacte e leia todas as partes. Afirmação negativa ("não existe", "não é usado") só com o comando e a saída que a sustentam; sem saída, escreva como pergunta.
 
-Relatório, até 40 linhas, sem despejar arquivo:
+Relatório, do tamanho que o resultado pede, sem cortar achado e sem despejar arquivo:
 Feito: a resposta em uma linha.
 Evidência: comando literal, saída cortada, `arquivo:linha`.
 Não feito: o que não alcançou e por quê.

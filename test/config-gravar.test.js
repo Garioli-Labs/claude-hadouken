@@ -182,15 +182,15 @@ test('otimizações do roteamento: lidas da chave aninhada e gravadas sem tocar 
   const l = lerConfiguracao(d);
   const v = (id) => l.itens.find((i) => i.id === id).valor;
   assert.equal(v('roteamento.otimizacoes.mcpOciosos'), false);
-  assert.equal(v('roteamento.otimizacoes.compactar'), true);
+  assert.equal(v('roteamento.otimizacoes.saidaGrande'), true);
   assert.equal(v('roteamento.negarN1'), false);
-  const r = gravarConfiguracao(d, { 'roteamento.otimizacoes.compactar': false }, { versao: l.versao, agoraMs: AGORA });
+  const r = gravarConfiguracao(d, { 'roteamento.otimizacoes.saidaGrande': false }, { versao: l.versao, agoraMs: AGORA });
   assert.equal(r.ok, true);
-  assert.deepEqual(lerArq(d).roteamento, { negarN1: false, otimizacoes: { mcpOciosos: false, compactar: false } });
+  assert.deepEqual(lerArq(d).roteamento, { negarN1: false, otimizacoes: { mcpOciosos: false, saidaGrande: false } });
 });
 
 test('Tarefa 6.1: desligar negarN1 afrouxa mas não solta aperto do aprendizado (soltarApertos filtra APERTO)', () => {
-  const d = novo({ guarda: { teto7d: 85 } });
+  const d = novo({ guarda: { teto7d: 85 }, roteamento: { negarN1: true } });
   ligar(d, { 'guarda.teto7d': 80, 'guarda.fableTetoPct': 85 });
   const antes = fs.readFileSync(path.join(d, 'ajustes.json'), 'utf8');
   const r = gravarConfiguracao(d, { 'roteamento.negarN1': false }, { versao: versao(d), agoraMs: AGORA });

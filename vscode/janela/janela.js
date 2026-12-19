@@ -18,8 +18,9 @@
   // Emenda 3 (§12.2): o que se perde ao desligar cada proteção, na linha
   // abaixo do switch. Sem diálogo: a mudança tem Desfazer e o aviso de afrouxar.
   const CONSEQUENCIA = {
-    'guarda.perguntar': 'Desligado: com a trava ativa, o despacho é negado e o turno para até você digitar /hadouken:liberar.',
-    'protecoes.sessaoFilha': 'Desligado: o Claude pode abrir outra sessão claude (claude -p, plugin install) mesmo com a guarda disparada.',
+    'guarda.interromper': 'Desligado: a cota só aparece na barra e o trabalho segue. Ligado: a trava pergunta ou bloqueia, conforme o item abaixo.',
+    'guarda.perguntar': 'Vale com "Parar o trabalho por cota" ligado. Desligado: com a trava ativa, o despacho é negado e o turno para até você digitar /hadouken:liberar.',
+    'protecoes.sessaoFilha': 'Desligado: o Claude pode abrir outra sessão claude (claude -p, plugin install) mesmo com a guarda disparada. Só vale com "Parar o trabalho por cota" ligado.',
     'protecoes.arquivos': 'Desligado: o Claude pode editar a configuração do hadouken e os settings do Claude Code.',
     'protecoes.hooks': 'Desligado: mudanças em hooks, plugins e disableAllHooks nos settings valem na hora.',
     'protecoes.agenda': 'Desligado: tarefas agendadas, loops e rotinas podem pedir o liberar e o aprender (o liberar ainda recusa o que não foi digitado).',

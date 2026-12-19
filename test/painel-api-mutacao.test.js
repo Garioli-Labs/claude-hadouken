@@ -64,7 +64,7 @@ test('desligarAprendizado que falha com o aprendizado ligado não deixa rastro',
 });
 
 // painel-api.js:36 (registroFicou: o ligado.json não saiu, então para o resto do plugin segue ligado e não houve mudança).
-test('desligarAprendizado que não consegue apagar o ligado.json não deixa rastro', async (t) => {
+test('desligarAprendizado que não consegue apagar o ligado.json não deixa rastro', { skip: process.platform === 'win32' && 'no Windows o chmod não fecha a pasta' }, async (t) => {
   if (typeof process.getuid === 'function' && process.getuid() === 0) return t.skip('root apaga em pasta sem permissão');
   limpar();
   marcarLigado();
