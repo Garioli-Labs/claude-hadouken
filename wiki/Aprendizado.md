@@ -26,10 +26,10 @@ Só depois de 7 dias corridos com dados **e** 20 sessões, e no máximo um ajust
 | Intervalo do painel fora das horas ativas | 30 a 120 s | Nas suas horas ativas o painel lê a cada 30 s; fora delas, a cada 60 e depois 120 s. |
 | Faixa amarela do painel | 60 a 85% | Pela antecedência, no seu histórico, entre cruzar a faixa e esgotar a janela. |
 | Faixa vermelha do painel | 85 a 95% | Idem. |
-| Peso do ritmo por hora na previsão | 0 a 0,5 | Sobe de 0,1 em 0,1 quando o ritmo por hora cobre 80% das suas horas ativas; desce de 0,1 em 0,1 de volta a 0 quando a cobertura cai. Vale para os avisos ao Claude; a guarda continua com o ritmo atual. |
+| Peso do ritmo por hora na previsão | 0 a 0,5 | Sobe de 0,1 em 0,1 quando o ritmo por hora cobre 80% das suas horas ativas; desce de 0,1 em 0,1 de volta a 0 quando a cobertura cai. Vale para os avisos de consumo; a guarda continua com o ritmo atual. |
 | Teto do Fable e teto de 7 dias da guarda | Só para baixo, 5 pontos por vez, nunca abaixo de 70% | Quando a janela esgotou em 2 das 3 últimas semanas. |
 
-As faixas aprendidas mudam só a cor do painel do VS Code; os avisos ao Claude seguem as faixas de sempre.
+As faixas aprendidas mudam só a cor do painel do VS Code; os avisos de consumo seguem as faixas de sempre.
 
 **Limite:** as faixas aprendem com o histórico curto do `estado.json`, que cobre 3 h, e o passo de aprendizado roda só no início e no fim de cada sessão. Numa sessão de mais de 3 h, os pontos mais antigos saem do histórico antes de serem lidos, e as faixas aprendidas pendem para o fim dessas sessões.
 

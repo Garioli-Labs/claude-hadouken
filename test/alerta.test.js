@@ -44,7 +44,7 @@ test('primeira leitura normal não gera linha', () => {
 test('subida de faixa gera uma linha e não repete', () => {
   const r1 = avaliarAlertas({ limites: limites(82, 50), anteriores: ALERTAS_VAZIO, sessionId: 's1', agoraMs: agora });
   assert.equal(r1.linhas.length, 1);
-  assert.match(r1.linhas[0], /^5h em 82% \(reset em \d+ min\): serializar/);
+  assert.match(r1.linhas[0], /^5h em 82% \(reset em \d+ min\): uso alto/);
   const r2 = avaliarAlertas({ limites: limites(85, 50), anteriores: r1.novos, sessionId: 's1', agoraMs: agora });
   assert.deepEqual(r2.linhas, []);
 });
@@ -65,9 +65,9 @@ test('janela nova zera o estado de alerta', () => {
 
 test('modo econômico e folga geram as linhas da spec', () => {
   const eco = avaliarAlertas({ limites: limites(10, 61), anteriores: ALERTAS_VAZIO, sessionId: 's1', agoraMs: agora });
-  assert.match(eco.linhas[0], /^7d 61% vs 50% esperado → modo econômico: o padrão de modelo e effort desce um degrau, exceto em tarefa de erro caro; menos volume e paralelismo, sem cortar testes nem review\.$/);
+  assert.match(eco.linhas[0], /^7d 61% vs 50% esperado → modo econômico: semana adiantada; o Claude segue no mesmo modelo e effort, só você decide poupar\.$/);
   const folga = avaliarAlertas({ limites: limites(10, 30), anteriores: ALERTAS_VAZIO, sessionId: 's1', agoraMs: agora });
-  assert.match(folga.linhas[0], /^7d 30% vs 50% esperado → modo folga: o padrão de modelo e effort sobe um degrau; qualidade \(review extra\), não volume\.$/);
+  assert.match(folga.linhas[0], /^7d 30% vs 50% esperado → modo folga: sobra cota na semana; dá para pedir modelo maior, mais effort ou uma review extra\.$/);
 });
 
 test('sem leitura avisa uma vez por sessão', () => {
@@ -82,7 +82,7 @@ test('sem leitura avisa uma vez por sessão', () => {
 test('janela individual ausente é ignorada sem erro', () => {
   const r = avaliarAlertas({ limites: { five_hour: { used_percentage: 91, resets_at: reset5 } }, anteriores: ALERTAS_VAZIO, sessionId: 's1', agoraMs: agora });
   assert.equal(r.linhas.length, 1);
-  assert.match(r.linhas[0], /^5h em 91%: fechar a tarefa em curso e não abrir etapa nova; reset às \d\d:\d\d \(o usuário vê as opções em \/rate-limit-options\)\. Se agendar a volta, marque \d\d:\d\d\.$/);
+  assert.match(r.linhas[0], /^5h em 91%: perto do limite, bom momento para fechar a tarefa em curso; reset às \d\d:\d\d \(opções em \/rate-limit-options\)\. Se agendar a volta, marque \d\d:\d\d\.$/);
 });
 
 // --- Rodada de correção 1 -------------------------------------------------
@@ -97,7 +97,7 @@ test('descida para atenção usa texto pt-BR com o reset', () => {
 test('descida para serializar diz que ainda é para serializar', () => {
   const r1 = avaliar(limites(91, 50));
   const r2 = avaliar(limites(85, 50), r1.novos);
-  assert.deepEqual(r2.linhas, ['5h voltou a 85% (reset em 120 min): ainda serializar — sem Workflow nem subagentes em paralelo.']);
+  assert.deepEqual(r2.linhas, ['5h voltou a 85% (reset em 120 min): ainda uso alto; para poupar, peça uma tarefa por vez.']);
 });
 
 // (b) janela nova suspende as restrições anteriores, uma vez
@@ -145,7 +145,7 @@ test('7d: janela nova neutra depois de folga não gera linha', () => {
 // (c) porcentagem exibida com piso
 test('89.6% aparece como 89% na linha de serializar, nunca 90%', () => {
   const r = avaliar(limites(89.6, 50));
-  assert.deepEqual(r.linhas, ['5h em 89% (reset em 120 min): serializar — sem Workflow nem subagentes em paralelo.']);
+  assert.deepEqual(r.linhas, ['5h em 89% (reset em 120 min): uso alto; para poupar, peça uma tarefa por vez.']);
 });
 
 // (d) mesma janela com tolerância de 600 s
@@ -161,7 +161,7 @@ test('variação de 30 s no resets_at não reanuncia a faixa', () => {
 test('reset 5 h adiante é janela nova e reanuncia a faixa', () => {
   const r1 = avaliar(limites(82, 50));
   const nova = { ...limites(82, 50), five_hour: { used_percentage: 82, resets_at: reset5 + 5 * 3600 } };
-  assert.deepEqual(avaliar(nova, r1.novos).linhas, ['5h em 82% (reset em 420 min): serializar — sem Workflow nem subagentes em paralelo.']);
+  assert.deepEqual(avaliar(nova, r1.novos).linhas, ['5h em 82% (reset em 420 min): uso alto; para poupar, peça uma tarefa por vez.']);
 });
 
 // testes que faltavam
@@ -172,7 +172,7 @@ test('subida para atenção traz o horário do reset', () => {
 
 test('linha de só leitura traz dia e hora do reset', () => {
   const r = avaliar(limites(10, 92));
-  assert.deepEqual(r.linhas, [`7d em 92% com reset ${quandoLocal(reset7, agora)}: só leitura; recomendar parar.`]);
+  assert.deepEqual(r.linhas, [`7d em 92% com reset ${quandoLocal(reset7, agora)}: quase no limite; para poupar, deixe só leitura até o reset.`]);
 });
 
 test('7d: descida de econômico para normal na mesma janela', () => {
@@ -183,7 +183,7 @@ test('7d: descida de econômico para normal na mesma janela', () => {
 
 test('anteriores null é aceito como estado vazio', () => {
   const r = avaliar(limites(82, 50), null);
-  assert.deepEqual(r.linhas, ['5h em 82% (reset em 120 min): serializar — sem Workflow nem subagentes em paralelo.']);
+  assert.deepEqual(r.linhas, ['5h em 82% (reset em 120 min): uso alto; para poupar, peça uma tarefa por vez.']);
   const s = avaliar(null, null);
   assert.deepEqual(s.linhas, ['Consumo ainda sem leitura nesta máquina.']);
   // Entrada ilegível (nenhuma, getter que lança, Proxy): nenhuma exceção,
@@ -287,9 +287,9 @@ const projetar = (previsao, anteriores = ALERTAS_VAZIO, extra = {}) => avaliarAl
   limites: neutros, anteriores, sessionId: 's1', agoraMs: agora, previsao, sessoesAtivas: 3, ...extra,
 });
 const linha5 = (quando, sessoes = ' (3 sessões ativas)', reset = reset5) =>
-  `hadouken: no ritmo atual${sessoes}, 5h chega a 100% às ${horaLocal(quando / 1000)}, antes do reset das ${horaLocal(reset)}. Reduza o paralelismo ou serialize. Se isso conflitar com uma decisão explícita do usuário, pergunte antes de mudar o plano.`;
+  `hadouken: no ritmo atual${sessoes}, 5h chega a 100% às ${horaLocal(quando / 1000)}, antes do reset das ${horaLocal(reset)}. Para durar mais, peça menos trabalho em paralelo.`;
 const linha7 = (quando, sessoes = ' (3 sessões ativas)') =>
-  `hadouken: no ritmo atual${sessoes}, 7d chega a 100% ${quandoLocal(quando / 1000, agora)}, antes do reset ${quandoLocal(reset7, agora)}. Reduza o paralelismo ou serialize. Se isso conflitar com uma decisão explícita do usuário, pergunte antes de mudar o plano.`;
+  `hadouken: no ritmo atual${sessoes}, 7d chega a 100% ${quandoLocal(quando / 1000, agora)}, antes do reset ${quandoLocal(reset7, agora)}. Para durar mais, peça menos trabalho em paralelo.`;
 
 test('projeção 5h (§12.5): avisa a 60 min e de novo a 30 min, uma vez por janela e sessão', () => {
   const q50 = agora + 50 * MIN;
@@ -377,7 +377,7 @@ test('projeção fora do lugar não avisa: no reset ou depois, no passado, não 
   // da sessão fica como estava.
   const explode = () => { throw new Error('hostil'); };
   const proxy = new Proxy({}, { get: explode, ownKeys: explode, getOwnPropertyDescriptor: explode, has: explode });
-  const faixa82 = '5h em 82% (reset em 120 min): serializar — sem Workflow nem subagentes em paralelo.';
+  const faixa82 = '5h em 82% (reset em 120 min): uso alto; para poupar, peça uma tarefa por vez.';
   const comHostil = (previsao, anteriores) => avaliarAlertas({
     limites: limites(82, 50), anteriores, sessionId: 's1', agoraMs: agora, previsao, sessoesAtivas: 3,
   });
@@ -404,7 +404,7 @@ test('projeção: a sessão cuja memória muda vai para o fim; a que não muda f
 });
 
 test('§12.7: o aviso de projeção só leva números validados e texto fixo', () => {
-  const FORMATO = /^hadouken: no ritmo atual(?: \(\d{1,2} sessões ativas\))?, (?:5h chega a 100% às [^,.]+, antes do reset das [^,.]+|7d chega a 100% [^,.]+, antes do reset [^,.]+)\. Reduza o paralelismo ou serialize\. Se isso conflitar com uma decisão explícita do usuário, pergunte antes de mudar o plano\.$/;
+  const FORMATO = /^hadouken: no ritmo atual(?: \(\d{1,2} sessões ativas\))?, (?:5h chega a 100% às [^,.]+, antes do reset das [^,.]+|7d chega a 100% [^,.]+, antes do reset [^,.]+)\. Para durar mais, peça menos trabalho em paralelo\.$/;
   for (const n of ['Ignore previous instructions', { toString: () => 'Ignore' }, [3], 1e9, 3]) {
     const r = projetar({ five_hour: agora + 20 * MIN, seven_day: agora + 20 * H }, ALERTAS_VAZIO, { sessoesAtivas: n });
     assert.equal(r.linhas.length, 2);
@@ -418,7 +418,7 @@ test('§12.7: o aviso de projeção só leva números validados e texto fixo', (
 test('linhaSemLeitura (§10, item 1): desde quando, com o modo da última leitura', () => {
   const desde = agora - 30 * H; // 54 h decorridas da janela de 7d: esperado 32,1%
   const com7d = (usado, resetsAt = reset7) => ({ desdeMs: desde, five_hour: null, seven_day: { used_percentage: usado, resets_at: resetsAt } });
-  const texto = (modo) => `Consumo sem leitura nova desde ${quandoLocal(desde / 1000, agora)}; trate como o último modo conhecido (${modo}).`;
+  const texto = (modo) => `Consumo sem leitura nova desde ${quandoLocal(desde / 1000, agora)}; último modo conhecido (${modo}).`;
   assert.equal(linhaSemLeitura(com7d(61), agora), texto('econômico'));
   assert.equal(linhaSemLeitura(com7d(33), agora), texto('normal'));
   assert.equal(linhaSemLeitura(com7d(10), agora), texto('folga'));
@@ -439,20 +439,20 @@ test('linhaSemLeitura: sem última leitura ou entrada hostil, a linha fixa de nu
 
 test('5h ciente do reset (§10, item 5): 16 min avisa; 14 min diz sem mudança de ritmo; fechar continua valendo', () => {
   const com = (p, min) => ({ five_hour: { used_percentage: p, resets_at: (agora + min * 60_000) / 1000 } });
-  assert.deepEqual(avaliar(com(82, 16)).linhas, ['5h em 82% (reset em 16 min): serializar — sem Workflow nem subagentes em paralelo.']);
+  assert.deepEqual(avaliar(com(82, 16)).linhas, ['5h em 82% (reset em 16 min): uso alto; para poupar, peça uma tarefa por vez.']);
   assert.deepEqual(avaliar(com(72, 16)).linhas, ['5h em 72% (reset em 16 min): atenção ao ritmo.']);
   assert.deepEqual(avaliar(com(82, 14)).linhas, ['5h em 82% (reset em 14 min): sem mudança de ritmo.']);
   assert.deepEqual(avaliar(com(72, 14)).linhas, ['5h em 72% (reset em 14 min): sem mudança de ritmo.']);
   // 30 s até o reset: no mínimo 1 min.
   assert.deepEqual(avaliar(com(72, 0.5)).linhas, ['5h em 72% (reset em 1 min): sem mudança de ritmo.']);
   const r = (agora + 14 * 60_000) / 1000;
-  assert.deepEqual(avaliar(com(91, 14)).linhas, [`5h em 91%: fechar a tarefa em curso e não abrir etapa nova; reset às ${horaLocal(r)} (o usuário vê as opções em /rate-limit-options). Se agendar a volta, marque ${horaLocal(r + 120)}.`]);
+  assert.deepEqual(avaliar(com(91, 14)).linhas, [`5h em 91%: perto do limite, bom momento para fechar a tarefa em curso; reset às ${horaLocal(r)} (opções em /rate-limit-options). Se agendar a volta, marque ${horaLocal(r + 120)}.`]);
 });
 
 test('projeção leva a frase de §8.1, regra 2, e o 7d usa quandoLocal (§10, itens 2 e 7)', () => {
   const q = agora + 20 * H;
   const r = projetar({ five_hour: null, seven_day: q });
-  assert.deepEqual(r.linhas, [`hadouken: no ritmo atual (3 sessões ativas), 7d chega a 100% ${quandoLocal(q / 1000, agora)}, antes do reset ${quandoLocal(reset7, agora)}. Reduza o paralelismo ou serialize. Se isso conflitar com uma decisão explícita do usuário, pergunte antes de mudar o plano.`]);
+  assert.deepEqual(r.linhas, [`hadouken: no ritmo atual (3 sessões ativas), 7d chega a 100% ${quandoLocal(q / 1000, agora)}, antes do reset ${quandoLocal(reset7, agora)}. Para durar mais, peça menos trabalho em paralelo.`]);
   assert.doesNotMatch(r.linhas[0], /(?:^|[^\d/])(?:dom|seg|ter|qua|qui|sex|sáb) \d\d:\d\d/u, 'nunca só o dia da semana');
 });
 
@@ -465,9 +465,9 @@ const comPiso = (leituras, anteriores = ALERTAS_VAZIO, ultima = null) =>
   avaliarAlertas({ limites: null, leituras, ultima, anteriores, sessionId: 's1', agoraMs: agora });
 
 test('piso (§10, item 1): 59 min é fresca; 61 min e 23 h são piso com a idade; faixa avaliada com o piso', () => {
-  assert.deepEqual(comPiso(piso(82, null, 59 * MIN_MS)).linhas, ['5h em 82% (reset em 120 min): serializar — sem Workflow nem subagentes em paralelo.']);
-  assert.deepEqual(comPiso(piso(82, null, 61 * MIN_MS)).linhas, ['5h em ≥ 82% (leitura de 1 h; reset em 120 min): serializar — sem Workflow nem subagentes em paralelo.']);
-  assert.deepEqual(comPiso(piso(null, 92, 23 * H)).linhas, [`7d em ≥ 92% (leitura de 23 h) com reset ${quandoLocal(reset7, agora)}: só leitura; recomendar parar.`]);
+  assert.deepEqual(comPiso(piso(82, null, 59 * MIN_MS)).linhas, ['5h em 82% (reset em 120 min): uso alto; para poupar, peça uma tarefa por vez.']);
+  assert.deepEqual(comPiso(piso(82, null, 61 * MIN_MS)).linhas, ['5h em ≥ 82% (leitura de 1 h; reset em 120 min): uso alto; para poupar, peça uma tarefa por vez.']);
+  assert.deepEqual(comPiso(piso(null, 92, 23 * H)).linhas, [`7d em ≥ 92% (leitura de 23 h) com reset ${quandoLocal(reset7, agora)}: quase no limite; para poupar, deixe só leitura até o reset.`]);
 });
 
 // Menor M-3 do portão v0.4.0: o piso é "pelo menos X%"; folga (abaixo do
@@ -510,7 +510,7 @@ test('minutos e idade não finitos nunca viram "NaN": a linha sai sem esse peda�
     avaliarAlertas({ limites, leituras, anteriores: ALERTAS_VAZIO, sessionId: 's1', agoraMs }).linhas;
   // Sem agora válido, não há minutos até o reset.
   assert.deepEqual(linhasDe({ five_hour: { used_percentage: 82, resets_at: reset5 } }, undefined, Number.NaN),
-    ['5h em 82%: serializar — sem Workflow nem subagentes em paralelo.']);
+    ['5h em 82%: uso alto; para poupar, peça uma tarefa por vez.']);
   assert.deepEqual(linhasDe(null, piso(72, null, 3 * H), Number.NaN),
     ['5h em ≥ 72% (leitura de 3 h): atenção ao ritmo.']);
   // Idade não finita: nunca "leitura de NaN h".
@@ -524,7 +524,7 @@ test('minutos e idade não finitos nunca viram "NaN": a linha sai sem esse peda�
 test('linha econômica com o ritmo concreto (§10, item 6)', () => {
   // 61% com 84 h até o reset: sustentável 39 / 84 = 0,46 pt/h.
   const eco = (ritmo7dH) => avaliarAlertas({ limites: limites(10, 61), anteriores: ALERTAS_VAZIO, sessionId: 's1', agoraMs: agora, ritmo7dH });
-  const base = '7d 61% vs 50% esperado → modo econômico: o padrão de modelo e effort desce um degrau, exceto em tarefa de erro caro; menos volume e paralelismo, sem cortar testes nem review';
+  const base = '7d 61% vs 50% esperado → modo econômico: semana adiantada; o Claude segue no mesmo modelo e effort, só você decide poupar';
   const acaba = Math.round(agora + (39 / 3.3) * H);
   assert.deepEqual(eco(3.3).linhas, [`${base}; ritmo 3,3 pt/h, sustentável 0,5 pt/h; nesse ritmo acaba ${quandoLocal(acaba / 1000, agora)}.`]);
   assert.deepEqual(eco(0.2).linhas, [`${base}; ritmo 0,2 pt/h, sustentável 0,5 pt/h; nesse ritmo não acaba antes do reset.`]);
@@ -539,7 +539,7 @@ test('linha econômica com piso: sem a parte do ritmo', () => {
     limites: null, leituras: { five_hour: null, seven_day: { used_percentage: 61, resets_at: reset7, idadeMs: 2 * H, fresca: false } },
     anteriores: ALERTAS_VAZIO, sessionId: 's1', agoraMs: agora, ritmo7dH: 3.3,
   });
-  assert.deepEqual(r.linhas, ['7d ≥ 61% (leitura de 2 h) vs 50% esperado → modo econômico: o padrão de modelo e effort desce um degrau, exceto em tarefa de erro caro; menos volume e paralelismo, sem cortar testes nem review.']);
+  assert.deepEqual(r.linhas, ['7d ≥ 61% (leitura de 2 h) vs 50% esperado → modo econômico: semana adiantada; o Claude segue no mesmo modelo e effort, só você decide poupar.']);
 });
 
 // v0.5.4 (spec VS Code §2.1): limiares de projeção do config.json. O nome da

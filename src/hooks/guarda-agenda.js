@@ -112,7 +112,8 @@ async function semEntrada(leitura) {
 // o stop) com a guarda travada na janela de 5h ou de 7d ganha uma linha de
 // contexto com o reset: acordar antes dele só gasta cota. A avaliação é a da
 // guarda (respeita a liberação ativa), por import dinâmico; qualquer falha
-// deixa passar calado (fail-open, como a P2).
+// deixa passar calado (fail-open, como a P2). v0.8.0: só com
+// guarda.interromper; sem ele a cota não segura nada e a linha seria falsa.
 const AGENDA_COM_ESPERA = new Set(['CronCreate', 'ScheduleWakeup']);
 async function avisarTrava(entrada) {
   if (!AGENDA_COM_ESPERA.has(entrada.tool_name) || entrada.tool_input?.stop === true) return;
@@ -123,7 +124,9 @@ async function avisarTrava(entrada) {
     const agoraMs = Date.now();
     const [{ avaliarGuarda }, msg] = await Promise.all([import('../guarda/avaliar.js'), import('../guarda/mensagens.js')]);
     const sessionId = typeof entrada.session_id === 'string' ? entrada.session_id : undefined;
-    const motivo = avaliarGuarda({ dir, agoraMs, sessionId }).motivos?.find((m) => m.trava === 'seven_day' || m.trava === 'five_hour');
+    const g = avaliarGuarda({ dir, agoraMs, sessionId });
+    if (!g.config?.interromper) return;
+    const motivo = g.motivos?.find((m) => m.trava === 'seven_day' || m.trava === 'five_hour');
     const texto = motivo ? msg.textoAgendaTrava(motivo, entrada.tool_name, agoraMs) : null;
     if (typeof texto === 'string') emitirJson({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: texto } });
   } catch { /* passa calado */ }

@@ -1,7 +1,8 @@
 // Regras do roteamento (spec roteamento §6). Negar só por campos
 // estruturados (agente, família, effort, origem); avisar pode olhar a
 // descrição. Ordem: N1, N2, A1, A2, A3; a primeira que casa decide. Nunca
-// lança: falha é 'passar'.
+// lança: falha é 'passar'. v0.8.0: N1 e N2 só negam com negarN1/negarN2
+// ligados; sem eles, avisam (com `avisos`) e o despacho segue.
 import { AGENTES_REVISAO } from '../agentes/paleta.js';
 
 const BUSCA = new Set(['Explore', 'hadouken:busca', 'hadouken:varredor']);
@@ -41,10 +42,14 @@ export function avaliarRoteamento({ perfil, descricao, prompt, recentes, config,
     // A família e o effort que o usuário aprovou (subir, agentes) não são negados.
     const fortePedido = FORTES.has(familia) && !ok.familia;
     const effortPedido = EFFORT_ALTO.has(effort) && perfil.effortDaSessao !== true && !ok.effort;
-    if (!liberado && config.negarN1 && BUSCA.has(agente) && (fortePedido || effortPedido)) return { decisao: 'negar', regra: 'N1' };
+    const n1 = !liberado && BUSCA.has(agente) && (fortePedido || effortPedido);
+    if (n1 && config.negarN1) return { decisao: 'negar', regra: 'N1' };
     // N2: a subida que o usuário aprovou para este agente não é negada.
-    if (!liberado && config.negarN2 && BARATOS.has(agente) && origem === 'parametro' && FORTES.has(familia) && !ok.familia) return { decisao: 'negar', regra: 'N2' };
+    const n2 = !liberado && BARATOS.has(agente) && origem === 'parametro' && FORTES.has(familia) && !ok.familia;
+    if (n2 && config.negarN2) return { decisao: 'negar', regra: 'N2' };
     if (!config.avisos) return PASSA;
+    if (n1) return { decisao: 'avisar', regra: 'N1' };
+    if (n2) return { decisao: 'avisar', regra: 'N2' };
     // A1: Fable ou effort max fora dos agentes de revisão. Um agente cujo próprio
     // arquivo declara Fable ou max foi escolhido de propósito: passa.
     const declarado = doArquivo !== null && (/fable/i.test(doArquivo.model ?? '') || doArquivo.effort === 'max');

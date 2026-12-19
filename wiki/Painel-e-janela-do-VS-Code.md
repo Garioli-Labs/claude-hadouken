@@ -17,7 +17,7 @@ Os limites da conta (sessão de 5 horas, semana e Fable) são os mesmos em todas
 | `Fable 71%` | Você usou **71 %** do limite semanal próprio do Fable. | Semana (Fable) |
 
 - **Percentuais arredondados para baixo.** Janela sem leitura confiável aparece como `—` (por exemplo, `Fable —` antes da primeira leitura oficial); sem nenhuma, o item diz `Hadouken: sem leitura`.
-- **A cor segue a pior janela:** sem cor abaixo de 75 %, fundo de aviso (amarelo) de 75 % a 89 % e fundo de erro (vermelho) de 90 % em diante. Essas faixas são só do painel; os avisos ao Claude seguem as deles (veja [Os avisos que o Claude recebe](Avisos-e-alertas#os-avisos-que-o-claude-recebe)).
+- **A cor segue a pior janela:** sem cor abaixo de 75 %, fundo de aviso (amarelo) de 75 % a 89 % e fundo de erro (vermelho) de 90 % em diante. Essas faixas são só do painel; os avisos de consumo seguem as deles (veja [Os avisos de consumo](Avisos-e-alertas#os-avisos-de-consumo)).
 - **A logo vai no começo do item**, na cor do texto da barra, e fica visível em tema claro ou escuro. Desde a v0.5.8 ela gira sem parar, como um gif, e para no primeiro quadro com "reduzir movimento" ligado, com a animação desligada na aba Painel da janela ou com o VS Code sem foco.
 - **Clique** no item para abrir a janela do hadouken. Para ler o uso na hora, rode o comando `Claude Hadouken: atualizar uso agora` ou use o botão da janela; antes da v0.5.3, o clique lia direto. A leitura manual respeita a trava entre janelas, a pausa por RAM e o bloqueio por custo (veja [Sem gastar tokens, com pouca RAM](#sem-gastar-tokens-com-pouca-ram)).
 
@@ -62,7 +62,7 @@ A frase é a mesma do claude.ai, feita com o ritmo médio da janela inteira até
 
 Na imagem, às 12:00, a sessão de 5 horas está em 42 % e reinicia às 15:30. Ela começou às 10:30, então passou 1,5 h: o ritmo é 42 ÷ 1,5 = 28 % por hora. Faltam 58 %, que acabam em 58 ÷ 28 = 2,07 h, perto das 14:04, antes das 15:30. Daí `Nesse ritmo, esgota por volta das 14:04, antes do reinício das 15:30.`
 
-Essa frase não é a projeção dos avisos ao Claude. A projeção usa o ritmo dos últimos minutos (veja [Projeção e várias sessões](Avisos-e-alertas#projeção-e-várias-sessões)); a frase, a média da janela inteira, como o claude.ai. A linha do início de sessão usa a frase da semana.
+Essa frase não é a projeção dos avisos de consumo. A projeção usa o ritmo dos últimos minutos (veja [Projeção e várias sessões](Avisos-e-alertas#projeção-e-várias-sessões)); a frase, a média da janela inteira, como o claude.ai. A linha do início de sessão usa a frase da semana.
 
 ### Sem gastar tokens, com pouca RAM
 

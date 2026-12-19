@@ -62,7 +62,7 @@ function indicador(rotulo, valor, resto) {
 
 // As marcas que roteamento/fila.js põe na barra (test/roteamento-fila.test.js
 // confere que são as mesmas da tabela de lá).
-export const MARCAS_VALIDAS = Object.freeze(['↓ effort medium', '↓ sonnet', '↑ effort high', '⇣ compact']);
+export const MARCAS_VALIDAS = Object.freeze(['↑ effort high']);
 
 // Monta a linha "modelo·effort │ ctx │ cache" (E6), ctx e cache com a sua
 // barrinha (spec v0.2.0 §5). `cor` liga as cores só se for exatamente true.

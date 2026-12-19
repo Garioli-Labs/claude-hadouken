@@ -2,7 +2,7 @@
 
 <h1 align="center">Hadouken</h1>
 
-<p align="center"><b>O Claude Code no ritmo certo: o consumo na tela, o Claude sabendo dele e nada de gastar a cota à toa.</b></p>
+<p align="center"><b>O Claude Code no ritmo certo: o consumo na sua tela, a decisão na sua mão e nada de gastar a cota à toa.</b></p>
 
 <p align="center">
   <a href="https://github.com/Garioli-Labs/claude-hadouken/releases/latest"><img alt="Versão" src="https://img.shields.io/github/v/release/Garioli-Labs/claude-hadouken?label=vers%C3%A3o&color=e8590c"></a>
@@ -13,7 +13,7 @@
 </p>
 
 > [!IMPORTANT]
-> **Depois de atualizar, feche as sessões abertas com `/exit` e volte com `claude -c`.** Desde a v0.5.7 o Hadouken mantém o plugin, a extensão do VS Code e os atalhos na mesma versão em qualquer PC; o `/hadouken:saude` mostra o que estiver fora (linha `Instal.`). Na 0.6.0 agentes mudaram de nome e o kit mudou de dependências: veja as [notas de quebra](https://github.com/Garioli-Labs/claude-hadouken/wiki/Home#notas-de-quebra-da-060). Na 0.7.0, `/hadouken:agentes` e `/hadouken:janela` viraram `/hadouken:config agentes …` e `/hadouken:config janela …` ([notas](https://github.com/Garioli-Labs/claude-hadouken/wiki/Home#notas-de-quebra-da-070)).
+> **Depois de atualizar, feche as sessões abertas com `/exit` e volte com `claude -c`.** Desde a v0.5.7 o Hadouken mantém o plugin, a extensão do VS Code e os atalhos na mesma versão em qualquer PC; o `/hadouken:saude` mostra o que estiver fora (linha `Instal.`). Na 0.6.0 agentes mudaram de nome e o kit mudou de dependências: veja as [notas de quebra](https://github.com/Garioli-Labs/claude-hadouken/wiki/Home#notas-de-quebra-da-060). Na 0.7.0, `/hadouken:agentes` e `/hadouken:janela` viraram `/hadouken:config agentes …` e `/hadouken:config janela …` ([notas](https://github.com/Garioli-Labs/claude-hadouken/wiki/Home#notas-de-quebra-da-070)). Na 0.8.0, a cota avisa e não interrompe mais ([notas](https://github.com/Garioli-Labs/claude-hadouken/wiki/Home#notas-de-quebra-da-080)).
 
 ## Recursos
 
@@ -21,7 +21,7 @@
 |---|---|
 | 📊 **Limites na tela** | Sessão de 5 horas, semana e semana do Fable num item da barra do VS Code, com a logo animada, sem gastar tokens. |
 | 🧠 **Contexto e cache** | Quanto do contexto cada sessão usa e quanto veio do cache, na barra do Claude Code. |
-| 🛡️ **Guarda de consumo** | Avisa o Claude quando o ritmo vai esgotar a janela e segura o despacho caro até você liberar (`/hadouken:liberar`, inclusive `noite`). |
+| 🛡️ **Guarda de consumo** | Avisa você quando o ritmo vai esgotar a janela. A cota não interrompe o trabalho; com `guarda.interromper` ligado, segura o despacho caro até você liberar (`/hadouken:liberar`, inclusive `noite`). |
 | 🧭 **Roteamento** | Sugere modelo, effort e quando lançar agente, para não queimar Fable ou effort alto à toa; dez agentes prontos, e `/hadouken:config agentes` muda o modelo, o effort e se cada um está ligado. [Detalhes](https://github.com/Garioli-Labs/claude-hadouken/wiki/Comandos#agentes-que-o-claude-usa) |
 | 🕘 **Janela de trabalho** | `/hadouken:config janela seg-sex 9-21`: o ritmo e a previsão da semana contam só o seu horário, não as 168 horas. [Detalhes](https://github.com/Garioli-Labs/claude-hadouken/wiki/Guarda-de-consumo#a-janela-de-trabalho) |
 | ⚙️ **Configuração central** | `/hadouken:config`: sem argumento, abre o painel no terminal (Claude Code 2.1.286 ou mais novo; abaixo disso, a tabela em texto). Digitado: `/hadouken:config <item> <valor>`, `<item> padrao`, `padrao`, `agentes …`, `janela …`; só vale digitado por você. `/hadouken:limites` ficou só com os itens numéricos; `/hadouken:agentes` e `/hadouken:janela` saíram (use `/hadouken:config agentes\|janela`). A barra tem cinco caixas `barra.mostrar.*`; a do id da sessão vem desligada ([imagem](docs/imagens/barra-sessao.svg)). Afrouxar só digitado por você ou no painel, em terminal, Desktop ou VS Code; pelo Controle Remoto (celular), a forma digitada só aperta, a partir do Claude Code 2.1.286 (abaixo disso o hook não distingue a origem e trata como terminal). Limitação: no Desktop e no VS Code a origem não foi medida; se vier `unclassified`, só aperta. [Detalhes](https://github.com/Garioli-Labs/claude-hadouken/wiki/Comandos#o-painel-e-a-forma-digitada) |
@@ -53,7 +53,7 @@ O VS Code avisa a versão nova com o botão **Atualizar**. Sem o VS Code, rode o
 
 ## Documentação
 
-[Barra de status](https://github.com/Garioli-Labs/claude-hadouken/wiki/Barra-de-status) · [Painel e janela do VS Code](https://github.com/Garioli-Labs/claude-hadouken/wiki/Painel-e-janela-do-VS-Code) · [Avisos e alertas](https://github.com/Garioli-Labs/claude-hadouken/wiki/Avisos-e-alertas) · [Guarda de consumo](https://github.com/Garioli-Labs/claude-hadouken/wiki/Guarda-de-consumo) · [Limites](https://github.com/Garioli-Labs/claude-hadouken/wiki/Limites) · [Comandos](https://github.com/Garioli-Labs/claude-hadouken/wiki/Comandos) · [Relatório de consumo](https://github.com/Garioli-Labs/claude-hadouken/wiki/Relatorio-de-consumo) · [Aprendizado](https://github.com/Garioli-Labs/claude-hadouken/wiki/Aprendizado) · [Saúde do PC](https://github.com/Garioli-Labs/claude-hadouken/wiki/Saude-do-PC) · [Kit](https://github.com/Garioli-Labs/claude-hadouken/wiki/Kit) · [REA](https://github.com/Garioli-Labs/claude-hadouken/wiki/REA) · [Problemas comuns](https://github.com/Garioli-Labs/claude-hadouken/wiki/Problemas-comuns) · [Versões](https://github.com/Garioli-Labs/claude-hadouken/releases) · [Segurança](SECURITY.md)
+[Boas práticas](https://github.com/Garioli-Labs/claude-hadouken/wiki/Boas-praticas) · [Barra de status](https://github.com/Garioli-Labs/claude-hadouken/wiki/Barra-de-status) · [Painel e janela do VS Code](https://github.com/Garioli-Labs/claude-hadouken/wiki/Painel-e-janela-do-VS-Code) · [Avisos e alertas](https://github.com/Garioli-Labs/claude-hadouken/wiki/Avisos-e-alertas) · [Guarda de consumo](https://github.com/Garioli-Labs/claude-hadouken/wiki/Guarda-de-consumo) · [Limites](https://github.com/Garioli-Labs/claude-hadouken/wiki/Limites) · [Comandos](https://github.com/Garioli-Labs/claude-hadouken/wiki/Comandos) · [Relatório de consumo](https://github.com/Garioli-Labs/claude-hadouken/wiki/Relatorio-de-consumo) · [Aprendizado](https://github.com/Garioli-Labs/claude-hadouken/wiki/Aprendizado) · [Saúde do PC](https://github.com/Garioli-Labs/claude-hadouken/wiki/Saude-do-PC) · [Kit](https://github.com/Garioli-Labs/claude-hadouken/wiki/Kit) · [REA](https://github.com/Garioli-Labs/claude-hadouken/wiki/REA) · [Problemas comuns](https://github.com/Garioli-Labs/claude-hadouken/wiki/Problemas-comuns) · [Versões](https://github.com/Garioli-Labs/claude-hadouken/releases) · [Segurança](SECURITY.md)
 
 ## Licença
 

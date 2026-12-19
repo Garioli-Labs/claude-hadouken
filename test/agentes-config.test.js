@@ -85,6 +85,7 @@ const despacho = (tool_input, extra = {}) => ({
 const ti = (subagent_type, extra = {}) => ({ subagent_type, prompt: 'x', description: 'y', ...extra });
 const GUARDA_OFF = { guarda: { ligada: false } };
 const PERGUNTAR_OFF = { guarda: { perguntar: false } };
+const NEGAR = { roteamento: { negarN1: true, negarN2: true } };
 const lerSaida = (r) => {
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stderr, '');
@@ -411,7 +412,7 @@ test('hook N1/N2: config agentes e roteamento.subir aprovam o parâmetro explíc
 
 test('hook N1/N2 (guarda de regressão): sem aprovação, o parâmetro explícito é negado, só com deny', () => {
   const razao = (config, agente, extra) => {
-    const o = lerSaida(camada(config, agente, extra));
+    const o = lerSaida(camada({ ...NEGAR, ...config }, agente, extra));
     assert.equal(Object.hasOwn(o.hookSpecificOutput, 'updatedInput'), false);
     return deny(o);
   };
@@ -530,11 +531,11 @@ test('perfilDoDespacho: parâmetro > config > frontmatter para model e para effo
 });
 
 test('saída final: guarda.perguntar ligado e injeção pendente -> ask com updatedInput (trava do 5h e G5)', () => {
-  const trava = homeCom({ guarda: { perguntar: true }, agentes: { revisor: { model: 'opus' } } }, TRAVA_5H);
+  const trava = homeCom({ guarda: { interromper: true, perguntar: true }, agentes: { revisor: { model: 'opus' } } }, TRAVA_5H);
   const o = lerSaida(rodar(despacho(ti('hadouken:revisor')), trava));
   assert.equal(o.hookSpecificOutput.permissionDecision, 'ask');
   assert.deepEqual(injecao(o), { ...ti('hadouken:revisor'), model: 'opus' });
-  const caro = homeCom({ guarda: { perguntar: true }, agentes: { revisor: { model: 'fable', effort: 'max' } } });
+  const caro = homeCom({ guarda: { interromper: true, perguntar: true }, agentes: { revisor: { model: 'fable', effort: 'max' } } });
   const c = lerSaida(rodar(despacho(ti('hadouken:revisor')), caro));
   assert.equal(c.hookSpecificOutput.permissionDecision, 'ask');
   assert.deepEqual(injecao(c), { ...ti('hadouken:revisor'), model: 'fable', effort: 'max' });
@@ -546,13 +547,18 @@ test('saída final: deny da guarda (trava) com injeção pendente sai só com de
   deny(o);
   assert.equal(Object.hasOwn(o.hookSpecificOutput, 'updatedInput'), false);
   // N2 negando um model explícito sem config e sem injeção: só deny também.
-  const n2 = lerSaida(rodar(despacho(ti('hadouken:mecanico', { model: 'opus' })), homeCom(PERGUNTAR_OFF)));
+  const n2 = lerSaida(rodar(despacho(ti('hadouken:mecanico', { model: 'opus' })), homeCom({ ...PERGUNTAR_OFF, ...NEGAR })));
   deny(n2);
   assert.equal(Object.hasOwn(n2.hookSpecificOutput, 'updatedInput'), false);
   // N1 negando o explícito com injeção pendente de outro campo: só deny.
-  const n1 = lerSaida(rodar(despacho(ti('hadouken:busca', { model: 'opus' })), homeCom({ ...PERGUNTAR_OFF, agentes: { busca: { effort: 'low' } } })));
+  const n1 = lerSaida(rodar(despacho(ti('hadouken:busca', { model: 'opus' })), homeCom({ ...PERGUNTAR_OFF, ...NEGAR, agentes: { busca: { effort: 'low' } } })));
   deny(n1);
   assert.equal(Object.hasOwn(n1.hookSpecificOutput, 'updatedInput'), false);
+  // v0.8.0, no padrão: o mesmo despacho segue, com o aviso e a injeção.
+  const av1 = lerSaida(rodar(despacho(ti('hadouken:busca', { model: 'opus' })), homeCom({ ...PERGUNTAR_OFF, agentes: { busca: { effort: 'low' } } })));
+  semPermissao(av1);
+  assert.equal(av1.hookSpecificOutput.additionalContext, mensagens.N1_AVISO);
+  assert.deepEqual(injecao(av1), { ...ti('hadouken:busca', { model: 'opus' }), effort: 'low' });
 });
 
 test('saída final: aviso A1 com injeção pendente leva additionalContext e updatedInput na mesma saída', () => {
@@ -572,7 +578,7 @@ test('saída final: injeção sem aviso nem ask -> updatedInput e nenhum permiss
   const casos = [
     homeCom({ ...GUARDA_OFF, agentes: { revisor: { model: 'opus' } } }),
     homeCom({ ...PERGUNTAR_OFF, agentes: { revisor: { model: 'opus', effort: 'high' } } }),
-    homeCom({ guarda: { perguntar: true }, agentes: { revisor: { effort: 'xhigh' } } }),
+    homeCom({ guarda: { interromper: true, perguntar: true }, agentes: { revisor: { effort: 'xhigh' } } }),
   ];
   for (const home of casos) {
     const o = lerSaida(rodar(despacho(ti('hadouken:revisor')), home));
@@ -697,7 +703,7 @@ test('hook: ramo status erro de avaliarGuarda registra erro P1, injeta e não se
 });
 
 test('saída final: subagente (agent_id) com injeção pendente e trava sai só com deny, sem updatedInput', () => {
-  const home = homeCom({ guarda: { perguntar: true }, agentes: { revisor: { model: 'opus' } } }, TRAVA_5H);
+  const home = homeCom({ guarda: { interromper: true, perguntar: true }, agentes: { revisor: { model: 'opus' } } }, TRAVA_5H);
   const o = lerSaida(rodar(despacho(ti('hadouken:revisor'), { agent_id: 'sub1' }), home));
   deny(o);
   assert.equal(Object.hasOwn(o.hookSpecificOutput, 'updatedInput'), false);

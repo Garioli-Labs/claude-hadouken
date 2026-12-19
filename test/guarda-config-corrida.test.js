@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // Auditoria da v0.7.0, achado 1: gravarGuardaLigada (o comando de liberar com
 // off ou on) gravava o config.json sem a trava de config.json.lock; um
@@ -18,7 +18,7 @@ after(() => { for (const h of homes) fs.rmSync(h, { recursive: true, force: true
 
 const RODADAS = 40;
 const GUARDA = `
-import { gravarGuardaLigada } from ${JSON.stringify(path.join(repo, 'src/guarda/config.js'))};
+import { gravarGuardaLigada } from ${JSON.stringify(pathToFileURL(path.join(repo, 'src/guarda/config.js')).href)};
 const [dir, n] = [process.argv[1], Number(process.argv[2])];
 let ultimo = null;
 for (let i = 0; i < n; i++) {
@@ -28,7 +28,7 @@ for (let i = 0; i < n; i++) {
 process.stdout.write(JSON.stringify({ ultimo }));
 `;
 const SUBIDA = `
-import { gravarSubida } from ${JSON.stringify(path.join(repo, 'src/roteamento/config.js'))};
+import { gravarSubida } from ${JSON.stringify(pathToFileURL(path.join(repo, 'src/roteamento/config.js')).href)};
 const [dir, n] = [process.argv[1], Number(process.argv[2])];
 const ok = [];
 for (let i = 0; i < n; i++) {

@@ -35,9 +35,9 @@ function ambiente() {
   };
 }
 
-test('a lista cobre os 16 hooks do hooks.json', () => {
+test('a lista cobre os 18 hooks do hooks.json', () => {
   assert.deepEqual(SCRIPTS, [
-    'aprender.js', 'config.js', 'guarda-agenda.js', 'guarda-arquivos.js', 'guarda-config.js', 'guarda-despacho.js', 'guarda-filha.js',
+    'antes-do-resumo.js', 'aprender.js', 'compactacao.js', 'config.js', 'guarda-agenda.js', 'guarda-arquivos.js', 'guarda-config.js', 'guarda-despacho.js', 'guarda-filha.js',
     'guarda-modelo.js', 'liberar.js', 'limite-atingido.js', 'limites.js', 'modelo-trocado.js', 'prompt-submit.js',
     'saude.js', 'session-end.js', 'session-start.js',
   ]);

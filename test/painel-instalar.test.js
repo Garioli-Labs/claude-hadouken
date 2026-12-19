@@ -13,7 +13,7 @@ import { montarVsix } from '../src/painel/vsix.js';
 import { falhaPendente } from '../src/painel/falha.js';
 import { linhaPainel, MOTIVOS_PAINEL } from '../src/hooks/linha-estado.js';
 import { painel, rodarCli, USO } from '../src/comandos.js';
-import { semRegra } from './regra-roteamento.js';
+import { REGRA } from './regra-roteamento.js';
 
 // Instalador do painel no VS Code (spec E4 e E8/S27, Task 4). Nenhum teste
 // roda o `code` de verdade: instalarPainel recebe `achar` e `executar`
@@ -515,11 +515,13 @@ function sessionStart(env) {
   });
 }
 
-const contextoDe = (r) => {
+const avisosDe = (r) => {
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stderr, '');
-  // v0.5.3: sem a regra do roteamento, que fecha todo SessionStart.
-  return semRegra(JSON.parse(r.stdout).hookSpecificOutput.additionalContext);
+  // v0.8.0: consumo e manutenção vão só ao usuário; ao Claude, só a regra.
+  const o = JSON.parse(r.stdout);
+  assert.equal(o.hookSpecificOutput.additionalContext, REGRA);
+  return o.systemMessage;
 };
 
 async function esperarArquivo(arq, ms) {
@@ -541,7 +543,7 @@ test('SessionStart: dispara o instalador em segundo plano; com HADOUKEN_SEM_PAIN
   const desligado = novoTmp('hdk casa ç ');
   const rLigado = sessionStart(ambienteIsolado(ligado));
   const rDesligado = sessionStart(ambienteIsolado(desligado, { HADOUKEN_SEM_PAINEL: '1' }));
-  for (const r of [rLigado, rDesligado]) assert.equal(contextoDe(r), 'Consumo ainda sem leitura nesta máquina.');
+  for (const r of [rLigado, rDesligado]) assert.equal(avisosDe(r), 'Consumo ainda sem leitura nesta máquina.');
   assert.ok(fs.existsSync(arqPainel(ligado, ARQ_TENTATIVA)), 'a tentativa é marcada antes do disparo');
   assert.ok(await esperarArquivo(arqPainel(ligado, nomeVsix(versao)), 20_000), 'o filho destacado montou o .vsix');
   // Mais um pouco para o que o desligado disparasse aparecer.
@@ -554,7 +556,7 @@ test('SessionStart: dispara o instalador em segundo plano; com HADOUKEN_SEM_PAIN
   while (!fs.readFileSync(arqPainel(ligado, ARQ_TENTATIVA), 'utf8').includes('sem-vscode') && Date.now() < fimMotivo) await new Promise((r) => setTimeout(r, 50));
   const tentativa = fs.readFileSync(arqPainel(ligado, ARQ_TENTATIVA), 'utf8');
   assert.match(tentativa, /"motivo":\s*"sem-vscode"/);
-  assert.equal(contextoDe(sessionStart(ambienteIsolado(ligado))), `Consumo ainda sem leitura nesta máquina.\n${linhaPainel('sem-vscode')}`);
+  assert.equal(avisosDe(sessionStart(ambienteIsolado(ligado))), `Consumo ainda sem leitura nesta máquina.\n${linhaPainel('sem-vscode')}`);
   await new Promise((r) => setTimeout(r, 500));
   assert.equal(fs.readFileSync(arqPainel(ligado, ARQ_TENTATIVA), 'utf8'), tentativa);
 });
@@ -573,17 +575,17 @@ test('SessionStart: a linha do painel com o motivo gravado', () => {
   };
   const BASE = 'Consumo ainda sem leitura nesta máquina.';
   for (const m of ['sem-vscode', 'tempo', 'caminho-inseguro']) {
-    assert.equal(contextoDe(sessionStart(ambienteIsolado(preparar(m)))), `${BASE}\n${linhaPainel(m)}`, m);
+    assert.equal(avisosDe(sessionStart(ambienteIsolado(preparar(m)))), `${BASE}\n${linhaPainel(m)}`, m);
   }
-  assert.equal(contextoDe(sessionStart(ambienteIsolado(preparar('sem-vscode', versao)))), BASE, 'instalado');
-  assert.equal(contextoDe(sessionStart(ambienteIsolado(preparar(null)))), BASE, 'sem motivo');
-  assert.equal(contextoDe(sessionStart(ambienteIsolado(preparar('sem-vscode'), { HADOUKEN_SEM_PAINEL: '1' }))), BASE, 'desligado');
+  assert.equal(avisosDe(sessionStart(ambienteIsolado(preparar('sem-vscode', versao)))), BASE, 'instalado');
+  assert.equal(avisosDe(sessionStart(ambienteIsolado(preparar(null)))), BASE, 'sem motivo');
+  assert.equal(avisosDe(sessionStart(ambienteIsolado(preparar('sem-vscode'), { HADOUKEN_SEM_PAINEL: '1' }))), BASE, 'desligado');
 });
 
 test('SessionStart: sem shims (raiz inválida) não dispara', async () => {
   const home = novoTmp('hdk casa ç ');
   const r = sessionStart(ambienteIsolado(home, { CLAUDE_PLUGIN_ROOT: undefined }));
-  assert.match(contextoDe(r), /barra indisponível \(raiz_invalida\)/);
+  assert.match(avisosDe(r), /barra indisponível \(raiz_invalida\)/);
   await new Promise((res) => setTimeout(res, 1000));
   assert.equal(fs.existsSync(path.join(home, DIR_PAINEL)), false);
 });

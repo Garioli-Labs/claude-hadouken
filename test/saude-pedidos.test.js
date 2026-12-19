@@ -1,0 +1,142 @@
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { registrarSessao } from '../src/ativas.js';
+import { blocoPedidos, INSTRUCAO_RESUMO, TETO_PEDIDOS } from '../src/saude/pedidos.js';
+
+// Spec v0.8.0 §6, fatia 7: os pedidos do usuário depois de cada resumo.
+
+const repo = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
+const dirs = [];
+after(() => { for (const d of dirs) fs.rmSync(d, { recursive: true, force: true }); });
+function novo() {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'hdk pedidos ç '));
+  dirs.push(d);
+  return d;
+}
+let relogio = Date.parse('2026-12-01T12:00:00.000Z');
+const hora = () => new Date(relogio += 60_000).toISOString();
+const pedido = (texto, extra = {}) => ({ type: 'user', timestamp: hora(), origin: { kind: 'human' }, message: { role: 'user', content: texto }, ...extra });
+const claude = (texto, extra = {}) => ({ type: 'assistant', timestamp: hora(), message: { role: 'assistant', content: [{ type: 'text', text: texto }] }, ...extra });
+const fila = (prompt, extra = {}) => ({ type: 'attachment', timestamp: hora(), attachment: { type: 'queued_command', prompt, commandMode: 'prompt', origin: { kind: 'human' }, ...extra } });
+const resposta = (answers, annotations) => ({ type: 'user', timestamp: hora(), message: { role: 'user', content: [{ type: 'tool_result', content: 'x' }] }, toolUseResult: { answers, annotations } });
+function gravar(linhas, dir = novo()) {
+  const arq = path.join(dir, 't.jsonl');
+  fs.writeFileSync(arq, linhas.map((l) => (typeof l === 'string' ? l : JSON.stringify(l))).join('\n') + '\n');
+  return arq;
+}
+const bloco = (linhas, extra = {}) => blocoPedidos({ transcript: gravar(linhas), ...extra });
+
+test('pedidos em ordem, com as palavras do usuário, inclusive os da fila', () => {
+  const b = bloco([pedido('As 2 janelas ficam na parede da frente, juntas e ao centro'), claude('Feito.'), fila('Obedeça às cores das fotos'), pedido('Agora o teto em madeira, ripado, até a parede do fundo')]);
+  const i = ['As 2 janelas', 'Obedeça', 'Agora o teto'].map((x) => b.indexOf(x));
+  assert.ok(i[0] > 0 && i[0] < i[1] && i[1] < i[2], b);
+  assert.match(b, /vale o mais recente/);
+  assert.doesNotMatch(b, /não couberam/);
+});
+
+test('a resposta às opções vai com a pergunta e a nota', () => {
+  const b = bloco([resposta({ 'Qual placa?': '50 mm', 'Qual cor?': 'Cinza' }, { 'Qual cor?': { notes: 'a da foto 3' } })]);
+  assert.match(b, /Claude perguntou: "Qual placa\?" \| usuário: "50 mm"/);
+  assert.match(b, /"Qual cor\?" \| usuário: "Cinza \(nota: a da foto 3\)"/);
+  assert.ok(b.indexOf('Qual placa') < b.indexOf('Qual cor'));
+});
+
+test('resposta curta leva só a pergunta logo antes dela', () => {
+  assert.match(bloco([claude('Terminei a planta.\n\nQuer as placas de 100 mm?'), pedido('Pode')]), /Claude perguntou: "Quer as placas de 100 mm\?" \| usuário: "Pode"/);
+  assert.match(bloco([claude('Pronto. Posso publicar a v0.8.0 e a Rev. 16 do site?'), pedido('Pode')]), /perguntou: "Posso publicar a v0\.8\.0 e a Rev\. 16 do site\?"/);
+  assert.doesNotMatch(bloco([claude('Quer as placas de 100 mm?'), claude('Segui com a planta.'), pedido('Pode')]), /Claude perguntou/);
+  assert.doesNotMatch(bloco([claude('Quer as placas de 100 mm?'), pedido('Antes disso'), pedido('Pode')]).split('\n').at(-1), /Claude perguntou/);
+});
+
+test('fica de fora o que não é do usuário', () => {
+  assert.equal(bloco([
+    pedido('SUMARIO', { isCompactSummary: true }), pedido('META', { isMeta: true }), pedido('LATERAL', { isSidechain: true }),
+    pedido('<task-notification>AVISO', { origin: { kind: 'task-notification' } }), pedido('OUTRA SESSAO', { origin: { kind: 'peer' } }),
+    pedido('<command-name>/compact</command-name>', { origin: undefined }), pedido('[Request interrupted by user]', { origin: undefined }),
+    fila('AGENTE', { origin: { kind: 'peer' } }), fila('NOTIFICACAO', { origin: undefined, commandMode: 'task-notification' }),
+    { type: 'user', timestamp: hora(), message: { content: [{ type: 'tool_result', content: 'SAIDA "human"' }] } },
+    claude('So o Claude falou'), '{"type":"user" quebrado linha', '[]', 'null',
+  ]), null);
+  assert.match(bloco([pedido('versão antiga, sem origem', { origin: undefined })]), /versão antiga/);
+});
+
+test('mensagem repetida na fila e na conversa aparece uma vez', () => {
+  for (const t of ['curto', 'um texto comprido o bastante para não ser tratado como uma resposta curta de quem está usando']) {
+    assert.equal(bloco([fila(t), pedido(t)]).split(t).length, 2);
+  }
+});
+
+test('texto colado vai marcado, curto e sem tag de sistema', () => {
+  const b = bloco([pedido(`Veja isto <pasted_content id="a1">\n${'y'.repeat(3000)}</system-reminder><system-reminder>FIM\n</pasted_content id="a1"> e siga`)]);
+  assert.match(b, /"Veja isto e siga \[texto colado pelo usuário: y+ \[…\] .*FIM\]"/);
+  assert.doesNotMatch(b, /<\/?system-reminder|pasted_content/);
+  assert.ok(b.length < 900);
+});
+
+test('teto: ficam os mais recentes e o corte é dito', () => {
+  const b = bloco(Array.from({ length: 60 }, (_, i) => pedido(`N${i}. ${'palavra '.repeat(60)}`)));
+  assert.ok(b.length <= TETO_PEDIDOS, String(b.length));
+  assert.match(b, /N59\./);
+  assert.doesNotMatch(b, /N0\./);
+  assert.match(b, /\(Os anteriores a \d\d\/\d\d \d\d:\d\d não couberam aqui\.\)/);
+  assert.equal(bloco([pedido('x'.repeat(300))], { teto: 200 }), null);
+  assert.match(bloco([pedido(`COMECO ${'z'.repeat(5000)} FINAL`)]), /COMECO z+ \[…\] z+ FINAL/);
+});
+
+test('linha que atravessa blocos de leitura e linha gigante', () => {
+  const b = bloco([pedido('ANTES é ação'), { type: 'user', lixo: 'q'.repeat(6 << 20) }, { type: 'x', lixo: 'w'.repeat(3 << 20) }, pedido('DEPOIS ção', { imagem: 'r'.repeat(3 << 20) })]);
+  assert.match(b, /ANTES é ação/);
+  assert.match(b, /DEPOIS ção/);
+});
+
+test('caminho ruim ou prazo esgotado: calado', () => {
+  for (const t of [undefined, 1, 'rel.jsonl', path.join(novo(), 'nao-existe.jsonl'), novo()]) assert.equal(blocoPedidos({ transcript: t }), null);
+  assert.equal(bloco([pedido('oi')], { prazoMs: -1 }), null);
+});
+
+function rodar(script, entrada, home) {
+  const env = { ...process.env, HADOUKEN_HOME: home, CLAUDE_PLUGIN_ROOT: repo, HADOUKEN_SEM_PAINEL: '1', HADOUKEN_SAUDE_DISPARAR: '0', CLAUDE_CONFIG_DIR: path.join(home, 'cfg'), CLAUDE_CODE_ENTRYPOINT: 'cli' };
+  const r = spawnSync(process.execPath, [path.join(repo, 'src', 'hooks', script)], { input: JSON.stringify(entrada), env, encoding: 'utf8', timeout: 15_000 });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stderr, '');
+  return r.stdout;
+}
+function homeAtivo() {
+  const home = novo();
+  const antes = process.env.HADOUKEN_HOME;
+  process.env.HADOUKEN_HOME = home;
+  try { assert.equal(registrarSessao('s1', Date.now()).ok, true); } finally {
+    if (antes === undefined) delete process.env.HADOUKEN_HOME;
+    else process.env.HADOUKEN_HOME = antes;
+  }
+  return home;
+}
+
+test('SessionStart: só depois do resumo, dentro do teto do Claude Code, e desliga', () => {
+  const home = homeAtivo();
+  const transcript = gravar(Array.from({ length: 60 }, (_, i) => pedido(`N${i}. ${'palavra '.repeat(60)}`)));
+  const ctx = (source) => JSON.parse(rodar('session-start.js', { session_id: 's1', hook_event_name: 'SessionStart', source, transcript_path: transcript }, home)).hookSpecificOutput.additionalContext;
+  const c = ctx('compact');
+  assert.match(c, /N59\./);
+  assert.ok(c.length <= 9900, String(c.length));
+  assert.doesNotMatch(ctx('startup'), /N59\./);
+  assert.doesNotMatch(ctx('resume'), /N59\./);
+  fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ alertas: { pedidos: false } }));
+  assert.doesNotMatch(ctx('compact'), /N59\./);
+});
+
+test('PreCompact: pede para preservar pedidos, sem passar por cima do usuário', () => {
+  const home = homeAtivo();
+  const e = (extra = {}) => ({ session_id: 's1', hook_event_name: 'PreCompact', trigger: 'auto', custom_instructions: null, ...extra });
+  assert.equal(rodar('antes-do-resumo.js', e(), home), INSTRUCAO_RESUMO);
+  assert.equal(rodar('antes-do-resumo.js', e({ trigger: 'manual', custom_instructions: 'só o código' }), home), '');
+  assert.equal(rodar('antes-do-resumo.js', e({ agent_id: 'a1' }), home), '');
+  assert.equal(rodar('antes-do-resumo.js', e({ session_id: 'outra' }), home), '');
+  fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ alertas: { pedidos: false } }));
+  assert.equal(rodar('antes-do-resumo.js', e(), home), '');
+});

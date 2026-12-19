@@ -4,8 +4,9 @@ import { PALETA } from '../agentes/paleta.js';
 // contexto do SessionStart. O texto é gerado da paleta efetiva: uma linha por
 // agente ativo, com model·effort e o "use para"; a tabela inteira mora na
 // skill hadouken:roteamento, carregada na hora de despachar.
-const ABERTURA = 'Roteamento: antes de lançar um agente, carregue hadouken:roteamento.';
-const FECHAMENTO = 'Cabe em poucas chamadas sobre arquivos conhecidos: faça direto, sem agente.';
+// v0.8.0: fatos, não ordens (hooks reference da Anthropic).
+const ABERTURA = 'Roteamento: agentes disponíveis, com modelo·effort e uso. O critério para delegar e o formato do brief estão em hadouken:roteamento.';
+const FECHAMENTO = 'Fazer direto é o padrão: um agente começa sem o contexto da conversa e devolve só um resumo.';
 const USO = new Map(PALETA.map((p) => [p.nome, p.uso]));
 
 export function linhasRegra(efetiva) {

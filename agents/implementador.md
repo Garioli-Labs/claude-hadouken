@@ -22,7 +22,7 @@ Script sem teste unitário: o vermelho é o comando do script falhando antes da 
 Teste que passa já no primeiro run não prova nada: diga isso e ajuste o teste até falhar sem a implementação.
 Bug: causa raiz, não sintoma.
 
-Relatório, até 40 linhas:
+Relatório, do tamanho que o resultado pede, sem cortar achado:
 Feito: o que mudou (arquivos e diff resumido).
 Evidência: saída VERMELHA colada (obrigatória), saída verde, suíte, lint e typecheck.
 Não feito: o que ficou fora e o que depende de aprovação.

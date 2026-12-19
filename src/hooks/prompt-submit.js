@@ -1,12 +1,13 @@
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { rodarHook, emitirContexto, emitirJson, falharAberto } from './comum.js';
 import { dirDados, idValido } from '../base.js';
 import { sessaoAtiva, renovarSessao } from '../ativas.js';
 
 // Hook UserPromptSubmit (spec 6.5, 8.2 e adendo A/C/D/E da Task 7): a cada
-// prompt, compara o consumo atual com a última faixa anunciada e injeta uma
-// linha só quando a faixa muda (alerta.js), ou "sem leitura" uma vez por
-// sessão. Spec v0.2.0 §12 (avisos ao Claude): com a previsão de estouro do
+// prompt, compara o consumo atual com a última faixa anunciada e mostra uma
+// linha ao usuário (systemMessage; desde a v0.8.0, nunca ao Claude) só quando
+// a faixa muda (alerta.js), ou "sem leitura" uma vez por sessão. Spec v0.2.0 §12 (avisos ao Claude): com a previsão de estouro do
 // histórico do estado (previsao.js) e as sessões ativas, também o aviso de
 // projeção. Desde a v0.4.0, bloqueia o prompt digitado numa sessão Fable com
 // a guarda disparada (P2, src/guarda/prompt.js).
@@ -17,7 +18,7 @@ import { sessaoAtiva, renovarSessao } from '../ativas.js';
 // e a memória de alertas vêm por import dinâmico depois do gate (adendo E),
 // como aprendizado/arquivos.js e, só com o aprendizado ligado, registro.js.
 //
-// Texto injetado (spec 8.1, S1): só as linhas de alerta.js, feitas de números
+// Texto mostrado (spec 8.1, S1): só as linhas de alerta.js, feitas de números
 // validados, horários formatados e rótulos fixos. O session_id passa por
 // idValido aqui mesmo, antes de qualquer uso (M1 da revisão da Task 7), sem
 // depender da checagem interna de ativas.js.
@@ -143,22 +144,30 @@ rodarHook(async (entrada) => {
         const respostas = await lerTrecho(entrada.transcript_path, {});
         const candidatas = [
           ...(config.sugerirSessao ? [sugerirSessao({ respostas, modelo: s?.model ?? null, effort: s?.effort ?? null })].filter(Boolean) : []),
-          ...otimizacoesDaSessao({ respostas, sessaoEstado: s, faixas: undefined, otimizacoes: config.otimizacoes, agoraMs }),
+          ...otimizacoesDaSessao({ respostas, otimizacoes: config.otimizacoes }),
         ];
         return escolher({ dir, sessionId, candidatas, agoraMs })?.linha ?? null;
       })) ?? null;
     }
   } catch { /* sem sugestão neste prompt */ }
-  // Spec v0.5.5 §6.B e §6.C: a orientação ao Claude e o aviso único ao
-  // usuário, só de saude.json; o coletor é disparado depois da saída.
+  // Spec v0.5.5 §6.B e §6.C: o aviso único ao usuário, só de saude.json, e o
+  // modo leve, que o usuário liga, ao Claude; o coletor é disparado depois da saída.
   let saude = { claude: null, usuario: null, depois: () => {} };
   let hookSaude = null;
   try {
     hookSaude = await import('../saude/hook.js');
     saude = await hookSaude.saudeNoHook({ dir, sessionId, agoraMs, tetos, dirProjeto: typeof entrada.cwd === 'string' ? entrada.cwd : undefined });
   } catch { /* sem saúde neste prompt */ }
-  const todas = [...linhas, p2.linha, linhaRoteamento, saude.claude].filter((x) => typeof x === 'string' && x.length > 0);
-  const aoUsuario = [saude.usuario, ...(hookSaude === null ? [] : await hookSaude.avisosDoTeto(tetos))].filter((x) => typeof x === 'string' && x.length > 0);
+  const todas = [p2.linha, linhaRoteamento, saude.claude].filter((x) => typeof x === 'string' && x.length > 0);
+  const aoUsuario = [...linhas, saude.usuario, ...(hookSaude === null ? [] : await hookSaude.avisosDoTeto(tetos))].filter((x) => typeof x === 'string' && x.length > 0);
+  // v0.8.0: compactações repetidas, só ao usuário (saude/contexto.js).
+  // Numa conversa nunca compactada custa um stat; o módulo nem carrega.
+  try {
+    if (existsSync(join(dir, 'contexto-sessoes', `${sessionId}.json`)) && (await import('../config/ler.js')).avisarCompactacoes(dir)) {
+      const aviso = (await import('../saude/contexto.js')).avisoContexto({ dir, sessionId, agoraMs, cwd: entrada.cwd });
+      if (aviso !== null) aoUsuario.push(aviso);
+    }
+  } catch { /* sem o aviso neste prompt */ }
   if (aoUsuario.length === 0) emitirContexto('UserPromptSubmit', todas.join('\n'));
   else if (todas.length === 0) emitirJson({ systemMessage: aoUsuario.join('\n') });
   else emitirJson({ systemMessage: aoUsuario.join('\n'), hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: todas.join('\n') } });

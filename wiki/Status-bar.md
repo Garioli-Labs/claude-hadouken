@@ -18,7 +18,7 @@ Opus 5.5·high │ ctx ▰▰▰▱▱▱▱▱ 37% │ cache ▰▰▰▰▰▰
 | 2 | `ctx ▰▰▰▱▱▱▱▱ 37%` | **37 %** of this session's context window is in use (3 of 8 squares). | Claude Code sends it to the bar. | Green below 70 %, yellow from 70 % to 84 %, red from 85 % on. | Yellow or red and about to change topic? A new session (or `/compact`) starts lighter. |
 | 3 | `cache ▰▰▰▰▰▰▰▱ 92%` | **92 %** of what was sent to the model in this session came from the prompt cache. | Claude Code sends it to the bar. | Green from 80 % on, yellow from 50 % to 79 %, red below 50 %. | High is good: you reuse context instead of paying for it again. Low right at the start of a session is normal. |
 
-The account limits (5 hours, week and Fable) are not on the bar: they are the same in every session and show up once, in the [VS Code panel](VS-Code-panel-and-window#the-vs-code-panel). On every refresh the bar still saves the 5-hour and 7-day reading that Claude Code sends along: the panel, the notices to Claude and the report all come from it.
+The account limits (5 hours, week and Fable) are not on the bar: they are the same in every session and show up once, in the [VS Code panel](VS-Code-panel-and-window#the-vs-code-panel). On every refresh the bar still saves the 5-hour and 7-day reading that Claude Code sends along: the panel, the usage notices and the report all come from it.
 
 ### The little bars
 
@@ -38,7 +38,7 @@ Both percentages also come as a bar of 8 squares: `▰` is a full square, `▱` 
 
 The context window is how much conversation, files and tool results the model can take into account at once. `ctx 37%` means 37 % of it is in use in this session. The number comes from Claude Code itself. The fuller it is, the more every response carries; when you change topic, a new session is usually cheaper.
 
-The colour warns when the context fills up (the ctx and cache bands are visual only: they send no notice to Claude):
+The colour warns when the context fills up (the ctx and cache bands are visual only: they send no notice):
 
 | Usage | Colour |
 |---|---|
@@ -68,7 +68,7 @@ Five boxes choose what the bar shows: `barra.mostrar.modelo`, `ctx`, `cache`, `s
 
 When on, the bar gets the whole `session_id`, with no label and no colour, in the second-to-last position: after the guard, health and the routing mark, and before `hadouken N.N.N`. It helps you find the session through `claude -r` or in the project files. With no valid id in what Claude Code sends, the segment disappears. The guard, health and the routing mark have no box: they follow the switches they already have.
 
-![Status bar with the session id: Opus 5.5·high; ctx 37%; cache 92%; the whole session id; hadouken 0.7.0](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-sessao.svg)
+![Status bar with the session id: Opus 5.5·high; ctx 37%; cache 92%; the whole session id; hadouken 0.8.0](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-sessao.svg)
 
 ### The bar in other situations
 

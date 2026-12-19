@@ -2,22 +2,22 @@
 
 [English](PC-health)
 
-Desde a v0.5.5, o hadouken acompanha a RAM, as temperaturas, a bateria e o disco do PC. Quando o PC aperta, ele avisa o senhor e orienta o Claude a trabalhar mais leve. O hadouken também confere a si mesmo: se os seus hooks ficaram lentos, se algum arquivo dele se corrompeu, se as versões são compatíveis e se algum outro plugin briga com ele.
+Desde a v0.5.5, o hadouken acompanha a RAM, as temperaturas, a bateria e o disco do PC. Quando o PC aperta, ele avisa o senhor, que decide se liga o modo leve. O hadouken também confere a si mesmo: se os seus hooks ficaram lentos, se algum arquivo dele se corrompeu, se as versões são compatíveis e se algum outro plugin briga com ele.
 
 ## O que faz
 
 - **Lê o PC num processo à parte.** Um coletor roda solto, em prioridade baixa, no máximo uma vez por minuto, e grava `saude.json` na pasta de dados. Os hooks só leem esse arquivo, nunca coletam nem esperam. Várias sessões abertas compartilham a mesma coleta.
-- **Avisa uma vez por episódio.** Quando uma medida entra na faixa, aparecem três coisas: um segmento curto na barra (por exemplo `PC: GPU 88°C`) enquanto durar, um aviso único ao senhor e uma linha de contexto ao Claude. Um episódio novo da mesma medida só começa depois de 30 min abaixo da faixa.
-- **Orienta o Claude, sem bloquear.** Com a RAM alta, o Claude recebe uma linha do tipo "testes com concorrência 1, sem subagentes em paralelo, sem build em watch". Nada é negado por causa da saúde do PC.
+- **Avisa uma vez por episódio.** Quando uma medida entra na faixa, aparecem duas coisas: um segmento curto na barra (por exemplo `PC: GPU 88°C`) enquanto durar e um aviso único ao senhor. Um episódio novo da mesma medida só começa depois de 30 min abaixo da faixa.
+- **Não mexe no trabalho do Claude.** Desde a v0.8.0, as medidas do PC não vão ao contexto dele, e ele não reduz o ritmo sozinho com a memória cheia. Para isso, ligue o [modo leve](#modo-leve). Nada é negado por causa da saúde do PC.
 - **Sugere o que fechar.** Na faixa vermelha da RAM, o aviso e o `/hadouken:saude` listam até 5 aplicativos que mais ocupam memória, com quanto cada um libera. Ficam de fora a sessão atual e o sistema. **Quem fecha é o senhor.**
-- **Aponta sessões do Claude paradas.** O coletor guarda o tempo de CPU de cada sessão do Claude Code. Uma sessão cuja CPU quase não sobe há 30 min conta como parada: o senhor recebe um aviso único por episódio, com quantas são e quanta memória ocupam, e o `/hadouken:saude` e a janela mostram a contagem. O Claude só recebe uma linha quando a RAM já está na faixa, e só número e GB, nunca nome nem pid. **Quem fecha é o senhor.**
+- **Aponta sessões do Claude paradas.** O coletor guarda o tempo de CPU de cada sessão do Claude Code. Uma sessão cuja CPU quase não sobe há 30 min conta como parada: o senhor recebe um aviso único por episódio, com quantas são e quanta memória ocupam, e o `/hadouken:saude` e a janela mostram a contagem. **Quem fecha é o senhor.**
 - **Mostra tudo num comando,** o `/hadouken:saude`, e na seção "PC agora" da [janela do VS Code](Painel-e-janela-do-VS-Code#pc-agora).
 
 ## O que nunca faz
 
 - Nunca fecha um aplicativo seu. O único processo que o hadouken encerra é um processo **dele mesmo** que passou muito do próprio prazo, como um coletor ou um aprender pendurado. Ele só faz isso depois de duas conferências, pela linha de comando e pelo arquivo de trava do próprio hadouken, e registra cada encerramento em evento. Isso pode ser desligado com `saude.liberarProprios`.
 - Nunca coleta dentro de um hook nem atrasa o seu prompt para medir o PC.
-- Nunca põe nome de aplicativo no contexto do Claude. O Claude recebe só números e rótulos de uma lista fixa; os nomes aparecem só para o senhor, saneados.
+- Nunca põe nome de aplicativo nem medida do PC no contexto do Claude. Ele recebe só o modo leve, quando o senhor liga; os nomes aparecem só para o senhor, saneados.
 - Nunca desativa outro plugin. Um conflito é só relatado.
 
 ## Faixas
@@ -41,7 +41,7 @@ Nem todo PC entrega todas as medidas. Sem `nvidia-smi`, a GPU fica sem leitura. 
 Quando algo está em alerta, o hadouken sugere o modo leve.
 
 - `/hadouken:saude leve` liga o modo por 4 h. `/hadouken:saude normal` volta antes disso.
-- Enquanto ele está ligado, cada início de sessão e cada prompt levam ao Claude a orientação de trabalho leve: concorrência 1, um subagente por vez, effort no mínimo necessário, nada de Fable nem de Workflow sem pedido explícito, e Haiku ou Sonnet para busca.
+- Enquanto ele está ligado, cada início de sessão e cada prompt contam ao Claude que você ligou o modo e o que mais pesa no PC: subagentes em paralelo, Workflow e testes com concorrência alta. Desde a v0.8.0, o modo não pede modelo nem effort menor: isso não pesa no seu PC.
 - O modo leve não bloqueia nada. A barra mostra `leve` enquanto ele vale.
 - Na janela do VS Code, o botão "Ligar modo leve (4 h)" faz o mesmo.
 
@@ -95,7 +95,7 @@ Dentro do coletor, nunca num hook, o hadouken mantém a pasta de dados dentro de
 
 ### Economia da semana
 
-No primeiro início de sessão da semana, o hadouken mostra uma linha com o que a guarda e o roteamento fizeram: despachos perguntados e negados, rebaixamentos sugeridos e aceitos, buscas desviadas para modelo barato. Quando há base medida na própria máquina, a linha traz também uma **estimativa** de tokens poupados.
+No primeiro início de sessão da semana, o hadouken mostra uma linha com o que a guarda e o roteamento fizeram: despachos perguntados ou negados, trocas de modelo seguradas e, com o bloqueio de N1 ou N2 ligado, rebaixamentos do roteamento. Quando há base medida na própria máquina, a linha traz também uma **estimativa** de tokens poupados.
 
 ## Desligar
 

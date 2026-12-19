@@ -92,20 +92,36 @@ async function avaliarFilha(tool, dir, sessionId, agoraMs) {
 // stdin não conta como claude (§12.1).
 const SESSAO_FILHA = 'protecoes.sessaoFilha';
 
+// v0.8.0, decisão do mantenedor em 2026-12-19: a P4 inteira só vale com
+// guarda.interromper ligado. Em 30 dias ela negou 61 comandos, e os que deu
+// para abrir eram trabalho comum (mensagem de commit, npx, script). Com a
+// chave desligada, liberar ainda solta o N1 e o N2 de quem os religou; ali a
+// defesa é só a recusa do hook do liberar a -p e SDK. Config ilegível vale o
+// padrão (não para); um import que falha mantém a defesa.
+async function vale() {
+  if (!(await protecaoLigada(SESSAO_FILHA))) return false;
+  try {
+    const dir = dirDados();
+    return dir === null || (await import('../guarda/config.js')).lerConfigGuarda(dir).config.interromper === true;
+  } catch {
+    return true;
+  }
+}
+
 rodarHook(async (entrada, leitura) => {
   if (leitura?.casou === true) {
-    if (await protecaoLigada(SESSAO_FILHA)) await negarLiberacao();
+    if (await vale()) await negarLiberacao();
     return;
   }
   if (entrada === null || !FERRAMENTAS.has(entrada.tool_name)) return;
   const comando = entrada.tool_input?.command;
   const opcoes = { cwd: entrada.cwd };
   if (claudeComLiberar(comando, opcoes)) {
-    if (await protecaoLigada(SESSAO_FILHA)) await negarLiberacao();
+    if (await vale()) await negarLiberacao();
     return;
   }
   if (!chamaClaude(comando, opcoes)) return;
-  if (!(await protecaoLigada(SESSAO_FILHA))) return;
+  if (!(await vale())) return;
   const sessionId = entrada.session_id;
   if (!idValido(sessionId)) return;
   const dir = dirDados();

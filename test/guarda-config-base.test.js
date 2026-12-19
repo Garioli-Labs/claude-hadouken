@@ -12,7 +12,7 @@ import {
 } from '../src/guarda/config-base.js';
 import { lerEventos } from '../src/guarda/registros.js';
 import * as msg from '../src/guarda/mensagens.js';
-import { comRegra } from './regra-roteamento.js';
+import { REGRA } from './regra-roteamento.js';
 
 // Task 19b (spike S13 (a) da Task 2 da parte 2): o hook ConfigChange segura,
 // na sessão em curso, a mudança de disableAllHooks, enabledPlugins ou hooks
@@ -433,6 +433,7 @@ function ambiente(c) {
   Object.assign(env, {
     HOME: c.casa, USERPROFILE: c.casa, HADOUKEN_HOME: c.dados, CLAUDE_CONFIG_DIR: c.cfg, CLAUDE_PLUGIN_ROOT: repo,
     HADOUKEN_SEM_PAINEL: '1', CLAUDE_CODE_ENTRYPOINT: 'cli',
+    CLAUDE_CODE_DISABLE_ADVISOR_TOOL: '1', // sem a dica do advisor: aqui se compara a saída inteira
   });
   for (const k of ['HOME', 'USERPROFILE', 'HADOUKEN_HOME', 'CLAUDE_CONFIG_DIR']) conferirTemporario(env[k], k);
   return env;
@@ -443,7 +444,7 @@ function rodar(c, script, entrada, argsNode = []) {
     input: typeof entrada === 'string' ? entrada : JSON.stringify(entrada), env: ambiente(c), encoding: 'utf8', timeout: 15_000,
   });
 }
-const SAIDA_INICIO = { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: comRegra('Consumo ainda sem leitura nesta máquina.') } };
+const SAIDA_INICIO = { systemMessage: 'Consumo ainda sem leitura nesta máquina.', hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: REGRA } };
 function inicio(c, { id = 's1', cwd = c.projeto, source = 'startup', argsNode } = {}) {
   const r = rodar(c, 'session-start.js', { session_id: id, hook_event_name: 'SessionStart', source, cwd, model: 'claude-opus-5' }, argsNode);
   // A saída do SessionStart não muda com a fotografia.

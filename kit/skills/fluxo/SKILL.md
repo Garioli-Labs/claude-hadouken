@@ -1,13 +1,13 @@
 ---
 name: fluxo
-description: Qual skill usar agora — o mapa do hadouken-kit entre superpowers, Matt Pocock, poka-yoke e as especialidades, com o momento de cada uma. Use quando a dúvida for "qual skill/etapa agora", quando duas skills parecerem servir para a mesma coisa, ou ao começar trabalho novo.
+description: Qual skill usar agora — o mapa do hadouken-kit entre superpowers, Matt Pocock, poka-yoke e as especialidades, com o momento de cada uma. Use quando a dúvida for "qual skill/etapa agora" ou quando duas skills parecerem servir para a mesma coisa.
 ---
 
 # Fluxo do hadouken-kit
 
-Regra: o **superpowers** cuida do processo. O **Matt Pocock** entra onde o superpowers não tem equivalente. Cada duplicata tem um dono só.
+O **superpowers** cuida do processo. O **Matt Pocock** entra onde o superpowers não tem equivalente. Cada duplicata tem um dono só.
 
-Acione cada skill **sozinho, no momento dela**, sem esperar o usuário pedir pelo nome. Se o momento chegou no meio de outra etapa, termine o passo em andamento e acione a skill antes do próximo.
+Este mapa é referência, não roteiro: nenhuma etapa é obrigatória. Use uma skill quando ela melhora o resultado da tarefa, sem esperar o usuário pedir pelo nome; tarefa pequena ou já clara vai direto. Em trabalho que o mapa não cobre (desenho técnico, planilha, texto), siga o método próprio da tarefa.
 
 Desde a v0.5.9 o instalador só sugere as skills de terceiros (superpowers, Matt Pocock, poka-yoke, fullstack, UI/UX). Use cada uma **se estiver instalada**; sem ela, siga sem, e só sugira instalar se o usuário perguntar.
 
@@ -15,7 +15,7 @@ As citadas com `/` (`/mattpocock-skills:...`) têm `disable-model-invocation` no
 
 ## Régua ativa
 
-A régua de desenvolvimento que vale na sessão vem no texto do SessionStart do kit, na linha que começa por "Régua (" com a origem entre parênteses: `repo` (o `.claude/hadouken.json` do projeto), `global` (o `regua.json` do usuário) ou `padrão`. Quando o usuário customizou a régua, siga a linha do SessionStart; a tabela abaixo é a régua padrão, mantida como referência.
+A régua de desenvolvimento que vale na sessão vem no texto do SessionStart do kit, na linha que começa por "Régua (" com a origem entre parênteses: `repo` (o `.claude/hadouken.json` do projeto), `global` (o `regua.json` do usuário) ou `padrão`. Com `repo` ou `global`, a linha traz as etapas que alguém escolheu para este trabalho, e elas valem no lugar da tabela abaixo. Com `padrão`, a linha só resume o que existe, e a tabela abaixo é a régua inteira.
 
 ## Processo (régua padrão)
 
@@ -36,7 +36,7 @@ A régua de desenvolvimento que vale na sessão vem no texto do SessionStart do 
 
 ## Os momentos do Matt Pocock
 
-Todas as skills que o `mattpocock-skills` registra, com o momento em que entram sem pedido:
+Todas as skills que o `mattpocock-skills` registra, com o momento em que ajudam:
 
 | Momento | Skill |
 |---|---|
@@ -66,9 +66,8 @@ Todas as skills que o `mattpocock-skills` registra, com o momento em que entram 
 
 ## Duas regras a mais
 
-- Modelo, effort e agente ou direto: carregue `hadouken:roteamento` antes de despachar.
-- Antes de etapa cara (revisor Fable, muitos subagentes, `Workflow`), leia a linha de consumo do hadouken. Com alerta de projeção, pergunte ao usuário antes.
-- Acionar sozinho não passa por cima do usuário: uma skill que publica (tracker, issue, PR) ou que gasta muito mostra o que vai fazer e pede a confirmação antes.
+- Modelo, effort e agente ou direto: o critério está em `hadouken:roteamento`.
+- Usar uma skill sem pedido não passa por cima do usuário: a que publica (tracker, issue, PR) ou que gasta muito mostra o que vai fazer e pede a confirmação antes.
 
 ## REA
 

@@ -294,7 +294,7 @@ test('recomeço de ponta a ponta: 85% velho e 60% agora na mesma janela não ger
   // Velha e ainda em faixa restritiva: anuncia de novo.
   const l = avaliar(memoria, 85);
   assert.equal(l.length, 1);
-  assert.match(l[0], /^5h em 85% \(reset em \d+ min\): serializar — sem Workflow nem subagentes em paralelo\.$/);
+  assert.match(l[0], /^5h em 85% \(reset em \d+ min\): uso alto; para poupar, peça uma tarefa por vez\.$/);
   // Velha e janela nova neutra: nada de "restrições anteriores suspensas".
   assert.deepEqual(avaliar(memoria, 10, R5 + 5 * 3600), []);
 });
@@ -862,7 +862,7 @@ test('linhaEstado com piso (§10, item 1) e quandoLocal no 7d (§10, item 7)', (
   assert.ok(l.startsWith(`Consumo: 5h ≥ 25% (leitura de 2 h; reset ${horaLocal(R5)}) · 7d 41% (reset ${quandoLocal(R7, AGORA)})`), l);
   assert.equal(linhaEstado({ five_hour: null, seven_day: null }, AGORA, null), LINHA_SEM_LEITURA_NUNCA);
   const ultima = { desdeMs: AGORA - 30 * H, five_hour: null, seven_day: null };
-  assert.equal(linhaEstado({ five_hour: null, seven_day: null }, AGORA, ultima), `Consumo sem leitura nova desde ${quandoLocal((AGORA - 30 * H) / 1000, AGORA)}; trate como o último modo conhecido (normal).`);
+  assert.equal(linhaEstado({ five_hour: null, seven_day: null }, AGORA, ultima), `Consumo sem leitura nova desde ${quandoLocal((AGORA - 30 * H) / 1000, AGORA)}; último modo conhecido (normal).`);
 });
 
 test('linhaRetomada (spec v0.4.0 §10, item 11): só resume com cache expirado e contexto grande; só tokens', () => {
