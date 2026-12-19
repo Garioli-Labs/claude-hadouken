@@ -53,7 +53,7 @@
 // - SessionStart: register, shim sync, state line.
 // - SessionEnd registered (gate, read state, append one history line) and
 //   unregistered.
-// - guard (v0.4.0): P1 on a fable-max dispatch (the fixture's 7d forecast trips G2) and P3 on a switch to Fable, both asking since v0.5.4 (guarda.perguntar on by default); P5 denying a write in the data folder.
+// - guard (v0.4.0): P1 on a fable-max dispatch (the fixture's 7d forecast trips G2) and P3 on a switch to Fable, both asking since v0.5.4 (guarda.perguntar on by default). Since v0.8.0 quota only stops with guarda.interromper, off by default: P1, P3 and the schedule row run with it on, every other row with the defaults; P5 denying a write in the data folder.
 // - /liberar 2h (v0.4.0 part 2): the release hook, writing liberacao.json and the two events.
 // - schedule with the guard locked (v0.5.6): ScheduleWakeup with a 7d lock in
 //   guarda.json, answered with the reset line.
@@ -183,6 +183,15 @@ try {
     }
     return v.hookSpecificOutput.additionalContext;
   };
+  // v0.8.0: usage notices go to the user only, so the prompt hook answers with
+  // systemMessage and nothing in Claude's context.
+  const avisoAoUsuario = (nome) => (out) => {
+    const v = JSON.parse(out);
+    if (typeof v?.systemMessage !== 'string' || v.hookSpecificOutput?.additionalContext !== undefined) {
+      throw new Error(`${nome}: unexpected output ${JSON.stringify(out)}`);
+    }
+    return v.systemMessage;
+  };
   const vazioOuContexto = (nome, evento) => (out) => { if (out !== '') contexto(nome, evento)(out); };
   const semSaida = (nome) => (out) => {
     if (out !== '') throw new Error(`${nome}: expected no output, got ${JSON.stringify(out)}`);
@@ -205,7 +214,7 @@ try {
   const stdinPrompt = JSON.stringify(promptDe(uuid(0)));
   const acomodar = spawnSync(process.execPath, [hook('prompt-submit.js')], { input: stdinPrompt, env, encoding: 'utf8' });
   if (acomodar.status !== 0 || acomodar.stderr !== '') throw new Error(`fixture: settling prompt failed: ${acomodar.stderr}`);
-  const avisos = contexto('fixture', 'UserPromptSubmit')(acomodar.stdout);
+  const avisos = avisoAoUsuario('fixture')(acomodar.stdout);
   if (!avisos.includes('hadouken: no ritmo atual (50 sess\u00f5es ativas), 7d chega a 100%')) {
     throw new Error(`fixture: worst case missing from the settling prompt ${JSON.stringify(avisos)}`);
   }
@@ -241,7 +250,7 @@ try {
   const memoriaGravada = (nome, esperaGravar) => (out) => {
     if (esperaGravar) {
       // The 7d projection announced again, as in the settling prompt.
-      const aviso = contexto(nome, 'UserPromptSubmit')(out);
+      const aviso = avisoAoUsuario(nome)(out);
       if (!/^hadouken: no ritmo atual \(50 sess\u00f5es ativas\), 7d chega a 100% [^\n]+$/.test(aviso)) {
         throw new Error(`${nome}: unexpected context ${JSON.stringify(aviso)}`);
       }
@@ -340,6 +349,7 @@ try {
     { id: 'session-end-nao-registrada', nome: 'session end unregistered', argv: [hook('session-end.js')], stdin: JSON.stringify(fimDe('nao-registrada')), conferir: semSaida('session end unregistered'), alvo: true },
     {
       id: 'despacho-disparada',
+      interromper: true,
       nome: 'P1 dispatch, guard on',
       argv: [hook('guarda-despacho.js')],
       preparar: semLiberacao,
@@ -349,6 +359,7 @@ try {
     },
     {
       id: 'troca-fable',
+      interromper: true,
       nome: 'P3 model switch',
       argv: [hook('guarda-modelo.js')],
       preparar: semLiberacao,
@@ -387,6 +398,7 @@ try {
     // the check, so the other rows never see it.
     {
       id: 'agenda-com-trava',
+      interromper: true,
       nome: 'schedule, guard locked',
       argv: [hook('guarda-agenda.js')],
       preparar: () => {
@@ -404,7 +416,10 @@ try {
     { id: 'node-vazio', nome: 'bare node -e ""', argv: ['-e', ''], stdin: '', conferir: () => {}, alvo: false },
   ];
 
+  const arqConfig = path.join(home, 'config.json');
   function rodar(c) {
+    if (c.interromper) fs.writeFileSync(arqConfig, JSON.stringify({ guarda: { interromper: true } }));
+    else fs.rmSync(arqConfig, { force: true });
     c.preparar?.();
     const t0 = process.hrtime.bigint();
     const r = spawnSync(process.execPath, c.argv, { input: c.stdin, env, encoding: 'utf8' });
