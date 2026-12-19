@@ -23,10 +23,10 @@ test('hashComando: 16 hex estáveis; não texto ou longo demais → null', () =>
   for (const v of [null, 1, '', 'x'.repeat(8193)]) assert.equal(hashComando(v), null);
 });
 
-test('injetados: additionalContext + systemMessage do JSON; texto puro só em SessionStart e UserPromptSubmit', () => {
+test('injetados: só o additionalContext do JSON, sem o systemMessage; texto puro só em SessionStart e UserPromptSubmit', () => {
   const json = JSON.stringify({ systemMessage: 'abc', hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: '12345' } });
-  assert.equal(injetados(json, 'SessionStart', 0), 8);
-  assert.equal(injetados(json, 'PreToolUse', 0), 8);
+  assert.equal(injetados(json, 'SessionStart', 0), 5);
+  assert.equal(injetados(json, 'PreToolUse', 0), 5);
   assert.equal(injetados('texto solto', 'UserPromptSubmit', 0), 11);
   assert.equal(injetados('texto solto', 'SessionStart', 0), 11);
   assert.equal(injetados('texto solto', 'PreToolUse', 0), 0);

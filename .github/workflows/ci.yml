@@ -81,6 +81,26 @@ jobs:
           export HADOUKEN_CLAUDE
           node scripts/ci-instalacao.mjs
 
+  # The plugin checks of the Claude Code CLI itself, on a pinned version:
+  # the manifest validates and the module tests of hooks/ pass.
+  kit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Claude Code CLI
+        run: npm install -g @anthropic-ai/claude-code@2.1.352 && claude --version
+      - name: Validate the manifest
+        run: claude plugin validate .claude-plugin/plugin.json
+      - name: Plugin tests
+        run: claude plugin test .
+
   # Report-only: the numbers go to the job summary and never fail the build.
   # The job fails only if a bench itself breaks (see bench/rodar-todos.mjs).
   bench:

@@ -39,7 +39,7 @@ The installer shows which data folder the bar will point to and where that choic
 
 ## The /hadouken:limites command
 
-The same as the VS Code window, from the terminal. Only you use it, by typing it; Claude does not call it, and a `claude -p` or SDK session is refused. Like `/hadouken:liberar`, it is a hook that answers before the model: it spends no tokens.
+The numeric items of the VS Code window (ceilings, bands, alerts), from the terminal; the on-off switches live in `/hadouken:config`. Only you use it, by typing it; Claude does not call it, and a `claude -p` or SDK session is refused. Like `/hadouken:liberar`, it is a hook that answers before the model: it spends no tokens.
 
 | Command | What it does |
 |---|---|
@@ -48,7 +48,7 @@ The same as the VS Code window, from the terminal. Only you use it, by typing it
 | `/hadouken:limites <item> padrao` | Sets one item back to its default. |
 | `/hadouken:limites padrao` | Sets every item in the table back to its default. |
 
-The items are the ones in the table; on-off items take `liga` and `desliga` (for example `barra.ctx.amarelo 75` or `protecoes.hooks desliga`). If the configuration changed between reading and saving, nothing is saved and the answer asks you to try again. Everything lives in `~/.claude/hadouken/config.json`, with a backup.
+The items are the ones in the table; `/hadouken:limites` takes numeric items only (for example `barra.ctx.amarelo 75`); an on-off switch is refused, and the answer points to `/hadouken:config` (for example `/hadouken:config protecoes.hooks desliga`). If the configuration changed between reading and saving, nothing is saved and the answer asks you to try again. Everything lives in `~/.claude/hadouken/config.json`, with a backup.
 
 ## Account plan
 
@@ -58,11 +58,11 @@ Since v0.5.6, the health collector reads the account plan (Pro, Max or Ultra) on
 
 ## Protections
 
-Since v0.5.4, the four blocks below can be turned off, in the Proteções tab of the window or with `/hadouken:limites protecoes.<item> desliga`. All of them start on. Turning one off asks for no confirmation, but the window shows what then applies, and the change can be undone.
+Since v0.5.4, the four blocks below can be turned off, in the Proteções tab of the window or with `/hadouken:config protecoes.<item> desliga`. All of them start on. Turning one off asks for no confirmation, but the window shows what then applies, and the change can be undone.
 
 | Item | On (default) | Off: the risk |
 |---|---|---|
-| `protecoes.sessaoFilha` | Stops Claude from opening another `claude` session (`claude -p`, `claude plugin install`) once the guard has fired. | Claude can get around the guard by opening a new session. |
+| `protecoes.sessaoFilha` | Stops Claude from opening another `claude` session (`claude -p`, `claude plugin install`) once the guard has fired. Since v0.8.0, only with `guarda.interromper` on. | Claude can get around the guard by opening a new session. |
 | `protecoes.arquivos` | Stops Claude from editing the hadouken configuration and Claude Code's `settings.json` files. | Claude can loosen the guard or change your settings by itself. |
 | `protecoes.hooks` | Holds, for the current session, changes to hooks, plugins and `disableAllHooks` made to the settings from outside (through the shell, for example); the next session reads the new file. | Such a change applies at once, including one that turns hadouken itself off. |
 | `protecoes.agenda` | Denies a scheduled task, `/loop` or routine that asks for liberar, aprender, limites, janela or agentes. | A task running without you can ask for them (liberar still refuses anything that was not typed). |

@@ -17,7 +17,7 @@ const dirs = [];
 const novo = (perguntar = false) => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'hdk-p2-'));
   dirs.push(d);
-  if (!perguntar) fs.writeFileSync(path.join(d, 'config.json'), JSON.stringify({ guarda: { perguntar: false } }));
+  fs.writeFileSync(path.join(d, 'config.json'), JSON.stringify({ guarda: { interromper: true, perguntar } }));
   return d;
 };
 after(() => { for (const d of dirs) fs.rmSync(d, { recursive: true, force: true }); });

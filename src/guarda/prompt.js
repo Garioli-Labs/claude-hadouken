@@ -81,7 +81,8 @@ export function decidirPrompt({ dir, sessionId, prompt, agoraMs, avaliar = avali
       anexarEvento(dir, 'erro', 'P2', agoraMs);
       return { ...NADA };
     }
-    if (g.ativas.length > 0) {
+    // v0.8.0: sem guarda.interromper, a trava nem bloqueia nem gera linha.
+    if (g.ativas.length > 0 && g.config?.interromper) {
       // guarda.perguntar: o prompt foi digitado pelo usuário; passa com aviso.
       // Uma vez por sessão e conjunto de travas a cada 5 h, não a cada prompt
       // (revisão do branch, achado 12).

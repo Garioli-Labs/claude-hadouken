@@ -89,6 +89,65 @@ test('sessão registrada imprime a barra só da sessão e grava 5h/7d em estado.
   assert.equal(gravado.historico.length, 1);
 });
 
+// v0.7.0 §3.1: caixas barra.mostrar.* do config.json e o session_id do stdin.
+const ID_UUID = '7b901deb-8b2c-40c5-b8d2-3a3a9a751bc0';
+const comConfig = (home, config) => fs.writeFileSync(path.join(home, 'config.json'), typeof config === 'string' ? config : JSON.stringify(config));
+
+test('statusline: barra.mostrar.sessao true mostra o session_id antes da versão', () => {
+  const home = novoHome();
+  registrar(home, ID_UUID);
+  comConfig(home, { barra: { mostrar: { sessao: true } } });
+  const r = rodar(JSON.stringify(entradaValida({ session_id: ID_UUID })), home);
+  assert.equal(r.status, 0);
+  assert.equal(r.stderr, '');
+  assert.equal(r.stdout, `Opus 5.5 │ ctx — │ cache — │ ${ID_UUID}${FIM_VERSAO}`);
+});
+
+test('statusline: barra.mostrar.sessao "true" (string) não mostra o id', () => {
+  const home = novoHome();
+  registrar(home, ID_UUID);
+  comConfig(home, { barra: { mostrar: { sessao: 'true' } } });
+  const r = rodar(JSON.stringify(entradaValida({ session_id: ID_UUID })), home);
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout.includes(ID_UUID), false, r.stdout);
+});
+
+test('statusline: NO_COLOR=1 com barra.mostrar.sessao true traz o id sem ANSI', () => {
+  const home = novoHome();
+  registrar(home, ID_UUID);
+  comConfig(home, { barra: { mostrar: { sessao: true } } });
+  const r = rodar(JSON.stringify(entradaValida({ session_id: ID_UUID })), home, { NO_COLOR: '1' });
+  assert.equal(r.status, 0);
+  assert.ok(r.stdout.includes(ID_UUID), r.stdout);
+  assert.equal(r.stdout.includes('\x1b'), false, JSON.stringify(r.stdout));
+});
+
+test('statusline: a barra lê o config.json uma vez só (barraDaConfig, sem faixasBarra/partesBarra)', () => {
+  const fonte = fs.readFileSync(script, 'utf8').replace(/\/\/.*$/gm, '');
+  assert.ok(fonte.includes('barraDaConfig'));
+  assert.equal(fonte.includes('faixasBarra'), false);
+  assert.equal(fonte.includes('partesBarra'), false);
+});
+
+test('statusline: barra.mostrar.ctx false tira o ctx', () => {
+  const home = novoHome();
+  registrar(home, 's1');
+  comConfig(home, { barra: { mostrar: { ctx: false } } });
+  const r = rodar(JSON.stringify(entradaValida()), home);
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, `Opus 5.5 │ cache —${FIM_VERSAO}`);
+});
+
+test('statusline: sem as chaves (ou com config.json ilegível), a linha da baseline', () => {
+  for (const config of [undefined, {}, { barra: { ctx: { amarelo: 60 } } }, '{']) {
+    const home = novoHome();
+    registrar(home, 's1');
+    if (config !== undefined) comConfig(home, config);
+    const r = rodar(JSON.stringify(entradaValida()), home);
+    assert.equal(r.stdout, BARRA_SESSAO, JSON.stringify(config));
+  }
+});
+
 test('sessão não registrada: saída vazia e nenhum arquivo gravado', () => {
   const home = novoHome();
   const r = rodar(JSON.stringify(entradaValida()), home);
@@ -325,7 +384,7 @@ test('leitura velha de sessao ociosa nao baixa o snapshot da conta', () => {
   assert.equal(b.stdout, BARRA_SESSAO);
   const estadoDe = () => validarEstado(lerJson(path.join(home, 'estado.json')).valor, Date.now());
   const vistoB = avaliarAlertas({ limites: limitesValidos(estadoDe(), Date.now()), anteriores: null, sessionId: 'sessaoB', agoraMs: Date.now() });
-  assert.ok(vistoB.linhas.some((l) => /serializar/.test(l)), JSON.stringify(vistoB.linhas));
+  assert.ok(vistoB.linhas.some((l) => /uso alto/.test(l)), JSON.stringify(vistoB.linhas));
   const a = rodar(JSON.stringify(entradaValida({ session_id: 'sessaoA', rate_limits: limites(60, s + 3603) })), home);
   assert.equal(a.status, 0, a.stderr);
   assert.equal(a.stdout, BARRA_SESSAO);
@@ -443,11 +502,12 @@ test('gate antes dos imports: sessão não registrada não carrega estado.js nem
   // a v0.5.5, o segmento da saúde, pelo caminho leve (saude/barra.js,
   // faixas.js e modo.js). Aqui não há saude.json, então o disparo do coletor
   // carrega também o ler.js da saúde (e trava-pid.js), depois da barra
-  // escrita; com saude.json fresco, não (teste abaixo).
+  // escrita; com saude.json fresco, não (teste abaixo). Desde a Fatia 3 da
+  // v0.7.0, config/trava.js, que janela.js importa para gravarJanela.
   assert.deepEqual(dentro.nomes, [
     'aperto.js', 'arquivo.js', 'arquivos.js', 'ativas.js', 'avaliar.js', 'barra.js', 'barrinha.js', 'base.js', 'config.js', 'estado.js',
     'eventos.js', 'faixas.js', 'fila.js', 'formato.js', 'gatilhos.js', 'janela.js', 'ler-uso.js', 'ler.js', 'liberacao.js', 'mensagens.js', 'modo.js',
-    'previsao.js', 'registros.js', 'statusline.js', 'tabela.js', 'trava-pid.js', 'travas.js', 'util.js',
+    'previsao.js', 'registros.js', 'statusline.js', 'tabela.js', 'trava-pid.js', 'trava.js', 'travas.js', 'util.js',
   ]);
   // Com saude.json fresco, o caminho leve só: nada de trava-pid.js.
   fs.writeFileSync(path.join(home, 'saude.json'), JSON.stringify({ versao: 1, em: Date.now(), ram: { usadaPct: 50 } }));

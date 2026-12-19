@@ -7,13 +7,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lerArgsJanela, gravarJanela, descreverJanela, validarJanela } from '../src/janela.js';
 
-// Tarefa 4 da v0.6.0 (spec §4 "Fatia 2", histórias 13, 16, 17 e 19): o comando
-// /hadouken:janela mostra, grava e remove a chave `janela` do config.json pelo
-// mesmo UserPromptExpansion dos outros comandos digitados. O nome não é
+// Tarefa 4 da v0.6.0 (spec §4 "Fatia 2", histórias 13, 16, 17 e 19), migrada
+// para a Fatia 3 da v0.7.0 (spec §3.2, R-C3): o comando /hadouken:config janela
+// mostra, grava e remove a chave `janela` do config.json pelo
+// UserPromptExpansion de hadouken:config (o /hadouken:janela saiu). O nome não é
 // janela.test.js (janela do VS Code) nem janela-trabalho.test.js (cálculo da T3).
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const script = path.join(repo, 'src', 'hooks', 'janela.js');
+const script = path.join(repo, 'src', 'hooks', 'config.js');
 const SEG_SEX = { dias: ['seg', 'ter', 'qua', 'qui', 'sex'], inicio: '09:00', fim: '21:00' };
 
 const dirs = [];
@@ -31,7 +32,7 @@ function rodar(args, home, { extra = {}, entrada = {} } = {}) {
   for (const [k, v] of Object.entries(env)) if (v === undefined) delete env[k];
   const stdin = {
     session_id: 's1', hook_event_name: 'UserPromptExpansion', expansion_type: 'slash_command',
-    command_name: 'hadouken:janela', command_args: args, command_source: 'plugin', prompt: `/hadouken:janela ${args}`,
+    command_name: 'hadouken:config', command_args: `janela ${args}`, command_source: 'plugin', prompt: `/hadouken:config janela ${args}`,
     ...entrada,
   };
   const r = spawnSync(process.execPath, [script], { input: JSON.stringify(stdin), env, encoding: 'utf8', timeout: 15_000 });
@@ -131,18 +132,41 @@ test('outro comando passa sem saída', () => {
   assert.equal(fs.existsSync(arqConfig(home)), false);
 });
 
-test('hooks.json liga o matcher hadouken:janela ao hook, timeout 10', () => {
+test('o /hadouken:janela saiu: sem matcher, sem hook, sem skill; o config cobre o comando', () => {
   const hooks = JSON.parse(fs.readFileSync(path.join(repo, 'hooks', 'hooks.json'), 'utf8'));
-  const e = hooks.hooks.UserPromptExpansion.find((x) => x.matcher === 'hadouken:janela');
-  assert.ok(e, 'sem matcher hadouken:janela');
-  assert.deepEqual(e.hooks, [{ type: 'command', command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/src/hooks/janela.js'], timeout: 10 }]);
+  const matchers = hooks.hooks.UserPromptExpansion.map((x) => x.matcher);
+  assert.equal(matchers.includes('hadouken:janela'), false);
+  assert.equal(matchers.includes('hadouken:config'), true);
+  assert.equal(fs.existsSync(path.join(repo, 'src', 'hooks', 'janela.js')), false);
+  assert.equal(fs.existsSync(path.join(repo, 'skills', 'janela')), false);
 });
 
-test('skill janela: sem invocação pelo modelo, com a sintaxe na descrição', () => {
-  const texto = fs.readFileSync(path.join(repo, 'skills', 'janela', 'SKILL.md'), 'utf8');
-  assert.match(texto, /^---\nname: janela\n/);
-  assert.match(texto, /\ndisable-model-invocation: true\n/);
-  assert.match(texto, /\ndescription: .*\/hadouken:janela .*seg-sex 9-21.*off/);
+test('RF2: prefixo em maiúscula e dia acentuado em NFD valem a mesma gramática da 0.6.0', () => {
+  const home = novoHome();
+  const nfd = 'JANELA sáb 9-21';
+  assert.notEqual(nfd, nfd.normalize('NFC'), 'a entrada de teste precisa estar decomposta');
+  const reason = bloqueio(rodar('', home, { entrada: { command_args: nfd } }));
+  assert.ok(reason.includes('sab 09:00–21:00'), reason);
+  assert.deepEqual(lerConfig(home).janela, { dias: ['sab'], inicio: '09:00', fim: '21:00' });
+});
+
+test('config janela com a trava ocupada → MUDOU, nada gravado', () => {
+  const home = novoHome();
+  fs.writeFileSync(arqConfig(home), JSON.stringify({ guarda: { ligada: true } }));
+  fs.writeFileSync(path.join(home, 'config.json.lock'), '');
+  const reason = bloqueio(rodar('seg-sex 9-21', home));
+  assert.equal(reason, 'hadouken: nada mudado. O config.json mudou durante a gravação; rode o comando de novo.');
+  assert.deepEqual(lerConfig(home), { guarda: { ligada: true } });
+});
+
+test('janela igual à gravada responde como o sucesso e não toca o arquivo', () => {
+  const home = novoHome();
+  fs.writeFileSync(arqConfig(home), JSON.stringify({ janela: SEG_SEX }));
+  const velho = new Date(Date.now() - 3_600_000);
+  fs.utimesSync(arqConfig(home), velho, velho);
+  const mtime = fs.statSync(arqConfig(home)).mtimeMs;
+  assert.ok(bloqueio(rodar('seg-sex 9-21', home)).includes('seg–sex 09:00–21:00'));
+  assert.equal(fs.statSync(arqConfig(home)).mtimeMs, mtime);
 });
 
 test('lerArgsJanela: as quatro ações e as formas de hora e de dia', () => {

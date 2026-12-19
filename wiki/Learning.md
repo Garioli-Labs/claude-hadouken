@@ -26,10 +26,10 @@ Only after 7 calendar days of data **and** 20 sessions, and at most one change p
 | Panel interval outside active hours | 30 to 120 s | During your active hours the panel reads every 30 s; outside them, every 60 and then 120 s. |
 | Panel yellow band | 60 to 85% | From the lead time, in your history, between crossing the band and running out of the window. |
 | Panel red band | 85 to 95% | Same. |
-| Weight of the hourly pace in the forecast | 0 to 0.5 | Goes up 0.1 at a time when the hourly pace covers 80% of your active hours; goes back down 0.1 at a time to 0 when coverage drops. It applies to the notices Claude receives; the guard keeps the current pace. |
+| Weight of the hourly pace in the forecast | 0 to 0.5 | Goes up 0.1 at a time when the hourly pace covers 80% of your active hours; goes back down 0.1 at a time to 0 when coverage drops. It applies to the usage notices; the guard keeps the current pace. |
 | Guard's Fable ceiling and 7-day ceiling | Down only, 5 points at a time, never below 70% | When the window ran out in 2 of the last 3 weeks. |
 
-Learned bands only change the colour of the VS Code panel; the notices Claude receives keep the usual bands.
+Learned bands only change the colour of the VS Code panel; the usage notices keep the usual bands.
 
 **Limit:** the bands learn from the short history in `estado.json`, which covers 3 h, and the learning step runs only at the start and the end of each session. In a session longer than 3 h, the oldest points leave the history before they are read, and the learned bands lean towards the end of those sessions.
 

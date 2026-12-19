@@ -22,6 +22,24 @@ export async function raizDoPlugin() {
 }
 const erro = () => ({ ...ERRO });
 
+// Quem grava por aqui sem dizer a superfície é a janela do VS Code (spec v0.7.0
+// §3.5); o CLI do painel passa a da sessão em `opcoes.superficie`.
+const superficieDe = (opcoes) => (typeof opcoes?.superficie === 'string' ? opcoes.superficie : 'vscode');
+
+// R-E1: ligar ou desligar o aprendizado afrouxa; registra só se o estado mudou
+// e o ligado.json ficou como o pedido (registroFicou: desligar que não saiu).
+async function comRastro(ligar, opcoes, fazer) {
+  let antes = null;
+  try { antes = (await import('../aprendizado/arquivos.js')).ligadoExiste(dirDados()); } catch { /* sem o estado de antes: sem rastro */ }
+  const r = await fazer();
+  try {
+    if (r?.ok === true && r.registroFicou !== true && antes === !ligar) {
+      (await import('../config/afrouxada.js')).registrarAfrouxada(dirDados(), superficieDe(opcoes), 'aprendizado', Date.now());
+    }
+  } catch { /* sem rastro; o aprendizado já mudou */ }
+  return r;
+}
+
 // O interruptor do aprendizado mostra o estado real (ligado.json), não a
 // chave do config.json, que o ligar e o desligar não gravam.
 export async function lerConfiguracao() {
@@ -49,7 +67,7 @@ export async function validar(mudancas) {
 
 export async function gravarConfiguracao(mudancas, opcoes) {
   try {
-    return (await import('../config/gravar.js')).gravarConfiguracao(dirDados(), mudancas, { versao: opcoes?.versao, agoraMs: Date.now() });
+    return (await import('../config/gravar.js')).gravarConfiguracao(dirDados(), mudancas, { versao: opcoes?.versao, agoraMs: Date.now(), superficie: superficieDe(opcoes) });
   } catch {
     return erro();
   }
@@ -57,15 +75,15 @@ export async function gravarConfiguracao(mudancas, opcoes) {
 
 export async function voltarAoPadrao(ids, opcoes) {
   try {
-    return (await import('../config/gravar.js')).voltarAoPadrao(dirDados(), ids, { versao: opcoes?.versao, agoraMs: Date.now() });
+    return (await import('../config/gravar.js')).voltarAoPadrao(dirDados(), ids, { versao: opcoes?.versao, agoraMs: Date.now(), superficie: superficieDe(opcoes) });
   } catch {
     return erro();
   }
 }
 
-export async function desfazer(token) {
+export async function desfazer(token, opcoes) {
   try {
-    return (await import('../config/gravar.js')).desfazer(dirDados(), token, { agoraMs: Date.now() });
+    return (await import('../config/gravar.js')).desfazer(dirDados(), token, { agoraMs: Date.now(), superficie: superficieDe(opcoes) });
   } catch {
     return erro();
   }
@@ -106,7 +124,11 @@ export async function ultimoEvento() {
 
 // Como passoAprendizado em instalar-tudo.js: a prévia e o ligar com o código
 // dela, no settings.json do usuário.
-export async function ligarAprendizado() {
+export async function ligarAprendizado(opcoes) {
+  return comRastro(true, opcoes, ligarAprendizadoSemRastro);
+}
+
+async function ligarAprendizadoSemRastro() {
   try {
     const [{ arquivoSettings }, apr] = await Promise.all([import('../configuracao.js'), import('../aprendizado/ligar.js')]);
     const dir = dirDados();
@@ -121,7 +143,11 @@ export async function ligarAprendizado() {
   }
 }
 
-export async function desligarAprendizado() {
+export async function desligarAprendizado(opcoes) {
+  return comRastro(false, opcoes, desligarAprendizadoSemRastro);
+}
+
+async function desligarAprendizadoSemRastro() {
   try {
     const [{ arquivoSettings }, apr] = await Promise.all([import('../configuracao.js'), import('../aprendizado/ligar.js')]);
     const dir = dirDados();

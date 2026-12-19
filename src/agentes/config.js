@@ -1,8 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { lerJson, gravarJsonAtomico } from '../estado.js';
+import { isDeepStrictEqual } from 'node:util';
+import { lerJson } from '../estado.js';
+import { gravarConfigTravado } from '../config/trava.js';
 import { ARQ_CONFIG } from '../guarda/config.js';
 import { PALETA } from './paleta.js';
+import { avaliarRoteamento } from '../roteamento/regras.js';
 
 // Chave `agentes` do config.json (spec v0.6.0 §4 Fatia 4):
 //   { "<nome>": { "model": "haiku|sonnet|opus|fable", "effort": "low|...|max", "ativo": true|false } }
@@ -90,19 +93,18 @@ export function lerAgentes(dir) {
   }
 }
 
-// --- Comando /hadouken:agentes (spec v0.6.0 §4 Fatia 4, Tarefa 7) ---
+// --- Comando /hadouken:config agentes (spec v0.6.0 §4 Fatia 4, Tarefa 7; prefixo da v0.7.0, R-C3) ---
 
 const ARGS_MAX = 128;
-const NOME_NO_ERRO = /^[a-z0-9_-]{1,32}$/;
-const USO = 'Uso: /hadouken:agentes [<agente> <modelo> [effort] | <agente> off | <agente> on | <agente> padrao]';
+const USO = 'Uso: /hadouken:config agentes [<agente> <modelo> [effort] | <agente> off | <agente> on | <agente> padrao]';
 const erro = (msg) => ({ acao: 'erro', msg });
 const lista = (conjunto) => [...conjunto].join(', ');
 
-// O texto digitado depois de /hadouken:agentes. Vazio → mostrar; `<nome> padrao`
+// O texto digitado depois de /hadouken:config agentes. Vazio → mostrar; `<nome> padrao`
 // → remover; `<nome> on|off` → gravar {ativo}; `<nome> <model> [effort]` →
 // gravar {model, effort?}. Modelo e effort vêm de validarAgentes (a mesma
-// lista da leitura). O nome digitado só volta na mensagem se couber em
-// NOME_NO_ERRO; o resto do texto nunca volta. Nunca lança.
+// lista da leitura). Nenhum trecho do texto digitado volta na mensagem
+// (R-C6). Nunca lança.
 export function lerArgsAgentes(texto) {
   try {
     if (texto === undefined || texto === null || texto === '') return { acao: 'mostrar' };
@@ -113,7 +115,7 @@ export function lerArgsAgentes(texto) {
     if (t === '') return { acao: 'mostrar' };
     const [nome, a, b, ...resto] = t.split(/\s+/);
     if (!NOMES.has(nome)) {
-      return erro(`agente desconhecido${NOME_NO_ERRO.test(nome) ? `: ${nome}` : ''}. Agentes: ${[...NOMES].join(', ')}.`);
+      return erro(`agente desconhecido. Agentes: ${[...NOMES].join(', ')}.`);
     }
     if (a === undefined || resto.length > 0) return erro(USO);
     if (a === 'on' || a === 'off' || a === 'padrao' || a === 'padrão') {
@@ -143,14 +145,58 @@ export function combinarAgente(atual, valor) {
   return nova;
 }
 
+// Se N1 ou N2 negariam um despacho de `nome` com `familia` e `effort`, dada a
+// entrada efetiva do agente (a aprovação do usuário). Agente desligado ou
+// sem entrada não aprova nada: só passa o que N1/N2 não negam de saída. É
+// avaliarRoteamento, a função do roteamento, sem regra duplicada aqui.
+const CONFIG_NEGAR = Object.freeze({ negarN1: true, negarN2: true, avisos: false, subir: {} });
+function negado(nome, entrada, familia, effort) {
+  const aprova = ehObjeto(entrada) && entrada.ativo !== false;
+  const perfil = { agente: `hadouken:${nome}`, familia, effort, origem: 'parametro', effortDaSessao: false, doArquivo: null };
+  const { decisao } = avaliarRoteamento({
+    perfil, descricao: '', prompt: '', recentes: [], config: CONFIG_NEGAR, liberado: false, agoraMs: 0, agentes: aprova ? { [nome]: entrada } : {},
+  });
+  return decisao === 'negar';
+}
+
+// Afrouxar um agente = passar a aprovar algo que o valor ANTERIOR não
+// aprovava (A6, spec §3.4). `antes` e `depois` são a entrada efetiva `{ model,
+// effort, ativo }` (paletaEfetiva). Por VALOR: para cada par modelo × effort
+// de despacho possível, N1 e N2 avaliam com a config `antes` e com a
+// `depois`; afrouxa se algum par passa de negado a aprovado. Trocar opus por
+// fable ou xhigh por max afrouxa; desligar, rebaixar, voltar ao padrão e
+// `busca` de opus·xhigh para opus apertam. Pura; nunca lança (na dúvida,
+// afrouxa).
+export function afrouxaAgente(nome, antes, depois) {
+  try {
+    // Desligado, o agente é negado no despacho (guarda-despacho): ligar de novo
+    // aprova o que o valor anterior negava, qualquer que seja o modelo
+    // (auditoria v0.7.0, achado 2).
+    if (ehObjeto(antes) && antes.ativo === false && !(ehObjeto(depois) && depois.ativo === false)) return true;
+    for (const familia of MODELS) {
+      for (const effort of EFFORTS) {
+        if (negado(nome, antes, familia, effort) && !negado(nome, depois, familia, effort)) return true;
+      }
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 // Troca só agentes.<nome> do config.json de <dir>, preservando as outras
-// chaves (guarda, janela) e os outros agentes, por gravarJsonAtomico. `valor`
-// é validado por validarAgentes; `ativo: true` é o padrão e não é gravado, e
-// uma entrada que fica vazia sai, como `valor` null; `agentes` sai quando
-// esvazia. Sem config.json, remover não cria nada. Arquivo presente mas
-// ilegível ou fora do formato (config ou `agentes` que não é objeto): não
-// grava ({ ok: false }), para não apagar o que o usuário escreveu. Nunca lança.
-export function gravarAgente(dir, nome, valor) {
+// chaves (guarda, janela) e os outros agentes, pela trava e pela versão de
+// config/trava.js (gravarConfigTravado: sem backup, sem token de desfazer).
+// `valor` é validado por validarAgentes; `ativo: true` é o padrão e não é
+// gravado, e uma entrada que fica vazia sai, como `valor` null; `agentes` sai
+// quando esvazia. `opcoes = { versao?, agoraMs? }`: com `versao`, outro
+// gravador entre a leitura e esta gravação dá { ok: false, motivo: 'mudou' };
+// sem `versao`, só a trava vale. Sem efeito (remover o que não há, valor
+// igual ao gravado): { ok: true, semEfeito: true }, sem tocar no arquivo e
+// sem criar config.json. Arquivo presente mas ilegível ('ilegivel') ou fora do
+// formato (config ou `agentes` que não é objeto: 'formato'): não grava, para
+// não apagar o que o usuário escreveu. Nunca lança.
+export function gravarAgente(dir, nome, valor, opcoes) {
   try {
     if (typeof dir !== 'string' || dir === '') return { ok: false, motivo: 'dir' };
     if (typeof nome !== 'string' || !NOMES.has(nome)) return { ok: false, motivo: 'nome' };
@@ -162,22 +208,20 @@ export function gravarAgente(dir, nome, valor) {
       entrada = ativo === false ? { ...resto, ativo } : resto;
       if (Object.keys(entrada).length === 0) entrada = null;
     }
-    const arquivo = path.join(dir, ARQ_CONFIG);
-    const lido = lerJson(arquivo, CONFIG_MAX_BYTES);
-    let config = {};
-    if (lido.ok) config = lido.valor;
-    else if (lido.motivo !== 'ausente' || fs.existsSync(arquivo)) return { ok: false, motivo: 'ilegivel' };
-    if (!ehObjeto(config)) return { ok: false, motivo: 'formato' };
-    const tem = Object.hasOwn(config, 'agentes');
-    if (tem && !ehObjeto(config.agentes)) return { ok: false, motivo: 'formato' };
-    const agentes = tem ? config.agentes : {};
-    if (entrada === null) {
-      if (!Object.hasOwn(agentes, nome)) return { ok: true };
-      const { [nome]: _removido, ...sobra } = agentes;
-      const { agentes: _antigos, ...semAgentes } = config;
-      return gravarJsonAtomico(arquivo, Object.keys(sobra).length === 0 ? semAgentes : { ...config, agentes: sobra });
-    }
-    return gravarJsonAtomico(arquivo, { ...config, agentes: { ...agentes, [nome]: entrada } });
+    const agoraMs = Number.isFinite(opcoes?.agoraMs) ? opcoes.agoraMs : Date.now();
+    return gravarConfigTravado(dir, { versao: opcoes?.versao, agoraMs }, (config) => {
+      const tem = Object.hasOwn(config, 'agentes');
+      if (tem && !ehObjeto(config.agentes)) return 'formato';
+      const agentes = tem ? config.agentes : {};
+      if (entrada === null) {
+        if (!Object.hasOwn(agentes, nome)) return null;
+        const { [nome]: _removido, ...sobra } = agentes;
+        const { agentes: _antigos, ...semAgentes } = config;
+        return Object.keys(sobra).length === 0 ? semAgentes : { ...config, agentes: sobra };
+      }
+      const novo = { ...config, agentes: { ...agentes, [nome]: entrada } };
+      return isDeepStrictEqual(novo, config) ? null : novo;
+    });
   } catch {
     return { ok: false, motivo: 'erro' };
   }

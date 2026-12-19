@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { ITENS } from '../src/config/tabela.js';
 import { lerConfiguracao, validar, faixasBarra, limiaresAlertas } from '../src/config/ler.js';
+import * as ler from '../src/config/ler.js';
 import { PADRAO_GUARDA } from '../src/guarda/config.js';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hdk-cfg-'));
@@ -53,9 +54,73 @@ test('afrouxa: guarda mais frouxa que o efetivo; texto do erro sem o valor digit
   assert.match(e, /50–100/);
 });
 
+test('Tarefa 6.1: afrouxa com frouxo ligar (perguntar false→true) e desligar (negarN1/N2 true→false); o contrário aperta', () => {
+  const l = lerConfiguracao(com({ guarda: { perguntar: false }, roteamento: { negarN1: true, negarN2: true } }));
+  assert.deepEqual(validar({ 'guarda.perguntar': true }, l).afrouxa, ['guarda.perguntar']);
+  assert.deepEqual(validar({ 'roteamento.negarN1': false, 'roteamento.negarN2': false }, l).afrouxa.sort(), ['roteamento.negarN1', 'roteamento.negarN2']);
+  // o padrão de perguntar é true: desligar é apertar
+  const padrao = lerConfiguracao(com());
+  assert.deepEqual(validar({ 'guarda.perguntar': false }, padrao).afrouxa, []);
+  const solto = lerConfiguracao(com({ roteamento: { negarN1: false } }));
+  assert.deepEqual(validar({ 'roteamento.negarN1': true }, solto).afrouxa, []);
+  assert.equal(ITENS.find((i) => i.id === 'guarda.perguntar').frouxo, 'ligar');
+  assert.equal(ITENS.find((i) => i.id === 'roteamento.negarN1').frouxo, 'desligar');
+  assert.equal(ITENS.find((i) => i.id === 'roteamento.negarN2').frouxo, 'desligar');
+});
+
 test('faixasBarra e limiaresAlertas: configurados, e padrões com config inválida', () => {
   const d = com({ barra: { ctx: { amarelo: 60, vermelho: 50 } }, alertas: { projecao7dH: 12 } });
   assert.deepEqual(faixasBarra(d).ctx, { amarelo: 70, vermelho: 85 });
   assert.equal(limiaresAlertas(d).seven_day[0][1], 12 * 3_600_000);
   assert.deepEqual(faixasBarra(com('{')), { ctx: { amarelo: 70, vermelho: 85 }, cache: { amarelo: 50, verde: 80 } });
+});
+
+const partesBarra = (d) => ler.partesBarra(d);
+const barraDaConfig = (d) => ler.barraDaConfig(d);
+const PARTES_PADRAO = { modelo: true, ctx: true, cache: true, sessao: false, versao: true };
+
+test('partesBarra: sem config.json vale o padrão', () => {
+  assert.deepEqual(partesBarra(com()), PARTES_PADRAO);
+});
+
+test('partesBarra: lê as caixas', () => {
+  const d = com({ barra: { mostrar: { sessao: true, ctx: false } } });
+  assert.deepEqual(partesBarra(d), { modelo: true, ctx: false, cache: true, sessao: true, versao: true });
+});
+
+test('partesBarra: tipo errado vale o padrão e avisa (B5, RF5)', () => {
+  const d = com({ barra: { mostrar: { sessao: 'true' } } });
+  assert.equal(partesBarra(d).sessao, false);
+  assert.ok(lerConfiguracao(d).avisos.some((a) => a.includes('barra.mostrar.sessao')));
+});
+
+test('partesBarra: barra não objeto, mostrar null ou [] → padrões', () => {
+  for (const barra of ['x', { mostrar: null }, { mostrar: [] }]) {
+    assert.deepEqual(partesBarra(com({ barra })), PARTES_PADRAO, JSON.stringify(barra));
+  }
+});
+
+test('partesBarra: config.json ilegível → padrões (B6)', () => {
+  assert.deepEqual(partesBarra(com('{')), PARTES_PADRAO);
+});
+
+test('barraDaConfig: faixas iguais a faixasBarra e partes iguais a partesBarra', () => {
+  for (const v of [undefined, '{', { barra: { ctx: { amarelo: 60, vermelho: 90 }, mostrar: { cache: false } } }]) {
+    const d = com(v);
+    const b = barraDaConfig(d);
+    assert.deepEqual(b.faixas, faixasBarra(d));
+    assert.deepEqual(b.partes, partesBarra(d));
+  }
+});
+
+test('tabela: 5 itens barra.mostrar.* booleanos, grupo barra, sem frouxo', () => {
+  for (const n of ['modelo', 'ctx', 'cache', 'sessao', 'versao']) {
+    const i = ITENS.find((x) => x.id === `barra.mostrar.${n}`);
+    assert.ok(i, n);
+    assert.equal(i.tipo, 'booleano');
+    assert.equal(i.grupo, 'barra');
+    assert.equal(i.frouxo, null);
+    assert.deepEqual([...i.caminho], ['barra', 'mostrar', n]);
+    assert.equal(i.padrao, n !== 'sessao');
+  }
 });

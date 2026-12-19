@@ -565,13 +565,13 @@ test('R13: ligado, o SessionStart manda o aviso por systemMessage, fora do conte
   const registro = path.join(d, 'ordem.txt');
   const r = await hookComAtraso('session-start.js', d, inicio, registro);
   const primeira = JSON.parse(r.saida);
-  assert.equal(primeira.systemMessage, undefined, 'nada a anunciar ainda');
+  assert.equal(primeira.systemMessage, 'Consumo ainda sem leitura nesta máquina.', 'nada do aprendizado a anunciar ainda');
   assert.ok(fs.existsSync(caminhos(d).aprendizado), 'o passo rodou');
   const gravouMs = Number(fs.readFileSync(registro, 'utf8').trim().split('\n')[0]);
   assert.ok(r.primeiroMs !== null && r.primeiroMs < gravouMs, `a saída (${r.primeiroMs}) chega antes da gravação do passo (${gravouMs})`);
   // Sem binário (ou sem RAM), a subida deixou um evento que vira aviso.
   const segunda = JSON.parse(hook('session-start.js', d, { ...inicio, source: 'resume' }));
-  assert.match(segunda.systemMessage, /^Aprendizado: /);
+  assert.match(segunda.systemMessage, /^Aprendizado: /m);
   assert.doesNotMatch(segunda.hookSpecificOutput.additionalContext, /Aprendizado/);
   escreverTelemetria(d, [linhaPedido(Date.now() - 1000)]);
   assert.equal(hook('session-end.js', d, { session_id: 'sessao-a', hook_event_name: 'SessionEnd', reason: 'exit' }), '');
@@ -581,7 +581,7 @@ test('R13: ligado, o SessionStart manda o aviso por systemMessage, fora do conte
 test('§11: desligado, os hooks de sessão não criam nenhum arquivo do aprendizado', () => {
   const d = novoDir();
   const saida = JSON.parse(hook('session-start.js', d, { session_id: 'sessao-b', hook_event_name: 'SessionStart', source: 'startup' }));
-  assert.equal(saida.systemMessage, undefined);
+  assert.equal(saida.systemMessage, 'Consumo ainda sem leitura nesta máquina.');
   hook('session-end.js', d, { session_id: 'sessao-b', hook_event_name: 'SessionEnd', reason: 'exit' });
   const c = caminhos(d);
   for (const k of ['otel', 'aprendizado', 'ajustes', 'sugestoes', 'cursor', 'eventos', 'trava']) assert.equal(fs.existsSync(c[k]), false, k);

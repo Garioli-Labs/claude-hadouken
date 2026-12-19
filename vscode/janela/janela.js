@@ -18,8 +18,9 @@
   // Emenda 3 (§12.2): o que se perde ao desligar cada proteção, na linha
   // abaixo do switch. Sem diálogo: a mudança tem Desfazer e o aviso de afrouxar.
   const CONSEQUENCIA = {
-    'guarda.perguntar': 'Desligado: com a trava ativa, o despacho é negado e o turno para até você digitar /hadouken:liberar.',
-    'protecoes.sessaoFilha': 'Desligado: o Claude pode abrir outra sessão claude (claude -p, plugin install) mesmo com a guarda disparada.',
+    'guarda.interromper': 'Desligado: a cota só aparece na barra e o trabalho segue. Ligado: a trava pergunta ou bloqueia, conforme o item abaixo.',
+    'guarda.perguntar': 'Vale com "Parar o trabalho por cota" ligado. Desligado: com a trava ativa, o despacho é negado e o turno para até você digitar /hadouken:liberar.',
+    'protecoes.sessaoFilha': 'Desligado: o Claude pode abrir outra sessão claude (claude -p, plugin install) mesmo com a guarda disparada. Só vale com "Parar o trabalho por cota" ligado.',
     'protecoes.arquivos': 'Desligado: o Claude pode editar a configuração do hadouken e os settings do Claude Code.',
     'protecoes.hooks': 'Desligado: mudanças em hooks, plugins e disableAllHooks nos settings valem na hora.',
     'protecoes.agenda': 'Desligado: tarefas agendadas, loops e rotinas podem pedir o liberar e o aprender (o liberar ainda recusa o que não foi digitado).',
@@ -33,7 +34,10 @@
   ];
   const FEIXES = [['h5', 'Sessão (5h)'], ['d7', 'Semana (todos os modelos)'], ['fable', 'Semana (Fable)']];
   const DESFAZER_MS = 15000;
+  // As chaves de APERTO de src/config/gravar.js: só nelas o afrouxar desfaz um aperto do aprendizado.
+  const COM_APERTO = ['guarda.teto7d', 'guarda.fable.tetoPct'];
   const AVISO_FROUXO = 'Mais frouxo que o atual. Vale na hora e desfaz o aperto do aprendizado neste item.';
+  const AVISO_FROUXO_SIMPLES = 'Mais frouxo que o atual. Vale na hora.';
 
   const salvo = vscode.getState() || {};
   let rascunho = salvo.rascunho && typeof salvo.rascunho === 'object' ? salvo.rascunho : {};
@@ -101,6 +105,7 @@
     const efetivo = i.aperto !== null && i.aperto !== undefined ? i.aperto : i.valor;
     const v = atual(i);
     if (i.frouxo === 'desligar') return efetivo === true && v === false;
+    if (i.frouxo === 'ligar') return efetivo === false && v === true;
     const n = Number(v);
     if (!Number.isInteger(n) || !Number.isInteger(efetivo)) return false;
     return (i.frouxo === 'maior' && n > efetivo) || (i.frouxo === 'menor' && n < efetivo);
@@ -142,7 +147,7 @@
     const p = $(`frouxo-${i.id}`);
     if (!p) return;
     const sim = frouxo(i);
-    p.textContent = sim ? AVISO_FROUXO : '';
+    p.textContent = sim ? (COM_APERTO.includes(i.id) ? AVISO_FROUXO : AVISO_FROUXO_SIMPLES) : '';
     p.hidden = !sim;
   }
 

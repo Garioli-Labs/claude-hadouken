@@ -39,7 +39,7 @@ O instalador mostra para qual pasta de dados a barra vai apontar e de onde veio 
 
 ## O comando /hadouken:limites
 
-O mesmo que a janela do VS Code, pelo terminal. Só o senhor usa, digitando; o Claude não o chama, e uma sessão `claude -p` ou do SDK é recusada. Como o `/hadouken:liberar`, é um hook que responde antes do modelo: não gasta tokens.
+Os itens numéricos da janela do VS Code (tetos, faixas, alertas), pelo terminal; os liga-desliga ficam no `/hadouken:config`. Só o senhor usa, digitando; o Claude não o chama, e uma sessão `claude -p` ou do SDK é recusada. Como o `/hadouken:liberar`, é um hook que responde antes do modelo: não gasta tokens.
 
 | Comando | O que faz |
 |---|---|
@@ -48,7 +48,7 @@ O mesmo que a janela do VS Code, pelo terminal. Só o senhor usa, digitando; o C
 | `/hadouken:limites <item> padrao` | Volta um item ao padrão. |
 | `/hadouken:limites padrao` | Volta todos os itens da tabela ao padrão. |
 
-Os itens são os da tabela; os liga-desliga aceitam `liga` e `desliga` (por exemplo `barra.ctx.amarelo 75` ou `protecoes.hooks desliga`). Se a configuração mudou entre a leitura e a gravação, nada é gravado e a resposta pede para tentar de novo. Tudo fica em `~/.claude/hadouken/config.json`, com cópia de segurança.
+O `/hadouken:limites` aceita só os itens numéricos da tabela (por exemplo `barra.ctx.amarelo 75`); um liga-desliga é recusado com a resposta apontando o `/hadouken:config` (por exemplo `/hadouken:config protecoes.hooks desliga`). Se a configuração mudou entre a leitura e a gravação, nada é gravado e a resposta pede para tentar de novo. Tudo fica em `~/.claude/hadouken/config.json`, com cópia de segurança.
 
 ## Plano da conta
 
@@ -58,11 +58,11 @@ Desde a v0.5.6, o coletor da saúde lê uma vez por dia o plano da conta (Pro, M
 
 ## Proteções
 
-Desde a v0.5.4, os quatro bloqueios abaixo podem ser desligados, na aba Proteções da janela ou com `/hadouken:limites protecoes.<item> desliga`. Todos vêm ligados. Desligar não pede confirmação, mas a janela mostra o que passa a valer, e a mudança pode ser desfeita.
+Desde a v0.5.4, os quatro bloqueios abaixo podem ser desligados, na aba Proteções da janela ou com `/hadouken:config protecoes.<item> desliga`. Todos vêm ligados. Desligar não pede confirmação, mas a janela mostra o que passa a valer, e a mudança pode ser desfeita.
 
 | Item | Ligado (padrão) | Desligado: o risco |
 |---|---|---|
-| `protecoes.sessaoFilha` | Bloqueia o Claude de abrir outra sessão `claude` (`claude -p`, `claude plugin install`) quando a guarda disparou. | O Claude pode contornar a guarda abrindo uma sessão nova. |
+| `protecoes.sessaoFilha` | Bloqueia o Claude de abrir outra sessão `claude` (`claude -p`, `claude plugin install`) quando a guarda disparou. Desde a v0.8.0, só com `guarda.interromper` ligado. | O Claude pode contornar a guarda abrindo uma sessão nova. |
 | `protecoes.arquivos` | Bloqueia o Claude de editar a configuração do hadouken e os `settings.json` do Claude Code. | O Claude pode afrouxar a guarda ou mudar os seus settings sozinho. |
 | `protecoes.hooks` | Segura, na sessão em curso, mudanças em hooks, plugins e `disableAllHooks` feitas nos settings por fora (pelo shell, por exemplo); a próxima sessão lê o arquivo novo. | Uma mudança desse tipo vale na hora, inclusive a que desliga o próprio hadouken. |
 | `protecoes.agenda` | Nega tarefa agendada, `/loop` ou rotina que peça o liberar, o aprender, os limites, a janela ou os agentes. | Uma tarefa sem o senhor presente pode pedi-los (o liberar ainda recusa o que não foi digitado). |

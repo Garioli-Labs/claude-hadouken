@@ -138,6 +138,22 @@ gravar('barra-calma.svg', janela({
   linhas: [deAnsi(calma)],
 }));
 
+// v0.7.0: com a caixa "id da sessão" marcada (desligada por padrão), o
+// session_id inteiro vira o penúltimo segmento, sem rótulo e sem cor, antes de
+// "hadouken N.N.N". O id é inventado.
+const comSessao = formatarBarra({
+  entrada: sessao,
+  cor: true,
+  versao: '0.8.0',
+  sessao: '3f2a9c1e-7b4d-4e21-9a0c-5d6e7f8a9b01',
+  partes: { modelo: true, ctx: true, cache: true, sessao: true, versao: true },
+});
+gravar('barra-sessao.svg', janela({
+  titulo: 'barra de status com o id da sessão',
+  descricao: 'Barra de status do hadouken com a caixa "id da sessão" marcada: Opus 5.5·high; contexto em 37% e acerto de cache em 92%; depois o id inteiro da sessão, sem rótulo, e por último hadouken 0.8.0.',
+  linhas: [deAnsi(comSessao)],
+}));
+
 const estados = [
   ['# ctx de 70% a 84%: contexto enchendo (amarelo)', barra({ ...sessao, context_window: { used_percentage: 76 } })],
   ['# ctx em 85% ou mais: contexto quase cheio (vermelho)', barra({ ...sessao, context_window: { used_percentage: 88 } })],

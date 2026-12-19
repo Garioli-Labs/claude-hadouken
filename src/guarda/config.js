@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { lerJson, gravarJsonAtomico } from '../estado.js';
+import { lerJson } from '../estado.js';
 import { lerAperto, aplicarAperto } from './aperto.js';
+import { esperar } from '../base.js';
+import { gravarConfigTravado } from '../config/trava.js';
 
 // Tetos da guarda (spec v0.4.0 §5.4, D1 emendado em 2026-09-29): a chave
 // `guarda` do mesmo config.json dos repos. reposValidos (v0.1 e v0.2) ignora
@@ -11,7 +13,7 @@ import { lerAperto, aplicarAperto } from './aperto.js';
 // Arquivo ilegível: todos os padrões; a guarda nunca desliga por erro.
 
 export const ARQ_CONFIG = 'config.json';
-const CONFIG_MAX_BYTES = 64 * 1024;
+export const CONFIG_MAX_BYTES = 64 * 1024;
 
 // Teto absoluto de uma liberação, em horas (spec §6.2 e D4: no máximo 24 h):
 // o máximo da faixa de liberacao.padraoH e liberacao.maxH, e o padrão do
@@ -27,9 +29,14 @@ export const LIBERACAO_TETO_H = 24;
 // o despacho e a troca de modelo pedem a aprovação do usuário na tela do
 // Claude Code (permissionDecision 'ask') em vez de negar e parar o turno, e o
 // prompt digitado numa sessão Fable passa com um aviso. false volta ao
-// bloqueio rígido.
+// bloqueio rígido. interromper (v0.8.0, decisão do mantenedor em 2026-12-18:
+// cota nunca interrompe o trabalho): false, o padrão, deixa passar o despacho,
+// o prompt e a troca de modelo com trava ou despacho caro; a barra segue
+// mostrando a trava. true volta à P1, à P2, à P3 e ao G5, e aí `perguntar`
+// escolhe entre perguntar e bloquear. As proteções P4, P5 e da agenda não
+// dependem dele.
 export const PADRAO_GUARDA = Object.freeze({
-  ligada: true, perguntar: true, teto5h: 90, horizonte5hMin: 90, margemReset5hMin: 15, teto7d: 85, horizonte7dH: 24,
+  ligada: true, interromper: false, perguntar: true, teto5h: 90, horizonte5hMin: 90, margemReset5hMin: 15, teto7d: 85, horizonte7dH: 24,
   fableDespachosMax: 4, fableDespachosHoras: 5, liberacaoPadraoH: 2, liberacaoMaxH: LIBERACAO_TETO_H, liberacaoTetoPontos7d: 10,
   fableTetoPct: 90,
 });
@@ -69,6 +76,13 @@ export function guardaDaConfig(valor) {
     if (perguntar !== undefined) {
       if (typeof perguntar === 'boolean') config.perguntar = perguntar;
       else avisos.push('config.json: guarda.perguntar inválido, usando true');
+    }
+    // Sem a chave, quem já tinha escolhido o bloqueio rígido continua nele.
+    if (perguntar === false) config.interromper = true;
+    const interromper = proprio(g, 'interromper');
+    if (interromper !== undefined) {
+      if (typeof interromper === 'boolean') config.interromper = interromper;
+      else avisos.push(`config.json: guarda.interromper inválido, usando ${config.interromper}`);
     }
     for (const [chave, caminho, rotulo, min, max] of CAMPOS) {
       let v = g;
@@ -122,19 +136,27 @@ export function lerConfigGuardaBase(dir) {
 // /hadouken:liberar off | on: grava guarda.ligada no <dir>/config.json e
 // preserva o resto (repos, tetos). Arquivo ausente: cria. Presente mas
 // ilegível ou fora do formato: não grava nada ({ ok: false }), para não
-// apagar o que o usuário escreveu. Nunca lança.
+// apagar o que o usuário escreveu. Grava pela trava de config.json.lock
+// (config/trava.js, sem versão e sem backup): sem ela, a gravação em corrida
+// com a janela ou o /hadouken:limites apagava a do outro (auditoria v0.7.0,
+// achado 1). Trava ocupada ('mudou'): poucas tentativas com espera curta.
+// Nunca lança.
+const TENTATIVAS_LIGADA = 5;
+const ESPERA_LIGADA_MS = 20;
 export function gravarGuardaLigada(dir, ligada) {
   try {
     if (typeof dir !== 'string' || typeof ligada !== 'boolean') return { ok: false };
-    const arquivo = path.join(dir, ARQ_CONFIG);
-    let valor = {};
-    const lido = lerJson(arquivo, CONFIG_MAX_BYTES);
-    if (lido.ok) valor = lido.valor;
-    else if (lido.motivo !== 'ausente' || existe(arquivo)) return { ok: false };
-    if (!ehObjeto(valor)) return { ok: false };
-    const g = proprio(valor, 'guarda');
-    if (g !== undefined && !ehObjeto(g)) return { ok: false };
-    return gravarJsonAtomico(arquivo, { ...valor, guarda: { ...(g ?? {}), ligada } });
+    for (let t = 0; t < TENTATIVAS_LIGADA; t++) {
+      const r = gravarConfigTravado(dir, { agoraMs: Date.now() }, (valor) => {
+        const g = proprio(valor, 'guarda');
+        if (g !== undefined && !ehObjeto(g)) return 'formato';
+        return { ...valor, guarda: { ...(g ?? {}), ligada } };
+      });
+      if (r.ok) return { ok: true };
+      if (r.motivo !== 'mudou') return { ok: false };
+      esperar(ESPERA_LIGADA_MS);
+    }
+    return { ok: false };
   } catch {
     return { ok: false };
   }

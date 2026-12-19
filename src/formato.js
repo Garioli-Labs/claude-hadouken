@@ -1,4 +1,5 @@
 import { barrinha } from './barrinha.js';
+import { idValido } from './base.js';
 import { effortValido, GLIFOS_BARRA, numeroFinito, sanear } from './util.js';
 
 // Linha da barra de status. Desde a E6 (emenda 2026-09-29 da spec do
@@ -41,8 +42,15 @@ const pct = (x) => `${Math.floor(x)}%`;
 // mostraria 56% depois do piso; a barrinha usa o mesmo valor.
 const emPontos = (r) => Math.round(r * 1e6) / 1e4;
 
-// As partes da linha, na ordem (E6). Só documenta: formatarBarra não a lê.
-export const PARTES_BARRA = Object.freeze(['modelo', 'ctx', 'cache']);
+// As partes da linha com caixa de marcar, na ordem (E6, v0.7.0 §3.1).
+export const PARTES_BARRA = Object.freeze(['modelo', 'ctx', 'cache', 'sessao', 'versao']);
+
+// Padrão de cada caixa (barra.mostrar.* em config/tabela.js; o teste confere
+// que são os mesmos). Aqui, porque a barra não importa a tabela (caminho quente).
+export const PARTES_PADRAO = Object.freeze({ modelo: true, ctx: true, cache: true, sessao: false, versao: true });
+
+// Caixa ausente ou que não é booleano vale o padrão.
+const marcada = (partes, nome) => (ehObjeto(partes) && typeof partes[nome] === 'boolean' ? partes[nome] : PARTES_PADRAO[nome]);
 
 // "rótulo barrinha resto" (spec v0.2.0 §5): a barrinha usa o valor antes do
 // piso. Quem chama já validou o valor em [0, 100]; se mesmo assim barrinha
@@ -54,7 +62,7 @@ function indicador(rotulo, valor, resto) {
 
 // As marcas que roteamento/fila.js põe na barra (test/roteamento-fila.test.js
 // confere que são as mesmas da tabela de lá).
-export const MARCAS_VALIDAS = Object.freeze(['↓ effort medium', '↓ sonnet', '↑ effort high', '⇣ compact']);
+export const MARCAS_VALIDAS = Object.freeze(['↑ effort high']);
 
 // Monta a linha "modelo·effort │ ctx │ cache" (E6), ctx e cache com a sua
 // barrinha (spec v0.2.0 §5). `cor` liga as cores só se for exatamente true.
@@ -65,7 +73,7 @@ export const MARCAS_VALIDAS = Object.freeze(['↓ effort medium', '↓ sonnet', 
 // saneado; vazio não muda nada.
 export function formatarBarra(opcoes) {
   try {
-    const { entrada, cor, guarda, versao, marca, faixas, saude } = opcoes ?? {};
+    const { entrada, cor, guarda, versao, marca, faixas, saude, partes: caixas, sessao } = opcoes ?? {};
     const e = ehObjeto(entrada) ? entrada : {};
     const ligado = cor === true;
 
@@ -75,21 +83,27 @@ export function formatarBarra(opcoes) {
     const nome = (saneado ?? '').replace(GLIFOS_BARRA, ' ').replace(/ {2,}/g, ' ').trim() || SEM_VALOR;
     // A mesma lista que estado.js usa ao gravar a sessão (util.EFFORTS_VALIDOS).
     const effort = effortValido(e.effort);
-    const partes = [effort ? `${nome}·${effort}` : nome];
+    const partes = [];
+    // v0.7.0 B4: sem a caixa do modelo, o effort vai junto.
+    if (marcada(caixas, 'modelo')) partes.push(effort ? `${nome}·${effort}` : nome);
 
-    const ctx = ehObjeto(e.context_window) ? e.context_window.used_percentage : undefined;
-    partes.push(noIntervalo(ctx, 0, 100)
-      ? pinta(indicador('ctx', ctx, pct(ctx)), corCtx(Math.floor(ctx), faixasCtx(faixas)), ligado)
-      : `ctx ${SEM_VALOR}`);
+    if (marcada(caixas, 'ctx')) {
+      const ctx = ehObjeto(e.context_window) ? e.context_window.used_percentage : undefined;
+      partes.push(noIntervalo(ctx, 0, 100)
+        ? pinta(indicador('ctx', ctx, pct(ctx)), corCtx(Math.floor(ctx), faixasCtx(faixas)), ligado)
+        : `ctx ${SEM_VALOR}`);
+    }
 
     // V1 (2026-09-25): a statusline não traz tokens acumulados da sessão; o
     // acerto de cache (prompt_cache.hit_ratio) é o sinal de desperdício ao vivo.
-    const hr = ehObjeto(e.prompt_cache) ? e.prompt_cache.hit_ratio : undefined;
-    if (noIntervalo(hr, 0, 1)) {
-      const pontos = emPontos(hr);
-      partes.push(pinta(indicador('cache', pontos, pct(pontos)), corCache(Math.floor(pontos), faixasCache(faixas)), ligado));
-    } else {
-      partes.push(`cache ${SEM_VALOR}`);
+    if (marcada(caixas, 'cache')) {
+      const hr = ehObjeto(e.prompt_cache) ? e.prompt_cache.hit_ratio : undefined;
+      if (noIntervalo(hr, 0, 1)) {
+        const pontos = emPontos(hr);
+        partes.push(pinta(indicador('cache', pontos, pct(pontos)), corCache(Math.floor(pontos), faixasCache(faixas)), ligado));
+      } else {
+        partes.push(`cache ${SEM_VALOR}`);
+      }
     }
 
     // Spec v0.4.0 §8.3: o segmento da guarda (mensagens.segmentoBarra), no
@@ -109,7 +123,12 @@ export function formatarBarra(opcoes) {
 
     // v0.5.3: a versão do hadouken desta sessão, fixa no canto direito (o
     // último segmento). Só no formato N.N.N; qualquer outra coisa some.
-    if (typeof versao === 'string' && VERSAO.test(versao)) partes.push(`hadouken ${versao}`);
+    // v0.7.0 R-B3: o id da sessão (só com a caixa marcada e no formato de
+    // idValido), sem rótulo, sem cor e inteiro, penúltimo; ausente ou
+    // inválido, o segmento some.
+    if (marcada(caixas, 'sessao') && idValido(sessao)) partes.push(sessao);
+
+    if (marcada(caixas, 'versao') && typeof versao === 'string' && VERSAO.test(versao)) partes.push(`hadouken ${versao}`);
 
     return partes.join(SEPARADOR);
   } catch {

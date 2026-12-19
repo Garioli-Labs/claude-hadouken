@@ -86,13 +86,17 @@ test('hooks.json liga cada hook novo em forma exec, com os timeouts da spec', ()
   // 48 desde a v0.5.5: + 1 do /hadouken:saude (saude.js).
   // 49 desde a v0.6.0: + 1 do /hadouken:janela (janela.js).
   // 50 desde a Tarefa 7: + 1 do /hadouken:agentes (agentes.js).
-  assert.equal(novos.length, 50);
+  // 51 desde a v0.7.0: + 1 do /hadouken:config (config.js).
+  // 49 desde a Fatia 3 da v0.7.0: saem /hadouken:janela e /hadouken:agentes.
+  // 50 desde a v0.8.0: + 1 do PostCompact (compactacao.js).
+  // 51 desde a fatia 7 da v0.8.0: + 1 do PreCompact (antes-do-resumo.js).
+  assert.equal(novos.length, 51);
   for (const x of novos) {
     assert.equal(x.command, 'node');
     assert.equal(x.args.length, 1);
     assert.match(x.args[0], /^\$\{CLAUDE_PLUGIN_ROOT\}\/src\/hooks\/[a-z-]+\.js$/);
     assert.ok(fs.existsSync(path.join(repo, x.args[0].replace('${CLAUDE_PLUGIN_ROOT}/', ''))), x.args[0]);
-    assert.equal(x.timeout, ['PostModelSwitch', 'StopFailure'].includes(x.evento) ? 5 : 10);
+    assert.equal(x.timeout, ['PostModelSwitch', 'PreCompact', 'PostCompact', 'StopFailure'].includes(x.evento) ? 5 : 10);
   }
   // A P5: um handler por `if`, no grupo da sua ferramenta. Task 0 da parte 2:
   // os settings do usuário e os plugins em todas as quatro; os settings de

@@ -2,22 +2,22 @@
 
 [Português](Saude-do-PC)
 
-Since v0.5.5, hadouken keeps an eye on the PC's RAM, temperatures, battery and disk. When the PC is under pressure, it tells you and steers Claude toward lighter work. It also checks itself: whether its hooks got slow, whether one of its files got corrupted, whether the versions are compatible and whether another plugin clashes with it.
+Since v0.5.5, hadouken keeps an eye on the PC's RAM, temperatures, battery and disk. When the PC is under pressure, it tells you, and you decide whether to turn on light mode. It also checks itself: whether its hooks got slow, whether one of its files got corrupted, whether the versions are compatible and whether another plugin clashes with it.
 
 ## What it does
 
 - **Reads the PC in a separate process.** A collector runs detached, at low priority, at most once a minute, and writes `saude.json` in the data folder. The hooks only read that file; they never collect or wait. Several open sessions share the same collection.
-- **Warns once per episode.** When a measure enters its band, three things appear: a short segment in the status bar (for example `PC: GPU 88°C`) while it lasts, a one-time notice to you and a context line to Claude. A new episode of the same measure starts only after 30 min below the band.
-- **Steers Claude without blocking.** With high RAM, Claude gets a line like "tests with concurrency 1, no parallel subagents, no watch builds". Nothing is denied because of PC health.
+- **Warns once per episode.** When a measure enters its band, two things appear: a short segment in the status bar (for example `PC: GPU 88°C`) while it lasts and a one-time notice to you. A new episode of the same measure starts only after 30 min below the band.
+- **Leaves Claude's work alone.** Since v0.8.0, PC measures do not go into its context, and it does not slow down by itself when memory is full. For that, turn on [light mode](#light-mode). Nothing is denied because of PC health.
 - **Suggests what to close.** In the red RAM band, the notice and `/hadouken:saude` list up to 5 apps that use the most memory, with how much each one frees. The current session and the system are left out. **You are the one who closes them.**
-- **Points out idle Claude sessions.** The collector keeps the CPU time of each Claude Code session. A session whose CPU has barely moved for 30 min counts as idle: you get one notice per episode, with how many there are and how much memory they hold, and `/hadouken:saude` and the window show the count. Claude only gets a line when RAM is already in the band, and only a number and GB, never a name or pid. **You are the one who closes them.**
+- **Points out idle Claude sessions.** The collector keeps the CPU time of each Claude Code session. A session whose CPU has barely moved for 30 min counts as idle: you get one notice per episode, with how many there are and how much memory they hold, and `/hadouken:saude` and the window show the count. **You are the one who closes them.**
 - **Shows everything in one command,** `/hadouken:saude`, and in the "PC now" section of the [VS Code window](VS-Code-panel-and-window#pc-now).
 
 ## What it never does
 
 - It never closes one of your apps. The only processes hadouken ends are **its own** processes that ran far past their own deadline, such as a hung collector or learner. It does so only after two checks, of the command line and of hadouken's own lock file, and records every one in an event. Turn this off with `saude.liberarProprios`.
 - It never collects inside a hook, and never delays your prompt to measure the PC.
-- It never puts an app name in Claude's context. Claude gets only numbers and labels from a fixed list; names are shown only to you, sanitised.
+- It never puts an app name or a PC measure in Claude's context. Claude gets only light mode, when you turn it on; names are shown only to you, sanitised.
 - It never disables another plugin. A conflict is only reported.
 
 ## Bands
@@ -41,7 +41,7 @@ Not every PC provides every measure. Without `nvidia-smi`, the GPU has no readin
 When something is in alert, hadouken suggests light mode.
 
 - `/hadouken:saude leve` turns it on for 4 h. `/hadouken:saude normal` turns it off earlier.
-- While it is on, every session start and every prompt give Claude the light-work guidance: concurrency 1, one subagent at a time, the lowest effort that does the job, no Fable or Workflow unless explicitly asked, and Haiku or Sonnet for search.
+- While it is on, every session start and every prompt tell Claude that you turned the mode on and what weighs most on the PC: parallel subagents, Workflow and tests with high concurrency. Since v0.8.0, the mode does not ask for a smaller model or a lower effort: those do not weigh on your PC.
 - Light mode blocks nothing. The status bar shows `leve` while it lasts.
 - In the VS Code window, the light-mode button does the same.
 
@@ -95,9 +95,9 @@ Inside the collector, never in a hook, hadouken keeps the data folder under a 50
 
 ### Savings this week
 
-At the first session start of the week, hadouken shows a line with what the guard and the routing did: dispatches asked about and denied, downgrades suggested and accepted, searches sent to a cheaper model. When there is a measured baseline on this machine, the line also carries an **estimate** of the tokens saved.
+At the first session start of the week, hadouken shows a line with what the guard and the routing did: dispatches asked about or denied, model switches held and, with N1 or N2 blocking on, routing downgrades. When there is a measured baseline on this machine, the line also carries an **estimate** of the tokens saved.
 
 ## Turning it off
 
-- Everything: `/hadouken:limites saude.ligado desliga`.
+- Everything: `/hadouken:config saude.ligado desliga`.
 - Each piece has its own switch: `saude.liberarProprios`, `saude.tetoHooks`, `saude.compat`, `saude.conflitos`, `saude.limpeza` and `saude.economia`.

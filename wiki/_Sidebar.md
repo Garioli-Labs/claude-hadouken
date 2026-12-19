@@ -14,6 +14,7 @@
 - [Comandos](Comandos)
 - [hadouken-kit](Kit)
 - [REA](REA)
+- [Boas práticas](Boas-praticas)
 - [Problemas comuns](Problemas-comuns)
 
 **English**
@@ -30,4 +31,5 @@
 - [Commands](Commands)
 - [hadouken-kit](Kit-en)
 - [REA](REA-en)
+- [Best practices](Best-practices)
 - [Troubleshooting](Troubleshooting)

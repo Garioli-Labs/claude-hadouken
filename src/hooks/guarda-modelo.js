@@ -25,7 +25,8 @@ async function avaliarTroca(dir, sessionId, agoraMs) {
     reg.anexarEvento(dir, 'erro', 'P3', agoraMs);
     return;
   }
-  if (g.ativas.length === 0) return;
+  // v0.8.0: sem guarda.interromper, a cota não segura a troca de modelo.
+  if (g.ativas.length === 0 || !g.config.interromper) return;
   // guarda.perguntar (v0.5.4): a troca é do próprio usuário; com perguntar,
   // ele confirma no seletor em vez de ter a troca negada.
   if (g.config.perguntar) {

@@ -81,9 +81,21 @@ const LINHA_REPO = 'hadouken-kit: a régua deste repositório (.claude/hadouken.
 
 // ------------------------------------------------------------ origens
 
-test('padrão: sem arquivos → Régua (padrão) com as fases da spec, na ordem, e sem aviso', () => {
+test('padrão: sem arquivos → Régua (padrão) curta no SessionStart, sem a lista por etapa e sem aviso (v0.8.0)', () => {
   const { contexto, aviso, linhaRegua } = rodar();
-  assert.match(contexto, /Régua \(padrão\):/);
+  assert.match(linhaRegua, /^Régua \(padrão\): superpowers /);
+  assert.match(linhaRegua, /\/hadouken-kit:regua\.$/);
+  assert.ok(linhaRegua.length <= 400, `${linhaRegua.length}`);
+  assert.doesNotMatch(contexto, /→|Transversais/);
+  assert.equal(aviso, '');
+});
+
+test('padrão: a régua inteira (reguaEfetiva, que o comando mostra) tem as fases da spec, na ordem', async () => {
+  const { reguaEfetiva, catalogo } = await regua();
+  const raiz = novoTmp();
+  const padrao = JSON.parse(fs.readFileSync(path.join(repo, 'kit', 'regua-padrao.json'), 'utf8'));
+  const { texto: linhaRegua, avisos } = reguaEfetiva({ raiz, dirHadouken: novoTmp(), padrao, catalogo: catalogo({ pastaConfig: montarCfg(), raiz }), limite: Infinity });
+  assert.match(linhaRegua, /^Régua \(padrão\):/);
   const fases = ['Ideia', 'Protótipo', 'Registrar a forma', 'Auditoria da spec', 'Quebrar o trabalho', 'Executar',
     'Teste e bug', 'Revisar', 'Mutação', 'Auditoria do diff'];
   let ate = -1;
@@ -96,7 +108,7 @@ test('padrão: sem arquivos → Régua (padrão) com as fases da spec, na ordem,
   assert.match(linhaRegua, /Mutação → hadouken-kit:mutacao/);
   assert.match(linhaRegua, /Auditoria do diff → agente hadouken:auditor/);
   assert.match(linhaRegua, /Transversais: /);
-  assert.equal(aviso, '');
+  assert.deepEqual(avisos, []);
 });
 
 test('global: <HADOUKEN_HOME>/regua.json válido → Régua (global)', () => {
@@ -443,7 +455,7 @@ test('o ponteiro cabe: corte respeita LIMITE_TEXTO mesmo com uma fase maior que 
   assert.ok(t.texto.endsWith('… (régua completa: /hadouken-kit:regua)'));
 });
 
-test('fluxo.js sem regua.js ao lado: a mesma régua padrão (paridade do reserva com o JSON)', () => {
+test('fluxo.js sem regua.js ao lado: a mesma linha da régua padrão', () => {
   const normal = rodar().contexto;
   const sozinho = path.join(novoTmp(), 'hooks');
   fs.mkdirSync(sozinho, { recursive: true });
@@ -700,7 +712,7 @@ test('T4: lerJson recusa o que passa de 4 MB e o que não é arquivo regular', a
 test('T5: régua do repo só com nomes desconhecidos → Régua (padrão), contagem no aviso e sem a linha do repo', () => {
   const projeto = doRepo({ regua: reguaDe([{ fase: 'F', usar: ['x:um', 'x:dois'], agente: 'x:ag' }]) });
   const { linhaRegua, aviso } = rodar({ projeto });
-  assert.match(linhaRegua, /^Régua \(padrão\): Ideia →/);
+  assert.match(linhaRegua, /^Régua \(padrão\): superpowers /);
   assert.doesNotMatch(linhaRegua, /Régua \(repo\)/);
   assert.match(aviso, /2 skills desconhecidas e 1 agente desconhecido/);
   assert.ok(!aviso.includes(LINHA_REPO));
@@ -781,7 +793,7 @@ test('R12: régua do repo só com nomes desconhecidos e global válida → Régu
   assert.match(comGlobal.aviso, /1 skill desconhecida e 1 agente desconhecido/);
   assert.ok(!comGlobal.aviso.includes(LINHA_REPO));
   const semGlobal = rodar({ projeto });
-  assert.match(semGlobal.linhaRegua, /^Régua \(padrão\): Ideia →/);
+  assert.match(semGlobal.linhaRegua, /^Régua \(padrão\): superpowers /);
   assert.match(semGlobal.aviso, /1 skill desconhecida e 1 agente desconhecido/);
   assert.ok(!semGlobal.aviso.includes(LINHA_REPO));
 });
