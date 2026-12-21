@@ -17,6 +17,10 @@ export default [{
     ...Object.fromEntries(Object.keys(js.configs.recommended.rules).map((r) => [r, 'warn'])),
     'no-empty': 'off',
     'no-control-regex': 'off',
+    // Tirar um campo e copiar o resto (`const { x: _fora, ...resto } = o`) é de
+    // propósito, e o BOM dentro de regex também.
+    'no-unused-vars': ['warn', { ignoreRestSiblings: true }],
+    'no-irregular-whitespace': ['warn', { skipRegExps: true }],
     complexity: ['warn', 20],
     'sonarjs/cognitive-complexity': ['warn', 20],
     'max-lines-per-function': ['warn', { max: 80, skipBlankLines: true, skipComments: true }],

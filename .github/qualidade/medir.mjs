@@ -1,4 +1,4 @@
-// Catraca de qualidade (v0.8.4). Mede o código próprio do Hadouken com as
+// Catraca de qualidade. Mede o código próprio do Hadouken com as
 // regras da medição da v0.8.3 e compara com base.json, por arquivo e regra:
 // - piorou em algum ponto: sai com 1 e diz onde;
 // - só melhorou: sai com 1 e pede para gravar a base nova, para a melhora
@@ -8,6 +8,8 @@
 // As ferramentas vêm de .github/qualidade/node_modules (npm ci --prefix
 // .github/qualidade); o plugin continua sem dependências. Este módulo só as
 // chama quando roda como programa: o teste importa a lógica sem elas.
+// As versões são atualizadas à mão, fora do Dependabot: versão nova de
+// ferramenta pode mudar a contagem e pede base nova no mesmo PR.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -74,7 +76,7 @@ function rodarEslint() {
   const saida = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'catraca-')), 'eslint.json');
   try {
     execFileSync(process.execPath, [ferramenta('eslint', 'bin', 'eslint.js'), '--config', path.join(aqui, 'eslint.config.mjs'),
-      '--no-warn-ignored', '-f', 'json', '-o', saida, ...PASTAS], { cwd: repo, stdio: ['ignore', 'ignore', 'inherit'] });
+      '--no-warn-ignored', '--no-inline-config', '-f', 'json', '-o', saida, ...PASTAS], { cwd: repo, stdio: ['ignore', 'ignore', 'inherit'] });
   } catch (e) {
     if (!fs.existsSync(saida)) throw e;
   }

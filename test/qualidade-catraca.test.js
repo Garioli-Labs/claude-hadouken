@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { contarEslint, contarJscpd, juntar, comparar } from '../.github/qualidade/medir.mjs';
 
-// v0.8.4: a catraca de qualidade. Aqui só a lógica, sem as ferramentas, que
+// A catraca de qualidade. Aqui só a lógica, sem as ferramentas, que
 // só a CI instala (.github/qualidade). O job "qualidade" roda a medição.
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
