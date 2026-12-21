@@ -1,6 +1,6 @@
 # Catraca de qualidade por projeto — desenho
 
-Data: 21/12/2026. Estado: rascunho para aprovação.
+Data: 21/12/2026. Estado: rascunho para aprovação (revisão 2: automática, medidor próprio).
 
 ## Intenção
 
@@ -35,146 +35,140 @@ piora e guarda o que melhora.
 
 ## Abordagens
 
-1. **Arquivos no projeto (escolhida).** Um comando grava no projeto a CI,
-   a configuração das ferramentas, o medidor e a base. O projeto não
-   depende do Hadouken nem do repositório dele para rodar, e um projeto
-   privado continua privado. Atualizar é rodar o comando de novo.
-2. CI central no repositório do Hadouken: atualiza tudo de uma vez, mas
-   prende o projeto de terceiros à versão e à disponibilidade do Hadouken.
-   Descartada porque o recurso é para estranhos.
-3. Serviço externo de qualidade de código: manda o código para fora e
-   costuma ser pago. Descartada.
+1. **Automática no núcleo, com medidor próprio (escolhida).** Quem
+   instalou o Hadouken já quer a catraca, então ninguém precisa chamá-la.
+   O medidor é do Hadouken, sem dependências e sem baixar nada. Ele
+   compara cada commit com o anterior, sem base guardada e sem gravar nada
+   no projeto. A barreira no PR é uma oferta de um clique.
+2. Baixar ESLint, sonarjs e jscpd uma vez (cerca de 98 MB) para a pasta do
+   Hadouken. A medida fica igual à da CI, mas exige internet e disco e
+   cobre só JS e TS. Descartada pelo usuário.
+3. Comando que grava `.catraca/` em cada projeto, com as ferramentas
+   instaladas no projeto: exige que a pessoa chame, e ocupa 98 MB por
+   projeto. Descartada.
+4. CI central no repositório do Hadouken, ou serviço externo: prende o
+   projeto de terceiros ao Hadouken, ou manda código para fora.
+   Descartadas.
 
 ## Objetivos (esta entrega)
 
-1. **Comando de instalação** na skill nova `hadouken-kit:catraca`. Ele
-   detecta a linguagem e o que o projeto já tem (CI do GitHub, linter,
-   pasta de testes), mostra à pessoa o que vai gravar e grava:
-   - `.catraca/package.json` e `package-lock.json`, com as ferramentas em
-     versão exata;
-   - `.catraca/eslint.config.mjs`;
-   - `.catraca/medir.mjs`;
-   - `.catraca/base.json`, a medida do código de hoje;
-   - `.github/workflows/catraca.yml`;
-   - `.catraca/node_modules` no `.gitignore`.
-2. **Linguagem da v1: JavaScript e TypeScript** (`.js`, `.mjs`, `.cjs`,
-   `.jsx`, `.ts`, `.tsx`). O medidor tem uma divisa por linguagem: cada
-   linguagem devolve `{arquivo: {regra: contagem}}`, e o resto (comparar,
-   gravar, relatar) é comum.
-3. **Medidas.**
-   - As da 0.8.3: complexidade ciclomática e cognitiva acima de 20,
-     função com mais de 80 linhas, mais de 5 parâmetros, mais de 4 níveis
-     de aninhamento, as regras recomendadas do ESLint e linhas repetidas
-     (jscpd).
-   - Duas novas:
-     - `arquivo-grande`: 1 por arquivo com mais de 400 linhas de código.
-       A medida é contagem e não tamanho bruto, para que acrescentar uma
-       linha a um arquivo grande não barre o PR.
-     - `testes`: o número de testes de cada arquivo de teste. Os
-       arquivos de teste são `*.test.*`, `*.spec.*` e os que estão em
-       `test/`, `tests/` e `__tests__/`. Contam as chamadas `test(`,
-       `it(` e `Deno.test(`. É a única medida em que cair é piorar.
-4. **Veredito.**
-   - Piorou: a CI fica vermelha e lista `arquivo: regra antes → agora`.
-   - Melhorou: a CI fica verde e avisa que basta gravar a base para
-     travar a melhora.
-   - Igual: verde.
-   - A catraca do próprio Hadouken mantém "melhorou = vermelho" com a
-     opção `--exigir-gravar`.
-5. **Aceitar do seu jeito** é um comando só,
-   `node .catraca/medir.mjs --gravar`. A base muda no PR e fica à vista
-   na revisão. Ao barrar, a skill mostra as duas saídas lado a lado:
-   corrigir, que é a recomendação, ou aceitar.
-6. **Aviso na sessão.** Um gancho `PostToolUse` com `if: Bash(git commit*)`
-   só dispara a medida em segundo plano e sai em menos de 50 ms. A medida
-   leva uns 10 s e grava o resultado no estado do Hadouken. No próximo
-   pedido, se piorou, uma linha vai só ao usuário (`systemMessage`) e
-   nunca ao Claude.
-   - Só age se `.catraca/node_modules` já existe.
-   - Nunca instala nada, nunca bloqueia o commit, nunca chama modelo.
-   - Medida que falha ou passa de 60 s é descartada em silêncio.
-7. **Regra na main é passo à parte.** O comando oferece e só cria o
-   ruleset com o "sim" da pessoa, via `gh`, e só se a pessoa for dona ou
-   administradora do repositório.
-8. **Uma fonte só do medidor.** O `medir.mjs` passa a morar na skill. A
-   CI do Hadouken roda a cópia da skill, e o jscpd não vê duas cópias.
-
-9. **Configuração por projeto** em `.catraca/config.json`, criada pelo
-   comando a partir do que ele detecta e editável pela pessoa. Ela guarda
-   as pastas medidas, as exclusões (sempre `node_modules`, `dist`,
-   `build`, `coverage`, `vendor` e o que o `.gitignore` já ignora) e os
-   limiares. O Hadouken passa a usar a mesma estrutura: `.github/qualidade/`
-   vira `.catraca/`, com a configuração dele.
-10. **Quem aceita uma piora é a pessoa.** O Claude pode propor o
-    `--gravar`, mas um gancho `PreToolUse` pede a confirmação da pessoa
-    (`ask`) antes de rodar. É um clique: ela escolhe sem travar o
-    trabalho, e o agente não consegue liberar a própria piora. Na CI, o job
-    compara a base do PR com a da branch de destino e lista no resumo
-    "pioras aceitas neste PR", para quem revisa ver.
-11. **Arquivo renomeado ou movido.** Antes de comparar, o medidor casa os
-    nomes antigos com os novos pela detecção de renomeação do git
-    (`git diff -M`, a partir da branch de destino na CI e do último commit
-    na sessão). Renomear não conta como piora. Um arquivo dividido em
-    outros só piora se a soma das contagens subir.
-12. **Contagem de testes.** Conta `test(`, `it(`, `test.only(` e `it.only(`,
-    além de `test.each` e `it.each` (1 cada). Não contam `.skip`, `.todo`,
-    `xit`, `xtest` nem `describe`. É feita por análise léxica, sem
-    comentários nem strings. Desligar um teste derruba a contagem.
-13. **Rodar o comando de novo.**
-    - Troca: o medidor, a configuração do ESLint, o `package.json` e o
-      lockfile.
-    - Preserva: a base e o `config.json`.
-    - O workflow só é trocado se ainda for igual ao gerado, conferido por
-      uma marca no próprio arquivo. Se a pessoa o editou, o comando mostra
-      a diferença e pergunta.
-    - Se a versão nova das ferramentas mudar as contagens, o comando
-      mostra o que mudou e pergunta antes de regravar a base.
-    - O lockfile vai pronto dentro da skill, então todo projeto instala as
-      mesmas versões.
+1. **Medidor próprio completo** em `src/catraca/`, sem dependências.
+   - Tem um analisador léxico e sintático de verdade, com comentários,
+     strings, template, regex, JSX e anotações de tipo do TypeScript.
+   - Dá, por função: complexidade ciclomática (a regra `complexity` do
+     ESLint), complexidade cognitiva (a regra S3776 do Sonar), linhas de
+     código (sem linhas em branco nem comentários), parâmetros e
+     aninhamento máximo.
+   - Dá, por arquivo: linhas de código, número de testes e blocos
+     repetidos, com o mesmo critério do jscpd (60 tokens).
+   - Linguagens da v1: JS e TS (`.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`,
+     `.tsx`). Cada linguagem entra por uma divisa e devolve as mesmas
+     medidas. Python, Rust, C#, Go e Java vêm depois, uma por versão.
+   - Fora do medidor: as regras de erro do ESLint (variável sem uso,
+     comparação errada, código inalcançável). Elas exigem um analisador
+     do tamanho do próprio ESLint e continuam no linter do projeto e na
+     CI.
+2. **Critério de completo.**
+   - Num conjunto fixo de projetos JS e TS públicos, mais o próprio
+     Hadouken, cada medida por função precisa bater com a da ferramenta de
+     referência (ESLint, sonarjs e jscpd, nas versões do lockfile) em pelo
+     menos 98% das funções.
+   - Toda diferença que sobrar fica listada e explicada no teste.
+   - O conjunto e as respostas de referência ficam gravados nos testes, e
+     a comparação roda com as ferramentas só em desenvolvimento, nunca no
+     plugin.
+3. **Limiares, os mesmos da 0.8.3.**
+   - Por função: complexidade acima de 20, cognitiva acima de 20, mais de
+     80 linhas, mais de 5 parâmetros, aninhamento acima de 4.
+   - Por arquivo: mais de 400 linhas de código.
+   - Ficam em `catraca` no `config.json` do Hadouken, com opção de
+     ajuste por projeto.
+4. **Catraca automática na sessão.**
+   - A cada pedido, o gancho `UserPromptSubmit` que já existe lê
+     `.git/HEAD` e o ref: é leitura de arquivo, sem rodar git.
+   - Se o HEAD mudou desde o último pedido, dispara a medida em segundo
+     plano e sai na hora.
+   - A medida pega os arquivos que mudaram entre o HEAD anterior e o novo
+     (`git diff -M --name-status`) e mede cada um antes e depois
+     (`git show`). Assim:
+     - renomear não conta como piora;
+     - arquivo dividido só piora se a soma subir;
+     - as medidas são contagens acima dos limiares, e `testes` piora
+       quando cai. Teste com `skip`, `todo`, `xit` ou `xtest` não conta.
+   - No pedido seguinte, se piorou, uma linha vai só ao usuário
+     (`systemMessage`), nunca ao Claude. Ela diz o arquivo, a medida
+     (antes → agora) e a skill que ajuda, e só cita skill instalada:
+     - complexidade, tamanho ou aninhamento:
+       `mattpocock-skills:codebase-design`;
+     - testes: `mattpocock-skills:tdd` ou `hadouken-kit:mutacao`.
+   - Fica em silêncio quando: não há git, a linguagem não é medida, é
+     commit de merge, a medida falha, ou passa de 20 s.
+   - Nunca bloqueia, nunca chama modelo, nunca grava no projeto.
+5. **Desligar:** `catraca: false` no `config.json` desliga em todos os
+   projetos. Uma lista `catracaDesligada` desliga por projeto. Os dois
+   ficam em `/hadouken:config`. Vem ligado.
+6. **Barreira no PR, como oferta.**
+   - Na primeira sessão num projeto com remoto no GitHub, uma linha ao
+     usuário oferece o comando `/hadouken:catraca-ci`.
+   - O comando grava `.catraca/medir.mjs` (o mesmo medidor, num arquivo só
+     e sem dependências), `.catraca/base.json` e
+     `.github/workflows/catraca.yml`.
+   - Depois oferece, à parte e só com o "sim", a regra na main via `gh`.
+   - Nunca grava no repositório sem o comando.
+   - O veredito na CI:
+     - piorou: vermelho, com `arquivo: medida antes → agora`;
+     - melhorou: verde, com o aviso de que dá para travar com `--gravar`;
+     - igual: verde.
+   - Aceitar uma piora é `node .catraca/medir.mjs --gravar`. A CI compara
+     a base do PR com a da branch de destino e lista no resumo "pioras
+     aceitas neste PR".
+   - Um gancho pede o clique do usuário antes de o Claude rodar
+     `--gravar` ou editar `base.json`. É só um freio. A proteção de
+     verdade é a lista no PR.
+   - Rodar o comando de novo troca o medidor e só troca o workflow se ele
+     ainda for igual ao gerado (há uma marca no arquivo). Preserva a base.
+     Se a versão nova mudar a contagem, mostra a diferença e pergunta
+     antes de regravar.
+7. **O próprio Hadouken** mantém a catraca com ESLint e jscpd na CI, porque
+   ela também serve de referência para o critério do item 2.
 
 ## Não objetivos
 
-- Outras linguagens (Python com ruff, Rust com clippy, C# com analisadores
-  .NET, Go): entram depois pela divisa, uma por versão.
+- Refazer as regras de erro do ESLint.
+- Outras linguagens nesta versão.
 - Dicas por tipo de projeto com os recursos pouco usados da Anthropic:
-  ficam para a segunda entrega, com desenho próprio.
-- Skills de terceiros novas no kit: contraria o kit enxuto de 19/12 e é
-  uma pergunta à parte. Esta entrega só aponta para as que já estão no kit:
-  - `mattpocock-skills:codebase-design`, quando sobe complexidade ou
-    arquivo-grande;
-  - `mattpocock-skills:tdd` e `hadouken-kit:mutacao`, quando cai
-    `testes`;
-  - `mattpocock-skills:code-review`, na revisão do PR.
-- CI fora do GitHub (GitLab, Bitbucket): o medidor roda em qualquer lugar,
-  mas o workflow gerado é só do GitHub.
+  segunda entrega, com desenho próprio.
+- Skills de terceiros novas no kit: contraria o kit enxuto de 19/12.
+  A catraca só cita as que já estão instaladas.
+- CI fora do GitHub: o `medir.mjs` roda em qualquer lugar, mas só o
+  workflow do GitHub é gerado.
 
 ## Antiobjetivos
 
-- Travar o commit local ou a sessão.
-- Mexer em configuração de repositório sem o "sim" da pessoa.
-- Mandar código para serviço externo.
-- Gastar tokens: nada chama modelo. Quando barra, o Claude só lê a
-  saída da CI se a pessoa pedir.
-- Instalar dependência no núcleo do plugin.
+- Travar commit, sessão ou PR sem que a pessoa tenha ligado a barreira.
+- Gravar no repositório, ou mexer na configuração dele, sem o comando ou
+  o "sim" da pessoa.
+- Baixar ferramenta, mandar código para fora ou gastar tokens.
+- Dependência no núcleo do plugin.
 
 ## Restrições
 
 - O repositório é público: nenhum nome, dado ou número de projeto de
   usuário em spec, teste, commit ou wiki.
-- Workflow gerado:
-  - ações com SHA fixo;
-  - `permissions: contents: read`;
-  - `npm ci --prefix .catraca --ignore-scripts --no-audit --no-fund`;
-  - Node 24.
-- Medida em até cerca de 10 s num projeto médio. Um teste mede o tempo
-  sobre o próprio Hadouken.
+- Workflow gerado: ações com SHA fixo, `permissions: contents: read`,
+  Node 24 e nenhum `npm install`.
+- A medida de um commit comum (até 20 arquivos) leva menos de 2 s, e a do
+  projeto inteiro no PR, menos de 10 s num projeto médio. Um teste mede o
+  tempo sobre o próprio Hadouken.
+- O peso do plugin continua dentro do limite de `peso-plugin.test.js`.
 - Testes verdes no Windows e no WSL, com Node 20 e 24, antes do push.
-  Versão nova do plugin (0.8.4) e do kit (1.6.0).
+  Versão nova do plugin: 0.9.0, porque é um recurso novo grande. O kit não muda.
 
 ## O que fica com quem constrói
 
-- Como detectar TypeScript e ligar o parser `typescript-eslint`, em versão
-  exata.
+- Que projetos públicos entram no conjunto de referência, desde que
+  tenham licença permissiva e cubram JS, TS, JSX e testes.
+- Como `/hadouken:catraca-ci` embute o medidor num arquivo só.
 - O texto exato das mensagens, curto e com a recomendação primeiro.
 - Onde o gancho grava o resultado, sempre dentro da pasta de estado do
   Hadouken.
