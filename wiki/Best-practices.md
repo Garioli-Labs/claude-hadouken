@@ -51,7 +51,7 @@ Every consultation counts toward your limit, and on some plans Fable bills usage
 - **Do not fix every review finding.** You end up with extra layers and tests for cases that cannot happen. ([Anthropic](https://code.claude.com/docs/en/best-practices))
 - **What must happen every time becomes a hook or a deny rule**, not a sentence in CLAUDE.md. ([Anthropic](https://code.claude.com/docs/en/best-practices))
 
-In hadouken, `implementador` and `revisor` already carry the second and third.
+In hadouken, `implementador` and `revisor` already carry the second and third. The third also holds in CI: a ratchet counts, per file, functions that are too complex, too long, or have too many parameters or too much nesting, plus repeated lines, and fails the PR where any count goes up (`.github/qualidade/medir.mjs`).
 
 ## Skills
 
