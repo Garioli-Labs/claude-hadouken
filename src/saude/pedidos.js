@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { ehObjeto, dois } from '../base.js';
 
 // Os pedidos do usuário de volta ao contexto depois de cada resumo (spec
 // v0.8.0 §6, fatia 7). Cada compactação resume a anterior, e um pedido antigo
@@ -64,7 +65,6 @@ function textoDe(c) {
   return c.filter((x) => x?.type === 'text' && typeof x.text === 'string').map((x) => x.text).join('\n');
 }
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 // Uma linha do transcript: { tipo: 'pedido' | 'respostas' | 'pergunta', ... } ou null.
 export function lerLinha(l) {
@@ -151,7 +151,6 @@ function deTrasParaFrente(arquivo, limiteMs, fn) {
   }
 }
 
-const dois = (n) => String(n).padStart(2, '0');
 function rotuloData(ms) {
   const d = new Date(ms);
   return `${dois(d.getDate())}/${dois(d.getMonth() + 1)} ${dois(d.getHours())}:${dois(d.getMinutes())}`;
@@ -180,7 +179,7 @@ export function blocoPedidos({ transcript, teto = TETO_PEDIDOS, prazoMs = PRAZO_
     esperando = null;
     return por(item);
   };
-  let inteiro = false;
+  let inteiro;
   try {
     inteiro = deTrasParaFrente(transcript, Date.now() + prazoMs, (l) => {
       const r = lerLinha(l);

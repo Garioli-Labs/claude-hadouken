@@ -42,6 +42,9 @@ test('os ajudantes divididos só são definidos na casa deles', () => {
   const regras = [
     ['numeroFinito', 'base.js', definicao('numeroFinito')],
     ['numeroFinito com outro nome', 'base.js', /=\s*\((\w+)\)\s*=>\s*\(?\s*typeof \1 === 'number' && Number\.isFinite\(\1\)\s*\)?\s*;/g],
+    ['ehObjeto', 'base.js', definicao('ehObjeto')],
+    ['ehObjeto com outro nome', 'base.js', /=\s*\((\w+)\)\s*=>\s*\(?\s*\1 !== null && typeof \1 === 'object' && !Array\.isArray\(\1\)\s*\)?\s*;/g],
+    ['dois', 'base.js', definicao('dois')],
     ['DATA_MAX_MS', 'base.js', definicao('DATA_MAX_MS')],
     ['literal 8.64e15', 'base.js', /8\.64e15/g],
     ['codigoErro', 'base.js', definicao('codigoErro')],

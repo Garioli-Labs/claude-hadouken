@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { ehObjeto } from '../base.js';
 import { planoEfetivo, textoPlano } from '../conta/plano.js';
 import { lerJson } from '../estado.js';
 import { configSaude } from '../config/ler.js';
@@ -34,7 +35,6 @@ const SEMANA_MS = 7 * 86_400_000;
 const GB = 1024 ** 3;
 const MB = 1024 ** 2;
 const PLUGINS_HOOKS_MAX = 4;
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 const hhmm = (ms) => {
   const d = new Date(ms);

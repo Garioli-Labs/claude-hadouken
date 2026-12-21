@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { ehObjeto } from '../base.js';
 import { lerLimitado } from '../estado.js';
 import { lerSemLink } from '../guarda/arquivo.js';
 import { lerTrecho } from './trecho.js';
@@ -13,7 +14,6 @@ const JSON_MAX = 1024 * 1024;
 const CLAUDE_JSON_MAX = 16 * 1024 * 1024;
 const TEXTO_MAX = 1024 * 1024;
 const NOME = /^[A-Za-z0-9_.-]{1,64}$/;
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const chaves = (v) => (ehObjeto(v) ? Object.keys(v).filter((k) => NOME.test(k) && k !== '__proto__') : []);
 const lerObjeto = (arq, max = JSON_MAX) => {
   const lido = lerSemLink(arq, max);

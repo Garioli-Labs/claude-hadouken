@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { ehObjeto } from '../base.js';
 import { bloqueioDeEscrita, gravarSettings, lerSettings } from '../configuracao.js';
 import { lerJson } from '../estado.js';
 
@@ -16,7 +17,6 @@ import { lerJson } from '../estado.js';
 export const MARKETPLACE = 'claude-hadouken';
 export const FONTE = Object.freeze({ source: 'github', repo: 'Garioli-Labs/claude-hadouken' });
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const falha = (motivo) => ({ ok: false, motivo });
 const fonteNossa = (s) => ehObjeto(s) && s.source === FONTE.source && s.repo === FONTE.repo;
 const arquivoValido = (a) => typeof a === 'string' && a.length > 0 && !a.includes('\0') && path.isAbsolute(a);

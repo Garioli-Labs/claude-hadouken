@@ -1,4 +1,5 @@
 import zlib from 'node:zlib';
+import { ehObjeto } from '../base.js';
 
 // Montagem do .vsix do painel sem dependências (spec E4, Task 4). Um .vsix é
 // um zip comum com três partes: extension.vsixmanifest (metadados do pacote),
@@ -44,7 +45,6 @@ const PARTE_NOME = /^[A-Za-z0-9._\-[\]]+$/;
 // Versão do plugin: três números, cada um com até 9 algarismos.
 const VERSAO = /^\d{1,9}\.\d{1,9}\.\d{1,9}$/;
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 // Versão aceita no .vsix e nos arquivos do painel: N.N.N. Nunca lança.
 export const versaoValida = (v) => typeof v === 'string' && VERSAO.test(v);

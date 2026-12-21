@@ -43,6 +43,16 @@ Every consultation counts toward your limit, and on some plans Fable bills usage
 - **Block only what cannot be undone**: discarding unsaved work, publishing, reading secrets. Leave the rest to the model. ([Lydia Hallie](https://claude.dev/blog/rethinking-claude-code-best-practices/))
 - **Backups are on you.** No tool replaces a backup. ([Akita](https://www.akitaonrails.com/2026/05/24/dicas-e-toolkit-de-ia-do-akita-ai-jail-ai-memory-ai-usagebar/))
 
+## The code
+
+- **Give Claude something it can run** that comes back pass or fail: a test, a build, a screen comparison. ([Anthropic](https://code.claude.com/docs/en/best-practices))
+- **Ask it to search before writing.** In a study of one Python project, agent code repeated almost twice as much as human code (0.29 against 0.15). ([arXiv 2601.21276](https://arxiv.org/abs/2601.21276))
+- **Check the whole after simplifying.** AI refactoring can trade one problem for another. ([arXiv 2611.32676](https://arxiv.org/abs/2611.32676))
+- **Do not fix every review finding.** You end up with extra layers and tests for cases that cannot happen. ([Anthropic](https://code.claude.com/docs/en/best-practices))
+- **What must happen every time becomes a hook or a deny rule**, not a sentence in CLAUDE.md. ([Anthropic](https://code.claude.com/docs/en/best-practices))
+
+In hadouken, `implementador` and `revisor` already carry the second and third.
+
 ## Skills
 
 - **Few, and ones you use.** An idle skill is debt. ([Akita](https://www.akitaonrails.com/2026/09/17/falando-um-pouco-sobre-minhas-skills-de-ia/)) In hadouken-kit they are optional.

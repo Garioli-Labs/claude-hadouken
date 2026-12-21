@@ -1,7 +1,7 @@
 import { MAX_ROTULOS_SESSAO, MAX_SESSOES, pesoConsumo } from './agregacao.js';
 import { faixa5h, faixa7d } from './alerta.js';
 import { barrinha } from './barrinha.js';
-import { DATA_MAX_MS, numeroFinito, somaSegura } from './base.js';
+import { DATA_MAX_MS, ehObjeto, numeroFinito, somaSegura } from './base.js';
 import { AMBIGUO, OUTROS, ROTULO_PLUGIN } from './custo-hooks.js';
 import { instante, LIMITE_VELHO_MS, limitesValidos, validarEstado } from './estado.js';
 import { trabalhoDaProjecao } from './previsao.js';
@@ -62,7 +62,6 @@ const EXPLICACAO = Object.freeze({ __proto__: null, truncado: 'fora do limite de
 // fixa de github.js, com os dois baldes internos traduzidos.
 const NOMES_CHAVE = Object.freeze({ __proto__: null, outro: 'outro', em_andamento: 'em andamento' });
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const proprio = (o, k) => (Object.hasOwn(o, k) ? o[k] : undefined);
 const inteiro = (n) => (Number.isSafeInteger(n) && n >= 0 ? n : null);
 const nomeDe = (mapa, k) => (typeof k === 'string' && Object.hasOwn(mapa, k) ? mapa[k] : null);
@@ -943,13 +942,11 @@ const comDesde = (titulo, iso, agoraMs) => {
 // tabelas. Item fora disso é pulado, e só as primeiras MAX_SESSOES posições
 // são olhadas. O que não é lista (JSON da v0.1.0) → null: a seção não sai.
 function lerSessoesAbertas(v) {
-  let lista = false;
   try {
-    lista = Array.isArray(v);
+    if (!Array.isArray(v)) return null;
   } catch {
-    lista = false;
+    return null;
   }
-  if (!lista) return null;
   const saida = [];
   try {
     const fim = Math.min(v.length, MAX_SESSOES);

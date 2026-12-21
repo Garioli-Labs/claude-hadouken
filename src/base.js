@@ -39,6 +39,10 @@ const ID_SESSAO = /^[A-Za-z0-9_-]{1,64}$/;
 //
 // Número de verdade e finito: nunca NaN, ±Infinity nem texto numérico.
 export const numeroFinito = (n) => typeof n === 'number' && Number.isFinite(n);
+// Objeto de verdade: nem null, nem lista. É a pergunta de toda leitura de JSON.
+export const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+// Hora, minuto, dia e mês com dois dígitos.
+export const dois = (n) => String(n).padStart(2, '0');
 // Faixa em que new Date(ms) é válido (±8,64e15 ms, a do ECMAScript).
 export const DATA_MAX_MS = 8.64e15;
 // Código de um erro de sistema (`e.code` em texto) ou `padrao`, para os

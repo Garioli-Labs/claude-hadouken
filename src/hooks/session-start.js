@@ -2,7 +2,9 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { rodarHook, emitirContexto, emitirJson, falharAberto, dentroDeSubagente } from './comum.js';
+import {
+  abrirTetosDoHook, dentroDeSubagente, emitirPartes, falharAberto, lerSaudeDoHook, rodarHook, tentar, textoCheio,
+} from './comum.js';
 import { caminhoDoAmbiente, dirDados, idValido } from '../base.js';
 import { registrarSessao } from '../ativas.js';
 
@@ -93,6 +95,147 @@ function pidDeColetor(arquivo) {
   }
 }
 
+// Spec v0.4.0 §4.3 e §11: a marca "sessão com a guarda" e o modelo da
+// sessão (o campo model do SessionStart, quando vier). Uma exceção aqui
+// registra 'erro' e não tira a linha de consumo nem os shims (§4.5). A
+// marca que não grava (marcarSessao devolve ok false, sem lançar; ex.:
+// guarda-sessoes como arquivo) também vira 'erro', e o modelo segue.
+async function marcarGuarda({ entrada, dir, sessionId, agoraMs }) {
+  const reg = await import('../guarda/registros.js');
+  if (!reg.marcarSessao(dir, sessionId).ok) reg.anexarEvento(dir, 'erro', 'SessionStart', agoraMs);
+  const modelo = reg.normalizarModelo(entrada.model);
+  if (modelo !== null) reg.gravarModeloSessao(dir, sessionId, modelo, agoraMs);
+}
+
+// Task 19b: a fotografia dos settings da sessão (o do usuário e os dois do
+// projeto no cwd; sem cwd absoluto na entrada, o do processo, que o Claude
+// Code abre no projeto), sob o session_id; o que a sessão já tem fica.
+// Exceção (o hash, a casa que não se lê) ou gravação que falha: 'erro'
+// config-foto, e o SessionStart segue igual.
+async function fotografarConfig({ entrada, dir, sessionId, agoraMs }) {
+  const foto = await import('../guarda/config-base.js');
+  const cwd = typeof entrada.cwd === 'string' && path.isAbsolute(entrada.cwd) ? entrada.cwd : process.cwd();
+  let casa = null;
+  try { casa = os.homedir(); } catch { /* sem casa: o do usuário só pelo CLAUDE_CONFIG_DIR */ }
+  const arquivos = foto.settingsDaSessao({ cwd, configDir: process.env.CLAUDE_CONFIG_DIR, casa });
+  if (!foto.fotografar(dir, sessionId, arquivos, agoraMs).ok) (await import('../guarda/registros.js')).anexarEvento(dir, 'erro', 'config-foto', agoraMs);
+}
+
+// A linha de consumo e o aviso da janela de trabalho inválida (v0.6.0: a conta
+// fica nas 168 h). P-b: fora da janela, com o uso subindo nas últimas 2 h, a
+// cauda de 7d projeta em relógio; qualquer falha deixa a janela.
+async function linhaDeConsumo({ dir, agoraMs, linhas, est, plano }) {
+  const lido = est.lerJson(path.join(dir, est.ARQ_ESTADO));
+  const estado = lido.ok ? est.validarEstado(lido.valor, agoraMs) : null;
+  const { janela, aviso } = await tentar(async () => (await import('../janela.js')).lerJanela(dir), { janela: null, aviso: null });
+  const trabalho = await tentar(
+    async () => (await import('../previsao.js')).trabalhoDaProjecao({ historico: estado?.historico, agoraMs, trabalho: janela }),
+    janela,
+  );
+  return { consumo: linhas.linhaEstado(est.leiturasComPiso(estado, agoraMs), agoraMs, est.ultimaLeitura(estado, agoraMs), plano, janela, trabalho), avisoJanela: aviso };
+}
+
+// Os avisos e as linhas opcionais, na ordem em que saem. Cada um põe o que tem
+// a dizer em `aoUsuario` (systemMessage) ou em `aoClaude` (contexto); um que
+// falha só tira a própria linha (tentar).
+const OPCIONAIS = [
+  // Spec roteamento §2: a regra curta vai sempre. v0.6.0: com a paleta efetiva
+  // (padrão + `agentes` do config.json); os avisos da config vão ao usuário.
+  async function regraDoRoteamento({ dir, aoUsuario, aoClaude }) {
+    const [{ linhasRegra }, { paletaEfetiva }, { lerAgentes, resumirAvisos }] = await Promise.all([import('../roteamento/regra.js'), import('../agentes/paleta.js'), import('../agentes/config.js').catch(() => ({ lerAgentes: () => ({ agentes: {}, avisos: [] }), resumirAvisos: (a) => a }))]);
+    const { agentes, avisos } = lerAgentes(dir);
+    aoUsuario.push(...resumirAvisos(avisos));
+    aoClaude.push(...linhasRegra(paletaEfetiva(agentes)));
+  },
+  // As subidas de agente aprovadas pelo usuário (roteamento.subir): o Claude
+  // passa o model no despacho, e a N2 não o nega.
+  async function subidasDeAgente({ dir, aoClaude }) {
+    const { subir } = (await import('../roteamento/config.js')).lerConfigRoteamento(dir).config;
+    const pares = Object.entries(subir).map(([a, f]) => `${a} com model: ${f}`);
+    if (pares.length > 0) aoClaude.push(`hadouken: modelo que o usuário escolheu para estes agentes, informado no despacho: ${pares.join('; ')}.`);
+  },
+  // Spec v0.5.5 §6.G e §6.H: versão abaixo do suportado e conflito com outro
+  // plugin (conflitos.json, do coletor), uma vez por combinação.
+  async function compatibilidade({ entrada, dir, agoraMs, tetos, painelPendente, aoUsuario }) {
+    const aviso = await tetos.rodar('versao', async () => {
+      const { configSaude } = await import('../config/ler.js');
+      const versaoClaude = typeof entrada.version === 'string' ? entrada.version : process.env.CLAUDE_CODE_VERSION;
+      return (await import('../saude/aviso-compat.js')).avisoCompat({
+        dir, agoraMs, raizPlugin: process.env.CLAUDE_PLUGIN_ROOT, versaoClaude, config: configSaude(dir), painelPendente,
+      });
+    });
+    if (typeof aviso === 'string') aoUsuario.push(aviso);
+  },
+  // Spec v0.5.5 §6.J: o resumo de economia, no primeiro SessionStart da
+  // semana ISO.
+  async function economiaDaSemana({ dir, agoraMs, tetos, aoUsuario }) {
+    const linha = await tetos.rodar('economia', async () => {
+      const { configSaude } = await import('../config/ler.js');
+      return (await import('../saude/economia.js')).linhaDaSemana({ dir, agoraMs, config: configSaude(dir) });
+    });
+    if (typeof linha === 'string') aoUsuario.push(linha);
+  },
+  // Spec v0.5.5 §6.E: o aviso único do que o coletor reparou. No caso de
+  // sempre (nada reparado) custa um stat; o módulo só carrega quando há aviso.
+  async function reparos({ dir, aoUsuario }) {
+    if (!fs.existsSync(path.join(dir, 'reparos-avisar.json'))) return;
+    const aviso = (await import('../saude/reparo.js')).avisoReparos(dir);
+    if (typeof aviso === 'string') aoUsuario.push(aviso);
+  },
+  // Spec v0.7.0 §3.5 (R-E3): o que afrouxou a config desde a última sessão, só
+  // ao usuário, em toda sessão enquanto o aviso existir. Este hook só lê: quem
+  // consome é a pessoa abrindo o /hadouken:config (digitado ou painel), nunca uma
+  // sessão sem pessoa (-p, SDK, agendada). Sem aviso custa um lstat (pega também
+  // link solto); o módulo só carrega quando há.
+  async function configAfrouxada({ dir, aoUsuario }) {
+    if (fs.lstatSync(path.join(dir, 'config-afrouxada-avisar.json'), { throwIfNoEntry: false }) === undefined) return;
+    const aviso = (await import('../config/afrouxada.js')).avisoAfrouxadas(dir);
+    if (typeof aviso === 'string') aoUsuario.push(aviso);
+  },
+  // O teto que desligou o aprendizado ou o coletor neste hook avisa já; o do
+  // painel, que roda depois da saída, fica no evento 'reparo' e no
+  // /hadouken:saude.
+  async function partesDesligadas({ saude, aoUsuario }) {
+    aoUsuario.push(...await saude.avisosDoTeto());
+  },
+  // v0.5.7: esta sessão roda uma versão que já não é a instalada.
+  async function versaoAntiga({ instalacao, raizEmUso, raizSessao, aoUsuario }) {
+    if (instalacao === null || raizEmUso === raizSessao) return;
+    const linha = instalacao.linhaSessaoAntiga(instalacao.versaoDe(raizSessao), instalacao.versaoDe(raizEmUso));
+    if (linha !== null) aoUsuario.push(linha);
+  },
+  // v0.8.0: compactações repetidas (saude/contexto.js).
+  async function compactacoes({ entrada, dir, sessionId, agoraMs, aoUsuario }) {
+    if (entrada.source !== 'compact' || !(await import('../config/ler.js')).avisarCompactacoes(dir)) return;
+    const aviso = (await import('../saude/contexto.js')).avisoContexto({ dir, sessionId, agoraMs, cwd: entrada.cwd });
+    if (aviso !== null) aoUsuario.push(aviso);
+  },
+  // v0.8.0, fatia 9: no máximo uma dica de boas práticas por sessão. Depois de
+  // um resumo não: ali já sai o aviso do contexto.
+  async function dica({ entrada, dir, sessionId, agoraMs, aoUsuario }) {
+    if (entrada.source === 'compact' || !(await import('../config/ler.js')).mostrarDicas(dir)) return;
+    const { modeloDaSessao } = await import('../guarda/registros.js');
+    const texto = (await import('../dicas.js')).dicaDaSessao({ dir, sessionId, agoraMs, cwd: entrada.cwd, modelo: modeloDaSessao(dir, sessionId, agoraMs) });
+    if (texto !== null) aoUsuario.push(texto);
+  },
+  // v0.8.0, fatia 7: os pedidos do usuário, relidos do transcript desta
+  // conversa, de volta ao contexto; por último, porque ocupa o que sobrou.
+  // 9.800: a folga até o teto de 10.000 caracteres que o Claude Code dá ao
+  // additionalContext de cada hook.
+  async function pedidosDoUsuario({ entrada, dir, aoClaude }) {
+    if (entrada.source !== 'compact' || !(await import('../config/ler.js')).devolverPedidos(dir)) return;
+    const bloco = (await import('../saude/pedidos.js')).blocoPedidos({ transcript: entrada.transcript_path, teto: 9800 - aoClaude.join('\n').length });
+    if (bloco !== null) aoClaude.push(bloco);
+  },
+];
+
+// Depois da saída: com o aprendizado ligado, a vida do Collector e o passo;
+// desligado, só para um coletor que sobrou.
+async function seguirAprendizado({ entrada, dir, sessionId, agoraMs, apr, aprendizadoLigado }) {
+  if (aprendizadoLigado) (await import('../aprendizado/passo.js')).depoisDoInicio({ dir, sessionId, source: entrada.source, agoraMs });
+  else if (apr !== null && pidDeColetor(apr.caminhos(dir).pid)) (await import('../aprendizado/passo.js')).pararSemLigado({ dir, agoraMs });
+}
+
 rodarHook(async (entrada) => {
   if (entrada === null || !Object.hasOwn(entrada, 'session_id')) return;
   const sessionId = entrada.session_id;
@@ -105,32 +248,11 @@ rodarHook(async (entrada) => {
   const dir = dirDados();
   if (dir === null) return;
   const agoraMs = Date.now();
+  const sessao = { entrada, dir, sessionId, agoraMs };
   const registro = registrarSessao(sessionId, agoraMs);
-  // Spec v0.4.0 §4.3 e §11: a marca "sessão com a guarda" e o modelo da
-  // sessão (o campo model do SessionStart, quando vier). Uma exceção aqui
-  // registra 'erro' e não tira a linha de consumo nem os shims (§4.5). A
-  // marca que não grava (marcarSessao devolve ok false, sem lançar; ex.:
-  // guarda-sessoes como arquivo) também vira 'erro', e o modelo segue.
-  await falharAberto(dir, 'SessionStart', agoraMs, async () => {
-    const reg = await import('../guarda/registros.js');
-    if (!reg.marcarSessao(dir, sessionId).ok) reg.anexarEvento(dir, 'erro', 'SessionStart', agoraMs);
-    const modelo = reg.normalizarModelo(entrada.model);
-    if (modelo !== null) reg.gravarModeloSessao(dir, sessionId, modelo, agoraMs);
-  });
-  // Task 19b: a fotografia dos settings da sessão (o do usuário e os dois do
-  // projeto no cwd; sem cwd absoluto na entrada, o do processo, que o Claude
-  // Code abre no projeto), sob o session_id; o que a sessão já tem fica.
-  // Exceção (o hash, a casa que não se lê) ou gravação que falha: 'erro'
-  // config-foto, e o SessionStart segue igual.
-  await falharAberto(dir, 'config-foto', agoraMs, async () => {
-    const foto = await import('../guarda/config-base.js');
-    const cwd = typeof entrada.cwd === 'string' && path.isAbsolute(entrada.cwd) ? entrada.cwd : process.cwd();
-    let casa = null;
-    try { casa = os.homedir(); } catch { /* sem casa: o do usuário só pelo CLAUDE_CONFIG_DIR */ }
-    const arquivos = foto.settingsDaSessao({ cwd, configDir: process.env.CLAUDE_CONFIG_DIR, casa });
-    if (!foto.fotografar(dir, sessionId, arquivos, agoraMs).ok) (await import('../guarda/registros.js')).anexarEvento(dir, 'erro', 'config-foto', agoraMs);
-  });
-  const [{ sincronizarShims }, { ARQ_ESTADO, lerJson, validarEstado, leiturasComPiso, ultimaLeitura }, linhas, instalacao] = await Promise.all([
+  await falharAberto(dir, 'SessionStart', agoraMs, () => marcarGuarda(sessao));
+  await falharAberto(dir, 'config-foto', agoraMs, () => fotografarConfig(sessao));
+  const [{ sincronizarShims }, est, linhas, instalacao] = await Promise.all([
     import('../shim.js'),
     import('../estado.js'),
     import('./linha-estado.js'),
@@ -143,177 +265,35 @@ rodarHook(async (entrada) => {
   const raizSessao = process.env.CLAUDE_PLUGIN_ROOT;
   const raizEmUso = instalacao === null ? raizSessao : instalacao.raizEmUso(raizSessao);
   const shims = sincronizarShims(raizEmUso);
-  const lido = lerJson(path.join(dir, ARQ_ESTADO));
-  const estado = lido.ok ? validarEstado(lido.valor, agoraMs) : null;
-  // v0.6.0: a janela de trabalho do config.json; inválida, o aviso vai ao
-  // usuário (aoUsuario, abaixo) e a conta fica nas 168 h.
-  let janela = { janela: null, aviso: null };
-  try {
-    janela = (await import('../janela.js')).lerJanela(dir);
-  } catch { /* sem janela nesta sessão: 168 h */ }
-  // P-b: fora da janela, com o uso subindo nas últimas 2 h, a cauda de 7d
-  // projeta em relógio; qualquer falha deixa a janela.
-  let trabalhoProjecao = janela.janela;
-  try {
-    trabalhoProjecao = (await import('../previsao.js')).trabalhoDaProjecao({ historico: estado?.historico, agoraMs, trabalho: janela.janela });
-  } catch { /* a janela */ }
-  // v0.8.0: `manutencao` (consumo, shims, registro, painel) vai só ao usuário;
-  // `saida` é o contexto do Claude.
-  const saida = [];
-  const manutencao = [linhas.linhaEstado(leiturasComPiso(estado, agoraMs), agoraMs, ultimaLeitura(estado, agoraMs), plano, janela.janela, trabalhoProjecao)];
-  if (!registro.ok) manutencao.push(linhas.linhaSemRegistro(registro.motivo));
-  if (!shims.ok) manutencao.push(linhas.linhaShimIndisponivel(shims.motivo));
+  const { consumo, avisoJanela } = await linhaDeConsumo({ dir, agoraMs, linhas, est, plano });
+  const aoUsuario = [consumo];
+  if (!registro.ok) aoUsuario.push(linhas.linhaSemRegistro(registro.motivo));
+  if (!shims.ok) aoUsuario.push(linhas.linhaShimIndisponivel(shims.motivo));
   // v0.5.2: a instalação do item do VS Code falhou e a versão atual não está
   // instalada: uma linha com o motivo e o conserto (rótulos fixos). Com
-  // HADOUKEN_SEM_PAINEL=1, nada. Um import que falha só tira a linha.
-  let painelPendente = false;
-  if (process.env.HADOUKEN_SEM_PAINEL !== '1') {
-    try {
-      const motivo = (await import('../painel/falha.js')).falhaPendente({ dir, raizPlugin: raizEmUso });
-      painelPendente = motivo !== null;
-      if (motivo !== null) manutencao.push(linhas.linhaPainel(motivo));
-    } catch { /* sem a linha do painel nesta sessão */ }
-  }
+  // HADOUKEN_SEM_PAINEL=1, nada.
+  const comPainel = process.env.HADOUKEN_SEM_PAINEL !== '1';
+  const falhaDoPainel = comPainel ? await tentar(async () => (await import('../painel/falha.js')).falhaPendente({ dir, raizPlugin: raizEmUso })) : null;
+  if (falhaDoPainel !== null) await tentar(() => aoUsuario.push(linhas.linhaPainel(falhaDoPainel)));
   // Aprendizado (spec aprendizado §4.6, §11, R13): arquivos.js é leve;
   // passo.js só carrega com o aprendizado ligado. Um import que falha não
   // tira a linha de consumo: segue como desligado.
-  let apr = null;
-  try {
-    apr = await import('../aprendizado/arquivos.js');
-  } catch { /* sem aprendizado nesta sessão */ }
+  const apr = await tentar(() => import('../aprendizado/arquivos.js'));
   const aprendizadoLigado = apr !== null && apr.ligadoExiste(dir);
-  // Spec v0.5.5 §6.F: as partes opcionais passam pelo teto de tempo. Sem o
-  // módulo, roda tudo como antes.
-  let tetos = { rodar: async (_nome, fn) => fn(), fechar: () => {}, novas: () => [] };
-  try {
-    tetos = (await import('../saude/tetos.js')).abrirTetos(dir, agoraMs);
-  } catch { /* sem teto nesta sessão */ }
-  let aprendizado = [];
-  if (aprendizadoLigado) {
-    try {
-      aprendizado = (await tetos.rodar('aprendizado', async () => (await import('../aprendizado/passo.js')).linhasDoInicio({ dir, agoraMs }))) ?? [];
-    } catch { /* sem linha do aprendizado nesta sessão */ }
-  }
-  // Spec v0.5.5 §6.B e §6.C: avisos da saúde e, com o modo leve ligado, a
-  // orientação de trabalho leve; o coletor é disparado depois da saída.
-  let saude = { claude: null, usuario: null, depois: () => {} };
-  let hookSaude = null;
-  try {
-    hookSaude = await import('../saude/hook.js');
-    saude = await hookSaude.saudeNoHook({ dir, sessionId, agoraMs, tetos, dirProjeto: typeof entrada.cwd === 'string' ? entrada.cwd : undefined });
-  } catch { /* sem saúde nesta sessão */ }
-  if (saude.claude !== null) saida.push(saude.claude);
-  // Ao usuário, fora do contexto do Claude (systemMessage): o consumo e a
-  // manutenção, a linha de retomada (spec v0.4.0 §10, item 11: ao retomar com o cache expirado) e
-  // as do aprendizado (R13).
-  const retomada = linhas.linhaRetomada(entrada);
-  const aoUsuario = [...manutencao, retomada, janela.aviso, ...aprendizado, saude.usuario].filter((x) => typeof x === 'string' && x.length > 0);
-  // Spec roteamento §2: a regra curta vai sempre, por último; um import que
-  // falha só a tira.
-  try {
-    const [{ linhasRegra }, { paletaEfetiva }, { lerAgentes, resumirAvisos }] = await Promise.all([import('../roteamento/regra.js'), import('../agentes/paleta.js'), import('../agentes/config.js').catch(() => ({ lerAgentes: () => ({ agentes: {}, avisos: [] }), resumirAvisos: (a) => a }))]);
-    // v0.6.0: a paleta efetiva (padrão + `agentes` do config.json); os avisos
-    // da config vão ao usuário, fora do contexto do Claude.
-    const { agentes, avisos } = lerAgentes(dir);
-    aoUsuario.push(...resumirAvisos(avisos));
-    saida.push(...linhasRegra(paletaEfetiva(agentes)));
-  } catch { /* sem a regra nesta sessão */ }
-  // As subidas de agente aprovadas pelo usuário (roteamento.subir): o Claude
-  // passa o model no despacho, e a N2 não o nega.
-  try {
-    const { subir } = (await import('../roteamento/config.js')).lerConfigRoteamento(dir).config;
-    const pares = Object.entries(subir).map(([a, f]) => `${a} com model: ${f}`);
-    if (pares.length > 0) saida.push(`hadouken: modelo que o usuário escolheu para estes agentes, informado no despacho: ${pares.join('; ')}.`);
-  } catch { /* sem a linha nesta sessão */ }
-  // Spec v0.5.5 §6.G e §6.H: versão abaixo do suportado e conflito com outro
-  // plugin (conflitos.json, do coletor), ao usuário, uma vez por combinação.
-  try {
-    const aviso = await tetos.rodar('versao', async () => {
-      const { configSaude } = await import('../config/ler.js');
-      const versaoClaude = typeof entrada.version === 'string' ? entrada.version : process.env.CLAUDE_CODE_VERSION;
-      return (await import('../saude/aviso-compat.js')).avisoCompat({
-        dir, agoraMs, raizPlugin: process.env.CLAUDE_PLUGIN_ROOT, versaoClaude, config: configSaude(dir), painelPendente,
-      });
-    });
-    if (typeof aviso === 'string') aoUsuario.push(aviso);
-  } catch { /* sem o aviso nesta sessão */ }
-  // Spec v0.5.5 §6.J: o resumo de economia, no primeiro SessionStart da
-  // semana ISO, ao usuário.
-  try {
-    const linha = await tetos.rodar('economia', async () => {
-      const { configSaude } = await import('../config/ler.js');
-      return (await import('../saude/economia.js')).linhaDaSemana({ dir, agoraMs, config: configSaude(dir) });
-    });
-    if (typeof linha === 'string') aoUsuario.push(linha);
-  } catch { /* sem o resumo nesta sessão */ }
-  // Spec v0.5.5 §6.E: o aviso único do que o coletor reparou. No caso de
-  // sempre (nada reparado) custa um stat; o módulo só carrega quando há aviso.
-  try {
-    if (fs.existsSync(path.join(dir, 'reparos-avisar.json'))) {
-      const aviso = (await import('../saude/reparo.js')).avisoReparos(dir);
-      if (typeof aviso === 'string') aoUsuario.push(aviso);
-    }
-  } catch { /* fica para a próxima sessão */ }
-  // Spec v0.7.0 §3.5 (R-E3): o que afrouxou a config desde a última sessão, só
-  // ao usuário, em toda sessão enquanto o aviso existir. Este hook só lê: quem
-  // consome é a pessoa abrindo o /hadouken:config (digitado ou painel), nunca uma
-  // sessão sem pessoa (-p, SDK, agendada). Sem aviso custa um lstat (pega também
-  // link solto); o módulo só carrega quando há.
-  try {
-    if (fs.lstatSync(path.join(dir, 'config-afrouxada-avisar.json'), { throwIfNoEntry: false }) !== undefined) {
-      const aviso = (await import('../config/afrouxada.js')).avisoAfrouxadas(dir);
-      if (typeof aviso === 'string') aoUsuario.push(aviso);
-    }
-  } catch { /* fica para a próxima sessão */ }
-  // O teto que desligou o aprendizado ou o coletor neste hook avisa já; o do
-  // painel, que roda depois da saída, fica no evento 'reparo' e no
-  // /hadouken:saude.
-  if (hookSaude !== null) aoUsuario.push(...await hookSaude.avisosDoTeto(tetos));
-  // v0.5.7: esta sessão roda uma versão que já não é a instalada.
-  if (instalacao !== null && raizEmUso !== raizSessao) {
-    try {
-      const linha = instalacao.linhaSessaoAntiga(instalacao.versaoDe(raizSessao), instalacao.versaoDe(raizEmUso));
-      if (linha !== null) aoUsuario.push(linha);
-    } catch { /* sem a linha nesta sessão */ }
-  }
-  // v0.8.0: compactações repetidas, só ao usuário (saude/contexto.js).
-  try {
-    if (entrada.source === 'compact' && (await import('../config/ler.js')).avisarCompactacoes(dir)) {
-      const aviso = (await import('../saude/contexto.js')).avisoContexto({ dir, sessionId, agoraMs, cwd: entrada.cwd });
-      if (aviso !== null) aoUsuario.push(aviso);
-    }
-  } catch { /* sem o aviso nesta sessão */ }
-  // v0.8.0, fatia 9: no máximo uma dica de boas práticas por sessão, só ao
-  // usuário. Depois de um resumo não: ali já sai o aviso do contexto.
-  try {
-    if (entrada.source !== 'compact' && (await import('../config/ler.js')).mostrarDicas(dir)) {
-      const { modeloDaSessao } = await import('../guarda/registros.js');
-      const dica = (await import('../dicas.js')).dicaDaSessao({ dir, sessionId, agoraMs, cwd: entrada.cwd, modelo: modeloDaSessao(dir, sessionId, agoraMs) });
-      if (dica !== null) aoUsuario.push(dica);
-    }
-  } catch { /* sem a dica nesta sessão */ }
-  // v0.8.0, fatia 7: os pedidos do usuário, relidos do transcript desta
-  // conversa, de volta ao contexto. 9.800: a folga até o teto de 10.000
-  // caracteres que o Claude Code dá ao additionalContext de cada hook.
-  try {
-    if (entrada.source === 'compact' && (await import('../config/ler.js')).devolverPedidos(dir)) {
-      const bloco = (await import('../saude/pedidos.js')).blocoPedidos({ transcript: entrada.transcript_path, teto: 9800 - saida.join('\n').length });
-      if (bloco !== null) saida.push(bloco);
-    }
-  } catch { /* sem os pedidos nesta sessão */ }
-  if (aoUsuario.length === 0) emitirContexto('SessionStart', saida.join('\n'));
-  else if (saida.length === 0) emitirJson({ systemMessage: aoUsuario.join('\n') });
-  else emitirJson({ systemMessage: aoUsuario.join('\n'), hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: saida.join('\n') } });
-  if (shims.ok && process.env.HADOUKEN_SEM_PAINEL !== '1') await tetos.rodar('painel', () => dispararPainel(dir, agoraMs, raizEmUso));
+  const tetos = await abrirTetosDoHook(dir, agoraMs);
+  const aprendizado = aprendizadoLigado
+    ? await tentar(() => tetos.rodar('aprendizado', async () => (await import('../aprendizado/passo.js')).linhasDoInicio({ dir, agoraMs }))) ?? []
+    : [];
+  const saude = await lerSaudeDoHook({ dir, sessionId, agoraMs, tetos, dirProjeto: typeof entrada.cwd === 'string' ? entrada.cwd : undefined });
+  const aoClaude = saude.claude === null ? [] : [saude.claude];
+  // A linha de retomada: spec v0.4.0 §10, item 11 (ao retomar com o cache expirado).
+  aoUsuario.push(...[linhas.linhaRetomada(entrada), avisoJanela, ...aprendizado, saude.usuario].filter(textoCheio));
+  const ctx = { ...sessao, aoUsuario, aoClaude, tetos, saude, instalacao, raizSessao, raizEmUso, painelPendente: falhaDoPainel !== null };
+  for (const opcional of OPCIONAIS) await tentar(() => opcional(ctx));
+  emitirPartes('SessionStart', aoUsuario, aoClaude);
+  if (shims.ok && comPainel) await tetos.rodar('painel', () => dispararPainel(dir, agoraMs, raizEmUso));
   tetos.fechar();
   await saude.depois();
-  if (aprendizadoLigado) {
-    try {
-      (await import('../aprendizado/passo.js')).depoisDoInicio({ dir, sessionId, source: entrada.source, agoraMs });
-    } catch { /* o passo registra os próprios erros; um import que falha só pula o passo */ }
-  } else if (apr !== null && pidDeColetor(apr.caminhos(dir).pid)) {
-    try {
-      (await import('../aprendizado/passo.js')).pararSemLigado({ dir, agoraMs });
-    } catch { /* melhor esforço: a próxima sessão tenta de novo */ }
-  }
+  // O passo registra os próprios erros; um import que falha só pula o passo.
+  await tentar(() => seguirAprendizado({ ...sessao, apr, aprendizadoLigado }));
 }, undefined, undefined, undefined, { prazoMs: 4000 });

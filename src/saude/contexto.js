@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { idValido } from '../base.js';
+import { ehObjeto, idValido } from '../base.js';
 import { gravarJsonAtomico, lerJson } from '../estado.js';
 import { dirConfigClaude } from '../guarda/despacho.js';
 import { modeloDaSessao } from '../guarda/registros.js';
@@ -23,7 +23,6 @@ const JANELA_MIN = 100_000;
 const JANELA_AUTO = 400_000;
 const JANELA_CHEIA = 1_000_000;
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const proprio = (o, k) => (ehObjeto(o) && Object.hasOwn(o, k) ? o[k] : undefined);
 const arquivo = (dir, id) => path.join(dir, DIR_CONTEXTO, `${id}.json`);
 const contagem = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : 0);

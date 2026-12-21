@@ -542,13 +542,17 @@ function activate(ctx) {
 
     // Um terminal "hadouken" só, para a janela e para a notificação: vivo,
     // só mostra; senão, cria e manda o comando fixo do plugin.
+    const mostrarTerminalVivo = () => {
+      if (terminal === null || terminal.exitStatus !== undefined) return false;
+      terminal.show();
+      return true;
+    };
     const abrirTerminalAtualizar = async (m) => {
-      if (terminal !== null && terminal.exitStatus === undefined) {
-        terminal.show();
-        return;
-      }
+      if (mostrarTerminalVivo()) return;
       const c = await Promise.resolve().then(() => m.comandoAtualizar(process.platform)).catch(() => null);
       if (c === null || typeof c !== 'object' || typeof c.texto !== 'string') return;
+      // Outro clique pode ter aberto o terminal durante a espera.
+      if (mostrarTerminalVivo()) return;
       terminal = vscode.window.createTerminal(process.platform === 'win32' ? { name: 'hadouken', shellPath: 'powershell.exe' } : { name: 'hadouken' });
       terminal.sendText(c.texto);
       terminal.show();

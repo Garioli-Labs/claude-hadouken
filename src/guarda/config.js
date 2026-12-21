@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { lerJson } from '../estado.js';
 import { lerAperto, aplicarAperto } from './aperto.js';
-import { esperar } from '../base.js';
+import { ehObjeto, esperar } from '../base.js';
 import { gravarConfigTravado } from '../config/trava.js';
 
 // Tetos da guarda (spec v0.4.0 §5.4, D1 emendado em 2026-09-29): a chave
@@ -56,7 +56,6 @@ export const CAMPOS = Object.freeze([
   ['fableTetoPct', ['fable', 'tetoPct'], 'fable.tetoPct', 50, 100],
 ]);
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 // Só propriedade própria: __proto__ e herdados nunca contam.
 const proprio = (o, k) => (ehObjeto(o) && Object.hasOwn(o, k) ? o[k] : undefined);
 

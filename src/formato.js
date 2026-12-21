@@ -1,5 +1,5 @@
 import { barrinha } from './barrinha.js';
-import { idValido } from './base.js';
+import { ehObjeto, idValido } from './base.js';
 import { effortValido, GLIFOS_BARRA, numeroFinito, sanear } from './util.js';
 
 // Linha da barra de status. Desde a E6 (emenda 2026-09-29 da spec do
@@ -31,7 +31,6 @@ const GUARDA_MAX = 120;
 const SAUDE_MAX = 24;
 const VERSAO = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/;
 const noIntervalo = (n, min, max) => numeroFinito(n) && n >= min && n <= max;
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const pinta = (texto, cor, ligado) => (ligado ? `${COR[cor]}${texto}${COR.fim}` : texto);
 // Piso, nunca arredondamento (decisão (c) da Task 3): 89.6 aparece como 89%,
 // e não como um 90% que contradiria a faixa ainda abaixo de 90.

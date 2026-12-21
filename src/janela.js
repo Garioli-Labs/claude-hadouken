@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { numeroFinito } from './base.js';
+import { ehObjeto, numeroFinito } from './base.js';
 import { lerJson } from './estado.js';
 import { isDeepStrictEqual } from 'node:util';
 import { gravarConfigTravado } from './config/trava.js';
@@ -30,7 +30,6 @@ const HORA = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const INVALIDA = Object.freeze({ janela: null, aviso: AVISO_JANELA });
 const SEM_JANELA = Object.freeze({ janela: null, aviso: null });
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 // "09:00" → 540; qualquer outra forma → null.
 function minutoDoDia(texto) {

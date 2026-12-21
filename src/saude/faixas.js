@@ -1,3 +1,5 @@
+import { ehObjeto } from '../base.js';
+
 // As faixas da saúde, o segmento da barra e o atalho dos hooks (spec v0.5.5
 // §6.B e §6.C). Folha sem import nenhum: a statusline a carrega a cada
 // redesenho (saude/barra.js) e os hooks a cada prompt (hook.js), então o que
@@ -14,7 +16,6 @@ const NOME_MAX = 60;
 const PARADA_MIN_MS = 30 * 60_000;
 const SID = /^[A-Za-z0-9-]{1,16}$/;
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const entre = (v, min, max) => Number.isFinite(v) && v >= min && v <= max;
 export const gbInteiro = (bytes) => Math.floor(bytes / GB);
 

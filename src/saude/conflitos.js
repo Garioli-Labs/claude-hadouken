@@ -1,5 +1,6 @@
 import os from 'node:os';
 import path from 'node:path';
+import { ehObjeto } from '../base.js';
 import { gravarJsonAtomico } from '../estado.js';
 import { arquivoSettings, lerSettings, planejarStatusline } from '../configuracao.js';
 import { mapaDePlugins, resumirCusto } from '../custo-hooks.js';
@@ -19,7 +20,6 @@ const USO_MS = 7 * 86_400_000;
 
 export { ARQ_CONFLITOS, lerConflitos };
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 function settingsReais() {
   const a = arquivoSettings();

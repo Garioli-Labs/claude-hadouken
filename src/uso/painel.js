@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { apagar, dirDados, fechar, instante, numeroFinito } from '../base.js';
+import { apagar, dirDados, ehObjeto, fechar, instante, numeroFinito } from '../base.js';
 import { ARQ_ESTADO, gravarJsonAtomico, lerJson, LIMITE_VELHO_MS, limitesValidos, sessoesAtivas, validarEstado } from '../estado.js';
 import { diaHora, horaLocal } from '../util.js';
 import { acharClaude, ambienteUso, rodarUso } from './oficial.js';
@@ -13,7 +13,7 @@ import { faixasDoPainel, intervaloDoPainelMs } from '../aprendizado/registro.js'
 import { planoEfetivo, semCincoHoras } from '../conta/plano.js';
 import { memoriaDisponivel } from '../memoria.js';
 import {
-  ARQ_USO, BLOQUEIO_CUSTO_MS, ehObjeto, janelaGravada, lerUso, MOTIVOS_RODAR, naFaixaDoDate, VERSAO,
+  ARQ_USO, BLOQUEIO_CUSTO_MS, janelaGravada, lerUso, MOTIVOS_RODAR, naFaixaDoDate, VERSAO,
 } from './ler-uso.js';
 
 // Lógica do painel do VS Code (spec, emenda E3, E4 e E8/S28). A extensão é

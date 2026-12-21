@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { numeroFinito, somaSegura } from './base.js';
+import { ehObjeto, numeroFinito, somaSegura } from './base.js';
 
 // Custo dos hooks no /consumo (spec v0.4.0 §9.4; decisões 11 e 12 do plano da
 // parte 2): por plugin, execuções, injeções, caracteres injetados, p50 e p95
@@ -35,7 +35,6 @@ const LINHAS_MAX = 20;
 const SEM_JSON_NO_CONTEXTO = new Set(['SessionStart', 'UserPromptSubmit']);
 const EXECUCAO = new Set(['hook_success', 'hook_non_blocking_error', 'hook_blocking_error', 'hook_cancelled']);
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const inteiroEntre = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
 
 export function hashComando(texto) {

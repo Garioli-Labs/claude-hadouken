@@ -1,3 +1,4 @@
+import { ehObjeto } from '../base.js';
 import { sugerirFechar } from './processos.js';
 import { avisoUsuario, linhaModoLeve, LINHA_MODO_NORMAL, resumoUsuario, textoParadas } from './mensagens.js';
 import { paradas } from './ociosas.js';
@@ -18,7 +19,6 @@ export { TIPOS };
 const ESFRIAR_MS = 30 * 60_000;
 const MODO_SESSOES_MAX = 50;
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const finito = Number.isFinite;
 
 function episodioValido(e) {

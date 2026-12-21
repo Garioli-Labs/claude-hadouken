@@ -192,7 +192,6 @@ try {
     }
     return v.systemMessage;
   };
-  const vazioOuContexto = (nome, evento) => (out) => { if (out !== '') contexto(nome, evento)(out); };
   const semSaida = (nome) => (out) => {
     if (out !== '') throw new Error(`${nome}: expected no output, got ${JSON.stringify(out)}`);
   };

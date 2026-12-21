@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { DATA_MAX_MS, instante, numeroFinito } from '../base.js';
+import { DATA_MAX_MS, ehObjeto, instante, numeroFinito } from '../base.js';
 import { lerJson } from '../estado.js';
 
 // Leitura validada de <dirDados>/uso-oficial.json (spec, emenda E4 e
@@ -24,7 +24,6 @@ const MAX_ISO = 64;
 export const MOTIVOS_RODAR = new Set(['sem-claude', 'tempo', 'saida', 'custo', 'formato', 'erro']);
 const MOTIVOS_GRAVADOS = new Set(['ok', ...MOTIVOS_RODAR]);
 
-export const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 export const naFaixaDoDate = (ms) => numeroFinito(ms) && Math.abs(ms) <= DATA_MAX_MS;
 
 // Janela gravada (S28): { pct em [0, 100], resetsAtMs finito e positivo, ou

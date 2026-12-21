@@ -4,6 +4,7 @@
 // custo para o gate: todo caminho que carrega alerta.js já carrega estado.js
 // (o hook de prompt e a barra no mesmo Promise.all depois do gate, o
 // SessionStart, relatorio.js e hooks/alertas-gravados.js).
+import { ehObjeto } from './base.js';
 import { MAX_SESSOES as MAX_SESSOES_ATIVAS } from './estado.js';
 import { calcularRitmo } from './ritmo.js';
 import { avancarUteis, minutosUteis } from './janela.js';
@@ -14,7 +15,6 @@ import { decimal, horaLocal, quandoLocal, janelaValida, numeroFinito, TOLERANCIA
 export const LINHA_SEM_LEITURA_NUNCA = 'Consumo ainda sem leitura nesta máquina.';
 // Rótulos dos modos de 7d nas linhas ao usuário.
 const NOME_MODO = Object.freeze({ __proto__: null, normal: 'normal', economico: 'econômico', folga: 'folga', 'so-leitura': 'só leitura' });
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 const DIA_MS = 24 * 3600_000;
 const ORDEM_5H = ['ok', 'atencao', 'serializar', 'fechar'];

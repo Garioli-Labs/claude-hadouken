@@ -4,8 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  apagar, caminhoDoAmbiente, dirDados, erroComCodigo, esperar, fechar, origemDados, RENOMEAR_ESPERA_MS,
-  RENOMEAR_TENTATIVAS, renomearDeNovo, varrerTmpVelhos,
+  apagar, caminhoDoAmbiente, dirDados, ehObjeto, erroComCodigo, esperar, fechar, origemDados, RENOMEAR_ESPERA_MS, RENOMEAR_TENTATIVAS, renomearDeNovo, varrerTmpVelhos,
 } from './base.js';
 import { DIR_BIN } from './shim.js';
 
@@ -150,7 +149,6 @@ const comandoPara = (alvo) => `node "${alvo}"`;
 const REFRESH_S = 60;
 const valorStatusLine = (comando) => ({ type: 'command', command: comando, padding: 0, refreshInterval: REFRESH_S });
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const falha = (motivo, codigo = null) => (codigo === null ? { ok: false, motivo } : { ok: false, motivo, codigo });
 // Só códigos de sistema no formato errno (EPERM, EACCES...); nada de texto livre.
 const codigoDe = (e) => (typeof e?.code === 'string' && /^E[A-Z0-9]{1,20}$/.test(e.code) ? e.code : null);

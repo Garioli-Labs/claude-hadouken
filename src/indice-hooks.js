@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { numeroFinito } from './base.js';
+import { ehObjeto, numeroFinito } from './base.js';
 import { dirDados, gravarJsonAtomico } from './estado.js';
 import { ITEM_VALIDO, registroDeLinha } from './custo-hooks.js';
 import { lerSemLink } from './guarda/arquivo.js';
@@ -39,7 +39,6 @@ const AGULHA_COMPACTA = Buffer.from('"compact_boundary"');
 const CHAVES_INDICE = ['arquivos', 'cortadoAte', 'raiz', 'versao'];
 const CHAVES_ENTRADA = ['ancora', 'itens', 'mtimeMs', 'offset', 'size'];
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const inteiroEntre = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
 const chavesExatas = (o, esperadas) => {
   const k = Object.keys(o);

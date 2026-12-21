@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { gravarJsonAtomico } from '../estado.js';
-import { fechar, idValido, instante, numeroFinito } from '../base.js';
+import { ehObjeto, fechar, idValido, instante, numeroFinito } from '../base.js';
 import { lerSemLink } from './arquivo.js';
 import { podar } from '../ativas.js';
 import { registrarEvento } from '../eventos/eventos.js';
@@ -78,7 +78,6 @@ export function normalizarModelo(bruto) {
   if (MODELO_VALIDO.test(bruto)) return bruto;
   return /fable/i.test(bruto.slice(0, 200)) ? 'fable' : 'outro';
 }
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const nomeMarca = (id) => Buffer.from(id, 'utf8').toString('hex');
 
 function ler(dir, arq, max) {

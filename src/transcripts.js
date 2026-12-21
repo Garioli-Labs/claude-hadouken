@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { DATA_MAX_MS } from './base.js';
+import { DATA_MAX_MS, ehObjeto } from './base.js';
 import { dirDados, gravarJsonAtomico, idValido, lerJson } from './estado.js';
 import { effortValido, EFFORTS_VALIDOS, sanear } from './util.js';
 
@@ -92,7 +92,6 @@ const CHAVES_ENTRADA = ['ancora', 'ids', 'linhasInvalidas', 'mcp', 'modelos', 'm
 const fsp = fs.promises;
 const INVALIDA = Symbol('invalida');
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const proprio = (o, k) => (Object.hasOwn(o, k) ? o[k] : undefined);
 const inteiroEntre = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
 export const sumiu = (e) => e?.code === 'ENOENT' || e?.code === 'ENOTDIR';

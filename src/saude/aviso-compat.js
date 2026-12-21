@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { ehObjeto } from '../base.js';
 import { gravarJsonAtomico, lerJson } from '../estado.js';
 import { OUTROS, ROTULO_PLUGIN } from '../custo-hooks.js';
 import { chaveDe, conferirCompat, textoAviso } from './compat.js';
@@ -16,7 +17,6 @@ const DIA_MS = 86_400_000;
 const CHAVES_MAX = 50;
 const TIPOS = new Set(['statusLine', 'permissao', 'lento']);
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const texto = (v) => (typeof v === 'string' && v.length <= 64 ? v : null);
 
 function itemValido(i) {

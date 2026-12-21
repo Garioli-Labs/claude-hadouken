@@ -2,8 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { effortValido, janelaValida, sanear, TOLERANCIA_JANELA_S } from './util.js';
 import {
-  apagar, codigoErro, DATA_MAX_MS, dirDados, esperar, idValido, instante, numeroFinito, RENOMEAR_ESPERA_MS,
-  RENOMEAR_TENTATIVAS, renomearDeNovo, varrerTmpVelhos,
+  apagar, codigoErro, DATA_MAX_MS, dirDados, ehObjeto, esperar, idValido, instante, numeroFinito, RENOMEAR_ESPERA_MS, RENOMEAR_TENTATIVAS, renomearDeNovo, varrerTmpVelhos,
 } from './base.js';
 
 // dirDados, idValido e instante moram em base.js (o caminho curto da barra
@@ -66,7 +65,6 @@ const PEDACO_LEITURA = 65_536;
 // gravação, em vez da pasta de dados listada inteira a cada redesenho).
 const MEIO_TMP = /^\d+\.\d+\.\d+$/;
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const noIntervalo = (n, min, max) => (numeroFinito(n) && n >= min && n <= max ? n : null);
 
 // Lê um JSON de estado com teto de tamanho. `maxBytes` inválido usa o padrão

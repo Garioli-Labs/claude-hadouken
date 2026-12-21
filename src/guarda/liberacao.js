@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { gravarJsonAtomico } from '../estado.js';
-import { idValido, instante, numeroFinito } from '../base.js';
+import { ehObjeto, idValido, instante, numeroFinito } from '../base.js';
 import { lerSemLink } from './arquivo.js';
 import { LIBERACAO_TETO_H } from './config.js';
 
@@ -21,7 +21,6 @@ export const SOLTA_CONHECIDAS = Object.freeze([...SOLTA_BASE, 'fable', 'despacho
 const H = 3_600_000;
 const ARGS_MAX = 64;
 const ID = /^[0-9a-f]{8}$/;
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const nenhuma = () => ({ ativa: false, solta: new Set(), fim: null });
 
 // Argumentos de /hadouken:liberar (§6.2): até três palavras entre `Nh`

@@ -1,5 +1,5 @@
 import { ALERTAS_VAZIO } from '../alerta.js';
-import { DATA_MAX_MS, idValido, instante, numeroFinito } from '../base.js';
+import { DATA_MAX_MS, ehObjeto, idValido, instante, numeroFinito } from '../base.js';
 import { LIMITE_VELHO_MS } from '../estado.js';
 
 // Memória de alertas do hook UserPromptSubmit: <dirDados>/alertas.json, a
@@ -106,7 +106,6 @@ const FAIXAS_PROJECAO = Object.freeze({
 const CHAVES = new Set(['at', 'five_hour', 'seven_day', 'sem_leitura']);
 const INVALIDO = Symbol('invalido');
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const proprio = (o, k) => (Object.hasOwn(o, k) ? o[k] : undefined);
 const vazia = () => ({ anteriores: ALERTAS_VAZIO, atMs: null });
 

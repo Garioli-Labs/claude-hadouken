@@ -183,7 +183,7 @@ The complete plugin has four subprojects, each with its own spec, plan and revie
 
 | Subproject | What it does | Status |
 |---|---|---|
-| **A. Usage reader** | Status bar, VS Code panel, notices, guard and report. | **v0.6.0** (this one) |
+| **A. Usage reader** | Status bar, VS Code panel, notices, guard and report. | **v0.8.3** (this one) |
 | B. Router | Dynamic session launcher, fixed main agent, agents per model × effort, injected rules and a divergence check against the project's rules. | Planned |
 | C. Planner | Session and week planning from the project plan and the measured cost per task. | Planned |
 | D. GitHub guards | Guards for pushes and for CI on documentation-only changes, plus improvement suggestions. | Planned |
@@ -201,8 +201,9 @@ The complete plugin has four subprojects, each with its own spec, plan and revie
 - **v0.5.10** = on macOS, free RAM now counts available memory (the official usage reading and the RAM warning work again) and Claude itself is no longer suggested for closing; the VS Code extension no longer gets stuck on the old module after an update.
 - **v0.6.0** = the ten-agent palette (`hadouken:busca`, `varredor`, `pesquisa`, `mecanico`, `implementador-mecanico`, `implementador`, `revisor`, `auditor`, `e2e` and `redator`), with each one's model and effort changeable through `/hadouken:agentes` (in 0.7.0, `/hadouken:config agentes`; see [Commands](Commands#agents-claude-uses)); the pace's work window, through `/hadouken:janela` (in 0.7.0, `/hadouken:config janela`; see [The work window](Usage-guard#the-work-window)); `hadouken-kit` 1.3.0, which turns off the duplicate copy it installed (see [Dependencies and duplicate copies](Kit-en#dependencies-and-duplicate-copies)), with the development ruler, the audit and mutation testing; and the `roteamento` skill rewritten, with the model and effort criterion, the brief and the subagent's report. Before updating, read the [breaking changes](#breaking-changes-in-060).
 - **v0.7.0** = `/hadouken:config` as the central entry for configuration (panel in the terminal and typed form, with `agentes` and `janela` inside; `/hadouken:limites` numeric only) and the session id on the bar, with five boxes to choose what it shows.
-- **v0.8.0** (this one) = quality first. Quota warns and does not interrupt; usage, pace and RAM notices go to you only, outside Claude's context; routing informs instead of blocking; the kit's ruler (1.4.0) becomes an optional summary; your requests go back to Claude after each conversation summary; the context limit is in sight; and the [best practice](Best-practices) tips and guide arrive, with the advisor. Read the [breaking changes](#breaking-changes-in-080).
-- **v0.8.1** = guidance for technical drawing (IFC, DWG and others).
+- **v0.8.0** = quality first. Quota warns and does not interrupt; usage, pace and RAM notices go to you only, outside Claude's context; routing informs instead of blocking; the kit's ruler (1.4.0) becomes an optional summary; your requests go back to Claude after each conversation summary; the context limit is in sight; and the [best practice](Best-practices) tips and guide arrive, with the advisor. Read the [breaking changes](#breaking-changes-in-080).
+- **v0.8.1 and v0.8.2** (no release of their own; they ship with 0.8.3) = a leaner kit: `fullstack-dev-skills` and `ui-ux-pro-max` are no longer suggested (if you already have them, they stay).
+- **v0.8.3** (this one) = cleaner code, measured: the loosened-settings notice no longer loses records with many sessions at once, two clicks on update open a single terminal, and the `implementador` and `revisor` agents look for what already exists before accepting new code (see [Best practices](Best-practices#the-code)).
 - **v1.0** = A + B + C + D.
 
 ### Breaking changes in 0.8.0

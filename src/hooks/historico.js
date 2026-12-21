@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { validarEstado } from '../estado.js';
-import { codigoErro, DATA_MAX_MS, idValido, numeroFinito } from '../base.js';
+import { codigoErro, DATA_MAX_MS, ehObjeto, idValido, numeroFinito } from '../base.js';
 import { effortValido, GLIFOS_BARRA, sanear } from '../util.js';
 
 // Histórico de sessões do hook SessionEnd (spec 6.5): <dirDados>/historico.jsonl,
@@ -48,7 +48,6 @@ const MAX_CWD = 200;
 const ABRIR_ANEXAR = fs.constants.O_WRONLY | fs.constants.O_APPEND | fs.constants.O_CREAT
   | (fs.constants.O_NOFOLLOW ?? 0) | (fs.constants.O_NONBLOCK ?? 0);
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 // Valor de fn(), ou null se fn lançar (getter hostil numa entrada).
 function seguro(fn) {

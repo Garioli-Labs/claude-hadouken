@@ -25,11 +25,11 @@ export const codigoDeSaida = (itens) => (itens.some((i) => i.estado === 'falhou'
 
 // v0.5.9: as skills de terceiros (e o REA) não são mais instaladas: o
 // instalador só confere se existem e, faltando, sugere o comando.
+// v0.8.2: fullstack-dev-skills e ui-ux-pro-max saíram da lista; quem já as
+// tem continua com elas (o marketplace e o dedup seguem conhecendo as duas).
 export const SUGERIDAS = Object.freeze([
   { nome: 'superpowers', comando: 'claude plugin install superpowers@claude-plugins-official' },
   { nome: 'mattpocock-skills', comando: 'claude plugin install mattpocock-skills@claude-hadouken' },
   { nome: 'poka-yoke', comando: 'claude plugin install poka-yoke@claude-hadouken' },
-  { nome: 'fullstack-dev-skills', comando: 'claude plugin install fullstack-dev-skills@claude-hadouken' },
-  { nome: 'ui-ux-pro-max', comando: 'claude plugin install ui-ux-pro-max@claude-hadouken' },
   { nome: 'hadouken-rea', comando: 'claude plugin install hadouken-rea@claude-hadouken' },
 ]);

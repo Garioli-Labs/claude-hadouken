@@ -1,15 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { ehObjeto } from '../base.js';
 import { gravarJsonAtomico, lerJson } from '../estado.js';
 import { soltarAperto } from '../aprendizado/ajustar.js';
 import { ligadoExiste } from '../aprendizado/arquivos.js';
 import { gravarAjustes, lerAjustes, pegarTrava } from '../aprendizado/registro.js';
-import { ARQ_CONFIG } from '../guarda/config.js';
 import { anexarEvento } from '../guarda/registros.js';
 import { registrarAfrouxada } from './afrouxada.js';
-import { lerConfiguracao, validar } from './ler.js';
+import { lerConfiguracao, proprio, validar } from './ler.js';
 import { ITEM, ITENS } from './tabela.js';
-import { guardarBackupConfig, pegarTravaConfig } from './trava.js';
+import { ARQ_CONFIG, CONFIG_MAX_BYTES, guardarBackupConfig, pegarTravaConfig } from './trava.js';
 
 // Gravar a configuração (spec v0.5.3 VS Code §2.1). A validação que vale é
 // a de quem grava. Confere a versão lida (sha256 do arquivo), para não
@@ -20,21 +20,15 @@ import { guardarBackupConfig, pegarTravaConfig } from './trava.js';
 // mão. Token de desfazer: os valores de antes (null = ausente, para
 // sobreviver a JSON), vale 15 min e só na versão gravada. Nunca lança.
 
-const CONFIG_MAX_BYTES = 64 * 1024;
 const DESFAZER_MS = 15 * 60_000;
 // id da configuração → item do aprendizado com aperto.
 export const APERTO = Object.freeze({ 'guarda.teto7d': 'guarda.teto7d', 'guarda.fable.tetoPct': 'guarda.fableTetoPct' });
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-function proprio(o, k) {
-  if (typeof k === 'number') return Array.isArray(o) && k < o.length ? o[k] : undefined;
-  return ehObjeto(o) && Object.hasOwn(o, k) ? o[k] : undefined;
-}
 const conhecido = (id) => typeof id === 'string' && id !== '__proto__' && Object.hasOwn(ITEM, id);
 
 // O JSON atual: {} se ausente; null se existe e não é um objeto legível.
 function lerBruto(arquivo) {
-  let st = null;
+  let st;
   try {
     st = fs.lstatSync(arquivo);
   } catch (e) {

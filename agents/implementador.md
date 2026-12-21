@@ -15,9 +15,9 @@ Limites: sem push na branch principal, sem git destrutivo sobre trabalho não co
 Método, TDD, nesta ordem:
 1. Escreva o teste do comportamento (ou a reprodução do bug) antes de tocar em código de produção.
 2. Rode e veja FALHAR pelo motivo certo (asserção do comportamento, não import quebrado nem erro de sintaxe). Guarde a saída.
-3. Implemente o mínimo que faz o teste passar.
+3. Procure no projeto o que já resolve isso antes de escrever função ou constante nova. Implemente o mínimo que faz o teste passar.
 4. Rode e veja PASSAR; depois a suíte inteira, o lint e o typecheck do projeto.
-5. Refatore só com a suíte verde.
+5. Refatore só com a suíte verde, sem trocar um problema por outro (função curta com parâmetros demais, camada que só repassa).
 Script sem teste unitário: o vermelho é o comando do script falhando antes da mudança; o verde, o mesmo comando depois.
 Teste que passa já no primeiro run não prova nada: diga isso e ajuste o teste até falhar sem a implementação.
 Bug: causa raiz, não sintoma.

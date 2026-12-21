@@ -456,6 +456,18 @@ test('janela: atualizarHadouken abre o terminal "hadouken" com o comando do plug
   }
 });
 
+test('janela: dois cliques seguidos em atualizar abrem um terminal só', async (t) => {
+  const m = await montar(t);
+  try {
+    const painel = await abrir(m);
+    await Promise.all([painel.receber({ tipo: 'atualizarHadouken' }), painel.receber({ tipo: 'atualizarHadouken' })]);
+    assert.equal(m.estado.terminais.length, 1);
+    assert.deepEqual(m.estado.terminais[0].enviados, [`atualizar-${process.platform}`]);
+  } finally {
+    m.fim();
+  }
+});
+
 // Task 11: o aviso de versão nova na extensão (spec §5).
 const avisos = (m) => m.estado.mensagens.filter((a) => typeof a[0] === 'string' && a[0].startsWith('hadouken '));
 

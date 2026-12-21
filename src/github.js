@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import path from 'node:path';
+import { ehObjeto } from './base.js';
 import { dirDados, gravarJsonAtomico, instante, lerJson } from './estado.js';
 import { resolverExecutavel, absolutoCompleto } from './executavel.js';
 
@@ -123,7 +124,6 @@ export const motivoValido = (m) => typeof m === 'string' && (MOTIVOS_EXECUTOR.ha
 const AMBIENTE_REMOVIDO = new Set(['gh_force_tty', 'clicolor_force', 'gh_debug', 'msys_no_pathconv', 'gh_no_update_notifier', 'gh_prompt_disabled', 'no_color']);
 const AMBIENTE_FIXO = Object.freeze({ MSYS_NO_PATHCONV: '1', GH_NO_UPDATE_NOTIFIER: '1', GH_PROMPT_DISABLED: '1', NO_COLOR: '1' });
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const proprio = (o, k) => (Object.hasOwn(o, k) ? o[k] : undefined);
 const inteiroEntre = (n, min, max) => Number.isSafeInteger(n) && n >= min && n <= max;
 const daLista = (v, lista) => (typeof v === 'string' && lista.includes(v) ? v : null);

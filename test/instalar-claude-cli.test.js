@@ -150,14 +150,14 @@ test('conferirSugeridas: qualquer marketplace ou skill solta conta como instalad
   const r = conferirSugeridas({ lista, pastaSkills: pasta, existe: (p) => p === path.join(pasta, 'poka-yoke') });
   assert.deepEqual(r.map((i) => [i.nome, i.estado]), [
     ['superpowers', 'igual'], ['mattpocock-skills', 'sugerido'], ['poka-yoke', 'igual'],
-    ['fullstack-dev-skills', 'sugerido'], ['ui-ux-pro-max', 'sugerido'], ['hadouken-rea', 'sugerido'],
+    ['hadouken-rea', 'sugerido'],
   ]);
   assert.equal(r[0].detalhe, 'já instalado');
   assert.match(formatarResumo(r), /^○ mattpocock-skills: sugerido \(rode claude plugin install mattpocock-skills@claude-hadouken\)$/m);
   assert.match(formatarResumo(r), /^= superpowers: já instalado$/m);
   assert.equal(codigoDeSaida(r), 0);
   // Sem lista (o plugin list falhou) e sem pasta: tudo sugerido, sem lançar.
-  assert.equal(conferirSugeridas({ lista: null, pastaSkills: null }).filter((i) => i.estado === 'sugerido').length, 6);
+  assert.equal(conferirSugeridas({ lista: null, pastaSkills: null }).filter((i) => i.estado === 'sugerido').length, 4);
 });
 
 // ------------------------------------------------------------ v0.6.0, dedup no modelo da 0.5.9 (Tarefa M)

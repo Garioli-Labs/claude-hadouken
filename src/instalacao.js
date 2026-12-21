@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ehObjeto } from './base.js';
 import { lerJson } from './estado.js';
 import { SUGERIDAS } from './instalar/itens.js';
 
@@ -20,7 +21,6 @@ const PEQUENO_MAX = 64 * 1024;
 const SHIM_MAX = 4096;
 const SHIMS = ['statusline.mjs', 'cli.mjs', 'painel.mjs'];
 const COMANDO_PAINEL = 'node ~/.claude/hadouken/bin/cli.mjs painel instalar';
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const VAZIO = Object.freeze({ sessao: null, registrada: null, extensao: null, atalhos: [], restos: [] });
 
 // A pasta do Claude Code, com a regra de guarda/despacho.js (dirConfigClaude),

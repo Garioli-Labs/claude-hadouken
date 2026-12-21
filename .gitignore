@@ -3,3 +3,4 @@ node_modules/
 .hadouken-tmp/
 .claude-plugin/types/
 /tsconfig.json
+__pycache__/
