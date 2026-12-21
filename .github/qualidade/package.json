@@ -1,0 +1,13 @@
+{
+  "name": "hadouken-catraca",
+  "private": true,
+  "type": "module",
+  "description": "Ferramentas da catraca de qualidade; só a CI instala. O plugin continua sem dependências.",
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "eslint-plugin-sonarjs": "4.2.3",
+    "globals": "17.15.1",
+    "jscpd": "5.4.4"
+  }
+}

@@ -1,0 +1,304 @@
+{
+  "kit/hooks/dependencias.js": {
+    "linhas-repetidas": 120,
+    "max-depth": 1
+  },
+  "kit/hooks/regua-comando.js": {
+    "complexity": 1,
+    "no-unused-vars": 1,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "kit/hooks/regua.js": {
+    "complexity": 2,
+    "linhas-repetidas": 6,
+    "no-irregular-whitespace": 1,
+    "sonarjs/cognitive-complexity": 2
+  },
+  "src/agentes/config.js": {
+    "complexity": 1,
+    "no-unused-vars": 2,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/agentes/despacho.js": {
+    "complexity": 1
+  },
+  "src/agentes/paleta.js": {
+    "max-params": 1
+  },
+  "src/alerta.js": {
+    "complexity": 1,
+    "max-params": 1,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/aprendizado/agregar.js": {
+    "sonarjs/cognitive-complexity": 2
+  },
+  "src/aprendizado/ajustar.js": {
+    "max-params": 2,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/aprendizado/baixar.js": {
+    "complexity": 1,
+    "max-lines-per-function": 2
+  },
+  "src/aprendizado/coletor.js": {
+    "complexity": 2,
+    "linhas-repetidas": 25
+  },
+  "src/aprendizado/comando.js": {
+    "max-params": 2
+  },
+  "src/aprendizado/ligar.js": {
+    "complexity": 2,
+    "sonarjs/cognitive-complexity": 2
+  },
+  "src/aprendizado/mensagens.js": {
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/aprendizado/otlp.js": {
+    "complexity": 6,
+    "max-depth": 2,
+    "max-params": 1,
+    "sonarjs/cognitive-complexity": 4
+  },
+  "src/aprendizado/passo.js": {
+    "complexity": 1,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/aprendizado/registro.js": {
+    "complexity": 3,
+    "linhas-repetidas": 25,
+    "sonarjs/cognitive-complexity": 4
+  },
+  "src/atualizacao/versao.js": {
+    "complexity": 1,
+    "linhas-repetidas": 16
+  },
+  "src/comandos.js": {
+    "complexity": 1,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/config/afrouxada.js": {
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/config/comando.js": {
+    "complexity": 1,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/config/gravar.js": {
+    "max-params": 1
+  },
+  "src/config/ler.js": {
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/config/pedido.js": {
+    "linhas-repetidas": 10
+  },
+  "src/config/tabela.js": {
+    "max-params": 2
+  },
+  "src/configuracao.js": {
+    "linhas-repetidas": 9,
+    "max-depth": 1,
+    "no-unused-vars": 1,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/custo-hooks.js": {
+    "complexity": 1,
+    "max-depth": 5,
+    "sonarjs/cognitive-complexity": 3
+  },
+  "src/dicas.js": {
+    "complexity": 1,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/estado.js": {
+    "complexity": 2,
+    "linhas-repetidas": 9,
+    "max-params": 1,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/formato.js": {
+    "complexity": 1,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/github.js": {
+    "complexity": 3,
+    "max-lines-per-function": 1,
+    "require-atomic-updates": 1,
+    "sonarjs/cognitive-complexity": 2
+  },
+  "src/guarda/arquivo.js": {
+    "linhas-repetidas": 14
+  },
+  "src/guarda/avaliar.js": {
+    "complexity": 1,
+    "max-params": 1,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/guarda/caminho.js": {
+    "complexity": 3,
+    "sonarjs/cognitive-complexity": 3
+  },
+  "src/guarda/config-base.js": {
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/guarda/config.js": {
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/guarda/despacho.js": {
+    "complexity": 2,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/guarda/gatilhos.js": {
+    "max-params": 1
+  },
+  "src/guarda/liberacao.js": {
+    "complexity": 1
+  },
+  "src/guarda/prompt.js": {
+    "complexity": 1
+  },
+  "src/guarda/resumo.js": {
+    "complexity": 1,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/hooks/compactacao.js": {
+    "linhas-repetidas": 24
+  },
+  "src/hooks/config.js": {
+    "linhas-repetidas": 8
+  },
+  "src/hooks/guarda-arquivos.js": {
+    "max-params": 1
+  },
+  "src/hooks/guarda-filha.js": {
+    "linhas-repetidas": 17
+  },
+  "src/hooks/guarda-modelo.js": {
+    "linhas-repetidas": 9
+  },
+  "src/hooks/limite-atingido.js": {
+    "linhas-repetidas": 8
+  },
+  "src/hooks/limites.js": {
+    "linhas-repetidas": 8
+  },
+  "src/hooks/linha-estado.js": {
+    "max-params": 1
+  },
+  "src/hooks/modelo-trocado.js": {
+    "linhas-repetidas": 8
+  },
+  "src/indice-hooks.js": {
+    "complexity": 1,
+    "linhas-repetidas": 5,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/instalacao.js": {
+    "complexity": 1,
+    "max-depth": 1,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/instalar-tudo.js": {
+    "complexity": 1,
+    "require-atomic-updates": 1
+  },
+  "src/instalar/atualizacao-auto.js": {
+    "complexity": 1
+  },
+  "src/instalar/claude-cli.js": {
+    "complexity": 1,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/instalar/dedup.js": {
+    "linhas-repetidas": 114,
+    "max-depth": 1
+  },
+  "src/janela.js": {
+    "no-unused-vars": 1
+  },
+  "src/painel-cli.js": {
+    "no-unused-vars": 1
+  },
+  "src/painel/instalar-painel.js": {
+    "complexity": 2,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/previsao.js": {
+    "max-params": 1
+  },
+  "src/relatorio.js": {
+    "max-params": 1
+  },
+  "src/roteamento/coleta.js": {
+    "complexity": 3,
+    "max-depth": 5,
+    "sonarjs/cognitive-complexity": 4
+  },
+  "src/roteamento/config.js": {
+    "linhas-repetidas": 10,
+    "no-unused-vars": 3,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/roteamento/fila.js": {
+    "linhas-repetidas": 14
+  },
+  "src/roteamento/regras.js": {
+    "complexity": 1,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/roteamento/trecho.js": {
+    "complexity": 1,
+    "max-depth": 9,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/saude/avisos.js": {
+    "complexity": 1,
+    "sonarjs/cognitive-complexity": 2
+  },
+  "src/saude/coletor-main.js": {
+    "max-params": 1
+  },
+  "src/saude/coletor.js": {
+    "no-unused-vars": 1,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/saude/contexto.js": {
+    "linhas-repetidas": 14
+  },
+  "src/saude/faixas.js": {
+    "complexity": 1
+  },
+  "src/saude/ociosas.js": {
+    "complexity": 1
+  },
+  "src/saude/pedidos.js": {
+    "complexity": 1,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "src/transcripts.js": {
+    "complexity": 4,
+    "linhas-repetidas": 5,
+    "sonarjs/cognitive-complexity": 5
+  },
+  "src/uso/oficial.js": {
+    "complexity": 1
+  },
+  "src/uso/painel-api.js": {
+    "linhas-repetidas": 12
+  },
+  "src/uso/painel.js": {
+    "complexity": 2,
+    "linhas-repetidas": 16,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "vscode/extension.cjs": {
+    "complexity": 2,
+    "max-lines-per-function": 1,
+    "sonarjs/cognitive-complexity": 1
+  },
+  "vscode/janela/janela.js": {
+    "sonarjs/cognitive-complexity": 1
+  }
+}

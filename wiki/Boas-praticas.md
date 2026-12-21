@@ -51,7 +51,7 @@ Cada consulta conta no seu limite, e em alguns planos o Fable cobra créditos à
 - **Não corrija todo achado de revisão.** Sobram camadas e testes para casos que não acontecem. ([Anthropic](https://code.claude.com/docs/en/best-practices))
 - **O que tem de acontecer sempre vira gancho ou regra de bloqueio**, não frase no CLAUDE.md. ([Anthropic](https://code.claude.com/docs/en/best-practices))
 
-No hadouken, `implementador` e `revisor` já trazem a segunda e a terceira.
+No hadouken, `implementador` e `revisor` já trazem a segunda e a terceira. E a terceira também vale na CI: uma catraca conta, por arquivo, as funções complexas, longas, com parâmetros ou aninhamento demais e as linhas repetidas, e barra o PR em que algum número sobe (`.github/qualidade/medir.mjs`).
 
 ## As skills
 
