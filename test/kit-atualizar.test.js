@@ -182,7 +182,7 @@ test('workflow: cada job declara as próprias permissões, e só o necessário',
   const jobs = WF.split(/^jobs:$/m)[1].split(/^ {2}(?=[a-z-]+:$)/m).slice(1);
   const perm = Object.fromEntries(jobs.map((j) => [j.split(':')[0], /permissions:\n((?: {6}.+\n)+)/.exec(j)?.[1].trim().split(/\n\s*/) ?? null]));
   assert.deepEqual(perm, {
-    preparar: ['contents: write'], testar: ['contents: read'], publicar: ['contents: write'],
+    preparar: ['contents: write'], testar: ['contents: read'], qualidade: ['contents: read'], publicar: ['contents: write'],
     avisar: ['issues: write'], 'avisar-pip': ['issues: write'], 'avisar-recusa': ['issues: write'],
   });
 });
@@ -198,9 +198,22 @@ test('workflow: ações fixadas por sha, checkout sem credencial guardada, cache
 test('workflow: matriz de 3 sistemas × Node 20, 22 e 24 antes de publicar', () => {
   assert.match(WF, /os: \[ubuntu-latest, windows-latest, macos-latest\]/);
   assert.match(WF, /node: \[20, 22, 24\]/);
-  assert.match(WF, /publicar:\n(?: {4}.*\n)*? {4}needs: \[preparar, testar\]/);
-  assert.match(WF, /needs\.testar\.result == 'success'/);
+  assert.match(WF, /publicar:\n(?: {4}.*\n)*? {4}needs: \[preparar, testar, qualidade\]/);
+  assert.match(WF, /needs\.testar\.result == 'success' && needs\.qualidade\.result == 'success'/);
   assert.match(WF, /merge-base --is-ancestor/);
+});
+
+test('workflow: a main exige catraca e testes pelo nome, e o robô os roda no commit que publica', () => {
+  // A regra da main (ruleset "main: catraca e testes") pede as checagens
+  // "qualidade" e "test (<sistema>, <node>)" no commit. O robô avança a main
+  // pelo GITHUB_TOKEN, que não pode ser exceção da regra: por isso os jobs
+  // dele têm os mesmos nomes e rodam no mesmo commit do ramo.
+  assert.match(WF, /testar:\n(?: {4}.*\n)*? {4}name: test \(\$\{\{ matrix\.os \}\}, \$\{\{ matrix\.node \}\}\)/);
+  const q = WF.split(/^ {2}qualidade:$/m)[1].split(/^ {2}[a-z-]+:$/m)[0];
+  assert.match(q, /ref: \$\{\{ needs\.preparar\.outputs\.ramo \}\}/);
+  assert.match(q, /npm ci --prefix \.github\/qualidade/);
+  assert.match(q, /node \.github\/qualidade\/medir\.mjs/);
+  assert.match(WF, /needs\.qualidade\.result == 'failure'/);
 });
 
 test('workflow: nenhum ${{ }} dentro de run', () => {
