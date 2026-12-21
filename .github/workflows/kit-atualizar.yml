@@ -1,7 +1,7 @@
 name: kit-atualizar
 
 # Robô semanal do hadouken-kit (spec v0.5.2): sobe os sha dos terceiros e a
-# versão do rea-agents num ramo, roda a suíte em 3 sistemas x 3 Nodes e, tudo
+# versão do rea-agents num ramo, roda a suíte em 3 sistemas x 3 Nodes e a catraca de qualidade e, tudo
 # verde, publica na main com tag e release. Algum vermelho: issue, nada
 # publicado. Push pelo GITHUB_TOKEN não dispara outros workflows, por isso a
 # suíte roda aqui. ${{ }} nunca dentro de run: o texto vai por env.
@@ -56,7 +56,11 @@ jobs:
           git commit -q -m "$TITULO"
           git push --force -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$RAMO"
 
+  # Os nomes "test (...)" e "qualidade" são os que a regra da main exige: o
+  # GITHUB_TOKEN não pode ser exceção dela, então as checagens precisam estar
+  # no próprio commit que o publicar põe na main.
   testar:
+    name: test (${{ matrix.os }}, ${{ matrix.node }})
     needs: preparar
     if: needs.preparar.outputs.mudou == 'sim'
     runs-on: ${{ matrix.os }}
@@ -79,11 +83,30 @@ jobs:
           package-manager-cache: false
       - run: node --test
 
+  qualidade:
+    needs: preparar
+    if: needs.preparar.outputs.mudou == 'sim'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.preparar.outputs.ramo }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --prefix .github/qualidade --ignore-scripts --no-audit --no-fund
+      - run: node .github/qualidade/medir.mjs
+
   publicar:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: [preparar, testar]
-    if: needs.preparar.outputs.mudou == 'sim' && needs.testar.result == 'success'
+    needs: [preparar, testar, qualidade]
+    if: needs.preparar.outputs.mudou == 'sim' && needs.testar.result == 'success' && needs.qualidade.result == 'success'
     permissions:
       contents: write
     steps:
@@ -112,8 +135,8 @@ jobs:
   avisar:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [preparar, testar, publicar]
-    if: always() && needs.preparar.outputs.mudou == 'sim' && (needs.testar.result == 'failure' || needs.publicar.result == 'failure')
+    needs: [preparar, testar, qualidade, publicar]
+    if: always() && needs.preparar.outputs.mudou == 'sim' && (needs.testar.result == 'failure' || needs.qualidade.result == 'failure' || needs.publicar.result == 'failure')
     permissions:
       issues: write
     steps:
