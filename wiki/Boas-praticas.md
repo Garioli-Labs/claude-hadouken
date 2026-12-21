@@ -43,6 +43,16 @@ Cada consulta conta no seu limite, e em alguns planos o Fable cobra créditos à
 - **Bloqueie só o que não dá para desfazer**: apagar trabalho não salvo, publicar, ler segredo. O resto fica com o modelo. ([Lydia Hallie](https://claude.dev/blog/rethinking-claude-code-best-practices/))
 - **Backup é por sua conta.** "Ferramenta nenhuma substitui backup." ([Akita](https://www.akitaonrails.com/2026/05/24/dicas-e-toolkit-de-ia-do-akita-ai-jail-ai-memory-ai-usagebar/))
 
+## O código
+
+- **Dê ao Claude algo que ele possa rodar** e que responda certo ou errado: teste, build, comparação de tela. ([Anthropic](https://code.claude.com/docs/en/best-practices))
+- **Peça para procurar antes de escrever.** Num estudo com um projeto Python, o código dos agentes repetia quase o dobro do que o das pessoas (0,29 contra 0,15). ([arXiv 2601.21276](https://arxiv.org/abs/2601.21276))
+- **Confira o conjunto depois de simplificar.** Refatoração por IA pode trocar um problema por outro. ([arXiv 2611.32676](https://arxiv.org/abs/2611.32676))
+- **Não corrija todo achado de revisão.** Sobram camadas e testes para casos que não acontecem. ([Anthropic](https://code.claude.com/docs/en/best-practices))
+- **O que tem de acontecer sempre vira gancho ou regra de bloqueio**, não frase no CLAUDE.md. ([Anthropic](https://code.claude.com/docs/en/best-practices))
+
+No hadouken, `implementador` e `revisor` já trazem a segunda e a terceira.
+
 ## As skills
 
 - **Poucas, e que você usa.** "Skill encostada é dívida." ([Akita](https://www.akitaonrails.com/2026/09/17/falando-um-pouco-sobre-minhas-skills-de-ia/)) No hadouken-kit elas são opcionais.

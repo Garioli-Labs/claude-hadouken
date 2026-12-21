@@ -5,7 +5,7 @@ import { gravarJsonAtomico } from '../estado.js';
 import { lerSemLink, lerTextoSemLink } from '../guarda/arquivo.js';
 import { MODELO_VALIDO } from '../guarda/registros.js';
 import { TOLERANCIA_JANELA_S } from '../util.js';
-import { apagar, esperar, fechar, idValido, instante, numeroFinito, varrerTmpVelhos } from '../base.js';
+import { apagar, ehObjeto, esperar, fechar, idValido, instante, numeroFinito, varrerTmpVelhos } from '../base.js';
 import { ITENS, SUBIR_AGENTE, TETO, caminhos, ligadoExiste, valorDoItem } from './arquivos.js';
 import { CHAVES_LIGAR } from './settings-env.js';
 import { conteudoTrava, tokenDaTrava } from '../saude/trava-pid.js';
@@ -54,7 +54,6 @@ const CHAVE_BLOQUEIO = /^(?:(?:painel|previsao|guarda)\.[A-Za-z0-9]{1,30}|(?:afr
 const CHAVE_ENV = /^(?:CLAUDE_CODE_ENABLE_TELEMETRY|OTEL_[A-Z_]{1,60})$/;
 const VALOR_ENV = /^[A-Za-z0-9:/._-]{1,100}$/;
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const lista = (v) => (Array.isArray(v) ? v : []);
 const inteiroEntre = (n, min, max) => Number.isSafeInteger(n) && n >= min && n <= max;
 const msValido = (n, agoraMs) => numeroFinito(n) && n >= 0 && n <= agoraMs + FUTURO_MS;

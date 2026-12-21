@@ -51,7 +51,7 @@ async function painelBom({ dir, raizPlugin }) {
 const naoPergunta = async () => assert.fail('não pergunta');
 function rodarTudo(c, { argv = ['--sim', '--sem-extras'], deps = {}, ...resto } = {}) {
   return instalarTudo({
-    opcoes: lerOpcoes(argv), rodar: c.rodar, versaoNode: '24.11.0', agoraMs: AGORA, ambiente: { CLAUDE_CONFIG_DIR: c.casa },
+    opcoes: lerOpcoes(argv), rodar: c.rodar, agoraMs: AGORA, ambiente: { CLAUDE_CONFIG_DIR: c.casa },
     perguntar: naoPergunta, escrever: () => {}, deps: { instalar: painelBom, aprendizado: aprendizadoFalso(), ...deps }, ...resto,
   });
 }
@@ -94,7 +94,7 @@ test('instalação nova: cada item, na ordem, e os comandos do claude', async ()
   const c = cenario();
   const itens = await rodarTudo(c);
   assert.deepEqual(estados(itens), [
-    ['hadouken-kit', 'ok'], ...['superpowers', 'mattpocock-skills', 'poka-yoke', 'fullstack-dev-skills', 'ui-ux-pro-max', 'hadouken-rea'].map((n) => [n, 'sugerido']), ['atualização automática', 'ok'], ['arquivos da barra', 'ok'],
+    ['hadouken-kit', 'ok'], ...['superpowers', 'mattpocock-skills', 'poka-yoke', 'hadouken-rea'].map((n) => [n, 'sugerido']), ['atualização automática', 'ok'], ['arquivos da barra', 'ok'],
     ['barra', 'ok'], ['item do VS Code', 'ok'], ['aprendizado', 'ok'],
   ]);
   assert.deepEqual(c.estado.log, [
@@ -113,7 +113,7 @@ test('segunda rodada: = em tudo, settings e backups intocados', async () => {
   const bk = backups(c.arq);
   const itens = await rodarTudo(c, { deps: { aprendizado } });
   assert.deepEqual(estados(itens), [
-    ['hadouken-kit', 'igual'], ...['superpowers', 'mattpocock-skills', 'poka-yoke', 'fullstack-dev-skills', 'ui-ux-pro-max', 'hadouken-rea'].map((n) => [n, 'sugerido']), ['atualização automática', 'igual'], ['arquivos da barra', 'igual'],
+    ['hadouken-kit', 'igual'], ...['superpowers', 'mattpocock-skills', 'poka-yoke', 'hadouken-rea'].map((n) => [n, 'sugerido']), ['atualização automática', 'igual'], ['arquivos da barra', 'igual'],
     ['barra', 'igual'], ['item do VS Code', 'igual'], ['aprendizado', 'igual'],
   ]);
   assert.deepEqual(fs.readFileSync(c.arq), bytes);
@@ -153,7 +153,8 @@ test('cópias antigas instaladas: contam como instaladas, ficam ligadas e não s
   const itens = await rodarTudo(c);
   assert.deepEqual(itens.find((i) => i.nome === 'atualização automática'), { nome: 'atualização automática', estado: 'ok', detalhe: 'ligada' });
   assert.deepEqual(JSON.parse(fs.readFileSync(c.arq, 'utf8')).enabledPlugins, antigas);
-  for (const n of ['mattpocock-skills', 'poka-yoke', 'fullstack-dev-skills', 'ui-ux-pro-max']) assert.equal(itens.find((i) => i.nome === n).estado, 'igual', n);
+  for (const n of ['mattpocock-skills', 'poka-yoke']) assert.equal(itens.find((i) => i.nome === n).estado, 'igual', n);
+  for (const n of ['fullstack-dev-skills', 'ui-ux-pro-max']) assert.equal(itens.find((i) => i.nome === n), undefined, `${n} saiu das sugeridas`);
   assert.ok(!c.estado.log.some((l) => /install (superpowers|mattpocock|poka|fullstack|ui-ux|hadouken-rea)/.test(l)), c.estado.log.join('\n'));
 });
 
@@ -190,11 +191,11 @@ test('cópias em dobro: ordem do instalador (kit, depois o dedup, depois as suge
   const iKit = log.findIndex((l) => l === `plugin install ${ID_KIT}` || l === `plugin update ${ID_KIT}`);
   const iDisable = log.indexOf(`plugin disable ${MATT} --scope user`);
   assert.ok(iKit >= 0 && iDisable > iKit, log.join('\n'));
-  assert.deepEqual(itens.slice(0, 8).map((i) => i.nome), [
-    'hadouken-kit', DOBRO, 'superpowers', 'mattpocock-skills', 'poka-yoke', 'fullstack-dev-skills', 'ui-ux-pro-max', 'hadouken-rea',
+  assert.deepEqual(itens.slice(0, 6).map((i) => i.nome), [
+    'hadouken-kit', DOBRO, 'superpowers', 'mattpocock-skills', 'poka-yoke', 'hadouken-rea',
   ]);
   assert.equal(itens[3].estado, 'igual', 'a mattpocock-skills (cópia do kit desligada) conta como instalada');
-  assert.equal(itens.length, 13);
+  assert.equal(itens.length, 11);
 });
 
 test('cópias em dobro: a relistagem depois do disable falha → as sugeridas já instaladas por plugin continuam "já instalado" e o item de cópias em dobro é ✗', async () => {
@@ -217,7 +218,7 @@ test('cópias em dobro: nada a dizer (nenhuma duplicada) → o item não existe'
   plugin(c, MATT, '1.3.2');
   const itens = await rodarTudo(c);
   assert.equal(dobroItem(itens), undefined);
-  assert.equal(itens.length, 12);
+  assert.equal(itens.length, 10);
   assert.ok(!c.estado.log.some((l) => l.startsWith('plugin disable')));
 });
 
@@ -304,7 +305,7 @@ test('cópias em dobro D7: o disable não surte efeito → item ✗ com o comand
   assert.equal(dobroItem(itens).conserto, `rode claude plugin disable ${MATT} --scope user`);
   assert.match(formatarResumo(itens), /✗ hadouken-kit: cópias em dobro: falhou \(.*rode claude plugin disable mattpocock-skills@claude-hadouken --scope user\)/);
   assert.equal(kitItem(itens).estado, 'igual');
-  assert.equal(itens.length, 13, 'o resto segue');
+  assert.equal(itens.length, 11, 'o resto segue');
 });
 
 test('cópias em dobro: settings.json com a cópia do usuário ligada continua true depois da instalação', async () => {
@@ -376,7 +377,7 @@ test('falha de um passo não derruba os seguintes, e o resumo sai com ✗', asyn
   c.estado.falhar = [`install ${ID_KIT}`];
   const itens = await rodarTudo(c);
   assert.equal(itens.find((i) => i.nome === 'hadouken-kit').estado, 'falhou');
-  assert.equal(itens.length, 12);
+  assert.equal(itens.length, 10);
   assert.equal(itens.find((i) => i.nome === 'barra').estado, 'ok');
   const lanca = cenario();
   const outros = await rodarTudo(lanca, { deps: { sincronizar: () => { throw new Error('x'); } } });
@@ -530,7 +531,7 @@ test('extras: graphify já no venv é =; Python < 3.10 e sem venv são pulados; 
   assert.deepEqual(await graf({ semVenv: true }), { nome: 'graphify', estado: 'pulado', detalhe: 'falta o python3-venv: sudo apt install python3-venv' });
   assert.deepEqual(await graf({}, null), { nome: 'graphify', estado: 'pulado', detalhe: 'sem Python 3' });
   const sem = await rodarTudo(cenario(), { argv: ['--sim', '--sem-extras'], deps: { python: '/x', bash: '/x' } });
-  assert.equal(sem.length, 12);
+  assert.equal(sem.length, 10);
 });
 
 // ------------------------------------------------------------ processo

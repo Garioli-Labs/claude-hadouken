@@ -79,7 +79,54 @@ async function aplicarPaleta(entrada, dir) {
   return { negou: false, agentes, injecao: paleta.acao === 'injetar' ? paleta.updatedInput : null };
 }
 
-async function avaliarDespacho(entrada, dir, sessionId, agoraMs, agentes, injecao) {
+// O despacho barrado: com guarda.perguntar, o usuário decide na thread
+// principal; senão, o deny. `textos` são funções: só a mensagem que sai é
+// montada.
+function barrar({ dir, agoraMs, reg, g, perfil, noSubagente, injecao }, { detalhePergunta, detalheNegado, textos }) {
+  if (!noSubagente && g.config.perguntar) {
+    perguntar(textos.perguntar(), injecao);
+    reg.anexarEvento(dir, 'perguntado', detalhePergunta, agoraMs);
+    // O hook não sabe a resposta: conta o Fable já (G7), a favor da cota.
+    if (perfil.modelo === 'fable') reg.registrarDespachoFable(dir, agoraMs);
+    return;
+  }
+  if (noSubagente) negar(textos.subagente(), null);
+  else negar(textos.claude(), textos.usuario());
+  reg.anexarEvento(dir, 'negado', detalheNegado, agoraMs);
+}
+
+// Spec roteamento §6: depois das travas e do G5 (foco 2), N1/N2 avisam (ou
+// negam, com negarN1/negarN2) e A1–A3 avisam. A negação não para o turno: o
+// modelo relança com o agente barato. Devolve se negou.
+async function rotear({ entrada, dir, sessionId, agoraMs, agentes, injecao, reg, msg, g, noSubagente, perfilPara }) {
+  const [{ lerConfigRoteamento }, { avaliarRoteamento }, rot] = await Promise.all([
+    import('../roteamento/config.js'), import('../roteamento/regras.js'), import('../roteamento/registro.js'),
+  ]);
+  const ti = entrada.tool_input !== null && typeof entrada.tool_input === 'object' ? entrada.tool_input : {};
+  const perfil = perfilPara(ti);
+  const prompt = typeof ti.prompt === 'string' ? ti.prompt : '';
+  const { config } = lerConfigRoteamento(dir);
+  const d = avaliarRoteamento({ perfil, descricao: ti.description, prompt, recentes: rot.despachosRecentes(dir, sessionId, agoraMs), config, liberado: g.cobertura.ativa === true, agoraMs, agentes });
+  // O registro leva o que o Agent vai rodar (com a injeção); as regras veem o
+  // que o Claude escreveu (perfil).
+  const efetivo = injecao === null ? perfil : perfilPara(injecao);
+  if (perfil.agente !== null) rot.registrarDespacho(dir, { sessao: sessionId, agente: perfil.agente, familia: efetivo.familia, effort: efetivo.effort, regra: d.regra, decisao: d.decisao, em: agoraMs, tamPrompt: Math.min(prompt.length, 1e6), palavras: rot.hashesDePalavras(ti.description) });
+  if (d.decisao === 'negar') {
+    const aoClaude = d.regra === 'N1' ? msg.N1_CLAUDE : msg.N2_CLAUDE;
+    negar(noSubagente ? msg.N_SUBAGENTE : aoClaude, null);
+    reg.anexarEvento(dir, 'roteamento-negado', d.regra, agoraMs);
+    return true;
+  }
+  if (d.decisao === 'avisar') {
+    const aviso = { hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: msg[d.regra.startsWith('N') ? `${d.regra}_AVISO` : `${d.regra}_CLAUDE`] } };
+    if (injecao !== null) aviso.hookSpecificOutput.updatedInput = injecao;
+    emitir(aviso);
+    reg.anexarEvento(dir, 'roteamento-aviso', d.regra, agoraMs);
+  }
+  return false;
+}
+
+async function avaliarDespacho({ entrada, dir, sessionId, agoraMs, agentes, injecao }) {
   const [{ avaliarGuarda }, desp, reg, msg] = await Promise.all([
     import('../guarda/avaliar.js'),
     import('../guarda/despacho.js'),
@@ -94,70 +141,50 @@ async function avaliarDespacho(entrada, dir, sessionId, agoraMs, agentes, injeca
   }
   if (g.status === 'desligada') return;
   const noSubagente = typeof entrada.agent_id === 'string' && entrada.agent_id.length > 0;
-  const perfil = entrada.tool_name === 'Workflow' ? DESCONHECIDO : desp.perfilDoDespacho({
-    toolInput: entrada.tool_input, cwd: entrada.cwd, dirConfigClaude: desp.dirConfigClaude(process.env, casa()),
-    env: process.env, modeloSessao: g.modeloSessao, raizPlugin: process.env.CLAUDE_PLUGIN_ROOT, agentes,
+  // Workflow não tem agente: perfil desconhecido, e fora do roteamento.
+  const ehWorkflow = entrada.tool_name === 'Workflow';
+  const doPerfil = (toolInput) => ({
+    toolInput, cwd: entrada.cwd, dirConfigClaude: desp.dirConfigClaude(process.env, casa()),
+    env: process.env, modeloSessao: g.modeloSessao, raizPlugin: process.env.CLAUDE_PLUGIN_ROOT,
   });
+  const perfil = ehWorkflow ? DESCONHECIDO : desp.perfilDoDespacho({ ...doPerfil(entrada.tool_input), agentes });
+  const c = { entrada, dir, sessionId, agoraMs, agentes, injecao, reg, msg, g, perfil, noSubagente, perfilPara: (ti) => desp.perfilRoteamento(doPerfil(ti)) };
 
-  const chaves = g.ativas.filter((k) => GERAIS.has(k) || (perfil.modelo === 'fable' && DO_FABLE.has(k)));
   // v0.8.0: com guarda.interromper desligado (o padrão), a cota não para nem
   // pergunta, na thread principal e nos subagentes; a barra mostra a trava.
-  if (g.config.interromper && chaves.length > 0) {
-    const motivos = g.motivos.filter((mo) => chaves.includes(mo.trava));
-    if (!noSubagente && g.config.perguntar) {
-      perguntar(msg.p1Perguntar(motivos, agoraMs), injecao);
-      reg.anexarEvento(dir, 'perguntado', `P1:${chaves.join(':')}`, agoraMs);
-      // O hook não sabe a resposta: conta o Fable já (G7), a favor da cota.
-      if (perfil.modelo === 'fable') reg.registrarDespachoFable(dir, agoraMs);
+  if (g.config.interromper) {
+    const chaves = g.ativas.filter((k) => GERAIS.has(k) || (perfil.modelo === 'fable' && DO_FABLE.has(k)));
+    if (chaves.length > 0) {
+      const motivos = g.motivos.filter((mo) => chaves.includes(mo.trava));
+      barrar(c, {
+        detalhePergunta: `P1:${chaves.join(':')}`,
+        detalheNegado: chaves.join(':'),
+        textos: {
+          perguntar: () => msg.p1Perguntar(motivos, agoraMs),
+          subagente: () => msg.p1Subagente(motivos, agoraMs),
+          claude: () => msg.p1Claude(motivos, agoraMs),
+          usuario: () => msg.p1Usuario(motivos, chaves, agoraMs),
+        },
+      });
       return;
     }
-    negar(
-      noSubagente ? msg.p1Subagente(motivos, agoraMs) : msg.p1Claude(motivos, agoraMs),
-      noSubagente ? null : msg.p1Usuario(motivos, chaves, agoraMs),
-    );
-    reg.anexarEvento(dir, 'negado', chaves.join(':'), agoraMs);
-    return;
-  }
-  if (g.config.interromper && desp.despachoCaro(perfil) && !g.cobertura.solta.has('despacho-caro')) {
-    if (!noSubagente && g.config.perguntar) {
-      perguntar(msg.caroPerguntar(perfil), injecao);
-      reg.anexarEvento(dir, 'perguntado', 'G5', agoraMs);
-      if (perfil.modelo === 'fable') reg.registrarDespachoFable(dir, agoraMs);
+    if (desp.despachoCaro(perfil) && !g.cobertura.solta.has('despacho-caro')) {
+      barrar(c, {
+        detalhePergunta: 'G5',
+        detalheNegado: 'G5',
+        textos: {
+          perguntar: () => msg.caroPerguntar(perfil),
+          subagente: () => msg.caroSubagente(perfil),
+          claude: () => msg.caroClaude(perfil),
+          usuario: () => msg.caroUsuario(perfil),
+        },
+      });
       return;
     }
-    negar(noSubagente ? msg.caroSubagente(perfil) : msg.caroClaude(perfil), noSubagente ? null : msg.caroUsuario(perfil));
-    reg.anexarEvento(dir, 'negado', 'G5', agoraMs);
-    return;
   }
-  // Spec roteamento §6: depois das travas e do G5 (foco 2), N1/N2 avisam (ou
-  // negam, com negarN1/negarN2) e A1–A3 avisam. Workflow não tem agente: fica de fora. A negação não para o
-  // turno: o modelo relança com o agente barato. emitirJson roda no máximo
-  // uma vez: depois do aviso, o resto só grava registros.
-  if (entrada.tool_name !== 'Workflow') {
-    const [{ lerConfigRoteamento }, { avaliarRoteamento }, rot] = await Promise.all([
-      import('../roteamento/config.js'), import('../roteamento/regras.js'), import('../roteamento/registro.js'),
-    ]);
-    const ti = entrada.tool_input !== null && typeof entrada.tool_input === 'object' ? entrada.tool_input : {};
-    const pr = desp.perfilRoteamento({ toolInput: ti, cwd: entrada.cwd, dirConfigClaude: desp.dirConfigClaude(process.env, casa()), env: process.env, modeloSessao: g.modeloSessao, raizPlugin: process.env.CLAUDE_PLUGIN_ROOT });
-    const prompt = typeof ti.prompt === 'string' ? ti.prompt : '';
-    const { config } = lerConfigRoteamento(dir);
-    const d = avaliarRoteamento({ perfil: pr, descricao: ti.description, prompt, recentes: rot.despachosRecentes(dir, sessionId, agoraMs), config, liberado: g.cobertura.ativa === true, agoraMs, agentes });
-    // O registro leva o que o Agent vai rodar (com a injeção); as regras veem o
-    // que o Claude escreveu (pr).
-    const efetivo = injecao === null ? pr : desp.perfilRoteamento({ toolInput: injecao, cwd: entrada.cwd, dirConfigClaude: desp.dirConfigClaude(process.env, casa()), env: process.env, modeloSessao: g.modeloSessao, raizPlugin: process.env.CLAUDE_PLUGIN_ROOT });
-    if (pr.agente !== null) rot.registrarDespacho(dir, { sessao: sessionId, agente: pr.agente, familia: efetivo.familia, effort: efetivo.effort, regra: d.regra, decisao: d.decisao, em: agoraMs, tamPrompt: Math.min(prompt.length, 1e6), palavras: rot.hashesDePalavras(ti.description) });
-    if (d.decisao === 'negar') {
-      negar(noSubagente ? msg.N_SUBAGENTE : (d.regra === 'N1' ? msg.N1_CLAUDE : msg.N2_CLAUDE), null);
-      reg.anexarEvento(dir, 'roteamento-negado', d.regra, agoraMs);
-      return;
-    }
-    if (d.decisao === 'avisar') {
-      const aviso = { hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: msg[d.regra.startsWith('N') ? `${d.regra}_AVISO` : `${d.regra}_CLAUDE`] } };
-      if (injecao !== null) aviso.hookSpecificOutput.updatedInput = injecao;
-      emitir(aviso);
-      reg.anexarEvento(dir, 'roteamento-aviso', d.regra, agoraMs);
-    }
-  }
+  // emitirJson roda no máximo uma vez: depois do aviso do roteamento, o resto
+  // só grava registros.
+  if (!ehWorkflow && await rotear(c)) return;
   if (perfil.modelo === 'fable') reg.registrarDespachoFable(dir, agoraMs);
   if (perfil.modelo === 'desconhecido') reg.anexarEvento(dir, 'desconhecido', 'modelo', agoraMs);
   else if (perfil.effort === null) reg.anexarEvento(dir, 'desconhecido', 'effort', agoraMs);
@@ -182,7 +209,7 @@ rodarHook(async (entrada) => {
     if (dir === null) return;
     if (!sessaoAtiva(sessionId, agoraMs)) return;
     // Depois do gate, toda exceção passa e vira evento 'erro' (§4.5).
-    await falharAberto(dir, 'P1', agoraMs, () => avaliarDespacho(entrada, dir, sessionId, agoraMs, paleta.agentes, paleta.injecao));
+    await falharAberto(dir, 'P1', agoraMs, () => avaliarDespacho({ entrada, dir, sessionId, agoraMs, agentes: paleta.agentes, injecao: paleta.injecao }));
   } finally {
     if (!saiu && paleta.injecao !== null) emitir({ hookSpecificOutput: { hookEventName: 'PreToolUse', updatedInput: paleta.injecao } });
   }

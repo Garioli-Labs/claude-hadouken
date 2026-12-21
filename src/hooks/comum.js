@@ -64,6 +64,45 @@ export async function falharAberto(dir, detalhe, agoraMs, fn) {
   }
 }
 
+// Parte opcional de um hook: o que falha devolve `padrao` e só tira a própria
+// linha, sem derrubar as outras.
+export async function tentar(fn, padrao = null) {
+  try {
+    return await fn();
+  } catch {
+    return padrao;
+  }
+}
+
+// O teto de tempo das partes opcionais (spec v0.5.5 §6.F). Sem o módulo, roda
+// tudo como antes dele.
+export const abrirTetosDoHook = (dir, agoraMs) => tentar(
+  async () => (await import('../saude/tetos.js')).abrirTetos(dir, agoraMs),
+  { rodar: async (_nome, fn) => fn(), fechar: () => {}, novas: () => [] },
+);
+
+// A saúde do PC no hook (spec v0.5.5 §6.B e §6.C): o aviso ao usuário, o modo
+// leve ao Claude e `depois`, que dispara o coletor já com a saída escrita.
+// `avisosDoTeto` diz ao usuário o que o teto desligou.
+export async function lerSaudeDoHook(opcoes) {
+  const semSaude = { claude: null, usuario: null, depois: () => {}, avisosDoTeto: async () => [] };
+  const hook = await tentar(() => import('../saude/hook.js'));
+  if (hook === null) return semSaude;
+  const lida = await tentar(() => hook.saudeNoHook(opcoes), semSaude);
+  return { ...lida, avisosDoTeto: () => hook.avisosDoTeto(opcoes.tetos) };
+}
+
+// A saída de um hook com duas plateias: `aoUsuario` vai ao systemMessage e
+// `aoClaude`, ao contexto. Lista vazia não gera o campo dela.
+export function emitirPartes(evento, aoUsuario, aoClaude) {
+  const contexto = aoClaude.join('\n');
+  if (aoUsuario.length === 0) emitirContexto(evento, contexto);
+  else if (aoClaude.length === 0) emitirJson({ systemMessage: aoUsuario.join('\n') });
+  else emitirJson({ systemMessage: aoUsuario.join('\n'), hookSpecificOutput: { hookEventName: evento, additionalContext: contexto } });
+}
+
+export const textoCheio = (x) => typeof x === 'string' && x.length > 0;
+
 async function registrarErro(dir, detalhe, agoraMs) {
   try {
     const { anexarEvento } = await import('../guarda/registros.js');

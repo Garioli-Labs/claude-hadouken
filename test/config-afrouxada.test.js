@@ -253,6 +253,50 @@ test('24 processos no mesmo alvo: o n soma 24', async () => {
   assert.equal(a[0].n, 24);
 });
 
+// A trava passa de mão em mão por mais tempo que a espera por um dono só: quem
+// está na fila segue esperando, senão grava por cima do que o dono ainda vai gravar.
+const FILA_MS = 3_000;
+const filaDeDonos = (d, duraMs = FILA_MS) => new Promise((resolve, reject) => {
+  const filho = spawn(process.execPath, ['--input-type=module', '-e', `
+    import fs from 'node:fs';
+    const trava = ${JSON.stringify(path.join(d, 'config-afrouxada-avisar.lock'))};
+    const dormir = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+    fs.writeFileSync(trava, '');
+    process.stdout.write('pronto');
+    const fim = Date.now() + ${duraMs};
+    while (Date.now() < fim) {
+      dormir(150);
+      fs.writeFileSync(trava + '.novo', '');
+      try { fs.renameSync(trava + '.novo', trava); } catch { /* o outro olhava a trava: na próxima volta */ }
+    }
+    fs.writeFileSync(${JSON.stringify(pendente(d))}, JSON.stringify({ v: 1, alvos: [{ alvo: 'guarda.teto5h', superficies: ['terminal'], n: 1, ultimo: new Date(${T0}).toISOString() }] }));
+    fs.rmSync(trava, { force: true });`],
+  { stdio: ['ignore', 'pipe', 'inherit'] });
+  const fim = new Promise((ok) => { filho.on('close', ok); });
+  filho.on('error', reject);
+  filho.stdout.once('data', () => resolve({ fim, parar: () => filho.kill() }));
+});
+
+test('fila comprida: com a trava mudando de dono, quem espera não grava por cima de ninguém', async () => {
+  const d = novoDir();
+  const { fim } = await filaDeDonos(d);
+  const registro = registrarEmProcesso(d, 'janela');
+  await Promise.all([fim, registro]);
+  assert.deepEqual(lerPendente(d).alvos.map((a) => a.alvo).sort(), ['guarda.teto5h', 'janela']);
+});
+
+test('fila sem fim: as duas esperas do /hadouken:config, somadas, cabem nos 10 s do hook', async () => {
+  const d = novoDir();
+  const { fim, parar } = await filaDeDonos(d, 30_000);
+  const t0 = Date.now();
+  registrarAfrouxada(d, 'terminal', 'janela', T0);
+  marcarAfrouxadasVistas(d, []);
+  const gasto = Date.now() - t0;
+  parar();
+  await fim;
+  assert.ok(gasto < 9_500, `${gasto} ms`);
+});
+
 test('trava vencida (de processo que morreu) não impede o registro; a trava fresca de outro não perde a gravação', () => {
   const d = novoDir();
   const trava = path.join(d, 'config-afrouxada-avisar.lock');

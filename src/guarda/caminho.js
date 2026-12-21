@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { ehObjeto } from '../base.js';
 
 // Apoio da P4 e da P5 (spec v0.4.0 §4.2, S13 e spike S9).
 
@@ -294,15 +295,30 @@ function matcherCobre(antes, depois) {
   return antes.split('|').every((x) => d.has(x));
 }
 function grupoCobre(velho, novo) {
-  if (!ehObj(velho) || !ehObj(novo) || !matcherCobre(velho.matcher, novo.matcher)) return false;
+  if (!ehObjeto(velho) || !ehObjeto(novo) || !matcherCobre(velho.matcher, novo.matcher)) return false;
   const hv = Array.isArray(velho.hooks) ? velho.hooks : [];
   const hn = Array.isArray(novo.hooks) ? novo.hooks : [];
   return hv.every((h) => hn.some((n) => igualJson(h, n)));
 }
-const ehObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+// Um evento de ganchos: cada grupo de antes tem, depois, um grupo próprio que o
+// cobre, e nenhum gancho que entrou cita o hadouken.
+function eventoSoAcrescenta(antes, depois) {
+  if (!Array.isArray(antes) || !Array.isArray(depois)) return false;
+  const usados = new Set();
+  for (const g of antes) {
+    const i = depois.findIndex((n, j) => !usados.has(j) && grupoCobre(g, n));
+    if (i < 0) return false;
+    usados.add(i);
+  }
+  const antigos = antes.flatMap((g) => (ehObjeto(g) && Array.isArray(g.hooks) ? g.hooks : []));
+  const citaHadouken = (h) => /hadouken/i.test(JSON.stringify(h));
+  return depois.every((n) => ehObjeto(n) && Array.isArray(n.hooks)
+    && n.hooks.every((h) => antigos.some((v) => igualJson(v, h)) || !citaHadouken(h)));
+}
+
 export function soAcrescentaGanchos(input, lerAtual, ferramenta) {
   try {
-    if (!ehObj(input) || typeof lerAtual !== 'function') return false;
+    if (!ehObjeto(input) || typeof lerAtual !== 'function') return false;
     const atual = lerAtual();
     let texto;
     if (atual?.ok === true && typeof atual.texto === 'string') texto = atual.texto;
@@ -312,32 +328,13 @@ export function soAcrescentaGanchos(input, lerAtual, ferramenta) {
     if (depois === null) return false;
     const a = texto.trim() === '' ? { ok: true, valor: {} } : lerJsonTexto(texto);
     const d = lerJsonTexto(depois);
-    if (!a.ok || !d.ok || !ehObj(a.valor) || !ehObj(d.valor)) return false;
+    if (!a.ok || !d.ok || !ehObjeto(a.valor) || !ehObjeto(d.valor)) return false;
     for (const k of ['disableAllHooks', 'enabledPlugins']) if (!igualJson(chaveDe(a.valor, k), chaveDe(d.valor, k))) return false;
     const ha = chaveDe(a.valor, 'hooks') ?? {};
     const hd = chaveDe(d.valor, 'hooks') ?? {};
-    if (!ehObj(ha) || !ehObj(hd)) return false;
+    if (!ehObjeto(ha) || !ehObjeto(hd)) return false;
     if (igualJson(ha, hd)) return false; // nada de gancho mudou: não é este caso
-    for (const evento of Object.keys(hd)) {
-      const gd = hd[evento];
-      if (!Array.isArray(gd)) return false;
-      const gv = Object.hasOwn(ha, evento) ? ha[evento] : [];
-      if (!Array.isArray(gv)) return false;
-      const usados = new Set();
-      for (const g of gv) {
-        const i = gd.findIndex((n, j) => !usados.has(j) && grupoCobre(g, n));
-        if (i < 0) return false;
-        usados.add(i);
-      }
-      // Gancho que entrou de novo não pode citar o hadouken.
-      const antigos = gv.flatMap((g) => (ehObj(g) && Array.isArray(g.hooks) ? g.hooks : []));
-      for (const n of gd) {
-        if (!ehObj(n) || !Array.isArray(n.hooks)) return false;
-        for (const h of n.hooks) {
-          if (!antigos.some((v) => igualJson(v, h)) && /hadouken/i.test(desfazEscapesJson(JSON.stringify(h)))) return false;
-        }
-      }
-    }
+    for (const evento of Object.keys(hd)) if (!eventoSoAcrescenta(Object.hasOwn(ha, evento) ? ha[evento] : [], hd[evento])) return false;
     for (const evento of Object.keys(ha)) if (!Object.hasOwn(hd, evento)) return false;
     return true;
   } catch {

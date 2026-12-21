@@ -1,4 +1,4 @@
-import { numeroFinito } from '../base.js';
+import { dois, numeroFinito } from '../base.js';
 import { TOLERANCIA_JANELA_S } from '../util.js';
 
 // Agregados do aprendizado (spec aprendizado §3.1 e §4.1): nunca evento cru.
@@ -32,7 +32,6 @@ const PASSO_MAX = 10;
 const TOLERANCIA_MS = TOLERANCIA_JANELA_S * 1000;
 
 const pares = () => Array.from({ length: 24 }, () => [0, 0]);
-const dois = (n) => String(n).padStart(2, '0');
 
 export function aprendizadoVazio(agoraMs) {
   return { v: 1, desde: agoraMs, sessoes: 0, semanas: [], ritmo: { h5: pares(), d7: pares() }, janelas: { h5: [], d7: [], fable: [] } };

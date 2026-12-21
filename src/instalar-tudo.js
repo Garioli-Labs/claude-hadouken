@@ -11,7 +11,7 @@ import { lerJson } from './estado.js';
 import { instalarPainel, versaoDoPlugin } from './painel/instalar-painel.js';
 import { sincronizarShims } from './shim.js';
 import { ligarAtualizacao, marketplaceConhecido } from './instalar/atualizacao-auto.js';
-import { conferirSugeridas, criarClaude, ID_KIT, passoDedup, passoKit } from './instalar/claude-cli.js';
+import { conferirSugeridas, criarClaude, passoDedup, passoKit } from './instalar/claude-cli.js';
 import { lerAutos, lerRepos, lerTestadoDoKit } from './instalar/dedup.js';
 import { codigoDeSaida, formatarResumo, item } from './instalar/itens.js';
 
@@ -288,8 +288,8 @@ async function passoYuUx({ bash, kitPath, spawnar, plataforma, cwd }) {
 
 export async function instalarTudo(o) {
   const {
-    opcoes, rodar, versaoNode = process.versions.node, agoraMs = Date.now(), raizPlugin = RAIZ, ambiente = process.env,
-    perguntar = criarPerguntar(), plataforma = process.platform, escrever = (t) => process.stdout.write(t), deps = {},
+    opcoes, rodar, agoraMs = Date.now(), raizPlugin = RAIZ, ambiente = process.env,
+    perguntar = criarPerguntar(), plataforma = process.platform, deps = {},
   } = o;
   const {
     instalar = instalarPainel, sincronizar = sincronizarShims, aplicar = aplicarStatusline, ligarAuto = ligarAtualizacao,

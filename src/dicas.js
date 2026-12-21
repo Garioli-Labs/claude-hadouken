@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { idValido } from './base.js';
+import { ehObjeto, idValido } from './base.js';
 import { gravarJsonAtomico, lerJson } from './estado.js';
 import { dirConfigClaude } from './guarda/despacho.js';
 
@@ -19,7 +19,6 @@ const MD_LINHAS = 200;
 const MAIUSCULAS_MIN = 3;
 const FIM = ' (Para não ver dicas: /hadouken:config alertas.dicas desliga)';
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const ligada = (v) => typeof v === 'string' && /^(1|true|yes|on)$/i.test(v.trim());
 
 function lerTexto(arquivo) {

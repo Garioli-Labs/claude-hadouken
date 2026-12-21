@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ehObjeto } from '../base.js';
 import { lerJson } from '../estado.js';
 import { configSaude } from '../config/ler.js';
 import { lerTravaPid } from './trava-pid.js';
@@ -22,7 +23,6 @@ const OCIOSAS_MAX = 20;
 const CLASSES = new Set(['sistema', 'claude', 'hadouken', 'vscode', 'navegador', 'node-dev', 'outro']);
 const FONTES = ['processos', 'cpuCarga', 'cpuTemp', 'gpu', 'bateria', 'disco'];
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const naFaixa = (v, min, max) => (Number.isFinite(v) && v >= min && v <= max ? v : null);
 const bytes = (v) => naFaixa(v, 0, Number.MAX_SAFE_INTEGER);
 const fonte = (v) => (v === 'ok' || v === 'prazo' ? v : 'na');

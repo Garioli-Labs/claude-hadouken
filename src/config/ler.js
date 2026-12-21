@@ -1,11 +1,11 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs';
 import path from 'node:path';
+import { ehObjeto } from '../base.js';
 import { lerJson } from '../estado.js';
 import { lerAperto } from '../guarda/aperto.js';
-import { ARQ_CONFIG, CAMPOS, guardaDaConfig } from '../guarda/config.js';
+import { CAMPOS, guardaDaConfig } from '../guarda/config.js';
 import { roteamentoDaConfig } from '../roteamento/config.js';
 import { ITEM, ITENS, PARES } from './tabela.js';
+import { ARQ_CONFIG, CONFIG_MAX_BYTES, versaoConfig } from './trava.js';
 
 // Leitura e validação da configuração inteira (spec v0.5.3 VS Code §2.1).
 // A guarda e o roteamento seguem lidos pelos donos de hoje (guardaDaConfig,
@@ -14,13 +14,11 @@ import { ITEM, ITENS, PARES } from './tabela.js';
 // mesma regra: o que não passa usa o padrão e gera aviso de texto fixo.
 // Nunca lança.
 
-const CONFIG_MAX_BYTES = 64 * 1024;
 const HORA_MS = 3_600_000;
 const MIN_MS = 60_000;
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 // Só propriedade própria; numa lista, só índice dentro dela.
-function proprio(o, k) {
+export function proprio(o, k) {
   if (typeof k === 'number') return Array.isArray(o) && k < o.length ? o[k] : undefined;
   return ehObjeto(o) && Object.hasOwn(o, k) ? o[k] : undefined;
 }
@@ -77,21 +75,14 @@ function valoresDe(json) {
   return { valores, avisos };
 }
 
-// O JSON do config.json e a versão (sha256 dos bytes, 16 hex). Ausente:
-// null e 'ausente'; ilegível: null, 'ilegivel' e um aviso.
+// O JSON do config.json e a versão (versaoConfig, em trava.js). Ausente: null e
+// 'ausente'; ilegível: null, 'ilegivel' e um aviso. A versão é lida antes: se
+// outro gravar no meio, quem salvar recebe conflito em vez de passar por cima.
 function lerArquivo(dir) {
-  if (typeof dir !== 'string') return { json: null, versao: 'ausente', avisos: [] };
-  const arquivo = path.join(dir, ARQ_CONFIG);
-  const lido = lerJson(arquivo, CONFIG_MAX_BYTES);
-  if (!lido.ok) {
-    let existe = true;
-    try { fs.lstatSync(arquivo); } catch (e) { existe = !(e?.code === 'ENOENT' || e?.code === 'ENOTDIR'); }
-    return existe
-      ? { json: null, versao: 'ilegivel', avisos: ['config.json ilegível: usando os padrões'] }
-      : { json: null, versao: 'ausente', avisos: [] };
-  }
-  let versao = 'ilegivel';
-  try { versao = crypto.createHash('sha256').update(fs.readFileSync(arquivo)).digest('hex').slice(0, 16); } catch { /* fica ilegivel */ }
+  const versao = versaoConfig(dir);
+  if (versao === 'ausente') return { json: null, versao, avisos: [] };
+  const lido = versao === 'ilegivel' ? { ok: false } : lerJson(path.join(dir, ARQ_CONFIG), CONFIG_MAX_BYTES);
+  if (!lido.ok) return { json: null, versao: 'ilegivel', avisos: ['config.json ilegível: usando os padrões'] };
   return { json: lido.valor, versao, avisos: [] };
 }
 

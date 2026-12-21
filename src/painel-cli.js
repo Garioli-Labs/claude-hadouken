@@ -1,6 +1,6 @@
 import { combinarAgente, EFFORTS, gravarAgente, lerAgentes } from './agentes/config.js';
 import { PALETA, paletaEfetiva } from './agentes/paleta.js';
-import { dirDados } from './base.js';
+import { dirDados, ehObjeto } from './base.js';
 import { lerAvisoAfrouxadas, marcarAfrouxadasVistas } from './config/afrouxada.js';
 import { afrouxaOperacao, executarPedidoConfig, registrarAfrouxadas, SUPERFICIES_AFROUXAR } from './config/comando.js';
 import { validar } from './config/ler.js';
@@ -27,7 +27,6 @@ const INVALIDO = Object.freeze({ ok: false, motivo: 'invalido' });
 const SUPERFICIE = Object.freeze({ ok: false, motivo: 'superficie' });
 const ERRO = Object.freeze({ ok: false, motivo: 'erro' });
 const MUDOU = Object.freeze({ ok: false, motivo: 'mudou' });
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const idDeItem = (id) => typeof id === 'string' && Object.hasOwn(ITEM, id);
 // O aprendizado liga e desliga por outro caminho (baixa um binário, R-P5): não é item gravável.
 const gravavel = (id) => idDeItem(id) && id !== 'aprendizado.ligado';

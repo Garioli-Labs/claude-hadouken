@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { ehObjeto } from '../base.js';
 import { lerJson } from '../estado.js';
 
 // Dedup das dependências de terceiros do kit (spec v0.6.0, Fatia 1). Uma
@@ -19,7 +20,6 @@ const URL_GITHUB = /^(?:https?:\/\/(?:www\.)?github\.com\/|git@github\.com:)([^/
 // URL com esquema (inclui `C:`), SSH `git@` e caminho absoluto não são relativos.
 const NAO_RELATIVO = /^(?:[A-Za-z][A-Za-z0-9+.-]*:|git@|\/)/;
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const minusculo = (r) => (typeof r === 'string' && DONO_REPO.test(r) ? r.toLowerCase() : null);
 
 // A origem de um plugin, como `dono/repo[/subpasta]` em minúsculas, sem `./`

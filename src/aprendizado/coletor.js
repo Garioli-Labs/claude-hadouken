@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
-import { RENOMEAR_ESPERA_MS, RENOMEAR_TENTATIVAS, apagar, esperar, fechar, numeroFinito, renomearDeNovo, varrerTmpVelhos } from '../base.js';
+import { RENOMEAR_ESPERA_MS, RENOMEAR_TENTATIVAS, apagar, esperar, fechar, numeroFinito, renomearDeNovo, varrerTmpVelhos, ehObjeto } from '../base.js';
 import { gravarJsonAtomico } from '../estado.js';
 import { lerSemLink, lerTextoSemLink } from '../guarda/arquivo.js';
 import { memoriaDisponivel } from '../memoria.js';
@@ -64,7 +64,6 @@ const SUBINDO_VELHA = /^subindo\.lock\.[0-9a-f]{32}\.velha$/;
 const CONFIG_TMP = /^config\.yaml\.\d{1,10}\.\d{1,15}\.\d{1,10}\.tmp$/;
 
 const ehWin = (plataforma) => plataforma === 'win32';
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const nomeBinario = (plataforma) => (ehWin(plataforma) ? NOME_BINARIO.win32 : NOME_BINARIO.posix);
 const membro = (plataforma) => (ehWin(plataforma) ? MEMBRO_TAR.win32 : MEMBRO_TAR.posix);
 const falhaExtrair = () => ({ ok: false, motivo: 'extrair' });

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { gravarJsonAtomico } from '../estado.js';
-import { esperar, numeroFinito, renomearDeNovo } from '../base.js';
+import { dois, ehObjeto, esperar, numeroFinito, renomearDeNovo } from '../base.js';
 import { lerSemLink } from '../guarda/arquivo.js';
 import { anexarEvento, detalheValido } from '../guarda/registros.js';
 
@@ -23,7 +23,14 @@ export const ARQ_AFROUXADA_AVISAR = 'config-afrouxada-avisar.json';
 // apagava o alvo registrado entre a leitura e a remoção.
 const ARQ_TRAVA_AVISAR = 'config-afrouxada-avisar.lock';
 const TRAVA_VENCIDA_MS = 10_000;
+// A espera é por dono: trava trocando de mão é fila andando, e desistir ali grava
+// por cima de quem está com ela. A espera extra da fila é uma só para as chamadas
+// seguidas do processo: o /hadouken:config pega a trava duas vezes, e 2 + 2 + 4
+// cabem nos 10 s do hook. Volta inteira depois de FILA_RENOVA_MS sem uso.
 const TRAVA_ESPERA_MS = 2_000;
+const TRAVA_FILA_MS = 4_000;
+const FILA_RENOVA_MS = 10_000;
+const fila = { restaMs: TRAVA_FILA_MS, usadaEmMs: 0 };
 const TRAVA_PASSO_MS = 10;
 const AVISAR_MAX_BYTES = 16 * 1024;
 const ALVOS_MAX = 64;
@@ -38,7 +45,6 @@ const DESCONHECIDA = 'desconhecida';
 // pasta, link, acima do teto): texto fixo, nada do que estava lá.
 export const LINHA_ILEGIVEL = 'hadouken: o aviso de config afrouxada está ilegível; revise com /hadouken:config.';
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const dataValida = (s) => typeof s === 'string' && Number.isFinite(Date.parse(s));
 const ehAlvo = (a) => ehObjeto(a) && typeof a.alvo === 'string' && ALVO.test(a.alvo)
   && Array.isArray(a.superficies) && a.superficies.length >= 1 && a.superficies.length <= SUPERFICIES_MAX
@@ -72,11 +78,25 @@ const maisImportante = (a, b) => prioridade(a.alvo) - prioridade(b.alvo) || Date
 // EACCES ou EBUSY em vez de EEXIST: a trava está de saída, e vale esperar.
 const saindo = (e) => process.platform === 'win32' && renomearDeNovo(e, 1);
 
-// Pega a trava do aviso, esperando até TRAVA_ESPERA_MS; vencida em 10 s (de
-// processo que morreu). Devolve a função que a solta, ou null se não veio.
+// Pega a trava do aviso, esperando até TRAVA_ESPERA_MS por dono e, com a fila
+// andando, o que resta de TRAVA_FILA_MS além da primeira espera; vencida em 10 s (de processo que morreu). Devolve a função que a solta, ou null se não veio.
 function pegarTravaAviso(dir) {
-  const arquivo = path.join(dir, ARQ_TRAVA_AVISAR);
-  const limite = Date.now() + TRAVA_ESPERA_MS;
+  const fimDaEspera = Date.now() + TRAVA_ESPERA_MS;
+  if (Date.now() - fila.usadaEmMs > FILA_RENOVA_MS) fila.restaMs = TRAVA_FILA_MS;
+  try {
+    return esperarTrava(path.join(dir, ARQ_TRAVA_AVISAR), dir, fimDaEspera, fimDaEspera + fila.restaMs);
+  } finally {
+    const extraMs = Date.now() - fimDaEspera;
+    if (extraMs > 0) {
+      fila.restaMs = Math.max(0, fila.restaMs - extraMs);
+      fila.usadaEmMs = Date.now();
+    }
+  }
+}
+
+function esperarTrava(arquivo, dir, fimDaEspera, fimDaFila) {
+  let limite = fimDaEspera;
+  let dono = null;
   let criouPasta = false;
   for (;;) {
     try {
@@ -95,6 +115,9 @@ function pegarTravaAviso(dir) {
           fs.rmSync(arquivo, { force: true });
           continue;
         }
+        const atual = `${info.ino}:${info.mtimeMs}`;
+        if (dono !== null && atual !== dono) limite = Math.min(Date.now() + TRAVA_ESPERA_MS, fimDaFila);
+        dono = atual;
       } catch { /* a trava saiu entre o open e o lstat: tenta de novo */ }
       if (Date.now() >= limite) return null;
       esperar(TRAVA_PASSO_MS);
@@ -148,7 +171,6 @@ export function registrarAfrouxada(dir, superficie, alvo, agoraMs) {
   }
 }
 
-const dois = (n) => String(n).padStart(2, '0');
 // dd/mm HH:MM no fuso local.
 const quando = (iso) => {
   const d = new Date(iso);

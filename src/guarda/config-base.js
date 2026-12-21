@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { gravarJsonAtomico, lerLimitado } from '../estado.js';
-import { caminhoDoAmbiente, idValido, instante, numeroFinito } from '../base.js';
+import { caminhoDoAmbiente, ehObjeto, idValido, instante, numeroFinito } from '../base.js';
 import { lerSemLink } from './arquivo.js';
 import { caminhoComparavel } from './caminho.js';
 
@@ -63,7 +63,6 @@ const NOMES_SETTINGS = Object.freeze(['settings.json', 'settings.local.json']);
 const CAMINHO_MAX = 4096;
 const HEX64 = /^[0-9a-f]{64}$/;
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const absoluto = (p) => typeof p === 'string' && p.length > 0 && p.length <= CAMINHO_MAX && path.isAbsolute(p);
 // Só propriedade própria; ausente vale null, como o null explícito.
 const campoDe = (v, k) => (ehObjeto(v) && Object.hasOwn(v, k) ? v[k] : null);

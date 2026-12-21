@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { ehObjeto } from '../base.js';
 import { caminhoCmd, caminhoSeguro } from '../painel/instalar-painel.js';
 import { avaliarDependencias, dependenciasDoManifesto, TERCEIROS_KIT } from './dedup.js';
 import { item, SUGERIDAS } from './itens.js';
@@ -24,7 +25,6 @@ const PRAZO_LISTA_MS = 60_000;
 const ARG = /^[A-Za-z0-9@._:/=-]+$/;
 const VERSAO = /^\d{1,9}\.\d{1,9}\.\d{1,9}$/;
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const versao = (v) => (typeof v === 'string' && VERSAO.test(v) ? v : '?');
 const casaPadrao = () => {
   try {

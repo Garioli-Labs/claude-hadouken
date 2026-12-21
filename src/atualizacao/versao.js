@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { apagar, fechar } from '../base.js';
+import { apagar, ehObjeto, fechar } from '../base.js';
 import { gravarJsonAtomico, lerJson } from '../estado.js';
 import { lerConfiguracao } from '../config/ler.js';
 
@@ -24,7 +24,6 @@ const TRAVA_VENCIDA_MS = 30_000;
 const RESPOSTA_MAX_BYTES = 256 * 1024;
 const TAG = /^v(\d{1,4})\.(\d{1,4})\.(\d{1,4})$/;
 const VERSAO = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/;
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 const buscarPadrao = (url, opcoes) => fetch(url, opcoes);
 
@@ -128,7 +127,7 @@ async function consultar(buscar) {
   return { versao: m ? `${Number(m[1])}.${Number(m[2])}.${Number(m[3])}` : null };
 }
 
-export async function talvezConsultarVersao({ forcar = false, agoraMs = Date.now(), buscar = buscarPadrao, dir, raizPlugin } = {}) {
+export async function talvezConsultarVersao({ forcar = false, agoraMs = Date.now(), buscar = buscarPadrao, dir } = {}) {
   let trava = null;
   try {
     if (typeof dir !== 'string' || dir === '' || !Number.isFinite(agoraMs)) return { motivo: 'falhou' };

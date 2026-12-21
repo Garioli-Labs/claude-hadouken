@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { caminhoDoAmbiente } from '../base.js';
+import { caminhoDoAmbiente, ehObjeto } from '../base.js';
 import { lerJson } from '../estado.js';
 import { MOTIVOS_PAINEL } from '../hooks/linha-estado.js';
 
@@ -9,7 +9,6 @@ import { MOTIVOS_PAINEL } from '../hooks/linha-estado.js';
 // carrega em toda sessão, e o instalador (vsix, zlib) fica de fora. Só motivo
 // da lista fixa; qualquer outra coisa é null. Nunca lança.
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 export function falhaPendente(opcoes) {
   try {

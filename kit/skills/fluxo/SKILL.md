@@ -7,9 +7,9 @@ description: Qual skill usar agora — o mapa do hadouken-kit entre superpowers,
 
 O **superpowers** cuida do processo. O **Matt Pocock** entra onde o superpowers não tem equivalente. Cada duplicata tem um dono só.
 
-Este mapa é referência, não roteiro: nenhuma etapa é obrigatória. Use uma skill quando ela melhora o resultado da tarefa, sem esperar o usuário pedir pelo nome; tarefa pequena ou já clara vai direto. Em trabalho que o mapa não cobre (desenho técnico, planilha, texto), siga o método próprio da tarefa.
+Este mapa é referência, não roteiro: nenhuma etapa é obrigatória. Use uma skill quando ela melhora o resultado da tarefa, sem esperar o usuário pedir pelo nome; tarefa pequena ou já clara vai direto. Em trabalho que o mapa não cobre (modelagem, planilha, texto), siga o método próprio da tarefa.
 
-Desde a v0.5.9 o instalador só sugere as skills de terceiros (superpowers, Matt Pocock, poka-yoke, fullstack, UI/UX). Use cada uma **se estiver instalada**; sem ela, siga sem, e só sugira instalar se o usuário perguntar.
+Desde a v0.5.9 o instalador só sugere as skills de terceiros (superpowers, Matt Pocock, poka-yoke). Use cada uma **se estiver instalada**; sem ela, siga sem, e só sugira instalar se o usuário perguntar.
 
 As citadas com `/` (`/mattpocock-skills:...`) têm `disable-model-invocation` no autor: o modelo não as aciona. No momento delas, sugira ao usuário digitar o comando, com uma linha dizendo por quê; não leia o SKILL.md à mão para contornar a escolha do autor.
 
@@ -32,7 +32,7 @@ A régua de desenvolvimento que vale na sessão vem no texto do SessionStart do 
 | Mutação | `hadouken-kit:mutacao` no fim da frente, antes do PR | — |
 | Auditoria do diff | agente `hadouken:auditor`, mesmo critério da auditoria da spec | segunda rodada só se a spec mudou materialmente |
 | Melhorar o sistema | `/mattpocock-skills:improve-codebase-architecture` quando o mesmo atrito se repete; `poka-yoke:retro` depois de incidente | `/mattpocock-skills:retro` no fim de uma sessão de código, para ajustar o ambiente do agente (não o código) |
-| Especialidades | web: `hadouken-kit:yu-ux-web-expert` (prevalece sobre `ui-ux-pro-max`); segurança: `poka-yoke:audit`, `poka-yoke:authz`, `security-review`; grafo do código: `hadouken-kit:graphify`; binário/APK/firmware: REA (plugin `hadouken-rea`) | — |
+| Especialidades | web: `hadouken-kit:yu-ux-web-expert`; segurança: `poka-yoke:audit`, `poka-yoke:authz`, `security-review`; grafo do código: `hadouken-kit:graphify`; binário/APK/firmware: REA (plugin `hadouken-rea`) | — |
 
 ## Os momentos do Matt Pocock
 

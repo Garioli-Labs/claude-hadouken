@@ -5,8 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  absolutoCompleto, apagar, DATA_MAX_MS, esperar, instante, numeroFinito, RENOMEAR_ESPERA_MS, RENOMEAR_TENTATIVAS,
-  renomearDeNovo, varrerTmpVelhos,
+  absolutoCompleto, apagar, DATA_MAX_MS, ehObjeto, esperar, instante, numeroFinito, RENOMEAR_ESPERA_MS, RENOMEAR_TENTATIVAS, renomearDeNovo, varrerTmpVelhos,
 } from '../base.js';
 import { caminhoAceito } from '../configuracao.js';
 import { gravarJsonAtomico, lerJson } from '../estado.js';
@@ -80,7 +79,6 @@ function apagarVsixAntigos(pasta, atual) {
   }
 }
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const falha = (motivo) => ({ ok: false, motivo });
 const dirValido = (dir) => typeof dir === 'string' && dir.length > 0 && !dir.includes('\0') && path.isAbsolute(dir);
 const agoraValido = (ms) => numeroFinito(ms) && Math.abs(ms) <= DATA_MAX_MS;

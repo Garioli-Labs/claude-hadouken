@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { ehObjeto } from '../base.js';
 import { gravarJsonAtomico, lerJson } from '../estado.js';
 
 // A trava, a versão e o backup do config.json (spec v0.7.0 §4.1, Fatia 3).
@@ -20,7 +21,6 @@ export const ARQ_CONFIG = 'config.json';
 export const CONFIG_MAX_BYTES = 64 * 1024;
 const BACKUPS = 3;
 const BACKUP = /^config\.json\.bak-\d{8}T\d{9}$/;
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 // A versão do config.json: 'ausente', 'ilegivel' ou o sha256 dos bytes (16
 // hex). A mesma regra de lerConfiguracao(dir).versao (config/ler.js).
@@ -47,15 +47,13 @@ const ARQ_TRAVA_CONFIG = 'config.json.lock';
 const TRAVA_CONFIG_VENCIDA_MS = 10_000;
 export function pegarTravaConfig(dir, agoraMs) {
   const arquivo = path.join(dir, ARQ_TRAVA_CONFIG);
-  let criouPasta = false;
   for (let tentativa = 0; tentativa < 2; tentativa++) {
     try {
       fs.closeSync(fs.openSync(arquivo, 'wx'));
       return () => fs.rmSync(arquivo, { force: true });
     } catch (e) {
-      if (!criouPasta && (e?.code === 'ENOENT' || e?.code === 'ENOTDIR')) {
+      if (e?.code === 'ENOENT' || e?.code === 'ENOTDIR') {
         // Pasta de dados ainda não existe (primeira gravação): cria e tenta de novo, uma vez.
-        criouPasta = true;
         try {
           fs.mkdirSync(dir, { recursive: true });
           fs.closeSync(fs.openSync(arquivo, 'wx'));

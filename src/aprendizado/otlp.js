@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fechar, numeroFinito } from '../base.js';
+import { ehObjeto, fechar, numeroFinito } from '../base.js';
 import { MODELO_VALIDO } from '../guarda/registros.js';
 import { effortValido } from '../util.js';
 
@@ -63,7 +63,6 @@ const INDICE_CHAVE_LOG = new Map(CHAVES_LOG.map((k, i) => [k, i]));
 const EVENTOS = new Set([NOMES.eventoPedido, NOMES.eventoErro, NOMES.eventoFerramenta]);
 const PREFIXO_EVENTO = 'claude_code.';
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 // Quantos itens de uma lista são lidos (os `max` primeiros); não lista, 0.
 const tamanho = (v, max) => (Array.isArray(v) ? Math.min(v.length, max) : 0);
 

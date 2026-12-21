@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { gravarJsonAtomico } from '../estado.js';
-import { instante, numeroFinito } from '../base.js';
+import { ehObjeto, instante, numeroFinito } from '../base.js';
 import { lerSemLink } from './arquivo.js';
 
 // Trava da guarda (spec v0.4.0 §5.3 e §4.5). Um gatilho que dispara grava a
@@ -18,7 +18,6 @@ export const GUARDA_MAX_BYTES = 16 * 1024;
 export const CHAVES_TRAVA = Object.freeze(['five_hour', 'seven_day', 'fable', 'fable-despachos']);
 const GATILHOS = new Set(['G1', 'G2', 'G3', 'G4', 'G6', 'G7']);
 const VERSAO = 1;
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 export const travasVazias = () => ({ five_hour: null, seven_day: null, fable: null, 'fable-despachos': null });
 

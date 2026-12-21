@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import { ehObjeto } from '../base.js';
 
 // O fim do transcript (spec roteamento §7): as últimas respostas do
 // assistente da thread principal, com o que as otimizações e as sugestões de
@@ -18,7 +19,6 @@ const texto = (v) => (typeof v === 'string' ? v : null);
 const linhas = (t) => (t === null ? 0 : t.split('\n').length);
 const LINHA_LIDA = /^\s*\d+→/;
 const EXIT = /exit code (-?\d+)/i;
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 async function lerFim(arquivo, maxBytes) {
   const st = await fs.promises.lstat(arquivo);

@@ -1,3 +1,4 @@
+import { ehObjeto } from '../base.js';
 import { LINHA_SEM_LEITURA_NUNCA, linhaSemLeitura } from '../alerta.js';
 import { horaLocal, quandoLocal, janelaValida, numeroFinito, milhar } from '../util.js';
 import { fraseEsgota } from '../uso/frase.js';
@@ -47,7 +48,6 @@ const MOTIVOS_SHIM = new Set([
 // relógio e diretório de dados já foram conferidos pelo hook antes.
 const MOTIVOS_REGISTRO = new Set(['invalido', 'pasta', 'criar', 'inesperado']);
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const pct = (x) => `${Math.floor(x)}%`;
 const motivoFixo = (motivo, lista) => (typeof motivo === 'string' && lista.has(motivo) ? motivo : 'erro');
 

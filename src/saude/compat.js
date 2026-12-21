@@ -1,3 +1,4 @@
+import { ehObjeto } from '../base.js';
 import { AMBIGUO, OUTROS, ROTULO_PLUGIN } from '../custo-hooks.js';
 
 // Compatibilidade e conflitos (spec v0.5.5 §6.G e §6.H). Puro: as leituras
@@ -19,7 +20,6 @@ const AVISO_MAX = 300;
 const MATCHER_MAX = 512;
 const VERSAO = /^v?(\d{1,6})(?:\.(\d{1,6}))?(?:\.(\d{1,6}))?(?:[-+][0-9A-Za-z.-]{0,40})?$/;
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 // 'v18.19.0' → [18, 19, 0] e '18.19.0'; '>=20' → [20, 0, 0] e '20'; o resto, null.
 function versao(texto) {

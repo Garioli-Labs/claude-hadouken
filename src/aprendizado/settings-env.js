@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
+import { ehObjeto } from '../base.js';
 import { bloqueioDeEscrita, gravarSettings, lerSettings } from '../configuracao.js';
 import { HOST, PORTA } from './config-coletor.js';
 
@@ -40,7 +41,6 @@ export const OUTROS_ENDPOINTS = Object.freeze([
 ]);
 const DESLIGADO = new Set(['', '0', 'false', 'no', 'off']);
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const falha = (motivo) => ({ ok: false, motivo });
 const valorDe = (obj, k) => (ehObjeto(obj) && Object.hasOwn(obj, k) ? obj[k] : undefined);
 const arquivoValido = (a) => typeof a === 'string' && a.length > 0 && !a.includes('\0') && path.isAbsolute(a);

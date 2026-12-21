@@ -1,3 +1,5 @@
+import { ehObjeto } from '../base.js';
+
 // Sessões do Claude paradas (plano v0.5.6, decisões 8 a 10). Puro: o coletor
 // passa a leitura anterior (com as ociosas dela) e a nova, e grava o
 // resultado em saude.json como `ociosas`. Uma sessão está parada enquanto o
@@ -12,7 +14,6 @@ const PARADA_MIN_MS = 30 * 60_000;
 const SALTO_MAX_MS = 2 * 3600_000;
 const ITENS_MAX = 20;
 
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const inteiroNaoNeg = (v) => Number.isInteger(v) && v >= 0;
 const TEMPO_PS = /^(?:(\d{1,4})-)?(?:(\d{1,3}):)?(\d{1,3}):(\d{1,2})(?:\.(\d{1,3}))?$/;
 

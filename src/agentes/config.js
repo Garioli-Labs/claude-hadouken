@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import { ehObjeto } from '../base.js';
 import { lerJson } from '../estado.js';
 import { gravarConfigTravado } from '../config/trava.js';
 import { ARQ_CONFIG } from '../guarda/config.js';
@@ -22,7 +23,6 @@ export const ausente = (v) => v === undefined || v === null || v === '';
 const NOMES = new Set(PALETA.map((p) => p.nome));
 const NOME_NO_AVISO = /^[A-Za-z0-9_-]{1,64}$/;
 const AVISO_LEITURA = 'não consegui ler agentes em config.json';
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 const CAMPOS = Object.freeze([
   ['model', (v) => typeof v === 'string' && MODELS.has(v)],

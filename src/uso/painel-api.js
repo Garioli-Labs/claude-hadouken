@@ -92,7 +92,7 @@ export async function desfazer(token, opcoes) {
 export async function talvezConsultarVersao(opcoes) {
   try {
     const { talvezConsultarVersao: consultar } = await import('../atualizacao/versao.js');
-    return await consultar({ forcar: opcoes?.forcar === true, dir: dirDados(), raizPlugin: RAIZ_PLUGIN });
+    return await consultar({ forcar: opcoes?.forcar === true, dir: dirDados() });
   } catch {
     return { motivo: 'falhou' };
   }

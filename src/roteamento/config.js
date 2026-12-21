@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { ehObjeto } from '../base.js';
 import { lerJson } from '../estado.js';
 import { gravarConfigTravado } from '../config/trava.js';
 import { ARQ_CONFIG } from '../guarda/config.js';
@@ -14,7 +15,6 @@ export const PADRAO_ROTEAMENTO = Object.freeze({
   otimizacoes: Object.freeze({ leiturasRepetidas: true, saidaGrande: true, mcpOciosos: true, contextoFixo: true }),
   subir: Object.freeze({}),
 });
-const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const proprio = (o, k) => (ehObjeto(o) && Object.hasOwn(o, k) ? o[k] : undefined);
 const copia = () => ({ ...PADRAO_ROTEAMENTO, otimizacoes: { ...PADRAO_ROTEAMENTO.otimizacoes }, subir: {} });
 export const AGENTE_SUBIDA = /^[A-Za-z0-9][A-Za-z0-9:_-]{0,63}$/;

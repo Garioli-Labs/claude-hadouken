@@ -1,4 +1,4 @@
-import { numeroFinito, DATA_MAX_MS } from '../base.js';
+import { numeroFinito, DATA_MAX_MS, dois } from '../base.js';
 import { avancarUteis, minutosUteis } from '../janela.js';
 import { REGRAS_JANELA } from '../previsao.js';
 
@@ -16,7 +16,6 @@ const SETE_DIAS_MS = 7 * 24 * HORA_MS;
 // Abaixo disto, "por volta das HH:MM"; daí em diante, o período do dia.
 const PERTO_MS = 6 * HORA_MS;
 const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
-const dois = (n) => String(n).padStart(2, '0');
 
 // Instante que o Date representa (finito e dentro da faixa do ECMAScript).
 const instanteValido = (ms) => numeroFinito(ms) && Math.abs(ms) <= DATA_MAX_MS;
