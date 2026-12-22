@@ -1,7 +1,11 @@
 {
   "hooks": {
     "SessionStart": [
-      { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/src/hooks/session-start.js\"", "timeout": 5 } ] }
+      { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/src/hooks/session-start.js\"", "timeout": 5 } ] },
+      { "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/praticas-inicio.js"], "timeout": 5 } ] }
+    ],
+    "SubagentStart": [
+      { "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/praticas-agente.js"], "timeout": 5 } ] }
     ],
     "UserPromptSubmit": [
       { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/src/hooks/prompt-submit.js\"", "timeout": 10 } ] }
@@ -14,6 +18,7 @@
         "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/guarda-despacho.js"], "timeout": 10 } ] },
       { "matcher": "Bash",
         "hooks": [
+          { "type": "command", "if": "Bash(*.catraca*)", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/freio-catraca.js"], "timeout": 5 },
           { "type": "command", "if": "Bash(claude *)", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/guarda-filha.js"], "timeout": 10 },
           { "type": "command", "if": "Bash(npx *)", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/guarda-filha.js"], "timeout": 10 },
           { "type": "command", "if": "Bash(node *)", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/guarda-filha.js"], "timeout": 10 },
@@ -25,6 +30,7 @@
         ] },
       { "matcher": "PowerShell",
         "hooks": [
+          { "type": "command", "if": "PowerShell(*.catraca*)", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/freio-catraca.js"], "timeout": 5 },
           { "type": "command", "if": "PowerShell(claude *)", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/guarda-filha.js"], "timeout": 10 },
           { "type": "command", "if": "PowerShell(npx *)", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/guarda-filha.js"], "timeout": 10 },
           { "type": "command", "if": "PowerShell(node *)", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/guarda-filha.js"], "timeout": 10 },
@@ -37,6 +43,7 @@
         ] },
       { "matcher": "Write",
         "hooks": [
+          { "type": "command", "if": "Write(//**/.catraca/base.json)", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/freio-catraca.js"], "timeout": 5 },
           { "type": "command", "if": "Write(~/.claude/hadouken/**)", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/guarda-arquivos.js"], "timeout": 10 },
           { "type": "command", "if": "Write(~/.claude/settings.json)", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/guarda-arquivos.js"], "timeout": 10 },
           { "type": "command", "if": "Write(~/.claude/settings.local.json)", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/guarda-arquivos.js"], "timeout": 10 },
@@ -46,6 +53,7 @@
         ] },
       { "matcher": "Edit",
         "hooks": [
+          { "type": "command", "if": "Edit(//**/.catraca/base.json)", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/freio-catraca.js"], "timeout": 5 },
           { "type": "command", "if": "Edit(~/.claude/hadouken/**)", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/guarda-arquivos.js"], "timeout": 10 },
           { "type": "command", "if": "Edit(~/.claude/settings.json)", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/guarda-arquivos.js"], "timeout": 10 },
           { "type": "command", "if": "Edit(~/.claude/settings.local.json)", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/guarda-arquivos.js"], "timeout": 10 },
@@ -55,6 +63,7 @@
         ] },
       { "matcher": "MultiEdit",
         "hooks": [
+          { "type": "command", "if": "MultiEdit(//**/.catraca/base.json)", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/freio-catraca.js"], "timeout": 5 },
           { "type": "command", "if": "MultiEdit(~/.claude/hadouken/**)", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/guarda-arquivos.js"], "timeout": 10 },
           { "type": "command", "if": "MultiEdit(~/.claude/settings.json)", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/guarda-arquivos.js"], "timeout": 10 },
           { "type": "command", "if": "MultiEdit(~/.claude/settings.local.json)", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/guarda-arquivos.js"], "timeout": 10 },
@@ -72,6 +81,10 @@
       { "matcher": "CronCreate|ScheduleWakeup|RemoteTrigger|mcp__.*([Cc][Rr][Oo][Nn]|[Ss][Cc][Hh][Ee][Dd][Uu][Ll][Ee]|[Tt][Rr][Ii][Gg][Gg][Ee][Rr]|[Tt][Aa][Ss][Kk]).*",
         "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/guarda-agenda.js"], "timeout": 10 } ] }
     ],
+    "PostToolUse": [
+      { "matcher": "Agent|Task",
+        "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/modelo-do-agente.js"], "timeout": 5 } ] }
+    ],
     "UserPromptExpansion": [
       { "matcher": "hadouken:liberar",
         "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/liberar.js"], "timeout": 10 } ] },
@@ -81,6 +94,8 @@
         "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/limites.js"], "timeout": 10 } ] },
       { "matcher": "hadouken:config",
         "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/config.js"], "timeout": 10 } ] },
+      { "matcher": "hadouken:catraca-ci",
+        "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/catraca-ci.js"], "timeout": 90 } ] },
       { "matcher": "hadouken:saude",
         "hooks": [ { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/hooks/saude.js"], "timeout": 10 } ] }
     ],

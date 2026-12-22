@@ -183,7 +183,7 @@ The complete plugin has four subprojects, each with its own spec, plan and revie
 
 | Subproject | What it does | Status |
 |---|---|---|
-| **A. Usage reader** | Status bar, VS Code panel, notices, guard and report. | **v0.8.3** (this one) |
+| **A. Usage reader** | Status bar, VS Code panel, notices, guard and report. | **v0.9.0** (this one) |
 | B. Router | Dynamic session launcher, fixed main agent, agents per model × effort, injected rules and a divergence check against the project's rules. | Planned |
 | C. Planner | Session and week planning from the project plan and the measured cost per task. | Planned |
 | D. GitHub guards | Guards for pushes and for CI on documentation-only changes, plus improvement suggestions. | Planned |
@@ -203,7 +203,8 @@ The complete plugin has four subprojects, each with its own spec, plan and revie
 - **v0.7.0** = `/hadouken:config` as the central entry for configuration (panel in the terminal and typed form, with `agentes` and `janela` inside; `/hadouken:limites` numeric only) and the session id on the bar, with five boxes to choose what it shows.
 - **v0.8.0** = quality first. Quota warns and does not interrupt; usage, pace and RAM notices go to you only, outside Claude's context; routing informs instead of blocking; the kit's ruler (1.4.0) becomes an optional summary; your requests go back to Claude after each conversation summary; the context limit is in sight; and the [best practice](Best-practices) tips and guide arrive, with the advisor. Read the [breaking changes](#breaking-changes-in-080).
 - **v0.8.1 and v0.8.2** (no release of their own; they ship with 0.8.3) = a leaner kit: `fullstack-dev-skills` and `ui-ux-pro-max` are no longer suggested (if you already have them, they stay).
-- **v0.8.3** (this one) = cleaner code, measured: the loosened-settings notice no longer loses records with many sessions at once, two clicks on update open a single terminal, and the `implementador` and `revisor` agents look for what already exists before accepting new code (see [Best practices](Best-practices#the-code)).
+- **v0.8.3** = cleaner code, measured: the loosened-settings notice no longer loses records with many sessions at once, two clicks on update open a single terminal, and the `implementador` and `revisor` agents look for what already exists before accepting new code (see [Best practices](Best-practices#the-code)).
+- **v0.9.0** (this one) = code quality. Claude and its agents inherit the practices of well-known authors, with cards explaining the one used; the ratchet tells you when a commit makes the code worse and, if you want, blocks it in the PR; and hadouken checks that agents run on the newest model (see [Code quality](Code-quality)).
 - **v1.0** = A + B + C + D.
 
 ### Breaking changes in 0.8.0

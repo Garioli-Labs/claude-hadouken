@@ -1,0 +1,72 @@
+// Casos difíceis de TypeScript: tipos que parecem expressão e o contrário.
+import type { Tipo } from './tipo.js';
+import { type Outro, valor } from './misto.js';
+import { type So, type Tipos } from './so-tipos.js';
+import type from './type.js';
+import velho = require('./velho.js');
+export type { Tipo } from './tipo.js';
+export type Apelido<T = {}> = T extends infer U extends string ? `x${U}` : T extends (...a: infer A) => infer R ? [A, R] : never;
+type Mapa<T> = { readonly [K in keyof T as `get${string & K}`]?: T[K] } & { -readonly [K in keyof T]-?: T[K][] };
+type Tupla = [a: string, b?: number, ...resto: Array<Map<string, Set<number>>>];
+type Fn = new (...a: any[]) => abstract new () => void;
+type Uniao =
+  | { a: 1; b(x: number): void; get c(): string; (x: string): void; new <T>(x: T): T }
+  | typeof import('./x.js')
+  | (string | number)[]
+  | -1;
+interface Base<in out T> extends Array<T>, Tipo { [k: string]: any; readonly a?: T, m?(): asserts this is T }
+declare module 'fora' { export function semCorpo(a: string): void; const x: number }
+declare global { interface Window { x: 1 } }
+declare function declarada(a: number, b: string): asserts a is 1;
+declare const nada: unique symbol;
+enum Cor { A = 1 << 2, B = 'x'.length, 'C-D' = A || B }
+declare const enum Const { A }
+namespace N.M { export const f = (x: number) => x ? 1 : 2; }
+abstract class Classe<T extends object = {}> extends Pai.Filho<T> implements Base<T>, Tipo {
+  private readonly a: string = 'x';
+  declare b: number;
+  static #c?: Map<string, () => void> = new Map<string, () => void>();
+  d!: T;
+  [k: string]: any;
+  abstract e(): void;
+  protected abstract get f(): number;
+  constructor(private x = 1, public readonly y?: string, @Dec() z: T = null!) { super(); }
+  sobre(a: string): void;
+  sobre(a: number): void;
+  sobre(this: void, a: any) { if (a) return; }
+  comThis(this: Classe<T>, a?: number): this is Tipo { return a! > 1 && !!a; }
+  @Dec({ a: () => 1 })
+  @Outro.dec
+  async decorado<K extends keyof T>(@Dec() k: K, ...r: T[K][]): Promise<T[K]> {
+    return (await this.d)?.[k] as unknown as T[K];
+  }
+  @Dec() [valor](a: number) { return a; }
+  override accessor g = 1;
+}
+@Dec()
+export default class Decorada { @Dec() private p = (a: number): number => a || 1; }
+
+const comRetorno = (a: number, b?: string): Promise<string> => a ? b as any : null;
+const generica = <T,>(a: T): a is NonNullable<T> => a != null;
+const asyncGenerica = async <T extends object>(a: T, { b = 1 }: { b?: number } = {}) => a satisfies object;
+const devolveFuncao = (a: number): ((b: number) => (c: number) => void) => { return () => () => { if (a) a; }; };
+const ternarios = (a: any, b: any, c: any, d: any) => {
+  const x = a ? (b) : c => d;
+  const y = a ? (b, c) : (d);
+  const z = a ? (b): any => c : d;
+  const w = a ? f((q): number => q) : d;
+  return x && (y as boolean) && z! && (w satisfies any && d);
+};
+const compara = (a: number, b: number, c: number) => a < b || b > c && a < (b >> 1) && (a >>> 2) >= c;
+const chama = f<string>('x') + g<number>`t` + (h < 1 > (2));
+const instancia = f<string>;
+const velhoTipo = <any>chama && (<T>(x: T) => x);
+const nega = (a: any) => { a! = 1; a!.b!.c![0]!(); return a!; };
+function sobrecarga(a: string): void;
+function sobrecarga(a?: any, ...b: any[]) { let x!: number, y: typeof a.b<string> = 1; for (const k of b as any[]) k; return x }
+function predicado(x: unknown): asserts x { type T = string; let type = 1; type = 2; interface I {} abstract class A {} }
+const objeto = { m<T>(a: T): T { return a; }, async *g(): AsyncGenerator<number> {}, get x(): number { return 1; }, f: <T>(a: T) => a };
+using = 1; type = 2; declare = 3; namespace = 4; abstract = 5;
+let menor = a < b, maior = c > (d);
+label: for (const x of <any[]>[]) { if (x) continue label; }
+

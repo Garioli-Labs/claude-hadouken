@@ -1,0 +1,29 @@
+export const outro = 1;
+
+/* comentário e espaço não contam */
+export function calcular(itens, taxa) {
+  let total = 0;
+  for (const item of itens) { // igual
+    if (item.preco > 0 && item.quantidade > 0) {
+      total += item.preco * item.quantidade;
+
+    } else {
+      total -= item.desconto ?? 0;
+    }
+  }
+  return total * (1 + taxa) + outro;
+}
+
+export const curto = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32];
+
+export function deNovo(itens, taxa) {
+  let total = 0;
+  for (const item of itens) {
+    if (item.preco > 0 && item.quantidade > 0) {
+      total += item.preco * item.quantidade;
+    } else {
+      total -= item.desconto ?? 0;
+    }
+  }
+  return total * (1 + taxa);
+}

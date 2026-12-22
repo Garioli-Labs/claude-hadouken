@@ -387,7 +387,7 @@ test('skill e hooks.json de hadouken:config', () => {
   const skill = fs.readFileSync(path.join(repo, 'skills', 'config', 'SKILL.md'), 'utf8');
   assert.match(skill, /^---\nname: config\n/);
   assert.match(skill, /\ndisable-model-invocation: true\n/);
-  assert.ok(skill.includes('/hadouken:config [item valor | item padrao | padrao | agentes … | janela …]'));
+  assert.ok(skill.includes('/hadouken:config [item valor | item padrao | padrao | agentes … | janela … | projeto … | modelos …]'));
   const hooks = JSON.parse(fs.readFileSync(path.join(repo, 'hooks', 'hooks.json'), 'utf8'));
   const m = hooks.hooks.UserPromptExpansion.find((h) => h.matcher === 'hadouken:config');
   assert.deepEqual(m.hooks, [{ type: 'command', command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/src/hooks/config.js'], timeout: 10 }]);
@@ -514,7 +514,8 @@ test('mensagens: textos fixos e a forma da tabela, linha a linha (mensagens.js:1
   assert.equal(msg.USAR_CONFIG, 'hadouken: nada mudado. Liga e desliga: use /hadouken:config <item> liga|desliga.');
   assert.equal(msg.USAR_APRENDER, 'hadouken: nada mudado. Para o aprendizado, use /hadouken:aprender ligar|desligar.');
   assert.equal(msg.PADRAO_LIMITES, 'hadouken: limites voltaram ao padrão; para voltar também guarda e proteções: /hadouken:config padrao');
-  assert.equal(msg.CONFIG_PADRAO_TUDO, 'hadouken: tudo voltou ao padrão, menos o aprendizado (/hadouken:aprender).');
+  assert.match(msg.PROJETO_SEM_PASTA, /na sessão, no computador/);
+  assert.equal(msg.CONFIG_PADRAO_TUDO, 'hadouken: tudo voltou ao padrão, menos o aprendizado (/hadouken:aprender) e o que você desligou só num projeto (/hadouken:config projeto).');
   const { lerConfiguracao } = await import('../src/config/ler.js');
   const itens = lerConfiguracao(novoHome()).itens.filter((i) => i.id === 'guarda.teto5h');
   const item = ITEM['guarda.teto5h'];
@@ -767,4 +768,14 @@ test('registro: falha ao registrar não muda a resposta nem a gravação (E5)', 
   const r = await executarPedidoConfig({ dir: home, comando: 'config', args: 'guarda.teto5h 95', agoraMs: AGORA, superficie: 'terminal' });
   assert.equal(r, msg.gravado(ITEM['guarda.teto5h'], 95, false));
   assert.equal(lerArquivo(home).guarda.teto5h, 95);
+});
+
+test('config projeto sem saber a pasta (Controle Remoto): diz isso e não grava', async (t) => {
+  const { executarPedidoConfig } = await import('../src/config/comando.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hdk-sem-pasta-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  for (const args of ['projeto', 'projeto catraca desliga']) {
+    assert.equal(await executarPedidoConfig({ dir, comando: 'config', args, agoraMs: Date.now(), superficie: 'mobile' }), msg.PROJETO_SEM_PASTA);
+  }
+  assert.deepEqual(fs.readdirSync(dir), []);
 });

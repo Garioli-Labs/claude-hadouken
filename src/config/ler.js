@@ -4,6 +4,7 @@ import { lerJson } from '../estado.js';
 import { lerAperto } from '../guarda/aperto.js';
 import { CAMPOS, guardaDaConfig } from '../guarda/config.js';
 import { roteamentoDaConfig } from '../roteamento/config.js';
+import { desligadoNoProjeto } from '../qualidade/config.js';
 import { ITEM, ITENS, PARES } from './tabela.js';
 import { ARQ_CONFIG, CONFIG_MAX_BYTES, versaoConfig } from './trava.js';
 
@@ -218,5 +219,22 @@ export function limiaresAlertas(dir) {
   return {
     five_hour: [[String(m0), m0 * MIN_MS], [String(m1), m1 * MIN_MS]],
     seven_day: [[`${h}h`, h * HORA_MS]],
+  };
+}
+
+// v0.9.0: o que vale no projeto de `cwd`, numa leitura só do config.json.
+export function configQualidade(dir, cwd) {
+  let json = null;
+  try {
+    if (typeof dir === 'string') json = lerArquivo(dir).json;
+  } catch { /* os padrões */ }
+  const { valores: v } = valoresDe(json);
+  const ligado = (recurso) => v[`qualidade.${recurso}`] && !desligadoNoProjeto(json, recurso, cwd);
+  const tamanho = v['qualidade.cardsCurtos'] ? 'curto' : 'completo';
+  return {
+    praticas: ligado('praticas'),
+    cards: v['qualidade.cards'] ? tamanho : 'desligado',
+    catraca: ligado('catraca'),
+    modelos: v['qualidade.modelos'],
   };
 }

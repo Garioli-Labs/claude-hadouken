@@ -22,6 +22,7 @@ import { lerArquivoConflitos, lerConflitos } from './aviso-compat.js';
 import { resumoEconomia } from './economia.js';
 import { linhaContexto } from './contexto.js';
 import { ROTULO_PARTE } from './mensagens.js';
+import { resumo as modelosDosAgentes } from '../modelos/registro.js';
 import { conferirInstalacao, textoInstalacao } from '../instalacao.js';
 
 // O texto do /hadouken:saude (spec v0.5.5 §6.D), no formato do terminal do
@@ -48,6 +49,13 @@ function secao(rotulo, fn) {
   let t;
   try { t = fn(); } catch { t = 'não deu para ler agora'; }
   return `${rotulo.padEnd(6)} ${t}`;
+}
+
+// Em que versão os agentes rodaram de verdade, por família (v0.9.0).
+function modelos(dir) {
+  const lista = modelosDosAgentes(dir);
+  if (lista.length === 0) return 'nenhum agente rodou ainda';
+  return lista.map((m) => `${m.familia} ${m.usada} ${m.usada === m.maisNova ? '(o mais novo conhecido)' : `(há o ${m.maisNova}${m.manter ? '; mantido por você' : ''})`}`).join(' · ');
 }
 
 function versaoPlugin(raizPlugin) {
@@ -211,6 +219,7 @@ export function relatorioSaude(opcoes) {
   L.push(secao('Reparo', () => reparos(dir, agoraMs)));
   L.push(secao('Compat', () => compat(ctx)));
   L.push(secao('Instal.', () => textoInstalacao(conferirInstalacao({ dir, raiz: raizPlugin, ...(typeof dirConfig === 'string' ? { dirConfig } : {}) }))));
+  L.push(secao('Agentes', () => modelos(dir)));
   const painel = vsixDoPainel(dir, plugin);
   if (painel !== null) L.push(secao('Painel', () => `${painel} (outro PC: code --install-extension <esse arquivo>)`));
   L.push(secao('Confl.', () => conflitos(dir, agoraMs, config)));

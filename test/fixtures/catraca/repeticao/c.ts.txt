@@ -1,0 +1,11 @@
+export function outraLinguagem(itens, taxa) {
+  let total = 0;
+  for (const item of itens) {
+    if (item.preco > 0 && item.quantidade > 0) {
+      total += item.preco * item.quantidade;
+    } else {
+      total -= item.desconto ?? 0;
+    }
+  }
+  return total * (1 + taxa);
+}

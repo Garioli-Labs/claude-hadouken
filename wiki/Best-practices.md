@@ -15,6 +15,7 @@ A summary of what Anthropic, its engineers and Fabio Akita recommend, checked ag
 
 - **`/clear` between unrelated tasks; `/compact` with a written focus** when the work goes on. ([Anthropic](https://code.claude.com/docs/en/best-practices))
 - **A short CLAUDE.md, under 200 lines**, with only what Claude cannot find by reading the project. `/doctor prompt-audit` points out what can go and changes nothing without your approval. ([Anthropic](https://code.claude.com/docs/en/costs), [Lydia Hallie, Anthropic](https://claude.dev/blog/rethinking-claude-code-best-practices/))
+- **A rule for one part of the project** goes in `.claude/rules/`, with `paths:` at the top of the file: it loads only when Claude touches those files. ([Anthropic](https://code.claude.com/docs/en/memory))
 - **No orders in capitals.** IMPORTANT and MUST make current models over-apply a rule. Write a normal sentence, with the reason. ([Lydia Hallie](https://claude.dev/blog/rethinking-claude-code-best-practices/))
 - **Do not squeeze the limit.** In an Anthropic test with a small visible budget, Claude resolved 41% of the last items; with room to spare, 100%. ([Lance Martin](https://claude.dev/blog/unhobbling-agent-harnesses/))
 
@@ -41,6 +42,7 @@ Every consultation counts toward your limit, and on some plans Fable bills usage
 - **One check at the end**, with clear criteria, beats reviewing every step. ([Lance Martin](https://claude.dev/blog/unhobbling-agent-harnesses/))
 - **The reviewer is not the author.** A new session reviews with fresh eyes. ([Lydia Hallie](https://claude.dev/blog/rethinking-claude-code-best-practices/))
 - **Block only what cannot be undone**: discarding unsaved work, publishing, reading secrets. Leave the rest to the model. ([Lydia Hallie](https://claude.dev/blog/rethinking-claude-code-best-practices/))
+- **Wrong turn? `/rewind`** restores the code, the conversation or both. It does not undo what only a terminal command changed, and it does not replace git. ([Anthropic](https://code.claude.com/docs/en/checkpointing))
 - **Backups are on you.** No tool replaces a backup. ([Akita](https://www.akitaonrails.com/2026/05/24/dicas-e-toolkit-de-ia-do-akita-ai-jail-ai-memory-ai-usagebar/))
 
 ## The code
@@ -51,7 +53,7 @@ Every consultation counts toward your limit, and on some plans Fable bills usage
 - **Do not fix every review finding.** You end up with extra layers and tests for cases that cannot happen. ([Anthropic](https://code.claude.com/docs/en/best-practices))
 - **What must happen every time becomes a hook or a deny rule**, not a sentence in CLAUDE.md. ([Anthropic](https://code.claude.com/docs/en/best-practices))
 
-In hadouken, `implementador` and `revisor` already carry the second and third. The third also holds in CI: a ratchet counts, per file, functions that are too complex, too long, or have too many parameters or too much nesting, plus repeated lines, and fails the PR where any count goes up (`.github/qualidade/medir.mjs`).
+In hadouken, `implementador` and `revisor` already carry the second and third. The third also holds in CI: a ratchet counts, per file, functions that are too complex, too long, or have too many parameters or too much nesting, plus repeated lines, and fails the PR where any count goes up (`.github/qualidade/medir.mjs`). Since v0.9.0 your project can have its own: see [Code quality](Code-quality).
 
 ## Skills
 
@@ -68,5 +70,8 @@ At session start, hadouken may show **one** tip, to you only. It stays out of Cl
 | Project or account CLAUDE.md over 200 lines | `/doctor prompt-audit` |
 | Three or more orders in capitals in those files | `/doctor prompt-audit` |
 | Effort fixed at `xhigh` or `max` | `/effort` |
+| Project with a `.env` Claude can open | The `Read(./.env)` rule in `permissions.deny` |
+| TypeScript, Python, Rust or Go project without the types plugin | `/plugin install` for the language's official plugin |
+| Project with git and no CLAUDE.md | `/init` |
 
 To turn it off: `/hadouken:config alertas.dicas desliga`, or the "Mostrar dicas de boas práticas" item in the panel.

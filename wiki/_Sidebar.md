@@ -14,6 +14,7 @@
 - [Comandos](Comandos)
 - [hadouken-kit](Kit)
 - [REA](REA)
+- [Qualidade do código](Qualidade-do-codigo)
 - [Boas práticas](Boas-praticas)
 - [Problemas comuns](Problemas-comuns)
 
@@ -31,5 +32,6 @@
 - [Commands](Commands)
 - [hadouken-kit](Kit-en)
 - [REA](REA-en)
+- [Code quality](Code-quality)
 - [Best practices](Best-practices)
 - [Troubleshooting](Troubleshooting)

@@ -37,7 +37,9 @@ const definicao = (nome) => new RegExp(String.raw`(?:^|[^\w.$])(?:const|let|var|
 // Nenhum outro arquivo de src/ volta a definir o seu, nem com outro nome (o
 // `finito` de antes) nem em literal (8.64e15, a classe dos glifos da barra,
 // o texto da linha de "sem leitura"). A única exceção é o codigoErro de
-// consumo.js: outra função, de lista fechada, testada em consumo.test.js.
+// consumo.js: outra função, de lista fechada, testada em consumo.test.js. E o
+// `objeto` de catraca/ci.js, que vai embutido no repositório da pessoa e não
+// pode depender de base.js.
 test('os ajudantes divididos só são definidos na casa deles', () => {
   const regras = [
     ['numeroFinito', 'base.js', definicao('numeroFinito')],
@@ -74,7 +76,7 @@ test('os ajudantes divididos só são definidos na casa deles', () => {
     ['lerStdin', 'base.js', definicao('lerStdin')],
     ['STDIN_MAX_BYTES', 'base.js', definicao('STDIN_MAX_BYTES')],
   ];
-  const excecoes = new Set(['consumo.js: codigoErro']);
+  const excecoes = new Set(['consumo.js: codigoErro', 'catraca/ci.js: ehObjeto com outro nome']);
   const achados = [];
   const naCasa = new Map();
   for (const arq of listarJs(SRC)) {

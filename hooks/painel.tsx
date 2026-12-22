@@ -50,7 +50,7 @@ const inicial: PainelEstado = { aba: 'guarda', foco: null, editando: null, mensa
 const painel = atom({ plugin: 'hadouken', key: 'painel' } as const, inicial, { shape: 'painel-4' })
 
 // Ordem das abas (R-P2); só aparecem as que têm conteúdo nesta leitura.
-const ABAS = ['guarda', 'barra', 'alertas', 'protecoes', 'saude', 'painel', 'aprendizado', 'roteamento', 'agentes', 'janela'] as const
+const ABAS = ['guarda', 'barra', 'alertas', 'qualidade', 'protecoes', 'saude', 'painel', 'aprendizado', 'roteamento', 'agentes', 'janela'] as const
 const APRENDIZADO = 'aprendizado.ligado'
 const PRAZO_APRENDIZADO_MS = 600_000
 const MODELOS = ['padrao', 'haiku', 'sonnet', 'opus', 'fable', 'off'] as const

@@ -11,7 +11,7 @@
   const $ = (id) => document.getElementById(id);
 
   const GRUPOS = [
-    ['guarda', 'Guarda'], ['barra', 'Barra'], ['alertas', 'Alertas'],
+    ['guarda', 'Guarda'], ['barra', 'Barra'], ['alertas', 'Alertas'], ['qualidade', 'Qualidade'],
     ['aprendizado', 'Aprendizado'], ['painel', 'Painel'], ['roteamento', 'Roteamento'],
     ['protecoes', 'Proteções'], ['saude', 'Saúde'],
   ];

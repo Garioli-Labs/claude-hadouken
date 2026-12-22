@@ -183,7 +183,7 @@ O plugin completo tem quatro subprojetos, cada um com spec, plano e revisão pr�
 
 | Subprojeto | O que faz | Status |
 |---|---|---|
-| **A. Leitor de consumo** | Barra, painel no VS Code, avisos, guarda e relatório. | **v0.8.3** (este) |
+| **A. Leitor de consumo** | Barra, painel no VS Code, avisos, guarda e relatório. | **v0.9.0** (este) |
 | B. Roteador | Lançador dinâmico de sessão, agente principal fixo, agentes por modelo × effort, regras injetadas e checagem de divergência com as regras do projeto. | Planejado |
 | C. Planejador | Planejamento de sessão e de semana a partir do plano do projeto e do custo medido por tarefa. | Planejado |
 | D. Guardas do GitHub | Guardas de pushes e de CI em mudança só de documentação, e sugestões de melhoria. | Planejado |
@@ -203,7 +203,8 @@ O plugin completo tem quatro subprojetos, cada um com spec, plano e revisão pr�
 - **v0.7.0** = o `/hadouken:config` como entrada central da configuração (painel no terminal e forma digitada, com `agentes` e `janela` dentro; `/hadouken:limites` só numérico) e o id da sessão na barra, com cinco caixas para escolher o que ela mostra.
 - **v0.8.0** = qualidade primeiro. A cota avisa e não interrompe; os avisos de consumo, ritmo e RAM vão só a você, fora do contexto do Claude; o roteamento informa em vez de bloquear; a régua do kit (1.4.0) vira um resumo opcional; os seus pedidos voltam ao Claude depois de cada resumo da conversa; o limite de contexto fica à vista; e entram as dicas e o guia de [boas práticas](Boas-praticas), com o advisor. Leia as [notas de quebra](#notas-de-quebra-da-080).
 - **v0.8.1 e v0.8.2** (sem lançamento próprio; vão junto com a 0.8.3) = kit mais enxuto: `fullstack-dev-skills` e `ui-ux-pro-max` deixam de ser sugeridas (quem já as tem continua com elas).
-- **v0.8.3** (esta) = código mais limpo, com medida: o aviso de configuração afrouxada não perde mais registro com muitas sessões ao mesmo tempo, dois cliques em atualizar abrem um terminal só, e os agentes `implementador` e `revisor` procuram o que já existe antes de aceitar código novo (veja [Boas práticas](Boas-praticas#o-código)).
+- **v0.8.3** = código mais limpo, com medida: o aviso de configuração afrouxada não perde mais registro com muitas sessões ao mesmo tempo, dois cliques em atualizar abrem um terminal só, e os agentes `implementador` e `revisor` procuram o que já existe antes de aceitar código novo (veja [Boas práticas](Boas-praticas#o-código)).
+- **v0.9.0** (esta) = qualidade do código. O Claude e os agentes herdam práticas de grandes autores, com cards que explicam a que foi usada; a catraca avisa quando um commit piora o código e, se você quiser, barra no PR; e o hadouken confere se os agentes rodam no modelo mais novo (veja [Qualidade do código](Qualidade-do-codigo)).
 - **v1.0** = A + B + C + D.
 
 ### Notas de quebra da 0.8.0
