@@ -92,7 +92,8 @@ test('medidor: 1 MB, minificado ou não, e texto hostil não travam', () => {
       const inicio = performance.now();
       const m = medirFonte(texto, arquivo);
       const ms = performance.now() - inicio;
-      assert.ok(ms < 6000, `${nome} em ${arquivo}: ${Math.round(ms)} ms`);
+      // Leva cerca de 1 s. O limite folgado aguenta CI cheia e ainda pega crescimento quadrático, que levaria minutos.
+      assert.ok(ms < 20_000, `${nome} em ${arquivo}: ${Math.round(ms)} ms`);
       if (process.env.CATRACA_TEMPO) console.log(nome, arquivo, Math.round(ms), 'ms', m ? 'ok' : 'null');
     }
   }
