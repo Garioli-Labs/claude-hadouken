@@ -82,6 +82,8 @@ jobs:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
       - run: node --test
+      # Wall-clock limits run alone, one file at a time.
+      - run: node scripts/testes-de-tempo.mjs
 
   qualidade:
     needs: preparar

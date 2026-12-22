@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { medirFonte } from '../src/catraca/medidor.js';
 import { LIMIARES, comparar, ehTeste, localizar, resumir, resumirProjeto } from '../src/catraca/comparar.js';
 
 const fn = (extra = {}) => ({ nome: 'f', linha: 1, fim: 9, complexidade: 1, cognitiva: 0, linhas: 5, parametros: 0, aninhamento: 0, ...extra });
@@ -11,6 +12,13 @@ test('resumir: só o que passa do limiar, somado; no limiar exato não conta', (
   const noLimite = Object.fromEntries(Object.entries(LIMIARES).filter(([k]) => k !== 'linhasArquivo'));
   assert.deepEqual(resumir(medida([fn(noLimite)], { linhas: 400 }), 'src/a.js'), {});
   assert.deepEqual(resumir(medida([fn({ complexidade: 23 }), fn({ complexidade: 21 })], { linhas: 410 }), 'src/a.js'), { complexidade: 4, linhasArquivo: 10 });
+});
+
+test('arquivo só de textos não é acusado de grande; código do mesmo tamanho é', () => {
+  const textos = `export default {\n${Array.from({ length: 900 }, (_, i) => `  frase${i}: 'Texto (com parêntese) ${i}',`).join('\n')}\n  total: (n) => \`\${n} itens\`,\n};\n`;
+  const codigo = Array.from({ length: 900 }, (_, i) => `rodar(${i});`).join('\n');
+  assert.deepEqual(resumir(medirFonte(textos, 'src/pt.js'), 'src/pt.js'), {});
+  assert.deepEqual(resumir(medirFonte(codigo, 'src/a.js'), 'src/a.js'), { linhasArquivo: 500 });
 });
 
 test('em arquivo de teste só valem as regras de teste', () => {

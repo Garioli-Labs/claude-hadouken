@@ -49,7 +49,7 @@ function conferirBarras(texto) {
   }
 }
 
-// Lista conferida em 2026-10-14 contra o cache instalado (superpowers 6.4.1,
+// Lista conferida contra o cache instalado (superpowers pelo retrato do robô,
 // mattpocock-skills 1.2.0, poka-yoke 0.2.0) e as skills do próprio kit.
 const EXISTENTES = new Set([
   'superpowers:brainstorming', 'superpowers:writing-plans', 'superpowers:subagent-driven-development',
@@ -68,7 +68,6 @@ const EXISTENTES = new Set([
 // instalado (nas versões do kit/testado.json), não só na lista acima.
 const CACHE = path.join(os.homedir(), '.claude', 'plugins', 'cache');
 const CACHE_DE = {
-  superpowers: path.join(CACHE, 'claude-plugins-official', 'superpowers', '6.4.1'),
   'poka-yoke': primeiro(path.join(CACHE, 'claude-hadouken', 'poka-yoke', '0.2.0'), path.join(CACHE, 'poka-yoke', 'poka-yoke', '0.2.0')),
 };
 
@@ -124,6 +123,16 @@ test('SKILL fluxo: todo plugin:skill citado existe', () => {
   const citados = [...s.matchAll(/`\/?([a-z0-9-]+:[a-z0-9-]+)`/g)].map((m) => m[1]);
   assert.ok(citados.length >= 15);
   for (const c of citados) assert.ok(EXISTENTES.has(c), c);
+});
+
+// v0.9.2: o retrato que o robô regera (test/dados/superpowers.json) vale em
+// qualquer máquina, sem depender do cache de quem roda.
+test('EXISTENTES: as superpowers:* existem na versão acompanhada, e o Claude pode chamá-las', () => {
+  const r = JSON.parse(fs.readFileSync(path.join(repo, 'test', 'dados', 'superpowers.json'), 'utf8'));
+  const livres = new Set(r.skills.filter((s) => !s.soUsuario).map((s) => `superpowers:${s.nome}`));
+  const nossas = [...EXISTENTES].filter((e) => e.startsWith('superpowers:'));
+  assert.ok(nossas.length >= 8);
+  for (const e of nossas) assert.ok(livres.has(e), e);
 });
 
 for (const [plugin, pasta] of Object.entries(CACHE_DE)) {

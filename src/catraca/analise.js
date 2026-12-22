@@ -58,6 +58,12 @@ function medidaDaFuncao(f, inicios, somas) {
   };
 }
 
+// Arquivo de textos ou de dados: quase nenhuma chamada nem função. Medido em
+// arquivos grandes de quatro projetos: conteúdo até 0,07 parêntese por linha,
+// código a partir de 0,22.
+const PARENTESES_DE_CODIGO = 0.1;
+const soConteudo = (valores, linhas) => valores.filter((v) => v === '(').length < linhas * PARENTESES_DE_CODIGO;
+
 // Lança se não entende a sintaxe.
 export function analisar(texto, linguagem) {
   const leitor = new Comandos(texto, linguagem);
@@ -75,6 +81,7 @@ export function analisar(texto, linguagem) {
   return {
     funcoes: leitor.funcoes.map((f) => medidaDaFuncao(f, inicios, somas)),
     linhas: somas[inicios.length],
+    conteudo: soConteudo(tokens.valores, somas[inicios.length]),
     testes,
     imports: leitor.imports.map(({ alvo, pos, tipo }) => ({ alvo, linha: linhaEm(inicios, pos), tipo: Boolean(tipo) })),
     tokens,

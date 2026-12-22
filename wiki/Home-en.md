@@ -183,7 +183,7 @@ The complete plugin has four subprojects, each with its own spec, plan and revie
 
 | Subproject | What it does | Status |
 |---|---|---|
-| **A. Usage reader** | Status bar, VS Code panel, notices, guard and report. | **v0.9.1** (this one) |
+| **A. Usage reader** | Status bar, VS Code panel, notices, guard and report. | **v0.9.2** (this one) |
 | B. Router | Dynamic session launcher, fixed main agent, agents per model × effort, injected rules and a divergence check against the project's rules. | Planned |
 | C. Planner | Session and week planning from the project plan and the measured cost per task. | Planned |
 | D. GitHub guards | Guards for pushes and for CI on documentation-only changes, plus improvement suggestions. | Planned |
@@ -205,7 +205,8 @@ The complete plugin has four subprojects, each with its own spec, plan and revie
 - **v0.8.1 and v0.8.2** (no release of their own; they ship with 0.8.3) = a leaner kit: `fullstack-dev-skills` and `ui-ux-pro-max` are no longer suggested (if you already have them, they stay).
 - **v0.8.3** = cleaner code, measured: the loosened-settings notice no longer loses records with many sessions at once, two clicks on update open a single terminal, and the `implementador` and `revisor` agents look for what already exists before accepting new code (see [Best practices](Best-practices#the-code)).
 - **v0.9.0** = code quality. Claude and its agents inherit the practices of well-known authors, with cards explaining the one used; the ratchet tells you when a commit makes the code worse and, if you want, blocks it in the PR; and hadouken checks that agents run on the newest model (see [Code quality](Code-quality)).
-- **v0.9.1** (this one) = `hadouken-kit` 2.0.0, smaller and checked piece by piece. The two kit skills come in on their own when the situation calls for them; the page audit runs with one command and no longer loses its tools on every update. Graphify and the ruler (`/hadouken-kit:regua`) are gone: to tell Claude which skill to use at each step, write a line in your `CLAUDE.md`. If hadouken installed Graphify for you, you can delete `~/.claude/hadouken/venv`; hadouken does not delete it by itself.
+- **v0.9.1** = `hadouken-kit` 2.0.0, smaller and checked piece by piece. The two kit skills come in on their own when the situation calls for them; the page audit runs with one command and no longer loses its tools on every update. Graphify and the ruler (`/hadouken-kit:regua`) are gone: to tell Claude which skill to use at each step, write a line in your `CLAUDE.md`. If hadouken installed Graphify for you, you can delete `~/.claude/hadouken/venv`; hadouken does not delete it by itself.
+- **v0.9.2** (this one) = nothing new to learn, only checking. The ratchet no longer calls a file "too large" when it holds only text or data, such as translations; the weekly robot now follows `superpowers` too, checked at 7.0.2; and the effect of the practices was measured (see [Code quality](Code-quality)).
 - **v1.0** = A + B + C + D.
 
 ### Breaking changes in 0.8.0
@@ -239,7 +240,7 @@ The complete plugin has four subprojects, each with its own spec, plan and revie
 Contributions are welcome. House rules:
 
 - **Zero dependencies**, runtime and development. Only Node's standard library (20+), ES modules.
-- **Tests:** `node --test`, at the repository root. Every change comes with a test; every security defence comes with a malicious-input test.
+- **Tests:** `npm test`, at the repository root. Every change comes with a test; every security defence comes with a malicious-input test.
 - **Benchmarks:** `node bench/rodar-todos.mjs` (report only; they never fail for being slow).
 - **Synthetic fixtures only:** no real transcripts, personal paths, e-mails or real session ids.
 - **Interface text in Brazilian Portuguese**; **commits in English**, prefixed by area (`core:`, `installer:`, `ci:`, `docs:`).

@@ -42,7 +42,8 @@ export function resumir(medida, arquivo, limiares = LIMIARES) {
   somar('semAssercao', medida.testes.semAssercao.length);
   if (ehTeste(arquivo)) return r;
   for (const f of medida.funcoes) for (const regra of POR_FUNCAO) somar(regra, acima(f[regra], limiares[regra]));
-  somar('linhasArquivo', acima(medida.linhas, limiares.linhasArquivo));
+  // Tradução e tabela crescem com o conteúdo: dividir não as deixa mais claras.
+  if (medida.conteudo !== true) somar('linhasArquivo', acima(medida.linhas, limiares.linhasArquivo));
   return r;
 }
 

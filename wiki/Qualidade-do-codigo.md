@@ -14,6 +14,8 @@ O detalhe fica na skill `hadouken:praticas`, que o Claude só abre quando a deci
 
 O seu pedido e o seu CLAUDE.md valem mais que o catálogo.
 
+**O que ele muda, medido na 0.9.2:** em seis tarefas pequenas de JavaScript, três vezes com o índice e três sem, o Claude passou a entregar testes onde antes quase não entregava (6 de 6 contra 1 de 6, nas duas tarefas de código sem teste). Nas outras medidas (pedido atendido, escopo, regra repetida, falha de rede, texto hostil) não houve diferença: os dois lados acertaram. Cada tarefa custou 19% a mais. Tarefa grande, desenho e cards não foram medidos.
+
 ### Os cards
 
 Quando uma prática muda o trabalho, ou há uma decisão de desenho, o Claude fecha a entrega com um card:
@@ -38,7 +40,7 @@ Depois de um commit, o hadouken mede o que mudou e **avisa só você** se o cód
 | Linhas da função | 80 |
 | Parâmetros | 5 |
 | Aninhamento | 4 |
-| Linhas do arquivo | 400 |
+| Linhas do arquivo (menos arquivo só de textos ou dados) | 400 |
 | Linhas repetidas no projeto | mais de 10 novas |
 | Dependência em ciclo entre pastas | qualquer uma nova |
 | Teste desligado ou sem verificação | qualquer um novo |

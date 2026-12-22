@@ -14,6 +14,8 @@ The detail lives in the `hadouken:praticas` skill, which Claude opens only when 
 
 Your request and your CLAUDE.md outrank the catalogue.
 
+**What it changes, measured in 0.9.2:** in six small JavaScript tasks, three times with the index and three without, Claude started delivering tests where it almost never did (6 of 6 against 1 of 6, in the two tasks on untested code). In the other measures (request met, scope, repeated rule, network failure, hostile text) there was no difference: both sides got it right. Each task cost 19% more. Large tasks, design and cards were not measured.
+
 ### The cards
 
 When a practice changes the work, or there is a design decision, Claude closes the delivery with a card: the practice and its source, what was done, how, and why. There are at most two per delivery. If an agent did the work, the card says which one.
@@ -29,7 +31,7 @@ After a commit, hadouken measures what changed and **tells only you** if the cod
 | Function lines | 80 |
 | Parameters | 5 |
 | Nesting | 4 |
-| File lines | 400 |
+| File lines (except files holding only text or data) | 400 |
 | Repeated lines in the project | more than 10 new ones |
 | Circular dependency between folders | any new one |
 | Test turned off or without a check | any new one |
