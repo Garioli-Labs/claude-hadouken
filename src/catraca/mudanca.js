@@ -7,6 +7,7 @@ const PROPRIO = /^(commit( \((initial|amend)\))?|cherry-pick|revert):/;
 const REFLOG_MAX = 60;
 const ARQUIVOS_MAX = 400;
 const PROJETO_MAX = 1_500;
+const PROJETO_MAX_LETRAS = 8 * 1024 * 1024; // uns 5 s em segundo plano
 export const MUDANCA_GRANDE = 1_000;
 
 // Do reflog: de onde partem os commits seguidos feitos aqui. Trocar de ramo,
@@ -48,7 +49,10 @@ function lerResto(git, sha, antes, agora, linhasNovas) {
   const alvos = (medidas) => JSON.stringify([...medidas].map(([a, m]) => [a, m.imports.filter((i) => !i.tipo).map((i) => i.alvo).sort()]).sort());
   if (linhasNovas <= FOLGA_REPETICAO && alvos(antes) === alvos(agora)) return new Map();
   const outros = git.arquivos(sha).filter((a) => mensuravel(a) && !agora.has(a));
-  return outros.length > PROJETO_MAX ? new Map() : medirTextos(git.conteudos(sha, outros, FONTE_MAX_BYTES));
+  if (outros.length > PROJETO_MAX) return new Map();
+  const textos = git.conteudos(sha, outros, FONTE_MAX_BYTES);
+  const letras = [...textos.values()].reduce((s, t) => s + t.length, 0);
+  return letras > PROJETO_MAX_LETRAS ? new Map() : medirTextos(textos);
 }
 
 function doTrabalho(item, meus, repetidosAgora) {

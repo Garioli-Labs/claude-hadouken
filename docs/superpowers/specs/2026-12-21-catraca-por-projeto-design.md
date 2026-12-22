@@ -235,6 +235,10 @@ Onde este desenho e o código divergem, vale esta lista.
   marcar `catraca` como obrigatória no GitHub.
 - **Reinstalar** troca o medidor, preserva a base e diz se o código está pior
   que ela; não pergunta.
+- **Tempo:** a medida roda em segundo plano. Neste repositório, um commit
+  comum leva menos de 1 s. Quando muda um import ou entram mais de 10 linhas,
+  ela lê também o resto do projeto (4,6 MB aqui) e leva perto de 3 s, acima
+  da meta de 2 s. Acima de 1.500 arquivos ou 8 MB, só os mudados são lidos.
 - **Peso:** `.github` e os testes saíram da conta de `peso-plugin.test.js`,
   porque o que se mede é o que roda na sessão. O teto não mudou.
 - **Dicas de recursos pouco usados:** entraram três nesta versão (`.env`,

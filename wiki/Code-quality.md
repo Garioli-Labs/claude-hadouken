@@ -36,6 +36,8 @@ After a commit, hadouken measures what changed and **tells only you** if the cod
 
 The numbers are hadouken's choice; no book gives a number to block on. What was already bad raises no notice: only what got worse. The notice names the fix and, if you have a skill that helps (Matt Pocock's, for example), its command.
 
+In a very large project (over 1,500 code files or 8 MB), the session looks for repetition and cycles only among the files that changed.
+
 Nothing is blocked in the session. Hadouken also tells you when a change goes over 1,000 new lines of code, because reviewing it all at once lets mistakes through.
 
 ### Blocking in the PR

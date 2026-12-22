@@ -45,6 +45,8 @@ Depois de um commit, o hadouken mede o que mudou e **avisa só você** se o cód
 
 Os números são escolha do hadouken; nenhum livro dá um número para barrar. O que já estava ruim não gera aviso: só o que piorou. O aviso traz o nome do conserto e, se você tiver a skill que ajuda (as do Matt Pocock, por exemplo), o comando dela.
 
+Num projeto muito grande (mais de 1.500 arquivos de código ou 8 MB), a sessão procura repetição e ciclo só entre os arquivos que mudaram.
+
 Na sessão, nada é barrado. O hadouken também avisa quando a mudança passa de 1.000 linhas novas de código, porque revisar tudo de uma vez deixa erro passar.
 
 ### Barrar no PR
