@@ -1,6 +1,6 @@
 {
   "kit/hooks/dependencias.js": {
-    "linhas-repetidas": 120,
+    "linhas-repetidas": 114,
     "max-depth": 1
   },
   "src/agentes/config.js": {
