@@ -6,7 +6,7 @@
 
 ## 1. Escopo
 
-Vem do pedido de 2026-10-16 (renumerado de 0.5.5 para 0.5.6) e das queixas da sessão do projeto de uso real (21–22/10):
+Vem do pedido de 2026-10-16 (renumerado de 0.5.5 para 0.5.6) e das queixas da sessão de um projeto de uso real (21–22/10):
 
 | # | Item | Origem |
 |---|------|--------|
@@ -16,7 +16,7 @@ Vem do pedido de 2026-10-16 (renumerado de 0.5.5 para 0.5.6) e das queixas da se
 | D | Trava noturna: sessão parada a noite toda e vigia repetindo "nada mudou" | projeto de uso real, item 5 |
 | E | Caminho do `.vsix` para instalar o painel em outro PC | projeto de uso real, item 7 |
 
-Fora: os itens 4 e 6 do projeto de uso real (hooks nos settings do projeto e `claude plugin install` via ssh) saíram na v0.5.4, com o liga/desliga das quatro travas fixas na janela do VS Code.
+Fora: os itens 4 e 6 de um projeto de uso real (hooks nos settings do projeto e `claude plugin install` via ssh) saíram na v0.5.4, com o liga/desliga das quatro travas fixas na janela do VS Code.
 
 ## 2. Não-objetivos e anti-objetivos
 

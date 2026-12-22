@@ -262,7 +262,7 @@ test('P5: settings de projeto: a edição simulada que muda disableAllHooks, ena
   assert.deepEqual(detalhes(c), Array(negados.length).fill('P5:settings-projeto'));
 });
 
-// Emenda 6 (v0.5.4, pedido do projeto de uso real): só acrescentar ganchos ao settings
+// Emenda 6 (v0.5.4, pedido de um projeto de uso real): só acrescentar ganchos ao settings
 // de projeto vira pergunta (ask, com o diff do Claude Code); remover, desligar,
 // estreitar ou citar o hadouken segue negado. Com guarda.perguntar desligado,
 // nega como antes.

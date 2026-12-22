@@ -416,7 +416,7 @@ Em `avaliarGuarda`, antes de unir as travas: uma trava gravada por G1 (five_hour
 
 ## 15. Emenda 6 (2026-10-28): acrescentar ganchos ao settings de projeto pergunta
 
-Pedido da sessão projeto de uso real, decidido pelo mantenedor ("perguntar com o diff"): toda trava mecânica nova de um projeto dependia de o usuário editar o JSON à mão, e um erro de cópia deixava o gancho mudo.
+Pedido da sessão de um projeto de uso real, decidido pelo mantenedor ("perguntar com o diff"): toda trava mecânica nova de um projeto dependia de o usuário editar o JSON à mão, e um erro de cópia deixava o gancho mudo.
 
 Na P5, ramo settings-projeto, depois de `mexeNaGuarda`: se `soAcrescentaGanchos` (src/guarda/caminho.js) e `guarda.perguntar` e `protecoes.arquivos` estão ligados, a P5 responde `ask` com P5_GANCHOS_PERGUNTA, e o usuário decide vendo o diff do Claude Code. Evento `perguntado` `P5:ganchos`.
 
