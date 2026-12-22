@@ -1,6 +1,8 @@
 # Catraca de qualidade por projeto — desenho
 
-Data: 21/12/2026. Estado: rascunho para aprovação (revisão 2: automática, medidor próprio).
+Data: 21/12/2026. Estado: rascunho (revisão 4, 22/12: corrigido depois da
+conferência contra as fontes). Par das
+[práticas herdadas](2026-12-22-praticas-herdadas-design.md).
 
 ## Intenção
 
@@ -17,21 +19,36 @@ piora e guarda o que melhora.
 
 ## Por que "não piorar" e não limite fixo
 
-- Nenhum limite numérico de tamanho ou complexidade de função aparece em
-  duas fontes independentes. Ousterhout critica limite arbitrário, e
-  Martin discorda dele
-  ([APOSD vs. Clean Code](https://github.com/johnousterhout/aposd-vs-clean-code), 2024–2025).
-  A catraca compara o projeto com ele mesmo, e o limite das regras serve de
-  alarme, não de meta.
+- Os livros não concordam num limite numérico, e Ousterhout critica limite
+  arbitrário. A catraca compara o projeto com ele mesmo; o limite das regras
+  serve de alarme, não de meta.
 - Num experimento de um só app (150 mil linhas), arquivos menores
   derrubaram os tokens de entrada por mudança de um agente
   ([Edwards-Alexander, martinfowler.com](https://martinfowler.com/articles/exploring-gen-ai/refactoring-economic-benefit.html), 30/07/2026).
   O número exato é conferido na página antes de ir para a wiki.
 - Agente fora do trilho apaga ou desliga teste
   ([Kent Beck](https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes), 25/06/2025).
-- CI que barra regressão foi o que segurou 16 agentes em paralelo num
+- CI que barra quebra de funcionamento ajudou 16 agentes em paralelo num
   projeto grande
   ([Carlini, Anthropic](https://www.anthropic.com/engineering/building-c-compiler), 05/02/2026).
+
+### O que as fontes dizem contra a catraca, e a resposta
+
+- Nenhum livro lido dá um número para barrar. Fora deles, a OpenAI impõe
+  tamanho de arquivo por lint, sem publicar o número, e o Google deixa cada
+  equipe exigir checagem mais rígida antes do commit. Os limiares e o "não
+  piorar" são do Hadouken, e o texto do produto não os atribui a livro.
+- Medida que vira meta perde o valor. Por isso a catraca não dá nota, não
+  compara pessoas e não mede cobertura.
+- Aviso ignorado perde o valor. *Software Engineering at Google* (cap. 20)
+  aceita menos de 10% de avisos após os quais a pessoa não age, mesmo que o
+  aviso esteja certo, e nenhum quando a checagem quebra o build. Por isso a
+  barreira é opcional, tem tolerância e mostra quantas pioras foram aceitas.
+- As fontes sugerem mandar o aviso também ao agente. Aqui ele vai só à
+  pessoa, por decisão do dono do produto: não gasta tokens nem desvia a
+  tarefa.
+- Medida calada não prova qualidade. O verde diz "não piorou nestas
+  medidas", nunca "está bom".
 
 ## Abordagens
 
@@ -61,6 +78,11 @@ piora e guarda o que melhora.
      aninhamento máximo.
    - Dá, por arquivo: linhas de código, número de testes e blocos
      repetidos, com o mesmo critério do jscpd (60 tokens).
+   - Dá, por projeto: ciclos entre arquivos, pelos imports relativos, sem
+     contar `import type`. Ciclo entre pastas é sinal forte; dentro da mesma
+     pasta não gera aviso. Os autores tratam ciclo como regra objetiva só
+     entre componentes (Martin, *Arquitetura Limpa*, cap. 14).
+   - Conta também teste sem nenhuma asserção, que não protege nada.
    - Linguagens da v1: JS e TS (`.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`,
      `.tsx`). Cada linguagem entra por uma divisa e devolve as mesmas
      medidas. Python, Rust, C#, Go e Java vêm depois, uma por versão.
@@ -75,8 +97,12 @@ piora e guarda o que melhora.
      menos 98% das funções.
    - Toda diferença que sobrar fica listada e explicada no teste.
    - O conjunto e as respostas de referência ficam gravados nos testes, e
-     a comparação roda com as ferramentas só em desenvolvimento, nunca no
+a comparação roda com as ferramentas só em desenvolvimento, nunca no
      plugin.
+   - Os 98% provam que a conta está certa, não que o aviso é útil. Para
+     isso, os avisos sobre o histórico do conjunto são revistos um a um
+     antes do lançamento: a medida que passar de 10% de avisos inúteis sai
+     ou vira opcional.
 3. **Limiares, os mesmos da 0.8.3.**
    - Por função: complexidade acima de 20, cognitiva acima de 20, mais de
      80 linhas, mais de 5 parâmetros, aninhamento acima de 4.
@@ -93,8 +119,16 @@ piora e guarda o que melhora.
      (`git show`). Assim:
      - renomear não conta como piora;
      - arquivo dividido só piora se a soma subir;
-     - as medidas são contagens acima dos limiares, e `testes` piora
-       quando cai. Teste com `skip`, `todo`, `xit` ou `xtest` não conta.
+     - cada medida é a soma do que passa do limiar, não o número de
+       funções acima dele. Assim, uma função que já estava acima e cresce
+       também piora, e passar do limiar por uma linha pesa pouco;
+     - piora o teste novo com `skip`, `todo`, `xit` ou `xtest` e o teste
+       novo sem asserção. Queda na contagem de testes só gera aviso, nunca
+       barra, e não conta quando o código testado saiu na mesma mudança.
+   - Fora do ramo principal, compara com o ponto em que o ramo começou, para
+     não acusar o passo intermediário de uma refatoração.
+   - Se o projeto tem `.catraca/base.json`, os limiares da sessão vêm de lá,
+     para a sessão e a CI darem o mesmo veredito a todos da equipe.
    - No pedido seguinte, se piorou, uma linha vai só ao usuário
      (`systemMessage`), nunca ao Claude. Ela diz o arquivo, a medida
      (antes → agora) e a skill que ajuda, e só cita skill instalada:
@@ -103,6 +137,11 @@ piora e guarda o que melhora.
      - testes: `mattpocock-skills:tdd` ou `hadouken-kit:mutacao`.
    - Fica em silêncio quando: não há git, a linguagem não é medida, é
      commit de merge, a medida falha, ou passa de 20 s.
+   - A linha traz também o conserto pelo nome (por exemplo, "Extrair
+     função") e só fala do que está nas linhas alteradas.
+   - Repetição não conta dentro de arquivo de teste, onde clareza vale mais
+     que reuso, e o aviso pergunta se é o mesmo conhecimento.
+   - Mudança grande demais para revisar gera aviso na sessão, nunca na CI.
    - Nunca bloqueia, nunca chama modelo, nunca grava no projeto.
 5. **Desligar:** `catraca: false` no `config.json` desliga em todos os
    projetos. Uma lista `catracaDesligada` desliga por projeto. Os dois
@@ -116,7 +155,8 @@ piora e guarda o que melhora.
    - Depois oferece, à parte e só com o "sim", a regra na main via `gh`.
    - Nunca grava no repositório sem o comando.
    - O veredito na CI:
-     - piorou: vermelho, com `arquivo: medida antes → agora`;
+     - piorou além da tolerância: vermelho, com `arquivo: medida antes →
+       agora`. A tolerância fica em `base.json` e vem em 10% do limiar;
      - melhorou: verde, com o aviso de que dá para travar com `--gravar`;
      - igual: verde.
    - Aceitar uma piora é `node .catraca/medir.mjs --gravar`. A CI compara
@@ -160,7 +200,11 @@ piora e guarda o que melhora.
 - A medida de um commit comum (até 20 arquivos) leva menos de 2 s, e a do
   projeto inteiro no PR, menos de 10 s num projeto médio. Um teste mede o
   tempo sobre o próprio Hadouken.
-- O peso do plugin continua dentro do limite de `peso-plugin.test.js`.
+- O peso do plugin continua dentro do limite de `peso-plugin.test.js`. Em
+  22/12 o pacote tem 2.889.101 bytes para um teto de 2.937.079, e o
+  catálogo de práticas pode levar até 70 KB. É preciso liberar espaço antes;
+  o maior candidato é `hooks/painel.test.tsx`, com 102 KB, se a ferramenta
+  de teste dos painéis aceitar outro lugar.
 - Testes verdes no Windows e no WSL, com Node 20 e 24, antes do push.
   Versão nova do plugin: 0.9.0, porque é um recurso novo grande. O kit não muda.
 
