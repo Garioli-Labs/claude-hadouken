@@ -61,6 +61,8 @@ Para o GitHub recusar o PR que piora o código, digite `/hadouken:catraca-ci`. O
 
 Faça o commit e, para a checagem ser obrigatória, marque `catraca` nas regras da branch no GitHub.
 
+- **O que deixa vermelho:** só o que este PR piorou. A conta é do projeto inteiro, então melhorar um arquivo compensa piorar outro. Se a branch de destino já estava pior que a base, o PR diz isso e não paga por ela.
+- **Arquivo fora da medida:** código gerado, minificado ou que o medidor não entende não conta. O PR lista os que ficaram de fora.
 - **Aceitar uma piora:** `node .catraca/medir.mjs --gravar`. Se for o Claude a rodar, o Claude Code pede o seu clique antes. O PR lista a piora aceita, para quem revisa ver.
 - **Mudar os limites:** edite `limiares` e `tolerancia` em `.catraca/base.json`. O PR mostra que os limites mudaram.
 - **Atualizar o medidor:** digite o comando de novo. A base e o workflow que você editou ficam como estão.

@@ -239,6 +239,10 @@ Onde este desenho e o código divergem, vale esta lista.
   comum leva menos de 1 s. Quando muda um import ou entram mais de 10 linhas,
   ela lê também o resto do projeto (4,6 MB aqui) e leva perto de 3 s, acima
   da meta de 2 s. Acima de 1.500 arquivos ou 8 MB, só os mudados são lidos.
+- **Veredito no PR:** compara com a base e também com a branch de destino,
+  medida na hora. Fica vermelho só quem piorou a medida que passou da base.
+- **Limite conhecido:** no formato de refs `reftable`, a sessão não avisa. A
+  barreira do PR funciona.
 - **Peso:** `.github` e os testes saíram da conta de `peso-plugin.test.js`,
   porque o que se mede é o que roda na sessão. O teto não mudou.
 - **Dicas de recursos pouco usados:** entraram três nesta versão (`.env`,

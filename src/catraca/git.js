@@ -39,7 +39,10 @@ export function abrirGit(topo, { executavel = 'git', cwd = topo, prazoMs = 10_00
   // Os arquivos da pasta de trabalho, com os novos, sem os ignorados.
   const listar = () => lista(['ls-files', '-z', '--cached', '--others', '--exclude-standard']).filter(Boolean);
 
-  // Map<arquivo, texto> de uma revisão, num processo só. Fora: o que não
+  // Os que o sparse checkout não pôs na pasta.
+  const esparsos = () => lista(['ls-files', '-t', '-z']).filter((l) => l.startsWith('S ')).map((l) => l.slice(2));
+
+  // Map<arquivo, texto> de uma revisão ('' = o índice), num processo só. Fora: o que não
   // existe, o que passa de `maxBytes` e nome com quebra de linha.
   function conteudos(rev, nomes, maxBytes) {
     const pedidos = nomes.filter((n) => !/[\r\n]/.test(n));
@@ -65,5 +68,5 @@ export function abrirGit(topo, { executavel = 'git', cwd = topo, prazoMs = 10_00
     return r;
   }
 
-  return { texto, mudancas, linhasNovas, arquivos, listar, conteudos };
+  return { texto, mudancas, linhasNovas, arquivos, listar, esparsos, conteudos };
 }

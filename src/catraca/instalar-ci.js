@@ -3,6 +3,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { MARCA_CI, WORKFLOW, embutir } from './embutir.js';
 import { lerCabeca } from './cabeca.js';
+import { abrirGit } from './git.js';
 import { resolverExecutavel } from '../executavel.js';
 import { sanear } from '../util.js';
 
@@ -35,10 +36,18 @@ function rodarMedidor(topo, args) {
   return spawnSync(process.execPath, [path.join(topo, '.catraca', 'medir.mjs'), ...args], { cwd: path.dirname(git), encoding: 'utf8', timeout: PRAZO_MS, windowsHide: true, env });
 }
 
+// Para o formato de refs que lerCabeca não lê (reftable).
+function topoPeloGit(cwd) {
+  const executavel = resolverExecutavel('git');
+  if (executavel === null || typeof cwd !== 'string' || !path.isAbsolute(cwd)) return null;
+  const git = abrirGit(cwd, { executavel, cwd: path.dirname(executavel) });
+  const topo = git.texto('rev-parse', '--show-toplevel');
+  return topo && git.texto('rev-parse', '--verify', '-q', 'HEAD') !== null ? path.resolve(topo) : null;
+}
+
 export function instalarCi(cwd) {
-  const cabeca = lerCabeca(cwd);
-  if (cabeca === null) return 'hadouken: nada mudado. Este comando precisa de um projeto git com pelo menos um commit.';
-  const { topo } = cabeca;
+  const topo = lerCabeca(cwd)?.topo ?? topoPeloGit(cwd);
+  if (topo === null) return 'hadouken: nada mudado. Este comando precisa de um projeto git com pelo menos um commit.';
   const alvos = ['.catraca/medir.mjs', '.catraca/base.json', '.github/workflows/catraca.yml'];
   if (!alvos.every((a) => semLink(topo, a))) return 'hadouken: nada mudado. Uma das pastas de destino é um link para outro lugar.';
   const workflow = path.join(topo, alvos[2]);
@@ -46,7 +55,7 @@ export function instalarCi(cwd) {
   const tinhaBase = fs.existsSync(path.join(topo, alvos[1]));
   gravar(topo, alvos[0], embutir());
   if (!doUsuario) gravar(topo, alvos[2], WORKFLOW);
-  const r = rodarMedidor(topo, tinhaBase ? [] : ['--gravar']);
+  const r = rodarMedidor(topo, tinhaBase ? [] : ['--gravar', '--do-commit']);
   if (r === null || r.error || (r.status !== 0 && !tinhaBase)) return 'hadouken: os arquivos foram gravados, mas a primeira medida falhou. Rode no terminal: node .catraca/medir.mjs --gravar';
   const medida = (r.stdout ?? '').split('\n').map((l) => sanear(l, 300)).filter(Boolean).slice(0, 12);
   return [

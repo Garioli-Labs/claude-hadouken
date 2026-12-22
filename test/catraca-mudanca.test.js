@@ -109,6 +109,16 @@ test('ciclo entre pastas, código repetido e teste vazio', () => {
   assert.deepEqual(m.piorou[2].ciclos, ['x/a.js > y/b.js']);
 });
 
+test('master que virou main, com origin/HEAD no nome antigo, não acusa piora alheia', () => {
+  const r = novoRepo();
+  const inicio = r.commit({ 'a.js': ifs(25) });
+  r.g('update-ref', 'refs/remotes/origin/master', inicio);
+  r.g('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/master');
+  const visto = r.commit({ 'a.js': ifs(60) });
+  r.commit({ 'a.js': `${ifs(60)}// nota\n` });
+  assert.deepEqual(r.medir(visto).piorou, []);
+});
+
 test('cópia de um arquivo que não mudou também conta', () => {
   const r = novoRepo();
   const corpo = Array.from({ length: 30 }, (_, i) => `  total += conta(${i}, entrada.valor, 'x${i}');`).join('\n');

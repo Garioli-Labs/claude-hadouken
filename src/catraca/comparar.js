@@ -82,7 +82,7 @@ const total = (resumo, regra) => Object.keys(resumo.arquivos).reduce((s, a) => s
 
 // Dois resumos → { piorou, melhorou }, itens { regra, antes, agora, arquivos }.
 // A tolerância é uma fração do limiar; teste desligado ou vazio não tem folga.
-export function comparar(antes, agora, { limiares = LIMIARES, tolerancia = TOLERANCIA } = {}) {
+export function comparar(antes, agora, { limiares = LIMIARES, tolerancia = TOLERANCIA, folgaRepeticao = FOLGA_REPETICAO } = {}) {
   const piorou = [];
   const melhorou = [];
   const julgar = (regra, a, b, folga, extra) => {
@@ -96,7 +96,7 @@ export function comparar(antes, agora, { limiares = LIMIARES, tolerancia = TOLER
       arquivos: diferencaPorArquivo(antes, agora, regra).filter((d) => d.agora > d.antes),
     }));
   }
-  julgar('repeticao', antes.repeticao, agora.repeticao, FOLGA_REPETICAO, () => ({ arquivos: [] }));
+  julgar('repeticao', antes.repeticao, agora.repeticao, folgaRepeticao, () => ({ arquivos: [] }));
   const novos = agora.ciclos.filter((c) => !antes.ciclos.includes(c));
   if (novos.length > 0) piorou.push({ regra: 'ciclos', antes: antes.ciclos.length, agora: agora.ciclos.length, arquivos: [], ciclos: novos });
   else if (agora.ciclos.length < antes.ciclos.length) melhorou.push({ regra: 'ciclos', antes: antes.ciclos.length, agora: agora.ciclos.length });

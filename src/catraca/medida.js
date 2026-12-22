@@ -1,5 +1,5 @@
 import { ciclos, linguagemMedida, medirFonte, repetidos } from './medidor.js';
-import { LIMIARES, TOLERANCIA } from './comparar.js';
+import { LIMIARES, TOLERANCIA, resumirProjeto } from './comparar.js';
 
 // O que a catraca mede num conjunto de arquivos, igual na sessão e na CI.
 export const FONTE_MAX_BYTES = 512 * 1024;
@@ -27,6 +27,12 @@ export function medirTextos(textos) {
 
 export const acharRepetidos = (medidas) => repetidos([...medidas].map(([arquivo, m]) => ({ arquivo, tokens: m.tokens })));
 export const acharCiclos = (medidas) => ciclos(new Map([...medidas].map(([arquivo, m]) => [arquivo, m.imports])));
+
+// → { medidas, repetidos, resumo } de um projeto inteiro.
+export function resumoDe(medidas, limiares) {
+  const repetidos = acharRepetidos(medidas);
+  return { medidas, repetidos, resumo: resumirProjeto({ medidas, repetidos, ciclos: acharCiclos(medidas) }, limiares) };
+}
 
 const numero = (v, padrao, min, max) => (Number.isFinite(v) && v >= min && v <= max ? v : padrao);
 

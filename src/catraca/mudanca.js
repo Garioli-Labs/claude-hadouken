@@ -32,7 +32,8 @@ function inicioDoRamo(git, ramo, sha) {
   if (ramo === null) return null;
   const remoto = git.texto('symbolic-ref', '-q', 'refs/remotes/origin/HEAD');
   const principal = remoto === null ? null : remoto.replace('refs/remotes/origin/', '');
-  if (principal === null ? ['main', 'master'].includes(ramo) : ramo === principal) return null;
+  // origin/HEAD pode ter ficado no nome antigo depois de um master → main.
+  if (['main', 'master', principal].includes(ramo)) return null;
   for (const ref of [remoto, 'refs/heads/main', 'refs/heads/master'].filter(Boolean)) {
     const base = git.texto('merge-base', ref, sha);
     if (ehSha(base) && base !== sha) return base;

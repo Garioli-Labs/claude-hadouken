@@ -13,6 +13,8 @@ const LINGUAGENS = {
   '.cjs': { ts: false, jsx: true },
   '.jsx': { ts: false, jsx: true },
   '.ts': { ts: true, jsx: false },
+  '.mts': { ts: true, jsx: false },
+  '.cts': { ts: true, jsx: false },
   '.tsx': { ts: true, jsx: true },
 };
 

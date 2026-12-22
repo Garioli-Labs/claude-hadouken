@@ -51,7 +51,8 @@ export function embutir() {
   const doNode = new Set(["import path from 'node:path';", "import { fileURLToPath } from 'node:url';"]);
   const saida = [];
   modulo('ci.js', doNode, new Map(), saida);
-  return `// ${MARCA_CI}. Não edite: rode o comando de novo para atualizar.
+  return `/* eslint-disable */
+// ${MARCA_CI}. Não edite: rode o comando de novo para atualizar.
 // Mede JS e TS sem dependências e compara com base.json. Uso:
 //   node .catraca/medir.mjs            confere
 //   node .catraca/medir.mjs --gravar   aceita a medida de agora como base
@@ -67,6 +68,7 @@ export const WORKFLOW = `# ${MARCA_CI}. Enquanto esta linha existir, o comando a
 name: Catraca de qualidade
 on:
   pull_request:
+  merge_group:
 permissions:
   contents: read
 jobs:

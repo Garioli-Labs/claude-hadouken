@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { LIMIARES, REGRAS, TOLERANCIA, comparar, ehTeste, localizar, resumirProjeto } from './comparar.js';
-import { FONTE_MAX_BYTES, acharCiclos, acharRepetidos, medirTextos, mensuravel, regrasDe } from './medida.js';
+import { LIMIARES, REGRAS, TOLERANCIA, comparar, ehTeste, localizar } from './comparar.js';
+import { FONTE_MAX_BYTES, medirTextos, mensuravel, regrasDe, resumoDe } from './medida.js';
 import { abrirGit } from './git.js';
+import { avisosDoPr, lerPr, separarCulpa } from './pr.js';
 
 // O comando `node .catraca/medir.mjs [--gravar]`, dentro do repositório da
 // pessoa: mede o projeto inteiro e compara com .catraca/base.json. Sai 1 só
@@ -13,21 +14,33 @@ const VIGIADOS = [BASE, '.catraca/medir.mjs', '.github/workflows/catraca.yml'];
 const ITENS_MAX = 30;
 const limpo = (v) => String(v).replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff`|<>]/g, '').slice(0, 200);
 
-function lerProjeto(raiz) {
+// Nome de arquivo é texto de quem abre o PR: no resumo, nada vira link ou imagem.
+const semMarkdown = (l) => l.replace(/[\\*_{}[\]()#+!&~@:.]/g, '\\$&');
+
+// O git roda com a pasta atual fora do repositório: um `git` plantado nele não
+// é achado.
+const gitDe = (raiz) => abrirGit(raiz, { cwd: path.dirname(process.execPath) });
+
+// Os arquivos da pasta de trabalho. O que o sparse checkout deixou de fora vem
+// do índice, para a conta ser a do projeto inteiro.
+function lerPasta(raiz, git) {
   const textos = new Map();
-  const nomes = new Set(abrirGit(raiz).listar());
-  for (const nome of [...nomes].filter(mensuravel).sort()) {
+  const esparsos = new Set(git.esparsos());
+  for (const nome of [...new Set(git.listar())].filter(mensuravel).sort()) {
     const arquivo = path.join(raiz, nome);
     const st = fs.lstatSync(arquivo, { throwIfNoEntry: false });
+    if (st !== undefined) esparsos.delete(nome);
     if (st?.isFile() && st.size <= FONTE_MAX_BYTES) textos.set(nome, fs.readFileSync(arquivo, 'utf8'));
   }
+  for (const [nome, texto] of git.conteudos('', [...esparsos].filter(mensuravel), FONTE_MAX_BYTES)) textos.set(nome, texto);
   return textos;
 }
 
-export function medirProjeto(raiz, limiares = LIMIARES) {
-  const medidas = medirTextos(lerProjeto(raiz));
-  const repetidos = acharRepetidos(medidas);
-  return { medidas, repetidos, resumo: resumirProjeto({ medidas, repetidos, ciclos: acharCiclos(medidas) }, limiares) };
+// Com `doCommit`, mede o HEAD e ignora o que ainda não tem commit.
+export function medirProjeto(raiz, limiares = LIMIARES, { doCommit = false } = {}) {
+  const git = gitDe(raiz);
+  const textos = doCommit ? git.conteudos('HEAD', git.arquivos('HEAD').filter(mensuravel).sort(), FONTE_MAX_BYTES) : lerPasta(raiz, git);
+  return resumoDe(medirTextos(textos), limiares);
 }
 
 const objeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -46,6 +59,13 @@ export function lerBase(texto) {
 export function textoDaBase(resumo, regras) {
   const arquivos = Object.fromEntries(Object.keys(resumo.arquivos).sort().map((a) => [a, resumo.arquivos[a]]));
   return `${JSON.stringify({ medidor: VERSAO_MEDIDOR, ...regras, resumo: { ...resumo, arquivos } }, null, 2)}\n`;
+}
+
+// Arquivo da base que ainda existe mas saiu da medida (virou "gerado", por
+// exemplo) continua valendo o que valia: sair da conta não é melhorar.
+function manterForaDaMedida(raiz, base, medido) {
+  const fora = Object.entries(base.resumo.arquivos).filter(([a]) => !medido.medidas.has(a) && fs.existsSync(path.join(raiz, a)));
+  return { ...medido, resumo: { ...medido.resumo, arquivos: { ...medido.resumo.arquivos, ...Object.fromEntries(fora) } } };
 }
 
 function linhasDoItem(item, medido, limiares) {
@@ -68,11 +88,8 @@ const lista = (itens, medido, limiares) => {
   return [...linhas.slice(0, ITENS_MAX).map((l) => `- ${l}`), ...(linhas.length > ITENS_MAX ? [`- e mais ${linhas.length - ITENS_MAX}`] : [])];
 };
 
-// Num PR, o checkout é a mescla: HEAD^1 é a branch de destino. O que a base
-// deste PR aceitou, afrouxou ou trocou fica à vista de quem revisa.
-function mudancasDaBase(raiz, base, env) {
-  if (env.GITHUB_EVENT_NAME !== 'pull_request') return [];
-  const git = abrirGit(raiz);
+// O que a base deste PR aceitou, afrouxou ou trocou fica à vista de quem revisa.
+function mudancasDaBase(git, base) {
   const cru = git.texto('show', `HEAD^1:${BASE}`);
   const destino = cru === null ? null : lerBase(cru);
   if (destino === null) return ['Primeira medida deste projeto: a branch de destino ainda não tem base.'];
@@ -85,24 +102,35 @@ function mudancasDaBase(raiz, base, env) {
   return linhas;
 }
 
-function vereditoDe(base, medido) {
+function vereditoDe(base, medido, pr) {
   const { regras } = base;
   const { piorou, melhorou } = comparar(base.resumo, medido.resumo, regras);
-  if (piorou.length > 0) {
-    return { codigo: 1, linhas: ['O código piorou:', ...lista(piorou, medido, regras.limiares), 'Para aceitar a piora de propósito: node .catraca/medir.mjs --gravar, e explique no PR.'] };
+  const { culpa, notas } = pr === null ? { culpa: piorou, notas: [] } : separarCulpa(piorou, pr, medido.resumo, regras.limiares);
+  if (culpa.length > 0) {
+    return { codigo: 1, linhas: ['O código piorou:', ...lista(culpa, medido, regras.limiares), ...notas, 'Para aceitar a piora de propósito: node .catraca/medir.mjs --gravar, e explique no PR.'] };
   }
-  const linhas = ['Não piorou nestas medidas.'];
-  if (medido.resumo.testes < base.resumo.testes) linhas.push(`Aviso: o projeto tinha ${base.resumo.testes} testes e agora tem ${medido.resumo.testes}.`);
+  const linhas = ['Não piorou nestas medidas.', ...notas];
+  if (pr === null && medido.resumo.testes < base.resumo.testes) linhas.push(`Aviso: o projeto tinha ${base.resumo.testes} testes e agora tem ${medido.resumo.testes}.`);
   if (melhorou.length > 0) linhas.push(`Melhorou: ${melhorou.map((i) => `${REGRAS[i.regra].nome} ${i.antes} → ${i.agora}`).join('; ')}. Para prender a melhora: node .catraca/medir.mjs --gravar`);
   return { codigo: 0, linhas };
 }
 
 export function principal(raiz, args, { env = process.env, dizer = console.log } = {}) {
   const arquivoBase = path.join(raiz, BASE);
-  const base = fs.existsSync(arquivoBase) ? lerBase(fs.readFileSync(arquivoBase, 'utf8')) : null;
+  const temBase = fs.existsSync(arquivoBase);
+  const base = temBase ? lerBase(fs.readFileSync(arquivoBase, 'utf8')) : null;
+  const git = gitDe(raiz);
+  if (git.texto('rev-parse', '--git-dir') === null) {
+    dizer('Não achei o git, ou esta pasta não é um repositório git.');
+    return 1;
+  }
   if (args.includes('--gravar')) {
+    if (temBase && base === null) {
+      dizer(`O ${BASE} está com erro (conflito de mescla?). Conserte ou escolha um dos lados e rode de novo; apagar o arquivo volta aos limites de fábrica.`);
+      return 1;
+    }
     const regras = base?.regras ?? { limiares: { ...LIMIARES }, tolerancia: TOLERANCIA };
-    const { medidas, resumo } = medirProjeto(raiz, regras.limiares);
+    const { medidas, resumo } = medirProjeto(raiz, regras.limiares, { doCommit: args.includes('--do-commit') });
     fs.writeFileSync(arquivoBase, textoDaBase(resumo, regras));
     dizer(`Base gravada: ${medidas.size} arquivos medidos.`);
     return 0;
@@ -111,11 +139,13 @@ export function principal(raiz, args, { env = process.env, dizer = console.log }
     dizer(`Sem ${BASE} válido. Rode: node .catraca/medir.mjs --gravar`);
     return 1;
   }
-  const { codigo, linhas } = vereditoDe(base, medirProjeto(raiz, base.regras.limiares));
-  const tudo = [...linhas, ...mudancasDaBase(raiz, base, env)];
+  const medido = manterForaDaMedida(raiz, base, medirProjeto(raiz, base.regras.limiares));
+  const pr = lerPr(git, env, base.regras.limiares);
+  const { codigo, linhas } = vereditoDe(base, medido, pr);
+  const tudo = pr === null ? linhas : [...linhas, ...avisosDoPr(pr, medido, limpo), ...mudancasDaBase(git, base)];
   dizer(tudo.join('\n'));
   if (typeof env.GITHUB_STEP_SUMMARY === 'string' && env.GITHUB_STEP_SUMMARY !== '') {
-    fs.appendFileSync(env.GITHUB_STEP_SUMMARY, `## Catraca de qualidade\n\n${tudo.map((l) => (l.startsWith('- ') ? l : `\n${l}\n`)).join('\n')}\n`);
+    fs.appendFileSync(env.GITHUB_STEP_SUMMARY, `## Catraca de qualidade\n\n${tudo.map((l) => (l.startsWith('- ') ? `- ${semMarkdown(l.slice(2))}` : `\n${semMarkdown(l)}\n`)).join('\n')}\n`);
   }
   return codigo;
 }

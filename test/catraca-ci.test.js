@@ -81,10 +81,97 @@ test('no PR, o resumo mostra pioras aceitas, limites mudados e medidor trocado',
   const resumo = path.join(raiz, 'resumo.md');
   const r = p.medir([], { GITHUB_EVENT_NAME: 'pull_request', GITHUB_STEP_SUMMARY: resumo });
   assert.equal(r.status, 0);
-  const texto = fs.readFileSync(resumo, 'utf8');
+  const texto = fs.readFileSync(resumo, 'utf8').replaceAll('\\', '');
   assert.match(texto, /Pioras aceitas neste PR:[\s\S]*src\/a\.js: complexidade/);
   assert.match(texto, /muda os limites ou a tolerância/);
   assert.match(texto, /muda a própria catraca: \.catraca\/medir\.mjs/);
+});
+
+// Num PR de verdade o checkout é a mescla, com a branch de destino em HEAD^1.
+function abrirPr(p, novos, { gravar = false } = {}) {
+  p.g('checkout', '-q', '-b', `pr${n++}`);
+  p.commit(novos);
+  if (gravar) { p.medir(['--gravar']); p.commit(); }
+  const ramo = p.g('rev-parse', '--abbrev-ref', 'HEAD');
+  p.g('checkout', '-q', 'main');
+  p.g('merge', '-q', '--no-ff', '--no-edit', ramo);
+  const resumo = path.join(raiz, `resumo${n++}.md`);
+  const r = p.medir([], { GITHUB_EVENT_NAME: 'pull_request', GITHUB_STEP_SUMMARY: resumo });
+  return { ...r, resumo: fs.readFileSync(resumo, 'utf8') };
+}
+const comCatraca = (arquivos) => {
+  const p = projeto(arquivos);
+  instalarCi(p.topo);
+  p.commit();
+  return p;
+};
+
+test('tirar o arquivo da medida não é melhora, e o PR mostra', () => {
+  const p = comCatraca({ 'src/a.js': ifs(30), 'src/m.mts': 'export const x: number = 1;\n' });
+  const r = abrirPr(p, { 'src/a.js': `// DO NOT EDIT\n${ifs(60)}`, 'src/b.gen.js': ifs(60), 'src/m.mts': ifs(50) });
+  assert.doesNotMatch(r.stdout, /Melhorou/);
+  assert.match(r.stdout, /tira arquivos da medida: src\/a\.js\./);
+  assert.match(r.stdout, /sem medida \(.*\): src\/b\.gen\.js\./);
+  assert.match(r.stdout, /src\/m\.mts: complexidade/, '.mts é medido');
+});
+
+test('a base sai do commit, e não do que está aberto na pasta', () => {
+  const p = projeto({ 'src/a.js': ifs(40) });
+  p.por({ 'src/a.js': ifs(1) });
+  instalarCi(p.topo);
+  p.g('checkout', '-q', '--', 'src/a.js');
+  assert.equal(p.medir().status, 0);
+  const q = projeto({ 'pkgA/a.js': ifs(1), 'pkgB/b.js': ifs(40) });
+  q.g('sparse-checkout', 'set', 'pkgA');
+  assert.ok(!fs.existsSync(path.join(q.topo, 'pkgB')));
+  instalarCi(q.topo);
+  assert.match(q.medir().stdout, /^Não piorou nestas medidas\.\s*$/, 'o que o sparse checkout esconde também conta');
+});
+
+test('a folga gasta por outro PR não derruba quem não piorou nada', () => {
+  const p = comCatraca({ 'src/a.js': ifs(30), 'src/b.js': ifs(30) });
+  assert.equal(abrirPr(p, { 'src/a.js': ifs(32) }).status, 0);
+  const c = abrirPr(p, { 'src/b.js': ifs(31) });
+  assert.equal(c.status, 1, 'passou da folga com a parte deste PR');
+  assert.match(c.stdout, /- src\/b\.js: complexidade acima do limite 11 → 12/);
+  assert.doesNotMatch(c.stdout, /- src\/a\.js/);
+  assert.match(c.stdout, /complexidade no projeto: 22 na base, 24 na branch de destino, 25 com este PR/);
+  const d = abrirPr(p, { 'src/c.js': ifs(2) });
+  assert.equal(d.status, 0, 'a main já estava pior; este PR não aumentou');
+  assert.match(d.stdout, /já estava pior que a base em: complexidade/);
+});
+
+test('apagar testes aparece no PR, mesmo com a base regravada', () => {
+  const testes = "import { test } from 'node:test';\nimport assert from 'node:assert';\ntest('a', () => { assert.ok(1); });\ntest('b', () => { assert.ok(1); });\n";
+  const p = comCatraca({ 'src/a.js': ifs(1), 'test/a.test.js': testes });
+  assert.match(abrirPr(p, { 'test/a.test.js': '' }, { gravar: true }).stdout, /tinha 2 testes e com este PR fica com 0/);
+});
+
+test('repositório no formato reftable também instala', (t) => {
+  const topo = path.join(raiz, `ref${n++}`);
+  fs.mkdirSync(topo);
+  const g = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...a], { cwd: topo, stdio: ['ignore', 'pipe', 'ignore'] });
+  try { g('init', '-q', '--ref-format=reftable'); } catch { t.skip('git sem reftable'); return; }
+  fs.writeFileSync(path.join(topo, 'a.js'), ifs(1));
+  g('add', '-A');
+  g('commit', '-q', '-m', 'm');
+  assert.match(instalarCi(topo), /catraca do PR pronta/);
+});
+
+test('nome de arquivo não vira link nem imagem no resumo', () => {
+  const p = comCatraca({ 'src/a.js': ifs(1) });
+  const r = abrirPr(p, { '![x](www.exemplo.com)/a.js': ifs(60) });
+  assert.equal(r.status, 1);
+  assert.doesNotMatch(r.resumo, /(?<!\\)[[\]()!]|www\.exemplo/);
+});
+
+test('git plantado no repositório não roda', () => {
+  const p = comCatraca({ 'src/a.js': ifs(1) });
+  const windows = process.platform === 'win32';
+  if (windows) fs.copyFileSync(path.join(process.env.SystemRoot, 'System32', 'hostname.exe'), path.join(p.topo, 'git.exe'));
+  else fs.writeFileSync(path.join(p.topo, 'git'), '#!/bin/sh\necho plantado\n', { mode: 0o755 });
+  const chave = Object.keys(process.env).find((k) => k.toUpperCase() === 'PATH');
+  assert.equal(p.medir([], { [chave]: `.${path.delimiter}${process.env[chave]}` }).status, 0);
 });
 
 test('rodar de novo mantém a base e o workflow editado', () => {
@@ -109,6 +196,8 @@ test('sem git, sem base, base estragada e pasta que é link', () => {
   for (const ruim of ['{', '[]', '{"resumo":{"arquivos":{"a":{"x":"y"}}}}']) {
     fs.writeFileSync(path.join(p.topo, '.catraca/base.json'), ruim);
     assert.match(p.medir().stdout, /Sem .*base\.json válido/);
+    assert.equal(p.medir(['--gravar']).status, 1, 'não troca os limites da pessoa pelos de fábrica');
+    assert.equal(fs.readFileSync(path.join(p.topo, '.catraca/base.json'), 'utf8'), ruim);
   }
   const q = projeto();
   const fora = path.join(raiz, 'fora');
@@ -142,7 +231,12 @@ test('freio: pede o clique para gravar a base, e só para isso', () => {
   assert.equal(freio('Edit', { file_path: path.join(raiz, '.catraca', 'base.json') }), 'ask');
   assert.equal(freio('Bash', { command: 'echo {} > .catraca/base.json' }), 'ask');
   assert.equal(freio('Bash', { command: "sed -i 's/1/9/' .catraca/base.json" }), 'ask');
-  for (const command of ['node .catraca/medir.mjs', 'git add .catraca/base.json && git commit -m "base"', 'cat .catraca/base.json', 'node .catraca/medir.mjs; npm x --gravar']) {
+  for (const command of [
+    'cd .catraca && node medir.mjs --gravar', 'node .catraca/medir.mjs \\\n  --gravar', 'cp x.json .catraca/base.json', 'mv x .catraca/base.json',
+    'git checkout main -- .catraca/base.json', 'cat x | tee .catraca/base.json', 'cd .catraca; cat ../x > base.json',
+  ]) assert.equal(freio('Bash', { command }), 'ask', command);
+  assert.equal(freio('PowerShell', { command: "'{}' | Set-Content .catraca\\base.json" }), 'ask');
+  for (const command of ['jq . .catraca/base.json 2>/dev/null', 'cd x && git -C . diff .catraca/base.json', 'node .catraca/medir.mjs', 'git add .catraca/base.json && git commit -m "base"', 'cat .catraca/base.json', 'node .catraca/medir.mjs; npm x --gravar']) {
     assert.equal(freio('Bash', { command }), null, command);
   }
   assert.equal(freio('Edit', { file_path: path.join(raiz, 'base.json') }), null);

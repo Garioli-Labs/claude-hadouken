@@ -52,6 +52,8 @@ To have GitHub refuse a PR that makes the code worse, type `/hadouken:catraca-ci
 
 Commit them and, to make the check required, select `catraca` in the branch rules on GitHub.
 
+- **What turns it red:** only what this PR made worse. The count covers the whole project, so improving one file offsets making another worse. If the target branch was already worse than the baseline, the PR says so and does not pay for it.
+- **Files outside the measurement:** generated or minified code, or code the meter does not understand, does not count. The PR lists the ones left out.
 - **Accept a worsening:** `node .catraca/medir.mjs --gravar`. If Claude runs it, Claude Code asks for your click first. The PR lists the accepted worsening for the reviewer.
 - **Change the limits:** edit `limiares` and `tolerancia` in `.catraca/base.json`. The PR shows that the limits changed.
 - **Update the meter:** type the command again. The baseline and a workflow you edited stay as they are.

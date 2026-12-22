@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { Worker, isMainThread, workerData } from 'node:worker_threads';
-import { gravarJsonAtomico } from '../estado.js';
+import { gravarJsonAtomico, lerJson } from '../estado.js';
 import { apagar, ehObjeto } from '../base.js';
 import { resolverExecutavel } from '../executavel.js';
 import { lerInstalados } from '../indice-hooks.js';
@@ -15,6 +15,7 @@ import { arquivosDaCatraca, lerObjeto } from './sessao.js';
 // Passou de 20 s, sai calada. Uma por pasta de trabalho de cada vez.
 const PRAZO_MS = 20_000;
 const TRAVA_VELHA_MS = 60_000;
+const BASE_MAX_BYTES = 8 * 1024 * 1024;
 const RAMOS_MAX = 8;
 const DITOS_MAX = 200;
 
@@ -83,7 +84,7 @@ function medir([dir, topo, sha, ramo, shaVisto]) {
     const medida = lerObjeto(arqs.medida);
     if (medida?.sha === sha) return;
     // O último medido, e não o último visto: medida que não rodou não se perde.
-    const regras = regrasDe(lerObjeto(path.join(topo, '.catraca', 'base.json')));
+    const regras = regrasDe(lerJson(path.join(topo, '.catraca', 'base.json'), BASE_MAX_BYTES).valor);
     const resultado = medirMudanca({ git: abrirGit(topo, { executavel, cwd: dir }), sha, ramo: ramo || null, shaVisto: ehSha(medida?.sha) ? medida.sha : shaVisto, regras });
     const primeira = medida?.explicada !== true;
     if (resultado === null) {
