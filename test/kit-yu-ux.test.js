@@ -32,6 +32,32 @@ test('yu-ux: nenhum script grava nem instala na pasta da skill, que muda a cada 
   for (const f of ['run_axe.py', 'measure_cwv.py']) assert.match(fs.readFileSync(path.join(SCRIPTS, f), 'utf8'), /pasta_ferramentas\(\) \/ "node_modules"/, f);
 });
 
+// Debian, Ubuntu e Homebrew recusam pip no Python do sistema (PEP 668).
+test('yu-ux: com o pip recusado, o setup.sh cria um ambiente próprio e o reusa', { skip: process.platform === 'win32' && 'só fora do Windows' }, () => {
+  const bin = path.join(casa, 'bin');
+  const dados = path.join(casa, 'com pip recusado');
+  fs.mkdirSync(bin);
+  // Python falso: o do sistema recusa o pip; o do ambiente aceita.
+  const python = `#!/bin/bash
+echo "$0 $*" >> "${casa}/chamadas"
+proprio=0; case "$0" in */yu-ux/python/bin/python3) proprio=1;; esac
+case "$*" in
+  "-c import playwright") [ -e "${casa}/tem" ] && [ $proprio = 1 ];;
+  "-m pip install"*) [ $proprio = 1 ] && touch "${casa}/tem";;
+  "-m venv "*) mkdir -p "$3/bin" && cp "$0" "$3/bin/python3";;
+esac
+`;
+  for (const [nome, texto] of [['python3', python], ['python', python], ['npm', '#!/bin/bash\nexit 1\n'], ['node', '#!/bin/bash\nexit 1\n']]) fs.writeFileSync(path.join(bin, nome), texto, { mode: 0o755 });
+  const rodar = () => spawnSync('/bin/bash', [path.join(SCRIPTS, 'setup.sh')], { env: { ...process.env, HADOUKEN_HOME: dados, PATH: `${bin}:/usr/bin:/bin` }, encoding: 'utf8', timeout: 60_000 });
+  const proprio = path.join(dados, 'yu-ux', 'python', 'bin', 'python3');
+  const r1 = rodar();
+  assert.match(r1.stdout, /instalado num ambiente proprio/, r1.stdout + r1.stderr);
+  assert.ok(r1.stdout.includes(`Interpretador com playwright: ${proprio} `));
+  fs.rmSync(path.join(casa, 'chamadas'));
+  assert.ok(rodar().stdout.includes(`Interpretador com playwright: ${proprio} `));
+  assert.doesNotMatch(fs.readFileSync(path.join(casa, 'chamadas'), 'utf8'), /-m (pip|venv)/, 'a segunda vez não instala de novo');
+});
+
 test('yu-ux: a bateria acha os erros plantados e mede a velocidade', COMPLETO, () => {
   const setup = path.join(SCRIPTS, 'setup.sh').replaceAll('\\', '/');
   const r1 = spawnSync(BASH, [setup], { env, encoding: 'utf8', timeout: 600_000 });
@@ -41,7 +67,7 @@ test('yu-ux: a bateria acha os erros plantados e mede a velocidade', COMPLETO, (
   const r2 = spawnSync(BASH, [setup], { env, encoding: 'utf8', timeout: 120_000 });
   assert.doesNotMatch(r2.stdout, /instalando/, 'a segunda vez não instala de novo');
 
-  const python = /Interpretador com playwright: (\S+)/.exec(r1.stdout)[1];
+  const python = /Interpretador com playwright: (.+?) {3}\(/.exec(r1.stdout)[1];
   const out = path.join(casa, 'saída com espaço');
   const antes = fs.readdirSync(os.tmpdir()).filter((n) => /^(lighthouse\.|yu-ux-lh-)/.test(n));
   // Pelo bash: no Windows, é nele que o setup.sh achou esse interpretador.

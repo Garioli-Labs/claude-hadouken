@@ -50,10 +50,13 @@ echo
 # ---------------------------------------------------------------- 1. Python
 echo "-- [1/5] Python + playwright (pacote)"
 PY_BIN=""
+# Ambiente proprio, para o Python que recusa pip direto (PEP 668: Debian,
+# Ubuntu, Homebrew). So existe quando foi preciso cria-lo.
+PY_PROPRIO="${VENDOR_DIR}/python/bin/python3"
 # No Windows "python" e "python3" costumam ser interpretadores DIFERENTES
 # (instalador oficial vs. Microsoft Store). Prefira o que ja importa
 # playwright; so depois caia para o primeiro que existir.
-for cand in python3 python; do
+for cand in "$PY_PROPRIO" python3 python; do
   if command -v "$cand" >/dev/null 2>&1 && "$cand" -c "import playwright" >/dev/null 2>&1; then
     PY_BIN="$cand"; break
   fi
@@ -80,8 +83,12 @@ else
       echo "   instalando pacote python 'playwright'..."
       if "$PY_BIN" -m pip install --quiet playwright >/dev/null 2>&1; then
         echo "   ok: playwright instalado"; note_ok "playwright (python)"
+      elif "$PY_BIN" -m venv "${VENDOR_DIR}/python" >/dev/null 2>&1 \
+        && "$PY_PROPRIO" -m pip install --quiet playwright >/dev/null 2>&1; then
+        PY_BIN="$PY_PROPRIO"
+        echo "   ok: playwright instalado num ambiente proprio"; note_ok "playwright (python)"
       else
-        echo "   FALTOU: pip install playwright falhou (rede ou permissao)"
+        echo "   FALTOU: pip install playwright falhou (rede, permissao ou, no Debian/Ubuntu, falta: sudo apt install python3-venv)"
         note_miss "playwright (python)"
       fi
     fi
