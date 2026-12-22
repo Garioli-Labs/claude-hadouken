@@ -277,7 +277,7 @@ export function mexeNaGuarda(input, lerAtual, ferramenta) {
   }
 }
 
-// Emenda 6 (v0.5.4, pedido do projeto de uso real): a edição de settings de projeto que
+// Emenda 6 (v0.5.4, pedido de um projeto de uso real): a edição de settings de projeto que
 // só ACRESCENTA ganchos vira pergunta ao usuário (com o diff do Claude Code)
 // em vez de negação. Só acrescenta quando o arquivo atual (ou ausente) e o
 // resultado da simulação são JSON de objeto; disableAllHooks e enabledPlugins

@@ -203,7 +203,7 @@ Nenhum hook bloqueia o prompt nem retorna erro ao Claude. Qualquer falha termina
 | 10 | `gh` ausente, deslogado, sem escopo ou com limite de API | Seção GitHub "indisponível: <motivo>"; o resto do relatório sai normal |
 | 11 | `statusLine` já configurada pelo usuário | `/claude-hadouken:instalar` preserva e pergunta antes de substituir |
 | 12 | Plugin atualizado (novo caminho) | SessionStart ressincroniza o shim |
-| 13 | Caminhos com espaços e acentos (`E:\Meus Projetos\...`, `Lucas Garioli`) | Coberto por teste em Windows |
+| 13 | Caminhos com espaços e acentos (`E:\Meus Projetos\...`, `Ana Souza`) | Coberto por teste em Windows |
 | 14 | Horário de verão ou fuso diferente | Cálculos em UTC; só a exibição e o início de "hoje" (meia-noite local) usam o fuso local, com teste em fusos com e sem horário de verão |
 | 15 | Mesmo projeto aberto em worktrees diferentes | Projeto = nome da pasta; worktrees aparecem como projetos distintos (aceito nesta versão) |
 
