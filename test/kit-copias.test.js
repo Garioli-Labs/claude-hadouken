@@ -17,17 +17,6 @@ function todos(dir) {
   return r;
 }
 
-test('graphify: licença MIT, NOTICE e aviso do pacote 0.9.25 logo depois do frontmatter', () => {
-  const g = path.join(kit, 'graphify');
-  assert.match(fs.readFileSync(path.join(g, 'LICENSE-MIT'), 'utf8'), /MIT License/);
-  assert.ok(fs.statSync(path.join(g, 'NOTICE')).size > 0);
-  const s = fs.readFileSync(path.join(g, 'SKILL.md'), 'utf8');
-  assert.match(s, /^---\nname: graphify\n/);
-  const corpo = s.split('\n---\n')[1].trimStart();
-  assert.match(corpo.split('\n')[0], /pip install graphifyy==0\.9\.25/);
-  assert.ok(fs.readdirSync(path.join(g, 'references')).length >= 8);
-});
-
 test('yu-ux: ATTRIBUTIONS.md, setup.sh e manifestos do vendor, sem node_modules nem __pycache__', () => {
   const y = path.join(kit, 'yu-ux-web-expert');
   for (const f of ['ATTRIBUTIONS.md', 'SKILL.md', 'scripts/setup.sh', 'vendor/package.json', 'vendor/package-lock.json']) {
@@ -73,13 +62,4 @@ test('yu-ux: vendor/package.json e package-lock.json estão no git', () => {
   const l = r.stdout.trim().split('\n');
   assert.ok(l.includes('kit/skills/yu-ux-web-expert/vendor/package.json'), r.stdout);
   assert.ok(l.includes('kit/skills/yu-ux-web-expert/vendor/package-lock.json'), r.stdout);
-});
-
-// I3 da revisão final: o graphify 0.9.25 é Apache-2.0 (o MIT vale só para o
-// que veio antes da relicença); o NOTICE aponta para o LICENSE.
-test('graphify: LICENSE (Apache-2.0) da tag v0.9.25 junto do NOTICE', () => {
-  const g = path.join(kit, 'graphify');
-  assert.match(fs.readFileSync(path.join(g, 'LICENSE'), 'utf8'), /Apache License\s+Version 2\.0/);
-  const r = spawnSync('git', ['ls-files', 'kit/skills/graphify/LICENSE'], { cwd: repo, encoding: 'utf8' });
-  assert.equal(r.stdout.trim(), 'kit/skills/graphify/LICENSE');
 });

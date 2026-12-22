@@ -29,7 +29,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import (  # noqa: E402
     add_target_args, ensure_out, goto_settled, header, import_playwright,
-    new_page, parse_viewports, posix, run_safe,
+    new_page, parse_viewports, pasta_ferramentas, posix, run_safe,
 )
 
 TOOL = "run_axe"
@@ -45,10 +45,11 @@ HTML_SNIPPET_CHARS = 300
 
 
 def find_axe() -> str | None:
-    """Localiza axe.min.js: vendor/ da skill primeiro, depois node_modules
+    """Localiza axe.min.js: pasta do setup.sh primeiro, vendor/ da skill, depois node_modules
     proximos, depois o global do npm."""
     here = pathlib.Path(__file__).resolve().parent
     candidates = [
+        pasta_ferramentas() / "node_modules" / "axe-core" / "axe.min.js",
         here.parent / "vendor" / "node_modules" / "axe-core" / "axe.min.js",
         here.parent / "node_modules" / "axe-core" / "axe.min.js",
         here / "node_modules" / "axe-core" / "axe.min.js",
@@ -205,7 +206,7 @@ def main(args):
     axe_path = find_axe()
     if not axe_path:
         payload["error"] = ("axe-core nao encontrado. Rode scripts/setup.sh "
-                            "(instala axe-core em vendor/node_modules).")
+                            "(instala o axe-core).")
         return payload
     payload["axe_path"] = axe_path
 

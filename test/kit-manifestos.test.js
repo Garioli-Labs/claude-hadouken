@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VERSAO_REA } from '../rea/lancar.mjs';
-import { GRAPHIFY } from '../src/instalar-tudo.js';
 import { TERCEIROS_KIT } from '../src/instalar/dedup.js';
 
 const repo = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -96,11 +95,9 @@ test('kit: a faixa do hadouken é satisfeita pela versão do plugin', () => {
   assert.ok(cmp >= 0, `${hadouken.version} deve ser >= ${dep.version}`);
 });
 
-// v0.5.1: o kit leva código próprio (MIT) e a cópia do graphify 0.9.25
-// (Apache-2.0, com o LICENSE dela); o rótulo diz os dois.
-test('kit: licença MIT AND Apache-2.0, como o conteúdo', () => {
-  assert.equal(ler('kit/.claude-plugin/plugin.json').license, 'MIT AND Apache-2.0');
-  assert.match(fs.readFileSync(path.join(repo, 'kit', 'skills', 'graphify', 'LICENSE'), 'utf8'), /Apache License/);
+// 2.0.0: sem o graphify (Apache-2.0), todo o conteúdo do kit é MIT.
+test('kit: licença MIT', () => {
+  assert.equal(ler('kit/.claude-plugin/plugin.json').license, 'MIT');
 });
 
 test('kit: o REA não é dependência do kit (dependência sobe sempre ligada)', () => {
@@ -114,11 +111,11 @@ test('testado.json: uma versão para o hadouken e para cada terceiro do kit, cha
   assert.deepEqual(Object.keys(t.dependencias).sort(), chaves);
   for (const v of Object.values(t.dependencias)) assert.match(v, /^\d+\.\d+\.\d+$/);
   // As versões dos terceiros e do rea-agents são do robô; aqui, só o que anda
-  // junto: o principal com o plugin.json, o REA com o lançador, o pip com o
-  // instalador (revisão final, Important 3).
+  // junto: o principal com o plugin.json, o REA com o lançador
+  //  (revisão final, Important 3).
   assert.equal(t.dependencias['hadouken@claude-hadouken'], ler('.claude-plugin/plugin.json').version);
   assert.equal(t.npm['rea-agents'], VERSAO_REA);
-  assert.deepEqual(t.pip, { graphifyy: GRAPHIFY.split('==')[1] });
+  assert.equal(t.pip, undefined);
 });
 
 test('rea: desligado por padrão, MIT, e o .mcp.json abre o lançador com node', () => {
@@ -134,8 +131,8 @@ test('rea: desligado por padrão, MIT, e o .mcp.json abre o lançador com node',
     command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/lancar.mjs'] } } });
 });
 
-test('hadouken: plugin.json, package.json e marketplace em 0.9.0', () => {
-  assert.equal(ler('.claude-plugin/plugin.json').version, '0.9.0');
-  assert.equal(ler('package.json').version, '0.9.0');
-  assert.equal(ler('.claude-plugin/marketplace.json').plugins.find((p) => p.name === 'hadouken').version, '0.9.0');
+test('hadouken: plugin.json, package.json e marketplace em 0.9.1', () => {
+  assert.equal(ler('.claude-plugin/plugin.json').version, '0.9.1');
+  assert.equal(ler('package.json').version, '0.9.1');
+  assert.equal(ler('.claude-plugin/marketplace.json').plugins.find((p) => p.name === 'hadouken').version, '0.9.1');
 });

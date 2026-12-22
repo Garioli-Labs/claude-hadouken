@@ -121,7 +121,7 @@
 
     # Extras de pacote (Python e gh); o pip e o setup.sh ficam no instalar-tudo.
     if ($Repasse -notcontains '--sem-extras') {
-      Write-Host 'Extras: Python 3 (~100 MiB), graphify (pip), Playwright com Chromium, axe-core e lighthouse da yu-ux (~150 MiB) e o gh.'
+      Write-Host 'Extras: Python 3 (~100 MiB), Playwright com Chromium, axe-core e lighthouse da yu-ux (~150 MiB) e o gh.'
       if (Hadouken-Pergunta 'Instalar tambem os extras? [S/n]' $true) {
         $mudou = $false
         if (-not (Hadouken-Exe @('python.exe', 'py.exe'))) {
@@ -147,14 +147,12 @@
     $tudo = if ($raiz) { Join-Path $raiz 'src\instalar-tudo.js' } else { $null }
     if (-not $tudo -or -not (Test-Path -LiteralPath $tudo)) { Hadouken-Parar "o plugin nao instalou; rode claude plugin install $ID" }
     $env:HADOUKEN_CLAUDE = $Claude
-    $py = Hadouken-Exe @('python.exe', 'py.exe')
-    if ($py) { $env:HADOUKEN_PYTHON = $py }
     try {
       $node = Hadouken-Exe @('node.exe')
       Hadouken-Utf8 { & $node $tudo @Repasse | Out-Host }
       $codigo = $LASTEXITCODE
     } finally {
-      Remove-Item Env:HADOUKEN_CLAUDE, Env:HADOUKEN_PYTHON -ErrorAction SilentlyContinue
+      Remove-Item Env:HADOUKEN_CLAUDE -ErrorAction SilentlyContinue
     }
     $gh = Hadouken-Exe @('gh.exe')
     if ($gh) { & $gh auth status *> $null; if ($LASTEXITCODE -ne 0) { Write-Host 'Proximo passo, para a secao do GitHub no relatorio: gh auth login' } }

@@ -176,6 +176,32 @@ export async function passoDedup(rodar, { entrada = null, lista = null, repos = 
 // marketplace (ligado ou não) ou a skill solta <pastaSkills>/<nome>; aí é
 // "= já instalado" e nada muda. Faltando, "○ sugerido" com o comando. Nunca
 // instala nem lança.
+// O mattpocock-skills (mantenedor, 2026-12-22): ligado, atualiza a cópia que
+// o usuário usa; faltando, pergunta e só instala com um sim; o não fica gravado
+// e ninguém pergunta de novo. Sem resposta (--sim, sem terminal), só sugere.
+// `sugerido` é o item de conferirSugeridas. Desligado: escolha do usuário.
+const NOME_MATT = 'mattpocock-skills';
+export async function passoMatt(rodar, { sugerido, lista, perguntar = null, recusado, recusar }) {
+  if (!(lista instanceof Map)) return sugerido;
+  const copias = [...lista].filter(([id]) => id.startsWith(`${NOME_MATT}@`));
+  const ligada = copias.find(([, p]) => p.enabled);
+  if (ligada !== undefined) {
+    // O `plugin update` compara com o catálogo local: o do Hadouken o
+    // instalador já renovou; o de outro marketplace, só aqui.
+    const mercado = ligada[0].split('@')[1];
+    if (mercado !== 'claude-hadouken') await rodar(['plugin', 'marketplace', 'update', mercado]);
+    return (await passoPlugin(rodar, ligada[0], NOME_MATT)).item;
+  }
+  if (sugerido.estado !== 'sugerido') return sugerido;
+  if (recusado()) return item.pulado(NOME_MATT, 'recusado por você');
+  if (perguntar === null) return sugerido;
+  const r = await perguntar('Recomendado: as skills do Matt Pocock (desenho de módulo, desempenho, protótipo, revisão de ramo e PR). Instalar? [S/n] ', true, null);
+  if (r === null) return sugerido;
+  if (r) return (await passoPlugin(rodar, `${NOME_MATT}@claude-hadouken`, NOME_MATT)).item;
+  recusar();
+  return item.pulado(NOME_MATT, 'recusado por você');
+}
+
 export function conferirSugeridas({ lista, pastaSkills, existe = fs.existsSync } = {}) {
   const ids = lista instanceof Map ? [...lista.keys()] : [];
   return SUGERIDAS.map(({ nome, comando }) => {

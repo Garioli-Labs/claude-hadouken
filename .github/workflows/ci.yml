@@ -99,6 +99,27 @@ jobs:
           export HADOUKEN_CLAUDE
           node scripts/ci-instalacao.mjs
 
+  # The page audit of the kit's yu-ux skill for real: setup.sh in a clean
+  # folder, then every measurement on a page with planted errors.
+  yu-ux:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node --test test/kit-yu-ux.test.js
+        env:
+          YU_UX_TESTE: '1'
+
   # The plugin checks of the Claude Code CLI itself, on a pinned version:
   # the manifest validates and the module tests of hooks/ pass.
   kit:

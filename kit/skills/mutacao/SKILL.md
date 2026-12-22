@@ -13,7 +13,15 @@ Fim da frente, antes do PR. Nunca no meio do trabalho.
 
 ## O que mutar
 
-Só as linhas alteradas no branch. Tire as faixas de `git diff -U0 <base>...HEAD`, em cada arquivo de código (não teste, não doc). StrykerJS aceita faixa de linha: `--mutate "arq:ini-fim"`. Para mutmut, Stryker.NET e PIT, rode nos arquivos alterados e descarte os sobreviventes fora das linhas do `git diff -U0`.
+Só as linhas alteradas no branch, com tudo commitado. Este comando lista as faixas do `git diff -U0`, sem testes nem docs, e já monta o argumento do StrykerJS (`--mutate "arq:ini-fim"`):
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/skills/mutacao/scripts/linhas.mjs" [base]
+```
+
+Sem `base`, vale o ponto em que o branch saiu da principal. Se a lista for grande, comece pelos arquivos com regra de negócio e diga o que ficou de fora.
+
+Para mutmut, Stryker.NET e PIT, rode nos arquivos alterados e descarte os sobreviventes fora das linhas do `git diff -U0`.
 
 ## Ferramenta por stack
 

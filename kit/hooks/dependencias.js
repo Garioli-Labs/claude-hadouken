@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export const TERCEIROS_KIT = Object.freeze([
   'superpowers@claude-plugins-official', 'mattpocock-skills@claude-hadouken', 'poka-yoke@claude-hadouken',
@@ -224,6 +225,50 @@ export function linhasAviso(avaliacao) {
 export function pastaConfig(env = process.env, casa = os.homedir()) {
   const c = env?.CLAUDE_CONFIG_DIR;
   return typeof c === 'string' && path.isAbsolute(c) ? c : path.join(casa, '.claude');
+}
+
+// A marca de quem recusou o mattpocock-skills (recusar-matt.js e o instalador
+// a gravam), na pasta de dados do hadouken: HADOUKEN_HOME (inválido → null),
+// a da conta em ~/.claude-contas/<nome>, senão ~/.claude/hadouken. É a regra de
+// dirDados (src/base.js); test/kit-dependencias.test.js confere as duas.
+const COMPLETO = process.platform === 'win32' ? /^(?:[A-Za-z]:[\\/]|[\\/]{2}(?![?.][\\/])[^\\/]+[\\/]+[^\\/])/ : /^\//;
+const absolutoCompleto = (p) => typeof p === 'string' && COMPLETO.test(p) && !p.includes('\0');
+export const CAMINHO_RECUSAR = fileURLToPath(new URL('./recusar-matt.js', import.meta.url)).replaceAll('\\', '/');
+export const ARQ_RECUSA_MATT = 'mattpocock-recusado.json';
+export function marcaDaRecusa(env = process.env, casa = os.homedir()) {
+  const h = env?.HADOUKEN_HOME;
+  if (h !== undefined) return absolutoCompleto(h) ? path.join(path.resolve(h), ARQ_RECUSA_MATT) : null;
+  const c = env?.CLAUDE_CONFIG_DIR;
+  const conta = absolutoCompleto(c) ? path.resolve(c) : '';
+  const nome = path.basename(conta);
+  const igual = (a, b) => (process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b);
+  const ehConta = /^[a-z0-9-]{1,32}$/.test(nome) && nome !== 'principal' && igual(path.dirname(conta), path.join(casa, '.claude-contas'));
+  return path.join(ehConta ? conta : path.join(casa, '.claude'), 'hadouken', ARQ_RECUSA_MATT);
+}
+
+// O mattpocock-skills nesta máquina (mantenedor, 2026-12-22):
+//   ligado   alguma cópia ligada no escopo do usuário → usar as melhores
+//   falta    nenhuma cópia, e o usuário não recusou → recomendar
+//   sem      recusado, ou instalado e desligado (escolha do usuário)
+//   null     não dá para saber (registro ilegível, só noutro escopo)
+export function estadoDoMatt(env = process.env) {
+  try {
+    const config = pastaConfig(env);
+    const registro = lerRegistro(config);
+    if (registro === null) return null;
+    const doMatt = (id) => nomeDe(id) === 'mattpocock-skills';
+    const copias = [...registro.plugins].filter(([id]) => doMatt(id));
+    if (copias.some(([, p]) => p.enabled)) return 'ligado';
+    if (copias.length > 0) return 'sem';
+    const bruto = lerJson(path.join(config, 'plugins', 'installed_plugins.json'));
+    if (!bruto.ok || Object.keys(bruto.valor.plugins).some(doMatt)) return null;
+    if (fs.existsSync(path.join(config, 'skills', 'mattpocock-skills'))) return null;
+    // Sem pasta de dados não há onde guardar o não: melhor não perguntar.
+    const marca = marcaDaRecusa(env);
+    return marca === null || fs.existsSync(marca) ? 'sem' : 'falta';
+  } catch {
+    return null;
+  }
 }
 
 // O texto do systemMessage do SessionStart: as linhas de aviso unidas por \n,

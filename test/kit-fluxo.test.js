@@ -57,13 +57,11 @@ const EXISTENTES = new Set([
   'superpowers:requesting-code-review', 'superpowers:writing-skills',
   ...POCOCK,
   'poka-yoke:retro', 'poka-yoke:audit', 'poka-yoke:authz',
-  'hadouken-kit:yu-ux-web-expert', 'hadouken-kit:graphify', 'hadouken-kit:fluxo',
+  'hadouken-kit:yu-ux-web-expert', 'hadouken-kit:mutacao', 'hadouken-kit:fluxo',
   // v0.5.3 (spec roteamento §2): skill do plugin principal, no repo.
   'hadouken:roteamento',
-  // v0.6.0 (Fatia 7): a régua padrão cita o agente auditor e a skill de mutação (Tarefa 12).
-  'hadouken:auditor', 'hadouken-kit:mutacao',
-  // v0.8.0: a linha curta aponta para o comando que mostra a régua inteira.
-  'hadouken-kit:regua',
+  // v0.6.0: o agente auditor, no mapa.
+  'hadouken:auditor',
 ]);
 
 // v0.5.1: os nomes de superpowers e poka-yoke da lista existem no cache
@@ -90,13 +88,9 @@ test('fluxo.js: sai 0 com stdin vazio e imprime JSON de SessionStart', () => {
   const j = JSON.parse(r.stdout);
   assert.equal(j.hookSpecificOutput.hookEventName, 'SessionStart');
   const t = j.hookSpecificOutput.additionalContext;
-  // v0.6.0 (Fatia 7): 2 000 da régua mais as duas linhas fixas, com folga.
-  assert.ok(t.length <= 2400, `${t.length} caracteres`);
+  assert.ok(t.length <= 750, `${t.length} caracteres`);
   assert.ok(t.split('\n').length <= 5);
-  assert.match(t, /Régua \(padrão\): /);
-  // v0.8.0: a régua padrão é uma linha curta, sem a lista por etapa.
-  assert.ok(t.length <= 700, `${t.length} caracteres`);
-  assert.doesNotMatch(t, /→|alt\.:/);
+  assert.doesNotMatch(t, /→|alt\.:|régua|graphify/i);
   assert.match(t, /hadouken-kit:fluxo/);
   // v0.8.0: consumo é só do usuário; o kit não manda o Claude lê-lo.
   assert.doesNotMatch(t, /consumo/);
@@ -117,9 +111,9 @@ test('fluxo.js: fronteira estática (spec §5.2)', () => {
   assert.doesNotMatch(texto, /process\.stdin|readFileSync|process\.env/);
 });
 
-test('hooks.json: SessionStart em forma exec com args e timeout 5 (e o UserPromptExpansion do /hadouken-kit:regua)', () => {
+test('hooks.json: SessionStart em forma exec com args e timeout 5, e nenhum outro hook', () => {
   const h = JSON.parse(fs.readFileSync(path.join(repo, 'kit', 'hooks', 'hooks.json'), 'utf8'));
-  assert.deepEqual(Object.keys(h.hooks), ['SessionStart', 'UserPromptExpansion']);
+  assert.deepEqual(Object.keys(h.hooks), ['SessionStart']);
   const c = h.hooks.SessionStart[0].hooks[0];
   assert.deepEqual(c, { type: 'command', command: 'node',
     args: ['${CLAUDE_PLUGIN_ROOT}/hooks/fluxo.js'], timeout: 5 });
@@ -201,11 +195,14 @@ test('SO_USUARIO bate com o frontmatter do mattpocock-skills instalado', { skip:
   assert.equal(conferidas, POCOCK.length, `${conferidas} conferidas`);
 });
 
-test('o resumo do hook cita só nomes existentes, diz o que cada grupo cobre e não dá ordem', () => {
+test('o resumo do hook cita só nomes existentes, diz a situação das do kit e que as de terceiros são opcionais', () => {
   const t = contexto();
   for (const m of t.matchAll(/([a-z0-9-]+:[a-z0-9-]+)/g)) assert.ok(EXISTENTES.has(m[1]), m[1]);
-  assert.match(t, /opcionais/);
-  assert.doesNotMatch(t, /\b(acione|carregue|sugira|siga|use|sempre|nunca|antes de)\b/i);
+  // Kit 2.0.0: as do kit entram pela situação; as de terceiros são opcionais.
+  assert.match(t, /página, tela ou componente web: hadouken-kit:yu-ux-web-expert/);
+  assert.match(t, /antes do PR: hadouken-kit:mutacao/);
+  assert.ok(t.indexOf('hadouken-kit:mutacao') < t.indexOf('Opcionais') && t.indexOf('Opcionais') < t.indexOf('superpowers'));
+  assert.doesNotMatch(t, /\b(acione|carregue|sugira|siga|use|sempre|nunca)\b/i);
   conferirBarras(t);
-  for (const g of ['superpowers', 'mattpocock-skills', 'poka-yoke', 'hadouken-kit:mutacao', 'hadouken-kit:yu-ux-web-expert', 'hadouken-kit:graphify', 'hadouken-kit:fluxo']) assert.ok(t.includes(g), g);
+  for (const g of ['superpowers', 'mattpocock-skills', 'poka-yoke', 'hadouken-kit:mutacao', 'hadouken-kit:yu-ux-web-expert', 'hadouken-kit:fluxo']) assert.ok(t.includes(g), g);
 });

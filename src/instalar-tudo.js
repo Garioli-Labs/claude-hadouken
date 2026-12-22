@@ -1,4 +1,4 @@
-import { execFile, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,7 +11,7 @@ import { lerJson } from './estado.js';
 import { instalarPainel, versaoDoPlugin } from './painel/instalar-painel.js';
 import { sincronizarShims } from './shim.js';
 import { ligarAtualizacao, marketplaceConhecido } from './instalar/atualizacao-auto.js';
-import { conferirSugeridas, criarClaude, passoDedup, passoKit } from './instalar/claude-cli.js';
+import { conferirSugeridas, criarClaude, passoDedup, passoKit, passoMatt } from './instalar/claude-cli.js';
 import { lerAutos, lerRepos, lerTestadoDoKit } from './instalar/dedup.js';
 import { codigoDeSaida, formatarResumo, item } from './instalar/itens.js';
 
@@ -19,14 +19,13 @@ import { codigoDeSaida, formatarResumo, item } from './instalar/itens.js';
 // install.ps1 já conferiram o PC, instalaram o hadouken e chamam
 // `node <plugin>/src/instalar-tudo.js [opções]` com HADOUKEN_CLAUDE = o
 // caminho do claude. Daqui: kit e REA, atualização automática, arquivos da
-// barra, barra, item do VS Code, aprendizado e extras (graphify e yu-ux),
+// barra, barra, item do VS Code, aprendizado e as ferramentas da yu-ux,
 // cada um independente (uma exceção vira ✗ daquele item e o resto segue), e
 // o resumo de rótulos fixos (itens.js). Perguntas só da barra (outra barra) e
 // do aprendizado; sem tty, a resposta é "não". Rodar de novo atualiza e pula
 // o que já está certo.
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const GRAPHIFY = 'graphifyy==0.9.25';
 const DE_NOVO = 'rode o comando de instalação de novo';
 const CONSERTO_PAINEL = 'rode node ~/.claude/hadouken/bin/cli.mjs painel instalar';
 const CONSERTO_BARRA = 'rode /hadouken:instalar numa sessão';
@@ -63,14 +62,14 @@ export function respostaSim(texto, padrao) {
 // pendente que segura o processo e engole a resposta seguinte. No Windows,
 // da entrada do console, que nunca é destruída (a pergunta seguinte lê dela).
 // O prompt vai para o stderr: no install.ps1 o stdout do node passa pelo
-// Out-Host, que só mostra linha inteira. Sem tty: false.
+// Out-Host, que só mostra linha inteira. Sem tty: `semResposta` (false).
 export function criarPerguntar({ plataforma = process.platform, stdin = process.stdin, saida = process.stderr } = {}) {
-  return async (texto, padrao) => {
+  return async (texto, padrao, semResposta = false) => {
     let tty = null;
     try {
       let entrada;
       if (plataforma === 'win32') {
-        if (!stdin.isTTY) return false;
+        if (!stdin.isTTY) return semResposta;
         entrada = stdin;
       } else {
         tty = new TtyReadStream(fs.openSync('/dev/tty', 'r'));
@@ -84,7 +83,7 @@ export function criarPerguntar({ plataforma = process.platform, stdin = process.
         if (tty === null) entrada.pause();
       }
     } catch {
-      return false;
+      return semResposta;
     } finally {
       try { tty?.destroy(); } catch { /* já fechada */ }
     }
@@ -169,6 +168,20 @@ function desligadoPeloUsuario(dir) {
   }
 }
 
+// A marca que o kit também lê (kit/hooks/dependencias.js, ARQ_RECUSA_MATT).
+const ARQ_RECUSA_MATT = 'mattpocock-recusado.json';
+function recusaDoMatt(dir) {
+  const arquivo = dir === null ? null : path.join(dir, ARQ_RECUSA_MATT);
+  return {
+    recusado: () => arquivo !== null && fs.existsSync(arquivo),
+    recusar: () => {
+      if (arquivo === null) return;
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(arquivo, '{"recusado":true}\n');
+    },
+  };
+}
+
 async function passoAprendizado({ dir, settings, opcoes, agoraMs, ambiente, aprendizado }) {
   const nome = 'aprendizado';
   if (opcoes.semAprender) return item.pulado(nome, `desligado (--sem-aprender); ${PARA_LIGAR}`);
@@ -194,18 +207,6 @@ const casaPadrao = () => {
   }
 };
 
-function rodarSimples(executar, exe, args, prazoMs, cwd) {
-  return new Promise((resolve) => {
-    try {
-      executar(exe, args, { windowsHide: true, timeout: prazoMs, maxBuffer: 4 * 1024 * 1024, encoding: 'utf8', cwd }, (erro, stdout) => {
-        resolve({ ok: !erro, motivo: !erro ? 'ok' : erro.killed === true ? 'tempo' : 'erro', saida: typeof stdout === 'string' ? stdout : '' });
-      });
-    } catch {
-      resolve({ ok: false, motivo: 'erro', saida: '' });
-    }
-  });
-}
-
 function rodarVisivel(spawnar, exe, args, prazoMs, cwd) {
   return new Promise((resolve) => {
     try {
@@ -222,19 +223,6 @@ function rodarVisivel(spawnar, exe, args, prazoMs, cwd) {
   });
 }
 
-// Python 3: o que o script achou (HADOUKEN_PYTHON, absoluto) ou python3 /
-// python do PATH; vale o primeiro cujo --version diz "Python 3.x".
-async function acharPython({ ambiente, plataforma, executar, cwd }) {
-  const candidatos = [];
-  if (typeof ambiente.HADOUKEN_PYTHON === 'string' && path.isAbsolute(ambiente.HADOUKEN_PYTHON)) candidatos.push(ambiente.HADOUKEN_PYTHON);
-  candidatos.push(...(plataforma === 'win32' ? ['python'] : ['python3', 'python']));
-  for (const c of candidatos) {
-    const r = await rodarSimples(executar, c, ['--version'], 30_000, cwd);
-    if (r.ok && /^Python 3\.\d+/.test(r.saida.trim())) return c;
-  }
-  return null;
-}
-
 // bash para o setup.sh da yu-ux: /bin/bash fora do Windows; no Windows, só o
 // do Git (nunca o bash.exe do WSL no System32).
 function acharBash({ ambiente, plataforma, existe }) {
@@ -247,31 +235,6 @@ function acharBash({ ambiente, plataforma, existe }) {
     typeof local === 'string' ? path.win32.join(local, 'Programs', 'Git', 'bin', 'bash.exe') : null,
   ];
   return lista.find((p) => typeof p === 'string' && path.win32.isAbsolute(p) && existe(p)) ?? null;
-}
-
-// graphify num venv próprio, <pasta de dados>/venv (revisão final,
-// Important 5): o pip --user falha nos Python marcados como gerenciados pelo
-// sistema (PEP 668) e mistura versões com o resto do usuário. A skill do kit
-// procura esse venv primeiro. Python < 3.10 e Python sem o módulo venv
-// (Debian/Ubuntu sem python3-venv) são pulados, com o conserto.
-async function passoGraphify({ python, executar, dir, plataforma, cwd }) {
-  const nome = 'graphify';
-  if (python === null) return item.pulado(nome, 'sem Python 3');
-  if (dir === null) return item.falhou(nome, 'sem-pasta', DE_NOVO);
-  const caminhos = plataforma === 'win32' ? path.win32 : path.posix;
-  const venv = caminhos.join(dir, 'venv');
-  const vpy = plataforma === 'win32' ? caminhos.join(venv, 'Scripts', 'python.exe') : caminhos.join(venv, 'bin', 'python');
-  const mostra = await rodarSimples(executar, vpy, ['-m', 'pip', 'show', 'graphifyy'], 60_000, cwd);
-  if (mostra.ok && /^Version: 0\.9\.25$/m.test(mostra.saida)) return item.igual(nome);
-  if (!mostra.ok) {
-    const v = /^Python 3\.(\d+)/.exec((await rodarSimples(executar, python, ['--version'], 30_000, cwd)).saida.trim());
-    if (v === null || Number(v[1]) < 10) return item.pulado(nome, 'precisa de Python 3.10+');
-    if (!(await rodarSimples(executar, python, ['-c', 'import venv, ensurepip'], 30_000, cwd)).ok) return item.pulado(nome, 'falta o python3-venv: sudo apt install python3-venv');
-    const criado = await rodarSimples(executar, python, ['-m', 'venv', venv], 300_000, cwd);
-    if (!criado.ok) return item.falhou(nome, criado.motivo, `rode ${python} -m venv "${venv}"`);
-  }
-  const r = await rodarSimples(executar, vpy, ['-m', 'pip', 'install', GRAPHIFY], 900_000, cwd);
-  return r.ok ? item.ok(nome, 'instalado (graphifyy 0.9.25)') : item.falhou(nome, r.motivo, `rode "${vpy}" -m pip install ${GRAPHIFY}`);
 }
 
 async function passoYuUx({ bash, kitPath, spawnar, plataforma, cwd }) {
@@ -293,7 +256,7 @@ export async function instalarTudo(o) {
   } = o;
   const {
     instalar = instalarPainel, sincronizar = sincronizarShims, aplicar = aplicarStatusline, ligarAuto = ligarAtualizacao,
-    aprendizado = null, executar = execFile, spawnar = spawn, existe = (p) => fs.existsSync(p), casa = casaPadrao(),
+    aprendizado = null, spawnar = spawn, existe = (p) => fs.existsSync(p), casa = casaPadrao(),
   } = deps;
   const itens = [];
   const dir = dirDados();
@@ -321,15 +284,17 @@ export async function instalarTudo(o) {
   } catch {
     itens.push(item.falhou('hadouken-kit: cópias em dobro', 'erro-interno', DE_NOVO));
   }
-  itens.push(...conferirSugeridas({ lista, pastaSkills: config === null ? null : path.join(config, 'skills'), existe }));
+  const sugeridas = conferirSugeridas({ lista, pastaSkills: config === null ? null : path.join(config, 'skills'), existe });
+  for (const s of sugeridas) {
+    if (s.nome !== 'mattpocock-skills') itens.push(s);
+    else await passo(itens, s.nome, () => passoMatt(rodar, { sugerido: s, lista, perguntar: opcoes.sim ? null : perguntar, ...recusaDoMatt(dir) }));
+  }
   await passo(itens, 'atualização automática', () => passoAtualizacao({ settings, configDir: pastaConfig(ambiente), agoraMs, ligar: ligarAuto }));
   await passo(itens, 'arquivos da barra', () => passoShims({ raizPlugin, sincronizar }));
   await passo(itens, 'barra', () => passoBarra({ settings, opcoes, perguntar, agoraMs: agoraMs + 1, aplicar }));
   await passo(itens, 'item do VS Code', () => passoPainel({ dir, raizPlugin, agoraMs, ambiente, instalar }));
   await passo(itens, 'aprendizado', () => passoAprendizado({ dir, settings, opcoes, agoraMs: agoraMs + 2, ambiente, aprendizado }));
   if (!opcoes.semExtras) {
-    const python = deps.python !== undefined ? deps.python : await acharPython({ ambiente, plataforma, executar, cwd: casa });
-    await passo(itens, 'graphify', () => passoGraphify({ python, executar, dir, plataforma, cwd: casa }));
     const bash = deps.bash !== undefined ? deps.bash : acharBash({ ambiente, plataforma, existe });
     await passo(itens, 'ferramentas da yu-ux', () => passoYuUx({ bash, kitPath, spawnar, plataforma, cwd: casa }));
   }

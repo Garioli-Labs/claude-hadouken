@@ -12,6 +12,7 @@ import { formatarResumo } from '../src/instalar/itens.js';
 import { versaoDoPlugin } from '../src/painel/instalar-painel.js';
 import { ARQ_DESLIGADO_USUARIO } from '../src/aprendizado/ligar.js';
 import { instalarFalso, rodarFalso } from './dados/instalador/claude-falso.mjs';
+import { ARQ_RECUSA_MATT } from '../kit/hooks/dependencias.js';
 
 // Instalador, passos 6 e 7 (spec v0.5.2). Tudo em pasta temporária: settings
 // por HADOUKEN_SETTINGS, pasta de dados por HADOUKEN_HOME, CLAUDE_CONFIG_DIR
@@ -153,9 +154,62 @@ test('cópias antigas instaladas: contam como instaladas, ficam ligadas e não s
   const itens = await rodarTudo(c);
   assert.deepEqual(itens.find((i) => i.nome === 'atualização automática'), { nome: 'atualização automática', estado: 'ok', detalhe: 'ligada' });
   assert.deepEqual(JSON.parse(fs.readFileSync(c.arq, 'utf8')).enabledPlugins, antigas);
-  for (const n of ['mattpocock-skills', 'poka-yoke']) assert.equal(itens.find((i) => i.nome === n).estado, 'igual', n);
+  assert.equal(itens.find((i) => i.nome === 'poka-yoke').estado, 'igual');
+  // 0.9.1: a cópia do Matt que o usuário usa é atualizada, seja de que marketplace for.
+  assert.deepEqual(itens.find((i) => i.nome === 'mattpocock-skills'), { nome: 'mattpocock-skills', estado: 'ok', detalhe: 'atualizado (1.0.0 → 1.3.2)' });
+  const passos = c.estado.log.filter((l) => /mattpocock/.test(l));
+  assert.deepEqual(passos, ['plugin marketplace update mattpocock', 'plugin update mattpocock-skills@mattpocock'], 'renova o catálogo antes');
   for (const n of ['fullstack-dev-skills', 'ui-ux-pro-max']) assert.equal(itens.find((i) => i.nome === n), undefined, `${n} saiu das sugeridas`);
   assert.ok(!c.estado.log.some((l) => /install (superpowers|mattpocock|poka|fullstack|ui-ux|hadouken-rea)/.test(l)), c.estado.log.join('\n'));
+});
+
+// ------------------------------------------------------------ mattpocock-skills (0.9.1)
+
+const mattItem = (itens) => itens.find((i) => i.nome === 'mattpocock-skills');
+const instalouMatt = (c) => c.estado.log.includes(`plugin install ${MATT}`);
+const comResposta = (c, r) => {
+  const feitas = [];
+  return { feitas, itens: rodarTudo(c, { argv: ['--sem-extras'], perguntar: async (t) => { feitas.push(t); return r; } }) };
+};
+
+test('Matt faltando: com sim, instala; na rodada seguinte não pergunta', async () => {
+  const c = cenario();
+  const a = comResposta(c, true);
+  assert.equal(mattItem(await a.itens).estado, 'ok');
+  assert.ok(instalouMatt(c));
+  assert.equal(a.feitas.length, 1);
+  assert.match(a.feitas[0], /Matt Pocock.*Instalar\? \[S\/n\]/);
+  const b = comResposta(c, true);
+  assert.equal(mattItem(await b.itens).estado, 'igual');
+  assert.equal(b.feitas.length, 0);
+});
+
+test('Matt faltando: com não, não instala, segue sem falha e nunca mais pergunta', async () => {
+  const c = cenario();
+  const itens = await comResposta(c, false).itens;
+  assert.deepEqual(mattItem(itens), { nome: 'mattpocock-skills', estado: 'pulado', detalhe: 'recusado por você' });
+  assert.ok(fs.existsSync(path.join(c.casa, 'hadouken', ARQ_RECUSA_MATT)), 'a marca que o kit lê');
+  const b = comResposta(c, true);
+  assert.equal(mattItem(await b.itens).estado, 'pulado');
+  assert.equal(b.feitas.length, 0);
+  assert.ok(!instalouMatt(c));
+});
+
+test('Matt faltando: sem terminal ou com --sim, só sugere; ausência de resposta não vira recusa', async () => {
+  const c = cenario();
+  assert.equal(mattItem(await comResposta(c, null).itens).estado, 'sugerido');
+  assert.equal(mattItem(await rodarTudo(c)).estado, 'sugerido');
+  assert.ok(!instalouMatt(c));
+  assert.ok(!fs.existsSync(path.join(c.casa, 'hadouken', ARQ_RECUSA_MATT)));
+});
+
+test('Matt desligado pelo usuário: não religa, não atualiza, não pergunta', async () => {
+  const c = cenario();
+  plugin(c, MATT, '0.9.0', false);
+  const r = comResposta(c, true);
+  assert.equal(mattItem(await r.itens).estado, 'igual');
+  assert.equal(r.feitas.length, 0);
+  assert.ok(!c.estado.log.some((l) => /plugin (install|update|enable) mattpocock/.test(l)));
 });
 
 // ------------------------------------------------------------ cópias em dobro (v0.6.0)
@@ -468,22 +522,6 @@ test('aprendizado: falha do ligar é ✗ sem derrubar; nenhum texto diz opcional
 
 // ------------------------------------------------------------ extras
 
-// Python falso: --version, o teste do venv, a criação do venv e o pip do
-// venv. Registra [exe, ...args] e o cwd de cada chamada.
-function executarPy({ versao = '3.12.1', semVenv = false, jaTem = false } = {}) {
-  const chamadas = [];
-  const cwds = [];
-  const erro = () => Object.assign(new Error('x'), { code: 1 });
-  const executar = (exe, args, o, cb) => {
-    chamadas.push([exe, ...args]);
-    cwds.push(o?.cwd);
-    if (args[0] === '--version') return cb(null, `Python ${versao}\n`);
-    if (args[0] === '-c') return semVenv ? cb(erro(), '') : cb(null, '');
-    if (args.includes('show')) return jaTem ? cb(null, 'Name: graphifyy\nVersion: 0.9.25\n') : cb(erro(), '');
-    return cb(null, '');
-  };
-  return { chamadas, cwds, executar };
-}
 function spawnarFalso(codigo = 0) {
   const chamadas = [];
   const spawnar = (exe, args, o) => {
@@ -496,41 +534,23 @@ function spawnarFalso(codigo = 0) {
   return { chamadas, spawnar };
 }
 
-test('extras: graphify num venv da pasta de dados; yu-ux roda o setup.sh do kit; os dois com o cwd na casa', async () => {
+test('extras: a yu-ux roda o setup.sh do kit, com o cwd na casa', async () => {
   const c = cenario();
   const setup = path.join(c.casa, 'hadouken-kit', 'skills', 'yu-ux-web-expert', 'scripts', 'setup.sh');
   fs.mkdirSync(path.dirname(setup), { recursive: true });
   fs.writeFileSync(setup, '#!/usr/bin/env bash\n');
-  const py = executarPy();
   const sp = spawnarFalso();
-  const itens = await rodarTudo(c, { argv: ['--sim'], deps: { python: '/usr/bin/python3', bash: '/bin/bash', executar: py.executar, spawnar: sp.spawnar } });
-  assert.deepEqual(itens.slice(-2), [
-    { nome: 'graphify', estado: 'ok', detalhe: 'instalado (graphifyy 0.9.25)' },
+  const itens = await rodarTudo(c, { argv: ['--sim'], deps: { bash: '/bin/bash', spawnar: sp.spawnar } });
+  assert.deepEqual(itens.slice(-1), [
     { nome: 'ferramentas da yu-ux', estado: 'ok', detalhe: 'conferidas' },
   ]);
-  const venv = path.join(c.casa, 'hadouken', 'venv');
-  const vpy = process.platform === 'win32' ? path.join(venv, 'Scripts', 'python.exe') : path.join(venv, 'bin', 'python');
-  assert.deepEqual(py.chamadas, [
-    [vpy, '-m', 'pip', 'show', 'graphifyy'],
-    ['/usr/bin/python3', '--version'],
-    ['/usr/bin/python3', '-c', 'import venv, ensurepip'],
-    ['/usr/bin/python3', '-m', 'venv', venv],
-    [vpy, '-m', 'pip', 'install', 'graphifyy==0.9.25'],
-  ]);
-  assert.ok(py.chamadas.every((ch) => !ch.includes('--user')), 'nada de pip --user');
-  assert.deepEqual(new Set(py.cwds), new Set([os.homedir()]), 'o cwd do python é a casa, nunca a pasta de onde se roda');
   assert.equal(sp.chamadas[0].exe, '/bin/bash');
   assert.equal(sp.chamadas[0].o.cwd, os.homedir());
   assert.deepEqual(sp.chamadas[0].args, [process.platform === 'win32' ? setup.replaceAll('\\', '/') : setup]);
 });
 
-test('extras: graphify já no venv é =; Python < 3.10 e sem venv são pulados; sem Python é pulado', async () => {
-  const graf = async (opcoesPy, python = '/usr/bin/python3') => (await rodarTudo(cenario(), { argv: ['--sim'], deps: { python, bash: null, executar: executarPy(opcoesPy).executar } })).at(-2);
-  assert.equal((await graf({ jaTem: true })).estado, 'igual');
-  assert.deepEqual(await graf({ versao: '3.9.18' }), { nome: 'graphify', estado: 'pulado', detalhe: 'precisa de Python 3.10+' });
-  assert.deepEqual(await graf({ semVenv: true }), { nome: 'graphify', estado: 'pulado', detalhe: 'falta o python3-venv: sudo apt install python3-venv' });
-  assert.deepEqual(await graf({}, null), { nome: 'graphify', estado: 'pulado', detalhe: 'sem Python 3' });
-  const sem = await rodarTudo(cenario(), { argv: ['--sim', '--sem-extras'], deps: { python: '/x', bash: '/x' } });
+test('--sem-extras: só os dez itens de base', async () => {
+  const sem = await rodarTudo(cenario(), { argv: ['--sim', '--sem-extras'], deps: { bash: '/x' } });
   assert.equal(sem.length, 10);
 });
 
@@ -562,15 +582,9 @@ test('ponta a ponta: o instalar-tudo de verdade com o claude falso, isolado em p
 });
 
 // Fronteira: o instalador não fala com a rede por conta própria; quem baixa
-// é o claude, o pip e o setup.sh, que ele só chama.
+// é o claude e o setup.sh, que ele só chama.
 test('src/instalar e instalar-tudo.js não têm rede', () => {
   const REDE = /node:(?:http2?|https|net|dns|tls|dgram)\b|\bfetch\s*\(|\bWebSocket\b/;
   const arquivos = [path.join(repo, 'src', 'instalar-tudo.js'), ...fs.readdirSync(path.join(repo, 'src', 'instalar')).map((n) => path.join(repo, 'src', 'instalar', n))];
   for (const a of arquivos) assert.doesNotMatch(fs.readFileSync(a, 'utf8'), REDE, a);
-});
-
-test('a skill do graphify do kit procura primeiro o venv do instalador', () => {
-  const skill = fs.readFileSync(path.join(repo, 'kit', 'skills', 'graphify', 'SKILL.md'), 'utf8');
-  for (const trecho of ['HADOUKEN_HOME', 'venv/Scripts/python.exe', 'venv/bin/python']) assert.ok(skill.includes(trecho), trecho);
-  assert.ok(skill.indexOf('venv/bin/python') < skill.indexOf('uv tool dir'), 'o venv vem antes do uv');
 });

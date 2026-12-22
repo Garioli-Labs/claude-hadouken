@@ -71,24 +71,21 @@ Copie esta lista e vá marcando. Ela existe porque auditoria é trabalho de cobe
 ```
 [ ]  1. Detectar contexto: stack, tipo de página, se tem form/checkout/login, público
 [ ]  2. bash scripts/setup.sh   (só na primeira vez da sessão)
-        → anote o "Interpretador com playwright" que ele imprime (também em
-          scripts/.python_bin) e use-o como PY abaixo. No Windows, "python" e
+        → anote o "Interpretador com playwright" que ele imprime e use-o como PY abaixo. No Windows, "python" e
           "python3" costumam ser instalações diferentes; só uma tem o Playwright.
-[ ]  3. PY scripts/capture.py --url URL --out ART/
-[ ]  4. PY scripts/run_axe.py --url URL --out ART/
-[ ]  5. PY scripts/contrast_audit.py --url URL --out ART/
-[ ]  6. PY scripts/keyboard_walk.py --url URL --out ART/
-[ ]  7. PY scripts/measure_cwv.py --url URL --out ART/
-[ ]  8. PY scripts/extract_tokens.py --url URL --out ART/
-[ ]  9. PY scripts/check_states.py --url URL --out ART/
-        → gera states.json: hover/foco/disabled em claro e escuro. build_report.py
-          conta com ele e o checklist manual manda cruzar com tokens.json.
-[ ] 10. Ler as referências que a tabela acima indicar
-[ ] 11. OLHAR os screenshots em ART/ — hierarquia visual não sai do DOM
-[ ] 12. Rodar assets/checklist-manual.md — o que os scripts não pegam
-[ ] 13. Classificar cada achado por severidade
-[ ] 14. PY scripts/build_report.py --in ART/ --out ART/ --target URL   (gera ART/relatorio.md)
-[ ] 15. Preencher o julgamento, propor patches na stack detectada
+[ ]  3. PY scripts/auditoria.py --url URL --out ART/     (arquivo local: --path ARQUIVO)
+        → roda as sete medições e o build_report.py de uma vez, e imprime só um
+          resumo. O detalhe fica em ART/: capture, axe, contrast, keyboard,
+          states, tokens e cwv (.json), os PNGs e relatorio.md com os fatos.
+          Abra só o trecho do JSON de que o achado precisa, nunca o arquivo inteiro.
+          Para repetir uma medição, rode o script dela (run_axe.py,
+          contrast_audit.py, keyboard_walk.py, check_states.py,
+          extract_tokens.py, measure_cwv.py, capture.py) com > /dev/null.
+[ ]  4. Ler as referências que a tabela acima indicar
+[ ]  5. OLHAR os screenshots em ART/ — hierarquia visual não sai do DOM
+[ ]  6. Rodar assets/checklist-manual.md — o que os scripts não pegam
+[ ]  7. Classificar cada achado por severidade
+[ ]  8. Preencher o julgamento em ART/relatorio.md, propor patches na stack detectada
 ```
 
 Quatro coisas que decidem a qualidade da auditoria:

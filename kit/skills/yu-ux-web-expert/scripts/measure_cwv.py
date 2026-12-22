@@ -25,6 +25,9 @@ Exemplos:
 from __future__ import annotations
 
 import argparse
+import contextlib
+import functools
+import http.server
 import json
 import os
 import pathlib
@@ -32,10 +35,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
+import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import (  # noqa: E402
-    ensure_out, header, posix, run_safe,
+    ensure_out, header, pasta_ferramentas, posix, run_safe,
 )
 
 TOOL = "measure_cwv"
@@ -81,9 +87,10 @@ def classify(metric_key, value):
 
 
 def find_lighthouse():
-    """Localiza o CLI do Lighthouse: vendor/ da skill primeiro, depois o PATH."""
+    """Localiza o CLI do Lighthouse: pasta do setup.sh, vendor/ da skill, PATH."""
     here = pathlib.Path(__file__).resolve().parent
-    for c in [here.parent / "vendor" / "node_modules" / "lighthouse" / "cli" / "index.js",
+    for c in [pasta_ferramentas() / "node_modules" / "lighthouse" / "cli" / "index.js",
+              here.parent / "vendor" / "node_modules" / "lighthouse" / "cli" / "index.js",
               here.parent / "node_modules" / "lighthouse" / "cli" / "index.js"]:
         if c.exists():
             return ["node", posix(c)]
@@ -328,6 +335,31 @@ def extract(lhr):
     }
 
 
+def apagar_pasta(pasta):
+    """O Chrome solta os arquivos um instante depois de morrer."""
+    for _ in range(10):
+        shutil.rmtree(pasta, ignore_errors=True)
+        if not os.path.exists(pasta):
+            return
+        time.sleep(0.3)
+
+
+@contextlib.contextmanager
+def servir(arquivo):
+    """O Lighthouse recusa file://. Serve a pasta do arquivo em 127.0.0.1, numa
+    porta livre, so durante a medicao."""
+    class Mudo(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+    pasta = functools.partial(Mudo, directory=str(arquivo.parent))
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), pasta) as srv:
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            yield "http://127.0.0.1:%d/%s" % (srv.server_address[1], urllib.parse.quote(arquivo.name))
+        finally:
+            srv.shutdown()
+
+
 def run_profile(lh_cmd, chrome_path, url, name, rtt, cpu, throughput, form_factor,
                 out_dir, categories):
     prof = {"profile": name,
@@ -336,6 +368,9 @@ def run_profile(lh_cmd, chrome_path, url, name, rtt, cpu, throughput, form_facto
             "form_factor": form_factor, "metrics": None, "error": None,
             "report_json": None}
     tmp = None
+    # TEMP so desta rodada: no Windows o Lighthouse sai com EPERM ao apagar o
+    # perfil do Chrome e deixava uma pasta lighthouse.* por medicao.
+    tmp_dir = tempfile.mkdtemp(prefix="yu-ux-lh-")
     try:
         fd, tmp = tempfile.mkstemp(suffix=".json", prefix="lh-%s-" % name)
         os.close(fd)
@@ -362,7 +397,7 @@ def run_profile(lh_cmd, chrome_path, url, name, rtt, cpu, throughput, form_facto
             cmd.append("--screenEmulation.mobile")
         else:
             cmd.append("--screenEmulation.disabled")
-        env = dict(os.environ)
+        env = dict(os.environ, TEMP=tmp_dir, TMP=tmp_dir, TMPDIR=tmp_dir)
         if chrome_path:
             env["CHROME_PATH"] = chrome_path
         p = subprocess.run(cmd, capture_output=True, text=True,
@@ -393,14 +428,20 @@ def run_profile(lh_cmd, chrome_path, url, name, rtt, cpu, throughput, form_facto
                 os.remove(tmp)
         except Exception:
             pass
+        apagar_pasta(tmp_dir)
     return prof
 
 
 def main(args):
-    url = args.url
-    if not url and args.path:
+    if not args.url and args.path:
         p = pathlib.Path(args.path).expanduser().resolve()
-        url = p.as_uri() if p.exists() else None
+        if p.is_file():
+            with servir(p) as url:
+                return medir(args, url)
+    return medir(args, args.url)
+
+
+def medir(args, url):
     out_dir = ensure_out(args.out)
 
     payload = header(TOOL, url, viewport=args.form_factor)

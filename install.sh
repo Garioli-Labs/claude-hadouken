@@ -144,7 +144,7 @@ main() {
 
   # Extras de pacote (Python e gh); o pip e o setup.sh ficam no instalar-tudo.
   if [ "$sem_extras" = 0 ]; then
-    echo "Extras: Python 3 (~100 MiB), graphify (pip), Playwright com Chromium, axe-core e lighthouse da yu-ux (~150 MiB) e o gh."
+    echo "Extras: Python 3 (~100 MiB), Playwright com Chromium, axe-core e lighthouse da yu-ux (~150 MiB) e o gh."
     if pergunta "Instalar também os extras? [S/n] " s; then
       local pacotes=""
       python3 --version >/dev/null 2>&1 || pacotes="python"
@@ -176,9 +176,8 @@ main() {
     aviso "o plugin não instalou; rode claude plugin install $ID"
     return 1
   fi
-  local py="" codigo
-  if python3 --version >/dev/null 2>&1; then py=$(command -v python3); fi
-  HADOUKEN_CLAUDE="$CLAUDE" HADOUKEN_PYTHON="$py" node "$raiz/src/instalar-tudo.js" ${REPASSE[@]+"${REPASSE[@]}"}
+  local codigo
+  HADOUKEN_CLAUDE="$CLAUDE" node "$raiz/src/instalar-tudo.js" ${REPASSE[@]+"${REPASSE[@]}"}
   codigo=$?
   if command -v gh >/dev/null 2>&1 && ! gh auth status >/dev/null 2>&1; then
     echo "Próximo passo, para a seção do GitHub no relatório: gh auth login"

@@ -61,6 +61,15 @@ def posix(p) -> str:
     return str(pathlib.PurePath(str(p)).as_posix())
 
 
+def pasta_ferramentas() -> pathlib.Path:
+    """axe-core e lighthouse ficam na pasta de dados do Hadouken, nao na da
+    skill: a pasta do plugin muda a cada versao e levava as ferramentas junto.
+    O setup.sh usa a mesma regra."""
+    casa = os.environ.get("HADOUKEN_HOME")
+    base = pathlib.Path(casa) if casa else pathlib.Path.home() / ".claude" / "hadouken"
+    return base / "yu-ux"
+
+
 def header(tool: str, url, viewport=None, **extra) -> dict:
     """Cabeçalho obrigatório do contrato. Sempre os mesmos nomes de campo."""
     h = {

@@ -153,26 +153,6 @@ jobs:
             gh issue create --title "$TITULO" --body "O robô preparou o ramo \`$RAMO\`, mas a suíte ou a publicação falhou, e nada foi publicado. Execução: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           fi
 
-  avisar-pip:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    needs: preparar
-    if: needs.preparar.outputs.aviso != ''
-    permissions:
-      issues: write
-    steps:
-      - name: Abrir issue do graphifyy (uma por versão, aberta ou fechada)
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          AVISO: ${{ needs.preparar.outputs.aviso }}
-        run: |
-          n=$(gh issue list --state all --limit 500 --json title --jq '[.[] | select(.title == $ENV.AVISO)] | length')
-          if [ "$n" = 0 ]; then
-            gh issue create --title "$AVISO" --body "Versão nova do graphifyy no pip. O kit e o instalador fixam a testada em \`kit/testado.json\` e em \`src/instalar-tudo.js\` (GRAPHIFY). Teste e atualize os dois."
-          fi
-
   avisar-recusa:
     runs-on: ubuntu-latest
     timeout-minutes: 5

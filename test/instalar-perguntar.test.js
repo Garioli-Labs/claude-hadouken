@@ -50,6 +50,7 @@ test('win32: sem tty, "não" sem ler nada', async () => {
   const stdin = new PassThrough();
   const perguntar = criarPerguntar({ plataforma: 'win32', stdin, saida: saidaFalsa().s });
   assert.equal(await perguntar('Pergunta? [S/n] ', true), false);
+  assert.equal(await perguntar('Pergunta? [S/n] ', true, null), null, 'quem precisa distingue a falta de resposta de um não');
 });
 
 const temPython = process.platform !== 'win32' && spawnSync('python3', ['--version']).status === 0;
