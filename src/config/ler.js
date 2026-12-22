@@ -166,7 +166,8 @@ function valoresDoDir(dir) {
 // A barra inteira numa leitura só do config.json: faixas de cor e caixas de
 // marcar (v0.7.0 §4.4). Tipo errado ou arquivo ilegível: o padrão do item.
 export function barraDaConfig(dir) {
-  const v = valoresDoDir(dir);
+  const a = lerArquivo(dir);
+  const v = valoresDe(a.json).valores;
   return {
     faixas: {
       ctx: { amarelo: v['barra.ctx.amarelo'], vermelho: v['barra.ctx.vermelho'] },
@@ -179,7 +180,8 @@ export function barraDaConfig(dir) {
       sessao: v['barra.mostrar.sessao'],
       versao: v['barra.mostrar.versao'],
     },
-    resumoLocal: v['alertas.resumoLocal'],
+    // Ilegível não é "desligado": a barra apagaria o resumo de quem ligou.
+    resumoLocal: a.versao === 'ilegivel' ? undefined : v['alertas.resumoLocal'],
   };
 }
 

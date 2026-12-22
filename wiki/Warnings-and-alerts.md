@@ -154,7 +154,7 @@ At most one per session, to you only: see [Best practices](Best-practices#the-ha
 
 If another program on this machine shows or announces usage (a dashboard, a phone notifier), hadouken can leave a summary ready for it to read. It is **off** by default. To turn it on: `/hadouken:config alertas.resumoLocal liga`.
 
-The file is `~/.claude/hadouken/resumo.json` (or the `HADOUKEN_HOME` folder):
+The file is `~/.claude/hadouken/resumo.json` (or the `HADOUKEN_HOME` folder; with one account per window, `~/.claude-contas/<name>/hadouken/resumo.json`):
 
 ```json
 {"v":1,"em":"2026-12-22T21:00:00.000Z","limites":{"h5":{"pct":91,"reset":"2026-12-22T23:30:00.000Z"},"semana":{"pct":25,"reset":"2026-12-27T09:00:00.000Z"}},"avisos":[{"id":"h5-fechar-1797982200","em":"2026-12-22T21:00:00.000Z","nivel":"urgente","texto":"Limite de 5 h em 91%. Renova às 20:30."}]}
@@ -163,11 +163,13 @@ The file is `~/.claude/hadouken/resumo.json` (or the `HADOUKEN_HOME` folder):
 | Field | What it is |
 |---|---|
 | `limites.h5`, `limites.semana` | 5-hour and weekly usage, as a whole %, and when it resets. `null` = no recent reading. |
-| `avisos` | Notices: up to 10, from the last 24 h, oldest first. An `id` is never reused: notify once per `id`. |
+| `avisos` | Notices: up to 10, oldest first. Each stays 24 h, or until the limit resets. Notify once per `id`, and remember notified `id`s for 8 days. |
 | `nivel` | `atencao` (attention) from 80%; `urgente` (urgent) from 90%, or when Claude stopped at the limit. |
 | `em` | When it was written. With no change, it is rewritten every 5 min while a session is open. |
 
-Hadouken only writes the file: it opens no port, uses no network and takes no orders from whoever reads it. The text comes from fixed sentences (in Portuguese) and numbers; project names, prompts and answers never go in. Turning it off deletes the file.
+Hadouken only writes the file: it opens no port, uses no network and takes no orders from whoever reads it. The text comes from fixed sentences (in Portuguese) and numbers; project names, prompts and answers never go in. After you turn it off, the file goes away at the next status bar update.
+
+If you write the program that reads it: open, read and close quickly. On Windows, a file kept open without `FILE_SHARE_DELETE` blocks writing until it is released.
 
 ### Where the text comes from
 

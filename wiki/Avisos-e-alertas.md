@@ -152,7 +152,7 @@ No máximo uma por sessão, só para você: veja [Boas práticas](Boas-praticas#
 
 Se você tem outro programa nesta máquina que mostra ou avisa o consumo (um painel, um avisador no celular), o hadouken pode deixar um resumo pronto para ele ler. Vem **desligado**. Para ligar: `/hadouken:config alertas.resumoLocal liga`.
 
-O arquivo é `~/.claude/hadouken/resumo.json` (ou a pasta de `HADOUKEN_HOME`):
+O arquivo é `~/.claude/hadouken/resumo.json` (ou a pasta de `HADOUKEN_HOME`; com uma conta por janela, `~/.claude-contas/<nome>/hadouken/resumo.json`):
 
 ```json
 {"v":1,"em":"2026-12-22T21:00:00.000Z","limites":{"h5":{"pct":91,"reset":"2026-12-22T23:30:00.000Z"},"semana":{"pct":25,"reset":"2026-12-27T09:00:00.000Z"}},"avisos":[{"id":"h5-fechar-1797982200","em":"2026-12-22T21:00:00.000Z","nivel":"urgente","texto":"Limite de 5 h em 91%. Renova às 20:30."}]}
@@ -161,11 +161,13 @@ O arquivo é `~/.claude/hadouken/resumo.json` (ou a pasta de `HADOUKEN_HOME`):
 | Campo | O que é |
 |---|---|
 | `limites.h5`, `limites.semana` | Uso em % inteiro e quando renova. `null` = sem leitura recente. |
-| `avisos` | Até 10, das últimas 24 h, do mais antigo ao mais novo. O `id` não se repete: avise uma vez por `id`. |
+| `avisos` | Até 10, do mais antigo ao mais novo. Cada um fica 24 h, ou até o limite renovar. Avise uma vez por `id`, e lembre os `id` já avisados por 8 dias. |
 | `nivel` | `atencao` a partir de 80%; `urgente` a partir de 90% ou quando o Claude parou no limite. |
 | `em` | Quando foi gravado. Sem mudança, regrava a cada 5 min enquanto houver sessão aberta. |
 
-O hadouken só grava o arquivo: não abre porta, não usa a rede e não recebe ordens de quem o lê. O texto sai de frases fixas e números; nome de projeto, pedido e resposta nunca entram. Desligar apaga o arquivo.
+O hadouken só grava o arquivo: não abre porta, não usa a rede e não recebe ordens de quem o lê. O texto sai de frases fixas e números; nome de projeto, pedido e resposta nunca entram. Depois de desligar, o arquivo some na próxima atualização da barra.
+
+Para quem escreve o programa que lê: abra, leia e feche logo. No Windows, um arquivo mantido aberto sem `FILE_SHARE_DELETE` impede a gravação até ser solto.
 
 ### De onde vem o texto
 

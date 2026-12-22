@@ -29,11 +29,10 @@ rodarHook(async (entrada) => {
     const texto = (t) => (typeof t === 'string' ? t.slice(0, TEXTO_MAX) : '');
     const fable = /\bfable\b/i.test(texto(entrada.error_details))
       || /\breached your fable limit\b/i.test(texto(entrada.last_assistant_message));
-    const limite = fable ? 'fable' : 'geral';
-    reg.registrarLimite(dir, limite, agoraMs);
+    reg.registrarLimite(dir, fable ? 'fable' : 'geral', agoraMs);
     if (!(await import('../config/ler.js')).gravarResumoLocal(dir)) return;
     const { ARQ_ESTADO, lerJson } = await import('../estado.js');
     const estado = lerJson(`${dir}/${ARQ_ESTADO}`).valor;
-    (await import('../resumo-local.js')).atualizarResumo({ dir, estado, agoraMs, limite });
+    (await import('../resumo-local.js')).atualizarResumo({ dir, estado, agoraMs });
   });
 });

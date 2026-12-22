@@ -66,28 +66,41 @@ test('faixas: 79 não avisa, 80 atenção, 90 urgente; cada uma uma vez por jane
   assert.equal(passo(limites(81, 92, RESET5 + 18_000)).at(-1), `h5-serializar-${RESET5 + 18_000}`);
 });
 
-test('sem leitura: limites null, e o aviso guardado fica por 24 h', () => {
-  const r = montarResumo({ limites: limites(91), agoraMs: AGORA });
+test('o atenção não sai depois do urgente da mesma janela', () => {
+  let r = null;
+  for (const pct of [79, 91, 85]) r = montarResumo({ limites: limites(pct), anterior: r, agoraMs: AGORA });
+  assert.deepEqual(ids(r), [`h5-fechar-${RESET5}`]);
+});
+
+test('sem leitura: limites null; o aviso guardado fica 24 h, e o de janela até ela renovar', () => {
+  const r = montarResumo({ limites: limites(91, 92), agoraMs: AGORA });
   const vazio = montarResumo({ limites: null, anterior: r, agoraMs: AGORA + 23 * 3_600_000 });
   assert.deepEqual(vazio.limites, { h5: null, semana: null });
-  assert.equal(vazio.avisos.length, 1);
-  assert.deepEqual(montarResumo({ limites: null, anterior: r, agoraMs: AGORA + 25 * 3_600_000 }).avisos, []);
+  assert.equal(vazio.avisos.length, 2);
+  const depois = montarResumo({ limites: { seven_day: limites(0, 95).seven_day }, anterior: r, agoraMs: AGORA + 25 * 3_600_000 });
+  assert.deepEqual(depois.avisos, [r.avisos[1]], 'a semana cheia por mais de um dia não avisa de novo');
+  assert.deepEqual(montarResumo({ limites: null, anterior: r, agoraMs: RESET7 * 1000 + 1 }).avisos, []);
 });
 
-test('limite atingido: um aviso por hora, e no máximo 10 avisos', () => {
+test('parada: um aviso por hora, no máximo 10, e parada antiga não vira aviso novo', () => {
   let r = null;
-  for (const min of [0, 10, 59]) r = montarResumo({ limites: null, anterior: r, agoraMs: AGORA + min * 60_000, limite: 'geral' });
-  assert.equal(r.avisos.length, 1);
-  for (let h = 1; h < 15; h++) r = montarResumo({ limites: null, anterior: r, agoraMs: AGORA + h * 3_600_000, limite: 'geral' });
+  const parar = (min) => { const t = AGORA + min * 60_000; r = montarResumo({ limites: null, anterior: r, agoraMs: t, paradas: { geral: t, fable: null } }); };
+  for (const min of [0, 10, 59]) parar(min);
+  assert.deepEqual(ids(r), [`limite-geral-${AGORA / 1000}`]);
+  for (let h = 1; h < 15; h++) parar(h * 60);
   assert.equal(r.avisos.length, 10);
-  assert.deepEqual(montarResumo({ limites: null, agoraMs: AGORA, limite: '__proto__' }).avisos, []);
+  assert.deepEqual(montarResumo({ limites: null, agoraMs: AGORA, paradas: { geral: AGORA - 2 * 3_600_000 } }).avisos, []);
 });
 
-test('arquivo adulterado: aviso fora do formato não é repassado', () => {
-  const em = new Date(AGORA).toISOString();
-  const bom = { id: 'a-1', em, nivel: 'atencao', texto: 'x' };
-  const maus = [null, 7, { ...bom, id: 'A B' }, { ...bom, nivel: 'x' }, { ...bom, texto: 'y'.repeat(201) }, { ...bom, em: 'ontem' }, { ...bom, em: '2099-01-01T00:00:00.000Z' }];
-  assert.deepEqual(montarResumo({ limites: null, anterior: { avisos: [...maus, { ...bom, extra: 1 }] }, agoraMs: AGORA }).avisos, [bom]);
+test('arquivo adulterado: só volta o aviso que o hadouken escreveria, e o forjado não cala o verdadeiro', () => {
+  const bom = montarResumo({ limites: limites(91), agoraMs: AGORA }).avisos[0];
+  const maus = [null, 7, { ...bom, texto: 'ACME: pague em http://x.test' }, { ...bom, texto: `${bom.texto}\n` }, { ...bom, nivel: 'atencao' },
+    { ...bom, id: 'h5-fechar-17979822e2' }, { ...bom, id: `limite-__proto__-${RESET5}` }, { ...bom, em: 'ontem' }, { ...bom, em: '2099-01-01T00:00:00.000Z' }];
+  for (const mau of maus) {
+    assert.deepEqual(montarResumo({ limites: null, anterior: { avisos: [mau] }, agoraMs: AGORA }).avisos, [], JSON.stringify(mau));
+    assert.deepEqual(ids(montarResumo({ limites: limites(97), anterior: { avisos: [mau] }, agoraMs: AGORA })), [bom.id]);
+  }
+  assert.deepEqual(montarResumo({ limites: null, anterior: { avisos: [{ ...bom, extra: 1 }] }, agoraMs: AGORA }).avisos, [bom]);
   for (const anterior of [[], 'x', { avisos: {} }]) assert.deepEqual(montarResumo({ limites: null, anterior, agoraMs: AGORA }).avisos, []);
 });
 
@@ -124,6 +137,29 @@ test('parou no limite: o gancho grava o aviso, sem o texto da sessão', () => {
   const sem = novaCasa();
   rodar('hooks/limite-atingido.js', falha, sem);
   assert.equal(fs.existsSync(arq(sem)), false);
+});
+
+test('gravação da parada perdida: o próximo redesenho da barra a refaz', () => {
+  const home = novaCasa(LIGADO);
+  rodar('hooks/limite-atingido.js', { session_id: 's1', hook_event_name: 'StopFailure', error_type: 'rate_limit' }, home);
+  const [aviso] = ler(home).avisos;
+  fs.rmSync(arq(home));
+  barra(home, 50);
+  assert.deepEqual(ler(home).avisos, [aviso]);
+});
+
+test('config.json ilegível não apaga o resumo de quem ligou; desligado não apaga arquivo alheio', () => {
+  const home = novaCasa(LIGADO);
+  barra(home, 91);
+  fs.writeFileSync(path.join(home, 'config.json'), '{"alertas":');
+  barra(home, 91);
+  assert.equal(ler(home).avisos.length, 1);
+  const sem = novaCasa();
+  for (const alheio of ['{"meu":1}', 'texto']) {
+    fs.writeFileSync(arq(sem), alheio);
+    barra(sem, 91);
+    assert.equal(fs.readFileSync(arq(sem), 'utf8'), alheio);
+  }
 });
 
 test('o Claude não edita o resumo: a proteção dos arquivos do hadouken nega', () => {

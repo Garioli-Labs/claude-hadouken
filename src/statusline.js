@@ -104,11 +104,14 @@ async function principal() {
     saude = (await import('./saude/barra.js')).saudeNaBarra(dirDados(), agoraMs);
   } catch { /* sem o segmento */ }
   process.stdout.write(formatarBarra({ entrada, cor, guarda, versao, marca, faixas, partes, sessao: entrada.session_id, saude: saude.barra }));
-  // v0.9.3: desligado, só apaga o arquivo que tiver ficado, sem carregar nada.
-  // Configuração que não deu para ler (undefined) não mexe em nada.
+  // v0.9.3: desligado, só apaga o resumo que tiver ficado, e só se for do
+  // hadouken. Configuração que não deu para ler (undefined) não mexe em nada.
   const dir = dirDados();
   if (dir !== null && resumoLocal === true) (await import('./resumo-local.js')).atualizarResumo({ dir, estado, agoraMs });
-  else if (dir !== null && resumoLocal === false) apagar(`${dir}/resumo.json`);
+  else if (dir !== null && resumoLocal === false) {
+    const { valor } = lerJson(`${dir}/resumo.json`, 16 * 1024);
+    if (valor?.v === 1 && valor.limites && Array.isArray(valor.avisos)) apagar(`${dir}/resumo.json`);
+  }
   await saude.depois();
 }
 
