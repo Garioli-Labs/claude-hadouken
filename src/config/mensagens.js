@@ -13,7 +13,10 @@ export const MUDOU = 'hadouken: nada mudado. O config.json mudou durante a grava
 export const NAO_GRAVADO = 'hadouken: nada mudado. A configuração não pôde ser gravada.';
 export const CONFIG_RECUSADO_ENTRYPOINT = 'hadouken: nada mudado. /hadouken:config só vale digitado numa sessão normal, não em -p nem no SDK.';
 export const CONFIG_RECUSADO_ORIGEM = 'hadouken: nada mudado. /hadouken:config só vale digitado pelo usuário.';
-export const CONFIG_INVALIDO = 'hadouken: nada mudado. Uso: /hadouken:config [<item> <valor> | <item> padrao | padrao | agentes … | janela …].';
+export const CONFIG_INVALIDO = 'hadouken: nada mudado. Uso: /hadouken:config [<item> <valor> | <item> padrao | padrao | agentes … | janela … | projeto …].';
+export const PROJETO_INVALIDO = 'hadouken: nada mudado. Uso: /hadouken:config projeto [praticas|catraca liga|desliga].';
+const estado = (ligado) => (ligado ? 'ligada' : 'desligada');
+export const projeto = (q) => `hadouken: neste projeto, herança das práticas ${estado(q.praticas)} e catraca ${estado(q.catraca)}. Mude com /hadouken:config projeto praticas|catraca liga|desliga; o desligamento geral fica em /hadouken:config qualidade.praticas|qualidade.catraca.`;
 export const USAR_CONFIG = 'hadouken: nada mudado. Liga e desliga: use /hadouken:config <item> liga|desliga.';
 export const USAR_APRENDER = 'hadouken: nada mudado. Para o aprendizado, use /hadouken:aprender ligar|desligar.';
 export const PADRAO_LIMITES = 'hadouken: limites voltaram ao padrão; para voltar também guarda e proteções: /hadouken:config padrao';

@@ -31,7 +31,7 @@ async function decidir(entrada, dir, agoraMs, msg) {
   } catch { /* sem linha */ }
   const { executarPedidoConfig } = await import('../config/comando.js');
   const resposta = await executarPedidoConfig({
-    dir, comando: 'config', args: typeof entrada.command_args === 'string' ? entrada.command_args : '', agoraMs, superficie: 'terminal',
+    dir, comando: 'config', args: typeof entrada.command_args === 'string' ? entrada.command_args : '', agoraMs, superficie: 'terminal', cwd: entrada.cwd,
   });
   if (typeof lido.linha !== 'string') return resposta;
   try {

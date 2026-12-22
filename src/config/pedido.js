@@ -6,7 +6,8 @@ import { ITEM } from './tabela.js';
 // booleanos. A faixa de cada item quem confere é validar (ler.js).
 //
 // /hadouken:config também aceita `agentes <gramática de lerArgsAgentes>` e
-// `janela <gramática de lerArgsJanela>` (R-C3).
+// `janela <gramática de lerArgsJanela>` (R-C3), e `projeto <praticas|catraca>
+// <liga|desliga>` (v0.9.0), que vale só no projeto da sessão.
 //
 // /hadouken:limites só grava os itens inteiros dos grupos de GRUPOS_LIMITES
 // (R-C4): o booleano desses grupos vira `usar-config`. /hadouken:config aceita
@@ -53,7 +54,7 @@ export function lerPedidoLimites(args) {
 // fazem NFC, minúscula e o teto de tamanho. A primeira palavra casa sem
 // diferenciar caixa; fica antes do teste de ASCII de `partir` porque o resto
 // pode ter acento (`sáb`).
-const GRAMATICAS_PROPRIAS = Object.freeze(['agentes', 'janela']);
+const GRAMATICAS_PROPRIAS = Object.freeze(['agentes', 'janela', 'projeto']);
 
 function lerPedidoProprio(args) {
   if (typeof args !== 'string') return null;
@@ -61,6 +62,14 @@ function lerPedidoProprio(args) {
   if (m === null) return null;
   const acao = m[1].toLowerCase();
   return GRAMATICAS_PROPRIAS.includes(acao) ? { acao, args: m[2] ?? '' } : null;
+}
+
+// { recurso, ligar } | { recurso: null } (mostrar) | null (inválido).
+export function lerArgsProjeto(args) {
+  const texto = typeof args === 'string' ? args.trim().toLowerCase() : '';
+  if (texto === '') return { recurso: null };
+  const m = /^(praticas|catraca) (liga|desliga)$/.exec(texto);
+  return m === null ? null : { recurso: m[1], ligar: m[2] === 'liga' };
 }
 
 export function lerPedidoConfig(args) {

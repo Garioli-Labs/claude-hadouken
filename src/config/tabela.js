@@ -56,6 +56,13 @@ export const ITENS = Object.freeze([
   booleano('alertas.pedidos', ['alertas', 'pedidos'], 'alertas', 'Devolver seus pedidos após cada resumo', true),
   // v0.8.0, fatia 9: boas práticas, uma linha por sessão, só ao usuário.
   booleano('alertas.dicas', ['alertas', 'dicas'], 'alertas', 'Mostrar dicas de boas práticas', true),
+  // v0.9.0: práticas herdadas, cards, catraca e modelo dos agentes. Tudo é
+  // recomendação: desligar nunca conta como afrouxar.
+  booleano('qualidade.praticas', ['qualidade', 'praticas'], 'qualidade', 'Práticas de engenharia herdadas', true),
+  booleano('qualidade.cards', ['qualidade', 'cards'], 'qualidade', 'Cards que explicam a prática usada', true),
+  booleano('qualidade.cardsCurtos', ['qualidade', 'cardsCurtos'], 'qualidade', 'Cards de uma linha só', false),
+  booleano('qualidade.catraca', ['qualidade', 'catraca'], 'qualidade', 'Avisar quando o código piora', true),
+  booleano('qualidade.modelos', ['qualidade', 'modelos'], 'qualidade', 'Avisar agente em modelo antigo', true),
   booleano('painel.avisarVersaoNova', ['painel', 'avisarVersaoNova'], 'painel', 'Avisar versão nova', true),
   booleano('painel.animarLogo', ['painel', 'animarLogo'], 'painel', 'Animar o logo', true),
   booleano('aprendizado.ligado', ['aprendizado', 'ligado'], 'aprendizado', 'Aprendizado ligado', true),

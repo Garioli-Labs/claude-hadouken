@@ -17,7 +17,11 @@ import { fileURLToPath } from 'node:url';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PACOTE_MEDIDO = 2_349_663;
-const FORA = new Set(['venv', 'node_modules', '.git', 'test', 'bench', 'docs', 'wiki']);
+// .github e os *.test.* fora de test/ entraram na v0.9.0: são de
+// desenvolvimento, como test/ (o teste do painel só mora em hooks/ porque o
+// `claude plugin test` o procura ao lado do módulo). O teto não mudou.
+const FORA = new Set(['venv', 'node_modules', '.git', '.github', 'test', 'bench', 'docs', 'wiki']);
+const contaNoPeso = (a) => !FORA.has(a.split('/')[0]) && !/\.test\.[jt]sx?$/.test(a);
 const MODULOS_MEDIDOS = { 'prompt-submit.js': 4, 'session-start.js': 4, 'guarda-despacho.js': 4, 'guarda-filha.js': 5 };
 
 function arquivosDoGit() {
@@ -40,7 +44,7 @@ const arquivos = arquivosDoGit();
 test('peso: o pacote fica abaixo de 1,25× o medido no começo da v0.5.5', { skip: arquivos === null ? 'sem git' : false }, () => {
   let total = 0;
   for (const a of arquivos) {
-    if (FORA.has(a.split('/')[0])) continue;
+    if (!contaNoPeso(a)) continue;
     try { total += fs.statSync(path.join(repo, a)).size; } catch { /* apagado e ainda não commitado */ }
   }
   assert.ok(total <= Math.round(PACOTE_MEDIDO * 1.25), `pacote com ${total} bytes; teto ${Math.round(PACOTE_MEDIDO * 1.25)}`);

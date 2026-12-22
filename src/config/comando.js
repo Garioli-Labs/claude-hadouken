@@ -144,11 +144,26 @@ async function executarJanela({ dir, args, agoraMs, superficie }, msg) {
   return msg.janelaGravada(j.descreverJanela(j.validarJanela(pedido.valor).janela));
 }
 
+// /hadouken:config projeto …: a exceção de um projeto só. A pasta vem da
+// sessão, nunca do argumento.
+async function executarProjeto({ dir, args, agoraMs, cwd }, msg) {
+  const [{ lerArgsProjeto }, { gravarNoProjeto }, { configQualidade }, { versaoConfig }] = await Promise.all([
+    import('./pedido.js'), import('../qualidade/config.js'), import('./ler.js'), import('./trava.js'),
+  ]);
+  const pedido = lerArgsProjeto(args);
+  if (pedido === null) return msg.PROJETO_INVALIDO;
+  if (pedido.recurso !== null) {
+    const r = gravarNoProjeto(dir, { ...pedido, cwd }, { versao: versaoConfig(dir), agoraMs });
+    if (!r.ok) return r.motivo === 'mudou' ? msg.MUDOU : msg.NAO_GRAVADO;
+  }
+  return msg.projeto(configQualidade(dir, cwd));
+}
+
 // comando: 'config' | 'limites'. Devolve o texto do `reason` do hook.
 // superficie: 'terminal' | 'desktop' | 'vscode' afrouxam; qualquer outra (ou
 // ausente) só aperta (R-P7). O hook passa 'terminal'; o CLI do painel, a da
 // sessão.
-export async function executarPedidoConfig({ dir, comando, args, agoraMs, superficie }) {
+export async function executarPedidoConfig({ dir, comando, args, agoraMs, superficie, cwd }) {
   const config = comando === 'config';
   const [{ lerPedidoLimites, lerPedidoConfig, GRUPOS_LIMITES }, { lerConfiguracao }, { gravarConfiguracao, voltarAoPadrao }, { ITEM, ITENS }, msg] = await Promise.all([
     import('./pedido.js'),
@@ -164,6 +179,7 @@ export async function executarPedidoConfig({ dir, comando, args, agoraMs, superf
   if (pedido.acao === 'usar-aprender') return msg.USAR_APRENDER;
   if (pedido.acao === 'agentes') return executarAgentes({ dir, args: pedido.args, agoraMs, superficie }, msg);
   if (pedido.acao === 'janela') return executarJanela({ dir, args: pedido.args, agoraMs, superficie }, msg);
+  if (pedido.acao === 'projeto') return executarProjeto({ dir, args: pedido.args, agoraMs, cwd }, msg);
   const lido = lerConfiguracao(dir);
   if (pedido.acao === 'mostrar') {
     const extras = config ? await linhasAgentesEJanela(dir, msg) : [];
