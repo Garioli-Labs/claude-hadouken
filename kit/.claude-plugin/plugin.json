@@ -1,7 +1,7 @@
 {
   "name": "hadouken-kit",
   "displayName": "Hadouken Kit",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "The Hadouken daily skills (yu-ux-web-expert, mutacao) plus the hadouken-kit:fluxo map of which skill to use at each step.",
   "author": {
     "name": "Lucas Garioli",

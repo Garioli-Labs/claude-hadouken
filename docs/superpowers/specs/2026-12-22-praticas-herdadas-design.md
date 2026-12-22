@@ -107,3 +107,16 @@ autor e o capítulo. Tudo isso com o mínimo de tokens.
   `qualidade.cardsCurtos`. `/hadouken:config projeto praticas desliga` vale
   para um projeto.
 - O efeito do índice na qualidade do trabalho não foi medido.
+
+## Medida do efeito (0.9.2)
+
+Seis tarefas pequenas em JavaScript, três rodadas com o índice e três sem ele
+(36 sessões em Opus 5.6, efeito só com vantagem em duas das três rodadas):
+
+- Teste entregue: na mudança de código sem teste, 3 de 3 com o índice e 0 de
+  3 sem; na função nova, 3 de 3 e 1 de 3.
+- Sem diferença: os 36 trabalhos passaram nos testes ocultos do pedido, com o
+  mesmo escopo; regra repetida, falha de rede e texto hostil saíram certos
+  dos dois lados.
+- Custo: 19% a mais por tarefa, com 33% mais tokens de saída.
+- Não medido: desenho, comentário, relato, card e tarefas grandes.

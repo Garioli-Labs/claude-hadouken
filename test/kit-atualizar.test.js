@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  aplicarLancar, aplicarMarketplace, aplicarPluginJson, aplicarTestado, aplicarVersaoRea, compararVersoes, decidir, lerSkill, montarRetrato,
-  pastasDeSkills, proibidos, subirPatch, TERCEIROS, tituloIssue, tituloRecusa, xyz,
+  aplicarLancar, aplicarMarketplace, aplicarPluginJson, aplicarTestado, aplicarVersaoRea, compararVersoes, conferirTerceiro, decidir, lerSkill, lerTerceiro,
+  montarRetrato, OFICIAIS, pastasDeSkills, proibidos, shaDoOficial, subirPatch, TERCEIROS, tituloIssue, tituloRecusa, xyz,
 } from '../.github/scripts/kit-atualizar.mjs';
 import { ENGINES_REA, VERSAO_REA } from '../rea/lancar.mjs';
 
@@ -110,6 +110,41 @@ test('lerSkill e montarRetrato: nome do frontmatter (ou da pasta), só do usuár
 test('o retrato guardado do mattpocock-skills tem o formato de montarRetrato', () => {
   const r = JSON.parse(ler('test/dados/mattpocock-skills.json'));
   assert.deepEqual(montarRetrato({ repo: 'mattpocock/skills', commit: r.commit, versao: r.versao, skills: r.skills }), r);
+});
+
+// v0.9.2: o superpowers é acompanhado, não fixado.
+test('superpowers: o commit vem do marketplace oficial, só do repositório esperado', async () => {
+  const indice = (url, sha) => JSON.stringify({ plugins: [{ name: 'superpowers', source: { source: 'url', url, sha } }] });
+  const bom = indice('https://github.com/obra/superpowers.git', SHA_A);
+  assert.equal(shaDoOficial(bom, 'superpowers'), SHA_A);
+  assert.equal(shaDoOficial(indice('https://github.com/outro/superpowers.git', SHA_A), 'superpowers'), null);
+  assert.equal(shaDoOficial(indice('https://github.com/obra/superpowers.git', 'curto'), 'superpowers'), null);
+  assert.equal(shaDoOficial('{"plugins":[]}', 'superpowers'), null);
+  const pedidos = [];
+  const ler = async (url) => { pedidos.push(url); return url.includes('claude-plugins-official') ? bom : '{"version":"8.0.0"}'; };
+  assert.deepEqual(await lerTerceiro('superpowers', ler), { sha: SHA_A, versao: '8.0.0', manifesto: { version: '8.0.0' } });
+  assert.equal(pedidos[1], `https://raw.githubusercontent.com/obra/superpowers/${SHA_A}/.claude-plugin/plugin.json`);
+});
+
+test('superpowers: versão nova muda o testado.json e o retrato, nunca o marketplace; os hooks dele não o recusam', async () => {
+  const d = decidir(testado, { terceiros: { superpowers: { sha: SHA_A, versao: '8.0.0' } }, rea: null });
+  assert.deepEqual(d.terceiros, [{ nome: 'superpowers', de: '6.4.1', para: '8.0.0', sha: SHA_A, tipo: 'principal' }]);
+  assert.equal(JSON.parse(aplicarTestado(ler('test/dados/kit-robo/testado.json'), d)).dependencias['superpowers@claude-plugins-official'], '8.0.0');
+  const antes = JSON.parse(ler('.claude-plugin/marketplace.json'));
+  const depois = JSON.parse(aplicarMarketplace(ler('.claude-plugin/marketplace.json'), d, { kit: '9.9.9', rea: null }));
+  assert.deepEqual(depois.plugins.filter((p) => p.name !== 'hadouken-kit'), antes.plugins.filter((p) => p.name !== 'hadouken-kit'));
+  const arvore = { tree: ['hooks/hooks.json', 'skills/x/SKILL.md'].map((path) => ({ path })) };
+  const lerFalso = async (url) => (url.includes('/git/trees/') ? JSON.stringify(arvore) : '---\nname: x\n---\n');
+  const c = await conferirTerceiro('superpowers', { sha: SHA_A, manifesto: { version: '8.0.0' } }, lerFalso);
+  assert.deepEqual(c.motivos, []);
+  assert.deepEqual(c.retrato.skills, [{ nome: 'x', soUsuario: false }]);
+  assert.deepEqual((await conferirTerceiro('poka-yoke', { sha: SHA_A, manifesto: {} }, async () => JSON.stringify({ tree: [{ path: 'plugins/poka-yoke/hooks/h.json' }] }))).motivos, ['hooks/']);
+});
+
+test('superpowers: o testado.json e o retrato guardado são da mesma versão', () => {
+  const r = JSON.parse(ler('test/dados/superpowers.json'));
+  assert.equal(r.fonte, `github.com/${OFICIAIS.superpowers.repo}`);
+  assert.equal(JSON.parse(ler('kit/testado.json')).dependencias['superpowers@claude-plugins-official'], r.versao);
 });
 
 test('subirPatch', () => {

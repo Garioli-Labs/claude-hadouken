@@ -106,7 +106,9 @@ a comparação roda com as ferramentas só em desenvolvimento, nunca no
 3. **Limiares, os mesmos da 0.8.3.**
    - Por função: complexidade acima de 20, cognitiva acima de 20, mais de
      80 linhas, mais de 5 parâmetros, aninhamento acima de 4.
-   - Por arquivo: mais de 400 linhas de código.
+   - Por arquivo: mais de 400 linhas de código. Desde a 0.9.2, arquivo só de
+     textos ou dados fica fora: a revisão dos avisos em histórico real mostrou
+     que era o único alarme falso, e era frequente.
    - Ficam em `catraca` no `config.json` do Hadouken, com opção de
      ajuste por projeto.
 4. **Catraca automática na sessão.**

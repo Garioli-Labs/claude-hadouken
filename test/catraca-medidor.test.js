@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { testeDeTempo } from './tempo.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -101,7 +102,7 @@ test('medidor: 1 MB, minificado ou não, e texto hostil não travam', () => {
   assert.equal(medir(hostis.ses).funcoes.length, 0);
 });
 
-test('medidor: mede o src/ deste repositório em menos de 3 s, sem null', () => {
+testeDeTempo('medidor: mede o src/ deste repositório em menos de 3 s, sem null', () => {
   const src = fileURLToPath(new URL('../src/', import.meta.url));
   const arquivos = fs.readdirSync(src, { recursive: true }).filter(linguagemMedida).map((a) => [a, fs.readFileSync(path.join(src, a), 'utf8')]);
   const inicio = performance.now();

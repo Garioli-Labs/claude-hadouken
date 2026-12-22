@@ -183,7 +183,7 @@ O plugin completo tem quatro subprojetos, cada um com spec, plano e revisão pr�
 
 | Subprojeto | O que faz | Status |
 |---|---|---|
-| **A. Leitor de consumo** | Barra, painel no VS Code, avisos, guarda e relatório. | **v0.9.1** (este) |
+| **A. Leitor de consumo** | Barra, painel no VS Code, avisos, guarda e relatório. | **v0.9.2** (este) |
 | B. Roteador | Lançador dinâmico de sessão, agente principal fixo, agentes por modelo × effort, regras injetadas e checagem de divergência com as regras do projeto. | Planejado |
 | C. Planejador | Planejamento de sessão e de semana a partir do plano do projeto e do custo medido por tarefa. | Planejado |
 | D. Guardas do GitHub | Guardas de pushes e de CI em mudança só de documentação, e sugestões de melhoria. | Planejado |
@@ -205,7 +205,8 @@ O plugin completo tem quatro subprojetos, cada um com spec, plano e revisão pr�
 - **v0.8.1 e v0.8.2** (sem lançamento próprio; vão junto com a 0.8.3) = kit mais enxuto: `fullstack-dev-skills` e `ui-ux-pro-max` deixam de ser sugeridas (quem já as tem continua com elas).
 - **v0.8.3** = código mais limpo, com medida: o aviso de configuração afrouxada não perde mais registro com muitas sessões ao mesmo tempo, dois cliques em atualizar abrem um terminal só, e os agentes `implementador` e `revisor` procuram o que já existe antes de aceitar código novo (veja [Boas práticas](Boas-praticas#o-código)).
 - **v0.9.0** = qualidade do código. O Claude e os agentes herdam práticas de grandes autores, com cards que explicam a que foi usada; a catraca avisa quando um commit piora o código e, se você quiser, barra no PR; e o hadouken confere se os agentes rodam no modelo mais novo (veja [Qualidade do código](Qualidade-do-codigo)).
-- **v0.9.1** (esta) = o `hadouken-kit` 2.0.0, menor e conferido peça por peça. As duas skills do kit entram sozinhas quando a situação pede; a auditoria de páginas roda com um comando e não perde mais as ferramentas a cada atualização. Saem o Graphify e a régua (`/hadouken-kit:regua`): para dizer ao Claude qual skill usar em cada etapa, escreva uma linha no seu `CLAUDE.md`. Quem instalou o Graphify pelo Hadouken pode apagar a pasta `~/.claude/hadouken/venv`; o Hadouken não a apaga sozinho.
+- **v0.9.1** = o `hadouken-kit` 2.0.0, menor e conferido peça por peça. As duas skills do kit entram sozinhas quando a situação pede; a auditoria de páginas roda com um comando e não perde mais as ferramentas a cada atualização. Saem o Graphify e a régua (`/hadouken-kit:regua`): para dizer ao Claude qual skill usar em cada etapa, escreva uma linha no seu `CLAUDE.md`. Quem instalou o Graphify pelo Hadouken pode apagar a pasta `~/.claude/hadouken/venv`; o Hadouken não a apaga sozinho.
+- **v0.9.2** (esta) = nada novo para aprender, só conferência. A catraca não acusa mais de "grande demais" um arquivo só de textos ou dados, como o de traduções; o robô semanal passa a acompanhar também o `superpowers`, conferido na 7.0.2; e o efeito das práticas foi medido (veja [Qualidade do código](Qualidade-do-codigo)).
 - **v1.0** = A + B + C + D.
 
 ### Notas de quebra da 0.8.0
@@ -239,7 +240,7 @@ O `hadouken-kit` 1.3.0 declara o `hadouken` ≥ 0.6.0 como dependência; com um 
 Contribuições são bem-vindas. Regras da casa:
 
 - **Zero dependências**, de runtime e de desenvolvimento. Só a biblioteca padrão do Node (20+), módulos ES.
-- **Testes:** `node --test`, na raiz do repo. Toda mudança vem com teste; toda defesa de segurança vem com um teste de entrada maliciosa.
+- **Testes:** `npm test`, na raiz do repo. Toda mudança vem com teste; toda defesa de segurança vem com um teste de entrada maliciosa.
 - **Benchmarks:** `node bench/rodar-todos.mjs` (só relatam; não falham por lentidão).
 - **Fixtures só sintéticas:** nada de transcripts reais, caminhos pessoais, e-mails ou ids de sessão reais.
 - **Textos da interface em português do Brasil**; **commits em inglês**, com prefixo por área (`core:`, `installer:`, `ci:`, `docs:`).

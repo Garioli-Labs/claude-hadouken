@@ -1,4 +1,5 @@
 import { test, after } from 'node:test';
+import { testeDeTempo } from './tempo.js';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -927,7 +928,7 @@ test('roteamento: sugerirSessao false cala a sugestão', () => {
 // Ruling da Task 10: o tempo de processo inteiro já inclui a subida do Node
 // (quase 300 ms no Windows sob carga); o teste mede o que o roteamento soma,
 // a mediana com o transcript de 5 MB menos a mediana sem transcript.
-test('roteamento: transcript de 5 MB soma menos de 100 ms ao hook (mediana de 10)', () => {
+testeDeTempo('roteamento: transcript de 5 MB soma menos de 100 ms ao hook (mediana de 10)', () => {
   const home = novoHome();
   registrar(home, 's1');
   gravarEstado(home, { sessoes: sessaoFable() });

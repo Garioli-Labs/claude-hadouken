@@ -1,10 +1,10 @@
 {
   "name": "claude-hadouken",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "private": true,
   "type": "module",
   "engines": { "node": ">=20" },
   "compat": { "node": ">=20", "claudeCode": "2.1.251" },
-  "scripts": { "test": "node --test" },
+  "scripts": { "test": "node --test && node scripts/testes-de-tempo.mjs" },
   "license": "MIT"
 }

@@ -1,4 +1,5 @@
 import { after, test } from 'node:test';
+import { testeDeTempo } from './tempo.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -214,7 +215,7 @@ test('o workflow só lê, com ações presas por SHA e sem instalar nada', () =>
   assert.doesNotMatch(WORKFLOW, /npm|pull_request_target|secrets/);
 });
 
-test('o projeto do Hadouken inteiro é medido em menos de 10 s', () => {
+testeDeTempo('o projeto do Hadouken inteiro é medido em menos de 10 s', () => {
   const t = Date.now();
   assert.ok(medirProjeto(REPO).medidas.size > 200);
   assert.ok(Date.now() - t < 10_000, `${Date.now() - t} ms`);

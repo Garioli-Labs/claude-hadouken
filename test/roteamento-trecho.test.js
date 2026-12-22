@@ -1,4 +1,5 @@
 import { test, after } from 'node:test';
+import { testeDeTempo } from './tempo.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -125,7 +126,7 @@ test('ausente, pasta ou link devolvem [] sem lançar', async () => {
   if (criou) assert.deepEqual(await lerTrecho(link), []);
 });
 
-test('5 MB: lê só os últimos 2 MB, em menos de 300 ms', async () => {
+testeDeTempo('5 MB: lê só os últimos 2 MB, em menos de 300 ms', async () => {
   const ls = [];
   for (let i = 0; i < 120; i++) ls.push(...volta(i));
   const f = gravar('grande.jsonl', ls);

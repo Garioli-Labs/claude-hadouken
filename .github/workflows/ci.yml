@@ -43,6 +43,8 @@ jobs:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
       - run: node --test
+      # Wall-clock limits run alone, one file at a time.
+      - run: node scripts/testes-de-tempo.mjs
 
   # Quality ratchet: the 0.8.3 measures (complexity, length, parameters,
   # nesting, repeated lines), per file and rule, may not exceed

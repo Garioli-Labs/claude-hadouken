@@ -24,6 +24,15 @@ export const TERCEIROS = Object.freeze({
   'fullstack-dev-skills': { repo: 'jeffallan/claude-skills', manifesto: '.claude-plugin/plugin.json' },
   'ui-ux-pro-max': { repo: 'nextlevelbuilder/ui-ux-pro-max-skill', manifesto: '.claude-plugin/plugin.json' },
 });
+// v0.9.2: o superpowers vem do marketplace oficial da Anthropic, que fixa o
+// commit. O kit não o instala nem o fixa: o robô só acompanha a versão que a
+// pessoa recebe, para o mapa do fluxo ser conferido contra as skills dela. Os
+// hooks dele são de lá, não do kit: a trava dos terceiros não vale aqui.
+export const OFICIAIS = Object.freeze({
+  superpowers: { repo: 'obra/superpowers', manifesto: '.claude-plugin/plugin.json', marketplace: 'claude-plugins-official', indice: 'anthropics/claude-plugins-official' },
+});
+const ACOMPANHADOS = Object.freeze({ ...TERCEIROS, ...OFICIAIS });
+const idDe = (nome) => `${nome}@${ACOMPANHADOS[nome]?.marketplace ?? 'claude-hadouken'}`;
 const SHA = /^[0-9a-f]{40}$/;
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)/;
 const PRE = /^\d+\.\d+\.\d+-/;
@@ -51,9 +60,9 @@ export function compararVersoes(testada, publicada) {
 // reaEngines: string | null }
 export function decidir(testado, lidos) {
   const terceiros = [];
-  for (const nome of Object.keys(TERCEIROS)) {
+  for (const nome of Object.keys(ACOMPANHADOS)) {
     const l = lidos.terceiros?.[nome];
-    const de = testado.dependencias[`${nome}@claude-hadouken`];
+    const de = testado.dependencias[idDe(nome)];
     if (!l || typeof l.sha !== 'string' || !SHA.test(l.sha)) continue;
     const tipo = compararVersoes(de, l.versao);
     if (MAIOR.has(tipo)) terceiros.push({ nome, de, para: xyz(l.versao), sha: l.sha, tipo });
@@ -142,7 +151,7 @@ function entrada(m, nome) {
 
 export function aplicarMarketplace(texto, { terceiros, rea }, versoes) {
   const m = JSON.parse(texto);
-  for (const t of terceiros) {
+  for (const t of terceiros.filter((x) => !Object.hasOwn(OFICIAIS, x.nome))) {
     const p = entrada(m, t.nome);
     if (typeof p.source !== 'object' || p.source === null) throw new Error(`entrada sem fonte remota: ${t.nome}`);
     p.source.sha = t.sha;
@@ -154,7 +163,7 @@ export function aplicarMarketplace(texto, { terceiros, rea }, versoes) {
 
 export function aplicarTestado(texto, { terceiros, rea }) {
   const t = JSON.parse(texto);
-  for (const x of terceiros) t.dependencias[`${x.nome}@claude-hadouken`] = x.para;
+  for (const x of terceiros) t.dependencias[idDe(x.nome)] = x.para;
   if (rea) t.npm['rea-agents'] = rea.para;
   return json(t);
 }
@@ -186,21 +195,32 @@ async function pedir(url, aceitar) {
   return r.text();
 }
 
-async function lerTerceiro({ repo, manifesto }) {
-  const sha = (await pedir(`https://api.github.com/repos/${repo}/commits/HEAD`, 'application/vnd.github.sha')).trim();
-  if (!SHA.test(sha)) return null;
-  const m = JSON.parse(await pedir(`https://raw.githubusercontent.com/${repo}/${sha}/${manifesto}`, 'application/json'));
+// O commit que o marketplace oficial fixa para o plugin, só se vier do repo
+// esperado.
+export function shaDoOficial(texto, nome) {
+  const m = JSON.parse(texto);
+  const s = (Array.isArray(m?.plugins) ? m.plugins : []).find((p) => p?.name === nome)?.source;
+  return s?.url === `https://github.com/${OFICIAIS[nome].repo}.git` && typeof s.sha === 'string' && SHA.test(s.sha) ? s.sha : null;
+}
+
+export async function lerTerceiro(nome, ler = pedir) {
+  const { repo, manifesto, indice } = ACOMPANHADOS[nome];
+  const sha = indice
+    ? shaDoOficial(await ler(`https://raw.githubusercontent.com/${indice}/HEAD/.claude-plugin/marketplace.json`, 'application/json'), nome)
+    : (await ler(`https://api.github.com/repos/${repo}/commits/HEAD`, 'application/vnd.github.sha')).trim();
+  if (sha === null || !SHA.test(sha)) return null;
+  const m = JSON.parse(await ler(`https://raw.githubusercontent.com/${repo}/${sha}/${manifesto}`, 'application/json'));
   return { sha, versao: typeof m.version === 'string' ? m.version : null, manifesto: m };
 }
 
 // No sha novo: a árvore inteira, a trava e, passando, o retrato das skills.
 export async function conferirTerceiro(nome, { sha, manifesto }, ler = pedir) {
-  const { repo, manifesto: rel } = TERCEIROS[nome];
+  const { repo, manifesto: rel } = ACOMPANHADOS[nome];
   const raiz = rel.split('/').slice(0, -2).join('/');
   const a = JSON.parse(await ler(`https://api.github.com/repos/${repo}/git/trees/${sha}?recursive=1`, 'application/vnd.github+json'));
   if (a.truncated === true || !Array.isArray(a.tree)) return { motivos: ['árvore truncada'] };
   const arvore = a.tree.map((e) => e?.path).filter((c) => typeof c === 'string');
-  const motivos = proibidos({ arvore, raiz, manifesto });
+  const motivos = Object.hasOwn(OFICIAIS, nome) ? [] : proibidos({ arvore, raiz, manifesto });
   if (motivos.length > 0) return { motivos };
   const skills = [];
   for (const pasta of pastasDeSkills({ arvore, raiz, manifesto })) {
@@ -238,8 +258,8 @@ async function main() {
   const testado = JSON.parse(lerArq('kit/testado.json'));
   const lidos = { terceiros: {}, rea: null };
   const notas = [];
-  for (const [nome, t] of Object.entries(TERCEIROS)) {
-    lidos.terceiros[nome] = await lerTerceiro(t).catch((e) => { notas.push(`${nome}: ${e.message}`); return null; });
+  for (const nome of Object.keys(ACOMPANHADOS)) {
+    lidos.terceiros[nome] = await lerTerceiro(nome).catch((e) => { notas.push(`${nome}: ${e.message}`); return null; });
   }
   const npm = await pedir('https://registry.npmjs.org/rea-agents/latest', 'application/json').then((t) => JSON.parse(t), () => null);
   lidos.rea = typeof npm?.version === 'string' ? npm.version : null;

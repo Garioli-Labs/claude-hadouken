@@ -1,4 +1,5 @@
 import { test, after } from 'node:test';
+import { testeDeTempo } from './tempo.js';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -438,7 +439,7 @@ test('claudeComLiberar e chamaClaude (Task 18): redireção grudada e -FilePath:
 // CPU do processo, não o de relógio: o node --test roda os arquivos em
 // paralelo, e na suíte inteira o relógio dobrava (sem a memória, 5,2 s contra
 // 2,3 s sozinho, medido no Windows).
-test('P4 (Task 18): o pior caso de 4 MiB nos dois leitores, em sequência, fica abaixo de 5 s', () => {
+testeDeTempo('P4 (Task 18): o pior caso de 4 MiB nos dois leitores, em sequência, fica abaixo de 5 s', () => {
   const T = 4 * 1_048_576;
   const cab = 'hadouken$ ';
   for (const rep of ['$x ', 'eval x; ', 'a=b ', 'env ']) {

@@ -1,0 +1,67 @@
+{
+  "fonte": "github.com/obra/superpowers",
+  "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+  "versao": "7.0.2",
+  "skills": [
+    {
+      "nome": "brainstorming",
+      "soUsuario": false
+    },
+    {
+      "nome": "diagnosing-superpowers",
+      "soUsuario": false
+    },
+    {
+      "nome": "dispatching-parallel-agents",
+      "soUsuario": false
+    },
+    {
+      "nome": "executing-plans",
+      "soUsuario": false
+    },
+    {
+      "nome": "finishing-a-development-branch",
+      "soUsuario": false
+    },
+    {
+      "nome": "receiving-code-review",
+      "soUsuario": false
+    },
+    {
+      "nome": "requesting-code-review",
+      "soUsuario": false
+    },
+    {
+      "nome": "subagent-driven-development",
+      "soUsuario": false
+    },
+    {
+      "nome": "systematic-debugging",
+      "soUsuario": false
+    },
+    {
+      "nome": "test-driven-development",
+      "soUsuario": false
+    },
+    {
+      "nome": "using-git-worktrees",
+      "soUsuario": false
+    },
+    {
+      "nome": "using-superpowers",
+      "soUsuario": false
+    },
+    {
+      "nome": "verification-before-completion",
+      "soUsuario": false
+    },
+    {
+      "nome": "writing-plans",
+      "soUsuario": false
+    },
+    {
+      "nome": "writing-skills",
+      "soUsuario": false
+    }
+  ]
+}

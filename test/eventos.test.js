@@ -1,4 +1,5 @@
 import { test, after } from 'node:test';
+import { testeDeTempo } from './tempo.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -102,7 +103,7 @@ test('urgência do alerta: vermelho é urgente, o resto atenção', () => {
 // O custo é do disco: gravar o temporário e renomear já levam cerca de 70% do
 // tempo no Windows. Um teto em segundos media a máquina, não o código; aqui o
 // teto é o piso do disco, medido em rodadas alternadas.
-test('1 000 chamadas de registrarEvento custam menos de 3 vezes o piso do disco', () => {
+testeDeTempo('1 000 chamadas de registrarEvento custam menos de 3 vezes o piso do disco', () => {
   const d = novo();
   const p = novo();
   const medir = (fn) => { const t = performance.now(); fn(); return performance.now() - t; };
