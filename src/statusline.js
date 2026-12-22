@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { lerStdin, dirDados } from './base.js';
+import { apagar, lerStdin, dirDados } from './base.js';
 import { sessaoAtiva, renovarSessao } from './ativas.js';
 
 // Script da statusline: o Claude Code o executa a cada atualização da barra,
@@ -75,7 +75,7 @@ async function principal() {
   // a fonte exata e gratuita do 5h e da semana (hooks e painel leem dali).
   // limitesValidos, preverEstouro e sessoesAtivas saíram daqui: a barra não os
   // mostra mais, e cada redesenho economiza essa conta.
-  atualizarEstado(entrada, agoraMs);
+  const { estado } = atualizarEstado(entrada, agoraMs);
   // A guarda lê a janela de 7 dias do estado.json recém-gravado, não da barra.
   const guarda = await segmentoDaGuarda(dirDados(), entrada, agoraMs);
   // Spec roteamento §7: a marca da sugestão em curso; uma falha só a tira.
@@ -93,8 +93,9 @@ async function principal() {
   // mesma leitura. Uma falha deixa as faixas de sempre e todas as partes (B6).
   let faixas;
   let partes;
+  let resumoLocal;
   try {
-    ({ faixas, partes } = (await import('./config/ler.js')).barraDaConfig(dirDados()));
+    ({ faixas, partes, resumoLocal } = (await import('./config/ler.js')).barraDaConfig(dirDados()));
   } catch { /* faixas e partes de sempre */ }
   // v0.5.5 §6.B e §6.C: o segmento da saúde do PC, só de saude.json; com a
   // leitura velha, o coletor é disparado depois da escrita da barra.
@@ -103,6 +104,14 @@ async function principal() {
     saude = (await import('./saude/barra.js')).saudeNaBarra(dirDados(), agoraMs);
   } catch { /* sem o segmento */ }
   process.stdout.write(formatarBarra({ entrada, cor, guarda, versao, marca, faixas, partes, sessao: entrada.session_id, saude: saude.barra }));
+  // v0.9.3: desligado, só apaga o resumo que tiver ficado, e só se for do
+  // hadouken. Configuração que não deu para ler (undefined) não mexe em nada.
+  const dir = dirDados();
+  if (dir !== null && resumoLocal === true) (await import('./resumo-local.js')).atualizarResumo({ dir, estado, agoraMs });
+  else if (dir !== null && resumoLocal === false) {
+    const { valor } = lerJson(`${dir}/resumo.json`, 16 * 1024);
+    if (valor?.v === 1 && valor.limites && Array.isArray(valor.avisos)) apagar(`${dir}/resumo.json`);
+  }
   await saude.depois();
 }
 

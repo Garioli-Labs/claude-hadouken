@@ -166,7 +166,8 @@ function valoresDoDir(dir) {
 // A barra inteira numa leitura só do config.json: faixas de cor e caixas de
 // marcar (v0.7.0 §4.4). Tipo errado ou arquivo ilegível: o padrão do item.
 export function barraDaConfig(dir) {
-  const v = valoresDoDir(dir);
+  const a = lerArquivo(dir);
+  const v = valoresDe(a.json).valores;
   return {
     faixas: {
       ctx: { amarelo: v['barra.ctx.amarelo'], vermelho: v['barra.ctx.vermelho'] },
@@ -179,6 +180,8 @@ export function barraDaConfig(dir) {
       sessao: v['barra.mostrar.sessao'],
       versao: v['barra.mostrar.versao'],
     },
+    // Ilegível não é "desligado": a barra apagaria o resumo de quem ligou.
+    resumoLocal: a.versao === 'ilegivel' ? undefined : v['alertas.resumoLocal'],
   };
 }
 
@@ -206,6 +209,7 @@ export function configSaude(dir) {
 
 export const avisarCompactacoes = (dir) => valoresDoDir(dir)['alertas.compactacoes'];
 export const devolverPedidos = (dir) => valoresDoDir(dir)['alertas.pedidos'];
+export const gravarResumoLocal = (dir) => valoresDoDir(dir)['alertas.resumoLocal'];
 export const mostrarDicas = (dir) => valoresDoDir(dir)['alertas.dicas'];
 
 // No formato de FAIXAS_PROJECAO (alerta.js). O nome de cada faixa sai do

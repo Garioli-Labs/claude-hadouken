@@ -56,6 +56,8 @@ export const ITENS = Object.freeze([
   booleano('alertas.pedidos', ['alertas', 'pedidos'], 'alertas', 'Devolver seus pedidos após cada resumo', true),
   // v0.8.0, fatia 9: boas práticas, uma linha por sessão, só ao usuário.
   booleano('alertas.dicas', ['alertas', 'dicas'], 'alertas', 'Mostrar dicas de boas práticas', true),
+  // v0.9.3: resumo.json para outro programa desta máquina (resumo-local.js).
+  booleano('alertas.resumoLocal', ['alertas', 'resumoLocal'], 'alertas', 'Gravar resumo do consumo para outro programa', false),
   // v0.9.0: práticas herdadas, cards, catraca e modelo dos agentes. Tudo é
   // recomendação: desligar nunca conta como afrouxar.
   booleano('qualidade.praticas', ['qualidade', 'praticas'], 'qualidade', 'Práticas de engenharia herdadas', true),
