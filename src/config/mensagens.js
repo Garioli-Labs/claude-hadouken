@@ -23,7 +23,8 @@ export const projeto = (q) => `hadouken: neste projeto, herança das práticas $
 export const USAR_CONFIG = 'hadouken: nada mudado. Liga e desliga: use /hadouken:config <item> liga|desliga.';
 export const USAR_APRENDER = 'hadouken: nada mudado. Para o aprendizado, use /hadouken:aprender ligar|desligar.';
 export const PADRAO_LIMITES = 'hadouken: limites voltaram ao padrão; para voltar também guarda e proteções: /hadouken:config padrao';
-export const CONFIG_PADRAO_TUDO = 'hadouken: tudo voltou ao padrão, menos o aprendizado (/hadouken:aprender).';
+export const CONFIG_PADRAO_TUDO = 'hadouken: tudo voltou ao padrão, menos o aprendizado (/hadouken:aprender) e o que você desligou só num projeto (/hadouken:config projeto).';
+export const PROJETO_SEM_PASTA = 'hadouken: daqui eu não sei qual é o projeto. Digite /hadouken:config projeto na sessão, no computador.';
 // Agentes (/hadouken:config agentes …, R-C3) e janela (/hadouken:config janela …).
 export const CABECALHO_AGENTES = 'Paleta efetiva (agente: padrão → config):';
 export const SINTAXE_AGENTES = 'Mude com /hadouken:config agentes <agente> <modelo> [effort], <agente> off|on ou <agente> padrao.';

@@ -112,6 +112,11 @@ test('variável que prende a versão: o nome aparece, o valor não', (t) => {
 
 test('Claude Code antigo, pela versão da entrada ou do ambiente', (t) => {
   assert.match(aviso(rodar(casa(t), entrada('claude-opus-4-6', { version: '2.1.300' }))), /2\.1\.354/);
+  const c = casa(t);
+  const registro = path.join(c.dados, 'conversa.jsonl');
+  const linha = (o) => `${JSON.stringify(o)}\n`;
+  fs.writeFileSync(registro, linha({ version: '2.1.354' }) + linha({ version: '2.1.300' }) + linha({ message: { version: '9.9.9' } }));
+  assert.match(aviso(rodar(c, entrada('claude-opus-4-6', { transcript_path: registro }))), /pede o Claude Code 2\.1\.354/, 'versão lida do registro');
   assert.match(aviso(rodar(casa(t), entrada('claude-opus-4-6'), { CLAUDE_CODE_VERSION: '2.1.300' })), /2\.1\.354/);
 });
 

@@ -162,6 +162,7 @@ async function executarProjeto({ dir, args, agoraMs, cwd }, msg) {
   ]);
   const pedido = lerArgsProjeto(args);
   if (pedido === null) return msg.PROJETO_INVALIDO;
+  if (typeof cwd !== 'string') return msg.PROJETO_SEM_PASTA;
   if (pedido.recurso !== null) {
     const r = gravarNoProjeto(dir, { ...pedido, cwd }, { versao: versaoConfig(dir), agoraMs });
     if (!r.ok) return r.motivo === 'mudou' ? msg.MUDOU : msg.NAO_GRAVADO;

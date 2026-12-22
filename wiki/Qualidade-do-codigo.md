@@ -2,7 +2,7 @@
 
 [English](Code-quality)
 
-Desde a v0.9.0, o hadouken ajuda o Claude a programar melhor e mostra a você por que ele fez de um jeito e não de outro. São três partes, ligadas por padrão, e cada uma pode ser desligada para um projeto ou para todos.
+Desde a v0.9.0, o hadouken ajuda o Claude a programar melhor e mostra a você por que ele fez de um jeito e não de outro. São três partes, ligadas por padrão, e cada uma pode ser desligada. As práticas e a catraca também se desligam só num projeto.
 
 ## Práticas herdadas
 
@@ -83,12 +83,12 @@ Ele não barra o agente nem troca o modelo por conta própria. O `/hadouken:saud
 | Manter uma versão antiga de propósito | `/hadouken:config modelos manter opus` |
 | Desligar o aviso de modelo antigo | `/hadouken:config qualidade.modelos desliga` |
 
-As mesmas caixas estão na aba Qualidade do painel e da janela do VS Code.
+O que vale para tudo também está na aba Qualidade do painel e da janela do VS Code. O que é de um projeto só, e o `modelos manter`, se digita.
 
 ## Fontes
 
-- **Livros:** Código Limpo, O Codificador Limpo, Arquitetura Limpa e Desenvolvimento Ágil Limpo (Robert C. Martin); O Programador Pragmático (Hunt e Thomas); Refatoração e Padrões de Arquitetura de Aplicações Corporativas (Martin Fowler); Domain-Driven Design (Eric Evans); Trabalho Eficaz com Código Legado (Michael Feathers); Fundamentos da Arquitetura de Software (Richards e Ford); Software Engineering at Google; e os de Mauricio Aniche.
-- **Material público dos autores:** Kent Beck, Vaughn Vernon, John Ousterhout, Birgitta Böckeler, Matt Pocock, Fabio Akita, Simon Willison, Andrej Karpathy, Chip Huyen, Lilian Weng, Hamel Husain, Shreya Shankar, Mitchell Hashimoto, Dave Farley, Michael Nygard, DORA e Nicole Forsgren.
+- **Livros:** Código Limpo, O Codificador Limpo, Arquitetura Limpa e Desenvolvimento Ágil Limpo (Robert C. Martin); O Programador Pragmático (Hunt e Thomas); Refatoração e Padrões de Arquitetura de Aplicações Corporativas (Martin Fowler); Domain-Driven Design (Eric Evans); Trabalho Eficaz com Código Legado (Michael Feathers); Fundamentos da Arquitetura de Software (Richards e Ford); Software Engineering at Google; os de Mauricio Aniche; e Desbravando SOLID (Alexandre Aquiles).
+- **Material público dos autores:** Kent Beck, Vaughn Vernon, John Ousterhout, Birgitta Böckeler, Matt Pocock, Fabio Akita, Simon Willison, Andrej Karpathy, Chip Huyen, Lilian Weng, Hamel Husain, Shreya Shankar, Mitchell Hashimoto, Dave Farley, Michael Nygard, e os relatórios do DORA.
 - **Documentação:** Anthropic, OpenAI e OWASP.
 
 O catálogo é uma síntese em palavras próprias. Nenhum livro vai junto com o plugin.

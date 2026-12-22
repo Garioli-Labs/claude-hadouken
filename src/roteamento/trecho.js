@@ -20,7 +20,7 @@ const linhas = (t) => (t === null ? 0 : t.split('\n').length);
 const LINHA_LIDA = /^\s*\d+→/;
 const EXIT = /exit code (-?\d+)/i;
 
-async function lerFim(arquivo, maxBytes) {
+export async function lerFim(arquivo, maxBytes) {
   const st = await fs.promises.lstat(arquivo);
   if (!st.isFile()) return null;
   const fh = await fs.promises.open(arquivo, 'r');

@@ -2,7 +2,7 @@
 
 [Português](Qualidade-do-codigo)
 
-Since v0.9.0, hadouken helps Claude write better code and shows you why it did things one way and not another. There are three parts, on by default, and each can be turned off for one project or for all of them. The text Claude and the notices use is in Portuguese.
+Since v0.9.0, hadouken helps Claude write better code and shows you why it did things one way and not another. There are three parts, on by default, and each can be turned off. The practices and the ratchet can also be turned off for one project only. The text Claude and the notices use is in Portuguese.
 
 ## Inherited practices
 
@@ -74,12 +74,12 @@ It does not block the agent or change the model by itself. `/hadouken:saude` sho
 | Keep an old version on purpose | `/hadouken:config modelos manter opus` |
 | Turn the old model notice off | `/hadouken:config qualidade.modelos desliga` |
 
-The same boxes are on the Qualidade tab of the panel and of the VS Code window.
+What applies everywhere is also on the Qualidade tab of the panel and of the VS Code window. What applies to one project, and `modelos manter`, are typed.
 
 ## Sources
 
-- **Books:** Clean Code, The Clean Coder, Clean Architecture and Clean Agile (Robert C. Martin); The Pragmatic Programmer (Hunt and Thomas); Refactoring and Patterns of Enterprise Application Architecture (Martin Fowler); Domain-Driven Design (Eric Evans); Working Effectively with Legacy Code (Michael Feathers); Fundamentals of Software Architecture (Richards and Ford); Software Engineering at Google; and Mauricio Aniche's books.
-- **Public material by the authors:** Kent Beck, Vaughn Vernon, John Ousterhout, Birgitta Böckeler, Matt Pocock, Fabio Akita, Simon Willison, Andrej Karpathy, Chip Huyen, Lilian Weng, Hamel Husain, Shreya Shankar, Mitchell Hashimoto, Dave Farley, Michael Nygard, DORA and Nicole Forsgren.
+- **Books:** Clean Code, The Clean Coder, Clean Architecture and Clean Agile (Robert C. Martin); The Pragmatic Programmer (Hunt and Thomas); Refactoring and Patterns of Enterprise Application Architecture (Martin Fowler); Domain-Driven Design (Eric Evans); Working Effectively with Legacy Code (Michael Feathers); Fundamentals of Software Architecture (Richards and Ford); Software Engineering at Google; Mauricio Aniche's books; and Desbravando SOLID (Alexandre Aquiles).
+- **Public material by the authors:** Kent Beck, Vaughn Vernon, John Ousterhout, Birgitta Böckeler, Matt Pocock, Fabio Akita, Simon Willison, Andrej Karpathy, Chip Huyen, Lilian Weng, Hamel Husain, Shreya Shankar, Mitchell Hashimoto, Dave Farley, Michael Nygard, and the DORA reports.
 - **Documentation:** Anthropic, OpenAI and OWASP.
 
 The catalogue is a synthesis in our own words. No book ships with the plugin.

@@ -29,7 +29,7 @@ async function conferir(dir, entrada, modelo, agoraMs) {
   const { modeloDaSessao } = await import('../guarda/registros.js');
   const causa = causaDaDefasagem({
     ...nota, env: process.env, modeloConversa: modeloDaSessao(dir, entrada.session_id, agoraMs),
-    versaoClaude: typeof entrada.version === 'string' ? entrada.version : process.env.CLAUDE_CODE_VERSION,
+    versaoClaude: await (await import('../modelos/versao-claude.js')).versaoDoClaude(entrada, process.env),
   });
   if (!reg.lembrarAviso(dir, { familia: nota.familia, usada: nota.usada, causa: causa.id })) return;
   const nome = NOMES[nota.familia];

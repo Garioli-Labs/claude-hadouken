@@ -99,3 +99,17 @@ test('o item lista só os arquivos que pioraram, do pior para o melhor', () => {
   const [item] = comparar(antes, com({ 'a.js': 31, 'b.js': 30, 'c.js': 25, 'd.js': 40, 'e.js': 31 })).piorou;
   assert.deepEqual(item.arquivos.map((d) => d.arquivo), ['d.js', 'e.js', 'a.js']);
 });
+
+test('localizar: acusa a função que mudou, mesmo com nome repetido ou sem nome', () => {
+  const ver = (a, b) => {
+    const [velha, nova] = [a, b].map((o) => new Map(Object.entries(o).map(([k, fs]) => [k, medida(fs.map(([nome, complexidade], i) => fn({ nome, complexidade, linha: i + 1 })))])));
+    const { nome, linha, antes, agora, arquivo } = localizar(comparar(resumirProjeto({ medidas: velha }), resumirProjeto({ medidas: nova })).piorou[0], nova, velha);
+    return [arquivo, nome, linha, antes, agora];
+  };
+  const x = '(anônima)';
+  assert.deepEqual(ver({ 'r.js': [[x, 41], [x, 11]] }, { 'r.js': [[x, 41], [x, 31]] }), ['r.js', x, 2, 11, 31]);
+  assert.deepEqual(ver({ 'a.js': [['render', 41]], 'b.js': [['render', 11]] }, { 'a.js': [['render', 41]], 'b.js': [['render', 31]] }), ['b.js', 'render', 1, 11, 31]);
+  assert.deepEqual(ver({ 'a.js': [['f', 25]] }, { 'a.js': [], 'b.js': [['f', 35]] }), ['b.js', 'f', 1, 25, 35], 'mudou de arquivo e cresceu');
+  assert.deepEqual(ver({ 'a.js': [['f', 25]] }, { 'a.js': [['f', 25]], 'b.js': [['f', 35]] }), ['b.js', 'f', 1, null, 35], 'a outra f continua lá');
+  assert.deepEqual(ver({ 'r.js': [[x, 5], [x, 11]] }, { 'r.js': [[x, 31]] }), ['r.js', x, 1, null, 31], 'sem par certo não inventa o antes');
+});

@@ -63,6 +63,7 @@ test('ao retomar, o índice não entra de novo se já está na conversa', () => 
   const stdout = JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: indicePrincipal('curto') } });
   fs.writeFileSync(registro, `${JSON.stringify({ type: 'attachment', attachment: { type: 'hook_success', stdout } })}\n`);
   assert.equal(inicio({ source: 'resume', transcript_path: registro }), null);
+  assert.equal(inicio({ source: 'fork', transcript_path: registro }), null);
   assert.notEqual(inicio({ source: 'compact', transcript_path: registro }), null, 'o resumo tirou o índice da conversa');
   fs.writeFileSync(registro, `${JSON.stringify({ type: 'user', message: { content: indicePrincipal('curto') } })}\n`);
   assert.notEqual(inicio({ source: 'resume', transcript_path: registro }), null, 'texto citado não conta');

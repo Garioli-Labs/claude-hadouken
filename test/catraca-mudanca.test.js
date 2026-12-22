@@ -109,6 +109,19 @@ test('ciclo entre pastas, código repetido e teste vazio', () => {
   assert.deepEqual(m.piorou[2].ciclos, ['x/a.js > y/b.js']);
 });
 
+test('cópia de um arquivo que não mudou também conta', () => {
+  const r = novoRepo();
+  const corpo = Array.from({ length: 30 }, (_, i) => `  total += conta(${i}, entrada.valor, 'x${i}');`).join('\n');
+  const f = (nome) => `export function ${nome}(entrada, conta) {\n  let total = 0;\n${corpo}\n  return total;\n}\n`;
+  const visto = r.commit({ 'a.js': f('a'), 'b.js': '' });
+  const copiou = r.commit({ 'b.js': f('b') });
+  const [item] = r.medir(visto).piorou;
+  assert.equal(item.regra, 'repeticao');
+  assert.deepEqual([item.par.a.arquivo, item.par.b.arquivo].sort(), ['a.js', 'b.js']);
+  r.commit({ 'c.js': ifs(12) });
+  assert.deepEqual(r.medir(copiou).piorou, [], 'a cópia que já existia não é acusada');
+});
+
 test('mudança grande avisa pelo tamanho; arquivo de máquina não é medido', () => {
   const r = novoRepo();
   const visto = r.commit({ 'a.js': '' });

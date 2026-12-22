@@ -9,7 +9,7 @@ export const LIMIARES = Object.freeze({
 });
 export const TOLERANCIA = 0.1;
 // Linhas repetidas a mais que ainda não contam: um bloco pequeno.
-const FOLGA_REPETICAO = 10;
+export const FOLGA_REPETICAO = 10;
 
 const POR_FUNCAO = Object.freeze(['complexidade', 'cognitiva', 'linhas', 'parametros', 'aninhamento']);
 
@@ -103,8 +103,37 @@ export function comparar(antes, agora, { limiares = LIMIARES, tolerancia = TOLER
   return { piorou, melhorou };
 }
 
+export const ANONIMA = '(anônima)';
+const igual = (a, b) => a.nome === b.nome && POR_FUNCAO.every((r) => a[r] === b[r]);
+
+// As funções de `de` sem par idêntico em `contra`: as que mudaram.
+function mudadas(de, contra = []) {
+  const livres = [...contra];
+  return de.filter((f) => {
+    const i = livres.findIndex((g) => igual(f, g));
+    if (i !== -1) livres.splice(i, 1);
+    return i === -1;
+  });
+}
+
+// O valor anterior de cada função mudada do arquivo. O par sai do mesmo
+// arquivo, pela ordem entre as de mesmo nome; de outro arquivo, só se a função
+// saiu de lá. Sem par certo, null: melhor calar o "antes" que errar.
+function paresDeAntes(arquivo, nova, velha) {
+  const agora = mudadas(nova.get(arquivo).funcoes, velha.get(arquivo)?.funcoes);
+  const saiu = (a) => mudadas(velha.get(a)?.funcoes ?? [], nova.get(a)?.funcoes);
+  const daqui = saiu(arquivo);
+  const deFora = [...velha.keys()].filter((a) => a !== arquivo).flatMap(saiu);
+  return agora.map((f) => {
+    const mesmas = daqui.filter((v) => v.nome === f.nome);
+    const irmas = agora.filter((v) => v.nome === f.nome);
+    if (mesmas.length > 0) return { f, antes: mesmas.length === irmas.length ? mesmas[irmas.indexOf(f)] : null };
+    return { f, antes: deFora.find((v) => igual(v, f)) ?? (f.nome === ANONIMA ? null : deFora.find((v) => v.nome === f.nome) ?? null) };
+  });
+}
+
 // Aponta a função que mais explica a piora, com o valor dela antes e agora
-// (null = função nova). `nova` tem as medidas de agora e `velha`, as de antes.
+// (null = nova ou sem par). `nova` tem as medidas de agora e `velha`, as de antes.
 export function localizar(item, nova, velha, limiares = LIMIARES) {
   const arquivo = item.arquivos[0]?.arquivo ?? null;
   const medida = arquivo === null ? undefined : nova.get(arquivo);
@@ -114,11 +143,8 @@ export function localizar(item, nova, velha, limiares = LIMIARES) {
     const linha = item.regra === 'semAssercao' ? medida.testes.semAssercao[0] ?? null : null;
     return { arquivo, nome: null, linha, antes: item.antes, agora: item.agora };
   }
-  const funcoesDeAntes = [...velha.values()].flatMap((m) => m.funcoes);
-  const candidatas = medida.funcoes.filter((f) => f[item.regra] > limiares[item.regra]).map((f) => {
-    const antes = funcoesDeAntes.find((v) => v.nome !== null && v.nome === f.nome)?.[item.regra] ?? null;
-    return { arquivo, nome: f.nome, linha: f.linha, antes, agora: f[item.regra] };
-  });
+  const candidatas = paresDeAntes(arquivo, nova, velha).filter(({ f }) => f[item.regra] > limiares[item.regra])
+    .map(({ f, antes }) => ({ arquivo, nome: f.nome, linha: f.linha, antes: antes?.[item.regra] ?? null, agora: f[item.regra] }));
   const cresceu = (c) => c.agora - Math.max(c.antes ?? 0, limiares[item.regra]);
   candidatas.sort((a, b) => cresceu(b) - cresceu(a) || b.agora - a.agora);
   return candidatas[0] ?? { arquivo, nome: null, linha: null, antes: item.antes, agora: item.agora };

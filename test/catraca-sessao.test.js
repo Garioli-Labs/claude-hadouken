@@ -68,6 +68,35 @@ test('num ramo, a mesma piora não se repete a cada commit', () => {
   assert.match(passo({ 'a.js': ifs(30) }), /30|31/);
   assert.equal(passo({ 'a.js': `${ifs(30)}// nota\n` }), '');
   assert.match(passo({ 'a.js': ifs(50) }), /51/);
+  assert.equal(passo({ 'b.js': ifs(2) }), '', 'outro arquivo');
+  assert.equal(passo({ 'a.js': `${ifs(50)}// nota\n` }), '', 'não volta depois de um commit em outro arquivo');
+  c.g('checkout', '-q', '-b', 'g', 'main');
+  passo({ 'c.js': ifs(2) });
+  c.g('checkout', '-q', 'f');
+  c.pedido();
+  assert.equal(passo({ 'a.js': `${ifs(50)}// nota 2\n` }), '', 'nem depois de ir a outro ramo');
+  assert.equal(passo({ 'a.js': ifs(2) }), '');
+  assert.match(passo({ 'a.js': ifs(40) }), /41/, 'melhorou e piorou de novo: diz de novo');
+});
+
+test('commit que não pôde ser medido entra na medida seguinte', () => {
+  const c = cenario();
+  c.commit({ 'a.js': ifs(1) });
+  c.pedido();
+  c.commit({ 'b.js': ifs(2) });
+  c.pedido();
+  c.medir();
+  const { trava } = arquivosDaCatraca(c.dir, c.topo);
+  c.commit({ 'a.js': ifs(40) });
+  c.pedido();
+  fs.writeFileSync(trava, 'outra');
+  c.medir();
+  assert.equal(fs.readFileSync(trava, 'utf8'), 'outra', 'a trava de outra medida fica');
+  fs.rmSync(trava);
+  c.commit({ 'b.js': ifs(3) });
+  c.pedido();
+  c.medir();
+  assert.match(c.pedido().join('\n'), /2 → 41, limite 20, f em a\.js/);
 });
 
 test('trava de outra medida, aviso velho e argumento ruim: silêncio', () => {
@@ -116,6 +145,8 @@ test('texto: nome hostil limpo, skill só instalada, regras com texto próprio',
   const aviso = (extra) => linhasDoAviso({ piorou: [], grande: null, limiares: LIMIARES, instalados: [], primeira: false, ...extra });
   const [l] = aviso({ piorou: [{ regra: 'complexidade', antes: 0, agora: 20, arquivos: [], onde }] });
   assert.match(l, /complexidade: 40, código novo, limite 20, fx em a\.js:3\./);
+  const [semPar] = aviso({ piorou: [{ regra: 'complexidade', antes: 0, agora: 20, arquivos: [], onde: { ...onde, nome: '(anônima)' } }] });
+  assert.match(semPar, /complexidade: 40, limite 20, \(anônima\) em/);
   assert.deepEqual(aviso({}), []);
   assert.match(aviso({ grande: 1_500 })[0], /1500 linhas novas/);
   const clone = { a: { arquivo: 'a.js', inicio: 1 }, b: { arquivo: 'b.js', inicio: 9 } };

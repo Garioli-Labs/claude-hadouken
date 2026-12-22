@@ -1,4 +1,4 @@
-import { comparar, ehTeste, localizar, resumirProjeto } from './comparar.js';
+import { FOLGA_REPETICAO, comparar, ehTeste, localizar, resumirProjeto } from './comparar.js';
 import { FONTE_MAX_BYTES, acharCiclos, acharRepetidos, medirTextos, mensuravel } from './medida.js';
 import { ehSha } from './git.js';
 
@@ -42,14 +42,13 @@ function inicioDoRamo(git, ramo, sha) {
 const arvoreVazia = (git) => git.texto('hash-object', '-t', 'tree', '--stdin');
 const lado = (mudancas, qual) => mudancas.map((m) => m[qual]).filter((a) => a !== null && mensuravel(a));
 
-// Ciclos só mudam quando um import muda; aí vale ler o projeto inteiro.
-function compararCiclos(git, sha, antes, agora) {
+// O resto do projeto só é lido quando pode mudar a conta: um import mudou
+// (ciclo) ou entrou código bastante para ser cópia do que já existe.
+function lerResto(git, sha, antes, agora, linhasNovas) {
   const alvos = (medidas) => JSON.stringify([...medidas].map(([a, m]) => [a, m.imports.filter((i) => !i.tipo).map((i) => i.alvo).sort()]).sort());
-  if (alvos(antes) === alvos(agora)) return { antes: [], agora: [] };
+  if (linhasNovas <= FOLGA_REPETICAO && alvos(antes) === alvos(agora)) return new Map();
   const outros = git.arquivos(sha).filter((a) => mensuravel(a) && !agora.has(a));
-  if (outros.length > PROJETO_MAX) return { antes: [], agora: [] };
-  const resto = medirTextos(git.conteudos(sha, outros, FONTE_MAX_BYTES));
-  return { antes: acharCiclos(new Map([...resto, ...antes])), agora: acharCiclos(new Map([...resto, ...agora])) };
+  return outros.length > PROJETO_MAX ? new Map() : medirTextos(git.conteudos(sha, outros, FONTE_MAX_BYTES));
 }
 
 function doTrabalho(item, meus, repetidosAgora) {
@@ -66,7 +65,8 @@ function doTrabalho(item, meus, repetidosAgora) {
   return arquivos.length === 0 ? null : { ...item, arquivos };
 }
 
-// → null (nada a dizer) ou { ramoComInicio, piorou: [{ regra, onde, … }], grande }.
+// → null (nada a dizer) ou { ramoComInicio, piorou: [{ regra, onde, … }], todas,
+// grande }. `todas` são as pioras do ramo, também as de arquivo fora destes commits.
 export function medirMudanca({ git, sha, ramo, shaVisto, regras }) {
   const trabalho = inicioDoTrabalho(lerReflog(git), shaVisto);
   if (trabalho === null) return null;
@@ -80,19 +80,22 @@ export function medirMudanca({ git, sha, ramo, shaVisto, regras }) {
   if (nomesAntes.length + nomesAgora.length === 0) return null;
   const novas = git.linhasNovas(base, sha);
   const grande = nomesAgora.filter((a) => !ehTeste(a)).reduce((s, a) => s + (novas.get(a) ?? 0), 0);
-  const saida = { ramoComInicio: inicio !== null, piorou: [], grande: grande > MUDANCA_GRANDE ? grande : null };
+  const saida = { ramoComInicio: inicio !== null, piorou: [], todas: [], grande: grande > MUDANCA_GRANDE ? grande : null };
   if (nomesAntes.length > ARQUIVOS_MAX || nomesAgora.length > ARQUIVOS_MAX) return saida;
 
   const antes = medirTextos(git.conteudos(base, nomesAntes, FONTE_MAX_BYTES));
   const agora = medirTextos(git.conteudos(sha, nomesAgora, FONTE_MAX_BYTES));
-  const ciclos = compararCiclos(git, sha, antes, agora);
-  const repetidosAgora = acharRepetidos(agora);
+  const resto = lerResto(git, sha, antes, agora, grande);
+  const tudoAntes = new Map([...resto, ...antes]);
+  const tudoAgora = new Map([...resto, ...agora]);
+  const repetidosAgora = acharRepetidos(tudoAgora);
   const { piorou } = comparar(
-    resumirProjeto({ medidas: antes, repetidos: acharRepetidos(antes), ciclos: ciclos.antes }, regras.limiares),
-    resumirProjeto({ medidas: agora, repetidos: repetidosAgora, ciclos: ciclos.agora }, regras.limiares),
+    resumirProjeto({ medidas: antes, repetidos: acharRepetidos(tudoAntes), ciclos: acharCiclos(tudoAntes) }, regras.limiares),
+    resumirProjeto({ medidas: agora, repetidos: repetidosAgora, ciclos: acharCiclos(tudoAgora) }, regras.limiares),
     regras,
   );
   const meus = new Set(git.mudancas(baseMinha, sha).map((m) => m.agora).filter(Boolean));
+  saida.todas = piorou;
   saida.piorou = piorou.map((i) => doTrabalho(i, meus, repetidosAgora)).filter(Boolean)
     .map((i) => ({ ...i, onde: localizar(i, agora, antes, regras.limiares) }));
   return saida;

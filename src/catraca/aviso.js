@@ -1,4 +1,4 @@
-import { REGRAS } from './comparar.js';
+import { ANONIMA, REGRAS } from './comparar.js';
 import { sanear } from '../util.js';
 
 // O texto da catraca para a pessoa: o que piorou, de quanto para quanto, o
@@ -29,7 +29,8 @@ function linhaDoItem(item, limiares) {
   if (item.regra === 'repeticao') return `${medida}: ${item.antes} → ${item.agora} (${lugar}). Conserto: ${conserto}.`;
   const limite = Object.hasOwn(limiares, item.regra) ? `, limite ${limiares[item.regra]}` : '';
   const { antes, agora } = item.onde;
-  return `${medida}: ${antes === null ? `${agora}, código novo` : `${antes} → ${agora}`}${limite}, ${lugar}. Conserto: ${conserto}.`;
+  const valor = antes !== null ? `${antes} → ${agora}` : item.onde.nome === ANONIMA ? String(agora) : `${agora}, código novo`;
+  return `${medida}: ${valor}${limite}, ${lugar}. Conserto: ${conserto}.`;
 }
 
 // piorou: os itens que a pessoa ainda não viu. → [linha] para o usuário.
