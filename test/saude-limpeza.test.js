@@ -6,7 +6,7 @@ import path from 'node:path';
 import { limparDados } from '../src/saude/limpeza.js';
 
 // Spec v0.5.5 §6.C: a pasta de dados não cresce sem fim. Só arquivos do
-// hadouken no primeiro nível; o venv nunca é tocado.
+// hadouken no primeiro nível; o venv e a yu-ux nunca são tocados.
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hdk-limpeza-'));
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -62,15 +62,15 @@ test('índice acima de 10 MB é apagado', () => {
   assert.deepEqual(r.cortes, [{ arquivo: 'indice-transcripts.json', antesBytes: 11 * MB, depoisBytes: 0 }]);
 });
 
-test('venv intocado, mesmo acima do teto', () => {
+for (const pasta of ['venv', 'yu-ux']) test(`${pasta} intocado, mesmo acima do teto`, () => {
   const d = novoDir();
-  fs.mkdirSync(path.join(d, 'venv', 'lib'), { recursive: true });
-  fs.writeFileSync(path.join(d, 'venv', 'lib', 'grande.bin'), Buffer.alloc(12 * MB));
-  fs.writeFileSync(path.join(d, 'venv', 'historico.jsonl'), Buffer.alloc(6 * MB, 0x61));
-  fs.writeFileSync(path.join(d, 'venv', 'x.corrompido-2020-01-01-0000'), 'velho');
+  fs.mkdirSync(path.join(d, pasta, 'lib'), { recursive: true });
+  fs.writeFileSync(path.join(d, pasta, 'lib', 'grande.bin'), Buffer.alloc(12 * MB));
+  fs.writeFileSync(path.join(d, pasta, 'historico.jsonl'), Buffer.alloc(6 * MB, 0x61));
+  fs.writeFileSync(path.join(d, pasta, 'x.corrompido-2020-01-01-0000'), 'velho');
   assert.deepEqual(limparDados(d, { tetoMb: 10, agoraMs: AGORA }).cortes, []);
-  assert.equal(fs.statSync(path.join(d, 'venv', 'lib', 'grande.bin')).size, 12 * MB);
-  assert.ok(fs.existsSync(path.join(d, 'venv', 'x.corrompido-2020-01-01-0000')));
+  assert.equal(fs.statSync(path.join(d, pasta, 'lib', 'grande.bin')).size, 12 * MB);
+  assert.ok(fs.existsSync(path.join(d, pasta, 'x.corrompido-2020-01-01-0000')));
 });
 
 test('quarentena com mais de 30 dias apagada', () => {

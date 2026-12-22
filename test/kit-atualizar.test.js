@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  aplicarLancar, aplicarMarketplace, aplicarPluginJson, aplicarTestado, aplicarVersaoRea, avisoPip, compararVersoes, decidir, lerSkill, montarRetrato,
+  aplicarLancar, aplicarMarketplace, aplicarPluginJson, aplicarTestado, aplicarVersaoRea, compararVersoes, decidir, lerSkill, montarRetrato,
   pastasDeSkills, proibidos, subirPatch, TERCEIROS, tituloIssue, tituloRecusa, xyz,
 } from '../.github/scripts/kit-atualizar.mjs';
 import { ENGINES_REA, VERSAO_REA } from '../rea/lancar.mjs';
@@ -142,7 +142,6 @@ test('aplicarTestado, aplicarLancar e aplicarPluginJson', () => {
   assert.equal(t.dependencias['mattpocock-skills@claude-hadouken'], '1.4.0');
   assert.equal(t.dependencias['poka-yoke@claude-hadouken'], '0.2.0');
   assert.equal(t.npm['rea-agents'], '6.2.0');
-  assert.equal(t.pip.graphifyy, '0.9.25');
   const lancar = aplicarLancar(ler('rea/lancar.mjs'), '99.0.0');
   assert.match(lancar, /export const VERSAO_REA = '99\.0\.0';/);
   assert.equal(lancar.replace("'99.0.0'", `'${VERSAO_REA}'`), ler('rea/lancar.mjs'), 'só a constante muda');
@@ -159,11 +158,8 @@ test('aplicarVersaoRea: troca rea-agents@x e "rea-agents x" e nada mais', () => 
   }
 });
 
-test('tituloIssue e avisoPip', () => {
+test('tituloIssue', () => {
   assert.equal(tituloIssue(DECISAO), 'robô: mattpocock-skills 1.3.1 → 1.4.0, rea-agents 6.1.0 → 6.2.0');
-  assert.equal(avisoPip(testado, '0.9.25'), null);
-  assert.equal(avisoPip(testado, '0.9.26'), 'robô: graphifyy 0.9.26 no pip (o kit testa 0.9.25)');
-  assert.equal(avisoPip(testado, null), null);
 });
 
 // ------------------------------------------------------------ workflow
@@ -183,7 +179,7 @@ test('workflow: cada job declara as próprias permissões, e só o necessário',
   const perm = Object.fromEntries(jobs.map((j) => [j.split(':')[0], /permissions:\n((?: {6}.+\n)+)/.exec(j)?.[1].trim().split(/\n\s*/) ?? null]));
   assert.deepEqual(perm, {
     preparar: ['contents: write'], testar: ['contents: read'], qualidade: ['contents: read'], publicar: ['contents: write'],
-    avisar: ['issues: write'], 'avisar-pip': ['issues: write'], 'avisar-recusa': ['issues: write'],
+    avisar: ['issues: write'], 'avisar-recusa': ['issues: write'],
   });
 });
 

@@ -68,7 +68,7 @@ On Windows, in PowerShell:
 irm https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/install.ps1 | iex
 ```
 
-It checks Node (20+), git and Claude Code (2.1.251+); if any is missing, it lists them and asks once before installing (Node and git through winget or brew, Claude Code through the official installer). Then it installs `hadouken` and `hadouken-kit`; the third parties and `hadouken-rea` it only suggests, with the install command (`○ <name>: sugerido (rode …)`), and never installs or turns them on. Then it sets the bar, installs the VS Code item, turns on automatic updates and, if you accept, the extras (Python, `graphify` in its own venv at `~/.claude/hadouken/venv`, with Python 3.10+, the `yu-ux-web-expert` tools and `gh`). Local learning is on by default; to go without it, use `--sem-aprender` or turn it off later in the window, and if you already turned it off it stays off. At the end, a one-line summary per item; running it again updates and skips what is already right.
+It checks Node (20+), git and Claude Code (2.1.251+); if any is missing, it lists them and asks once before installing (Node and git through winget or brew, Claude Code through the official installer). Then it installs `hadouken` and `hadouken-kit`; the third parties and `hadouken-rea` it only suggests, with the install command (`○ <name>: sugerido (rode …)`), and never installs or turns them on. Then it sets the bar, installs the VS Code item, turns on automatic updates and, if you accept, the extras (Python, the `yu-ux-web-expert` tools and `gh`). Local learning is on by default; to go without it, use `--sem-aprender` or turn it off later in the window, and if you already turned it off it stays off. At the end, a one-line summary per item; running it again updates and skips what is already right.
 
 Options (in bash, `| bash -s -- <options>`; in PowerShell, `$env:HADOUKEN_INSTALAR = '<options>'` before `irm`):
 
@@ -183,7 +183,7 @@ The complete plugin has four subprojects, each with its own spec, plan and revie
 
 | Subproject | What it does | Status |
 |---|---|---|
-| **A. Usage reader** | Status bar, VS Code panel, notices, guard and report. | **v0.9.0** (this one) |
+| **A. Usage reader** | Status bar, VS Code panel, notices, guard and report. | **v0.9.1** (this one) |
 | B. Router | Dynamic session launcher, fixed main agent, agents per model × effort, injected rules and a divergence check against the project's rules. | Planned |
 | C. Planner | Session and week planning from the project plan and the measured cost per task. | Planned |
 | D. GitHub guards | Guards for pushes and for CI on documentation-only changes, plus improvement suggestions. | Planned |
@@ -204,7 +204,8 @@ The complete plugin has four subprojects, each with its own spec, plan and revie
 - **v0.8.0** = quality first. Quota warns and does not interrupt; usage, pace and RAM notices go to you only, outside Claude's context; routing informs instead of blocking; the kit's ruler (1.4.0) becomes an optional summary; your requests go back to Claude after each conversation summary; the context limit is in sight; and the [best practice](Best-practices) tips and guide arrive, with the advisor. Read the [breaking changes](#breaking-changes-in-080).
 - **v0.8.1 and v0.8.2** (no release of their own; they ship with 0.8.3) = a leaner kit: `fullstack-dev-skills` and `ui-ux-pro-max` are no longer suggested (if you already have them, they stay).
 - **v0.8.3** = cleaner code, measured: the loosened-settings notice no longer loses records with many sessions at once, two clicks on update open a single terminal, and the `implementador` and `revisor` agents look for what already exists before accepting new code (see [Best practices](Best-practices#the-code)).
-- **v0.9.0** (this one) = code quality. Claude and its agents inherit the practices of well-known authors, with cards explaining the one used; the ratchet tells you when a commit makes the code worse and, if you want, blocks it in the PR; and hadouken checks that agents run on the newest model (see [Code quality](Code-quality)).
+- **v0.9.0** = code quality. Claude and its agents inherit the practices of well-known authors, with cards explaining the one used; the ratchet tells you when a commit makes the code worse and, if you want, blocks it in the PR; and hadouken checks that agents run on the newest model (see [Code quality](Code-quality)).
+- **v0.9.1** (this one) = `hadouken-kit` 2.0.0, smaller and checked piece by piece. The two kit skills come in on their own when the situation calls for them; the page audit runs with one command and no longer loses its tools on every update. Graphify and the ruler (`/hadouken-kit:regua`) are gone: to tell Claude which skill to use at each step, write a line in your `CLAUDE.md`. If hadouken installed Graphify for you, you can delete `~/.claude/hadouken/venv`; hadouken does not delete it by itself.
 - **v1.0** = A + B + C + D.
 
 ### Breaking changes in 0.8.0

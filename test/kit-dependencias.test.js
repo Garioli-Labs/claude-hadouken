@@ -409,7 +409,7 @@ test('hook: pasta de config sem registro (D6) → só o additionalContext de hoj
   const j = saida(novoTmp());
   assert.deepEqual(Object.keys(j), ['hookSpecificOutput']);
   assert.equal(j.hookSpecificOutput.hookEventName, 'SessionStart');
-  assert.match(CONTEXTO, /^hadouken-kit: skills opcionais, para quando a tarefa pede/);
+  assert.match(CONTEXTO, /^hadouken-kit: estas entram pela situação/);
   assert.ok(CONTEXTO.split('\n').length <= 5);
   assert.ok(CONTEXTO.length <= 2400, `${CONTEXTO.length} caracteres`);
 });

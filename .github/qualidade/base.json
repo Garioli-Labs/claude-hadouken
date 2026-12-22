@@ -3,15 +3,6 @@
     "linhas-repetidas": 120,
     "max-depth": 1
   },
-  "kit/hooks/regua-comando.js": {
-    "complexity": 1,
-    "sonarjs/cognitive-complexity": 1
-  },
-  "kit/hooks/regua.js": {
-    "complexity": 2,
-    "linhas-repetidas": 6,
-    "sonarjs/cognitive-complexity": 2
-  },
   "src/agentes/config.js": {
     "complexity": 1,
     "sonarjs/cognitive-complexity": 1

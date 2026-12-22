@@ -29,7 +29,7 @@
 | 📈 **Report** | `/hadouken:consumo`: tokens per project and per model·effort, account plan (Pro, Max, Ultra) and GitHub Actions minutes. |
 | 🖥️ **PC health** | `/hadouken:saude`: RAM, temperatures, battery, disk, idle sessions, light mode and the install check. |
 | ⚙️ **VS Code window** | Every setting one click away on the status bar: caps, bands, alerts, routing and protections. |
-| 🧰 **Kit and REA** | `hadouken-kit`, Garioli's skills (yu-ux-web-expert, graphify) with a map of which to use; third-party ones are suggested, and the duplicate copy the kit installed is turned off ([dedup](https://github.com/Garioli-Labs/claude-hadouken/wiki/Kit-en#dependencies-and-duplicate-copies)); `hadouken-rea`, reverse engineering (off by default). `/hadouken-kit:regua`: the skill for each work phase, with audit and mutation testing before the PR; the repo's ruler applies in place of yours. [Details](https://github.com/Garioli-Labs/claude-hadouken/wiki/Kit-en#development-ruler) |
+| 🧰 **Kit and REA** | `hadouken-kit`, Garioli's skills (yu-ux-web-expert, mutation testing) with a map of which to use; third-party ones are suggested, and the duplicate copy the kit installed is turned off ([dedup](https://github.com/Garioli-Labs/claude-hadouken/wiki/Kit-en#dependencies-and-duplicate-copies)); `hadouken-rea`, reverse engineering (off by default). Claude uses the kit ones on its own when the situation calls for them. [Details](https://github.com/Garioli-Labs/claude-hadouken/wiki/Kit-en#audit-and-mutation) |
 
 ## Install
 

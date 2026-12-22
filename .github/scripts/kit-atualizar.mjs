@@ -178,12 +178,6 @@ export function tituloIssue({ terceiros, rea }) {
   return `robô: ${partes.join(', ')}`;
 }
 
-// O graphify empacotado depende do graphifyy do pip: versão nova só avisa.
-export function avisoPip(testado, publicada) {
-  const de = testado.pip?.graphifyy;
-  return MAIOR.has(compararVersoes(de, publicada)) ? `robô: graphifyy ${xyz(publicada)} no pip (o kit testa ${de})` : null;
-}
-
 async function pedir(url, aceitar) {
   const cabecalhos = { 'User-Agent': 'claude-hadouken-robo', Accept: aceitar };
   if (url.startsWith('https://api.github.com/') && process.env.GH_TOKEN) cabecalhos.Authorization = `Bearer ${process.env.GH_TOKEN}`;
@@ -250,7 +244,6 @@ async function main() {
   const npm = await pedir('https://registry.npmjs.org/rea-agents/latest', 'application/json').then((t) => JSON.parse(t), () => null);
   lidos.rea = typeof npm?.version === 'string' ? npm.version : null;
   lidos.reaEngines = typeof npm?.engines?.node === 'string' ? npm.engines.node : null;
-  const pip = await pedir('https://pypi.org/pypi/graphifyy/json', 'application/json').then((t) => JSON.parse(t).info?.version, () => null);
   const decisao = decidir(testado, lidos);
   const retratos = {};
   for (const t of [...decisao.terceiros]) {
@@ -262,7 +255,7 @@ async function main() {
       retratos[t.nome] = c.retrato;
     }
   }
-  const saidas = { mudou: 'nao', titulo: '', versao_kit: '', ramo: '', aviso: avisoPip(testado, pip) ?? '', recusa: decisao.recusas.length > 0 ? tituloRecusa(decisao.recusas) : '' };
+  const saidas = { mudou: 'nao', titulo: '', versao_kit: '', ramo: '', recusa: decisao.recusas.length > 0 ? tituloRecusa(decisao.recusas) : '' };
   if (decisao.terceiros.length > 0 || decisao.rea) {
     const versoes = gravarDecisao(raiz, decisao, retratos);
     Object.assign(saidas, { mudou: 'sim', titulo: tituloIssue(decisao), versao_kit: versoes.kit, ramo: `robo/kit-${new Date().toISOString().slice(0, 10)}` });

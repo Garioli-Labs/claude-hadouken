@@ -1,0 +1,62 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// As ferramentas da yu-ux de verdade, numa página com erros plantados. Precisa
+// de Python com playwright, Chromium e rede para o npm: só roda com
+// YU_UX_TESTE=1 (na CI, o job yu-ux). A parte sem navegador roda sempre.
+const repo = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
+const SCRIPTS = path.join(repo, 'kit', 'skills', 'yu-ux-web-expert', 'scripts');
+const PAGINA = path.join(repo, 'test', 'dados', 'yu-ux-pagina.html');
+const COMPLETO = { skip: process.env.YU_UX_TESTE !== '1' && 'sem YU_UX_TESTE=1' };
+const BASH = process.platform === 'win32' ? 'C:\\Program Files\\Git\\bin\\bash.exe' : '/bin/bash';
+let casa;
+let env;
+before(() => {
+  casa = fs.mkdtempSync(path.join(os.tmpdir(), 'kit yu-ux '));
+  env = { ...process.env, HADOUKEN_HOME: path.join(casa, 'hadouken') };
+});
+after(() => fs.rmSync(casa, { recursive: true, force: true, maxRetries: 5 }));
+
+test('yu-ux: nenhum script grava nem instala na pasta da skill, que muda a cada versão', () => {
+  const setup = fs.readFileSync(path.join(SCRIPTS, 'setup.sh'), 'utf8');
+  assert.match(setup, /^VENDOR_DIR="\$\{HADOUKEN_HOME:-\$HOME\/\.claude\/hadouken\}\/yu-ux"$/m);
+  assert.doesNotMatch(setup, />\s*"\$\{SKILL_DIR\}/);
+  const comum = fs.readFileSync(path.join(SCRIPTS, '_common.py'), 'utf8');
+  assert.match(comum, /environ\.get\("HADOUKEN_HOME"\)/);
+  assert.match(comum, /return base \/ "yu-ux"/);
+  for (const f of ['run_axe.py', 'measure_cwv.py']) assert.match(fs.readFileSync(path.join(SCRIPTS, f), 'utf8'), /pasta_ferramentas\(\) \/ "node_modules"/, f);
+});
+
+test('yu-ux: a bateria acha os erros plantados e mede a velocidade', COMPLETO, () => {
+  const setup = path.join(SCRIPTS, 'setup.sh').replaceAll('\\', '/');
+  const r1 = spawnSync(BASH, [setup], { env, encoding: 'utf8', timeout: 600_000 });
+  assert.match(r1.stdout, /todos os scripts podem rodar/, r1.stdout + r1.stderr);
+  const lock = path.join(env.HADOUKEN_HOME, 'yu-ux', 'package-lock.json');
+  assert.ok(fs.existsSync(lock));
+  const r2 = spawnSync(BASH, [setup], { env, encoding: 'utf8', timeout: 120_000 });
+  assert.doesNotMatch(r2.stdout, /instalando/, 'a segunda vez não instala de novo');
+
+  const python = /Interpretador com playwright: (\S+)/.exec(r1.stdout)[1];
+  const out = path.join(casa, 'saída com espaço');
+  const antes = fs.readdirSync(os.tmpdir()).filter((n) => /^(lighthouse\.|yu-ux-lh-)/.test(n));
+  // Pelo bash: no Windows, é nele que o setup.sh achou esse interpretador.
+  const r = spawnSync(BASH, ['-c', '"$0" "$@"', python, path.join(SCRIPTS, 'auditoria.py'), '--path', PAGINA, '--out', out], { env, encoding: 'utf8', timeout: 300_000 });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.doesNotMatch(r.stdout, /NAO MEDIDO|NAO GERADO/, r.stdout);
+  for (const regra of ['color-contrast', 'heading-order', 'html-has-lang', 'image-alt']) assert.ok(r.stdout.includes(regra), regra);
+  assert.match(r.stdout, /p\.fraco 1\.92:1 \(minimo 4\.5\)/);
+  assert.match(r.stdout, /sem indicador de foco: [^;]*button/);
+  assert.match(r.stdout, /foco-sem-indicador/);
+  assert.match(r.stdout, /perfil default: LCP \d+ ms/);
+  assert.match(r.stdout, /perfil brasil: LCP \d+ ms/);
+  assert.ok(r.stdout.length < 4000, `${r.stdout.length} caracteres`);
+  assert.ok(fs.statSync(path.join(out, 'relatorio.md')).size > 500);
+  const sobra = fs.readdirSync(os.tmpdir()).filter((n) => /^(lighthouse\.|yu-ux-lh-)/.test(n) && !antes.includes(n));
+  assert.deepEqual(sobra, [], 'a medição não deixa pasta temporária');
+  assert.ok(!fs.existsSync(path.join(SCRIPTS, '__pycache__')), 'nada gravado na pasta da skill');
+});

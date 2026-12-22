@@ -1,4 +1,4 @@
-import { execFile, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -19,14 +19,13 @@ import { codigoDeSaida, formatarResumo, item } from './instalar/itens.js';
 // install.ps1 já conferiram o PC, instalaram o hadouken e chamam
 // `node <plugin>/src/instalar-tudo.js [opções]` com HADOUKEN_CLAUDE = o
 // caminho do claude. Daqui: kit e REA, atualização automática, arquivos da
-// barra, barra, item do VS Code, aprendizado e extras (graphify e yu-ux),
+// barra, barra, item do VS Code, aprendizado e as ferramentas da yu-ux,
 // cada um independente (uma exceção vira ✗ daquele item e o resto segue), e
 // o resumo de rótulos fixos (itens.js). Perguntas só da barra (outra barra) e
 // do aprendizado; sem tty, a resposta é "não". Rodar de novo atualiza e pula
 // o que já está certo.
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const GRAPHIFY = 'graphifyy==0.9.25';
 const DE_NOVO = 'rode o comando de instalação de novo';
 const CONSERTO_PAINEL = 'rode node ~/.claude/hadouken/bin/cli.mjs painel instalar';
 const CONSERTO_BARRA = 'rode /hadouken:instalar numa sessão';
@@ -194,18 +193,6 @@ const casaPadrao = () => {
   }
 };
 
-function rodarSimples(executar, exe, args, prazoMs, cwd) {
-  return new Promise((resolve) => {
-    try {
-      executar(exe, args, { windowsHide: true, timeout: prazoMs, maxBuffer: 4 * 1024 * 1024, encoding: 'utf8', cwd }, (erro, stdout) => {
-        resolve({ ok: !erro, motivo: !erro ? 'ok' : erro.killed === true ? 'tempo' : 'erro', saida: typeof stdout === 'string' ? stdout : '' });
-      });
-    } catch {
-      resolve({ ok: false, motivo: 'erro', saida: '' });
-    }
-  });
-}
-
 function rodarVisivel(spawnar, exe, args, prazoMs, cwd) {
   return new Promise((resolve) => {
     try {
@@ -222,19 +209,6 @@ function rodarVisivel(spawnar, exe, args, prazoMs, cwd) {
   });
 }
 
-// Python 3: o que o script achou (HADOUKEN_PYTHON, absoluto) ou python3 /
-// python do PATH; vale o primeiro cujo --version diz "Python 3.x".
-async function acharPython({ ambiente, plataforma, executar, cwd }) {
-  const candidatos = [];
-  if (typeof ambiente.HADOUKEN_PYTHON === 'string' && path.isAbsolute(ambiente.HADOUKEN_PYTHON)) candidatos.push(ambiente.HADOUKEN_PYTHON);
-  candidatos.push(...(plataforma === 'win32' ? ['python'] : ['python3', 'python']));
-  for (const c of candidatos) {
-    const r = await rodarSimples(executar, c, ['--version'], 30_000, cwd);
-    if (r.ok && /^Python 3\.\d+/.test(r.saida.trim())) return c;
-  }
-  return null;
-}
-
 // bash para o setup.sh da yu-ux: /bin/bash fora do Windows; no Windows, só o
 // do Git (nunca o bash.exe do WSL no System32).
 function acharBash({ ambiente, plataforma, existe }) {
@@ -247,31 +221,6 @@ function acharBash({ ambiente, plataforma, existe }) {
     typeof local === 'string' ? path.win32.join(local, 'Programs', 'Git', 'bin', 'bash.exe') : null,
   ];
   return lista.find((p) => typeof p === 'string' && path.win32.isAbsolute(p) && existe(p)) ?? null;
-}
-
-// graphify num venv próprio, <pasta de dados>/venv (revisão final,
-// Important 5): o pip --user falha nos Python marcados como gerenciados pelo
-// sistema (PEP 668) e mistura versões com o resto do usuário. A skill do kit
-// procura esse venv primeiro. Python < 3.10 e Python sem o módulo venv
-// (Debian/Ubuntu sem python3-venv) são pulados, com o conserto.
-async function passoGraphify({ python, executar, dir, plataforma, cwd }) {
-  const nome = 'graphify';
-  if (python === null) return item.pulado(nome, 'sem Python 3');
-  if (dir === null) return item.falhou(nome, 'sem-pasta', DE_NOVO);
-  const caminhos = plataforma === 'win32' ? path.win32 : path.posix;
-  const venv = caminhos.join(dir, 'venv');
-  const vpy = plataforma === 'win32' ? caminhos.join(venv, 'Scripts', 'python.exe') : caminhos.join(venv, 'bin', 'python');
-  const mostra = await rodarSimples(executar, vpy, ['-m', 'pip', 'show', 'graphifyy'], 60_000, cwd);
-  if (mostra.ok && /^Version: 0\.9\.25$/m.test(mostra.saida)) return item.igual(nome);
-  if (!mostra.ok) {
-    const v = /^Python 3\.(\d+)/.exec((await rodarSimples(executar, python, ['--version'], 30_000, cwd)).saida.trim());
-    if (v === null || Number(v[1]) < 10) return item.pulado(nome, 'precisa de Python 3.10+');
-    if (!(await rodarSimples(executar, python, ['-c', 'import venv, ensurepip'], 30_000, cwd)).ok) return item.pulado(nome, 'falta o python3-venv: sudo apt install python3-venv');
-    const criado = await rodarSimples(executar, python, ['-m', 'venv', venv], 300_000, cwd);
-    if (!criado.ok) return item.falhou(nome, criado.motivo, `rode ${python} -m venv "${venv}"`);
-  }
-  const r = await rodarSimples(executar, vpy, ['-m', 'pip', 'install', GRAPHIFY], 900_000, cwd);
-  return r.ok ? item.ok(nome, 'instalado (graphifyy 0.9.25)') : item.falhou(nome, r.motivo, `rode "${vpy}" -m pip install ${GRAPHIFY}`);
 }
 
 async function passoYuUx({ bash, kitPath, spawnar, plataforma, cwd }) {
@@ -293,7 +242,7 @@ export async function instalarTudo(o) {
   } = o;
   const {
     instalar = instalarPainel, sincronizar = sincronizarShims, aplicar = aplicarStatusline, ligarAuto = ligarAtualizacao,
-    aprendizado = null, executar = execFile, spawnar = spawn, existe = (p) => fs.existsSync(p), casa = casaPadrao(),
+    aprendizado = null, spawnar = spawn, existe = (p) => fs.existsSync(p), casa = casaPadrao(),
   } = deps;
   const itens = [];
   const dir = dirDados();
@@ -328,8 +277,6 @@ export async function instalarTudo(o) {
   await passo(itens, 'item do VS Code', () => passoPainel({ dir, raizPlugin, agoraMs, ambiente, instalar }));
   await passo(itens, 'aprendizado', () => passoAprendizado({ dir, settings, opcoes, agoraMs: agoraMs + 2, ambiente, aprendizado }));
   if (!opcoes.semExtras) {
-    const python = deps.python !== undefined ? deps.python : await acharPython({ ambiente, plataforma, executar, cwd: casa });
-    await passo(itens, 'graphify', () => passoGraphify({ python, executar, dir, plataforma, cwd: casa }));
     const bash = deps.bash !== undefined ? deps.bash : acharBash({ ambiente, plataforma, existe });
     await passo(itens, 'ferramentas da yu-ux', () => passoYuUx({ bash, kitPath, spawnar, plataforma, cwd: casa }));
   }

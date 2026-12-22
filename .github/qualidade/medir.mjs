@@ -19,8 +19,8 @@ import { fileURLToPath } from 'node:url';
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(aqui, '..', '..');
 const BASE = path.join(aqui, 'base.json');
-// Código próprio. Fora: test/ e bench/ (não vão no hot path), o graphify e o
-// vendor/ do kit (de terceiros) e hooks/painel.tsx (TypeScript).
+// Código próprio. Fora: test/ e bench/ (não vão no hot path), o vendor/ do
+// kit (de terceiros) e hooks/painel.tsx (TypeScript).
 const PASTAS = ['src', 'kit/hooks', 'vscode', 'scripts', '.github/scripts', '.github/qualidade/medir.mjs'];
 
 const relativo = (arq, raiz) => path.relative(raiz, arq).split(path.sep).join('/');

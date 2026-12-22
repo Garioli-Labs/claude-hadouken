@@ -29,11 +29,11 @@ function executarFalso(resposta = (cb) => cb(null, '[]', '')) {
 test('formatarResumo: um sinal por estado, conserto depois do motivo, e a linha final', () => {
   const itens = [
     item.ok('hadouken-kit', 'instalado (1.1.0)'), item.igual('barra'), item.pulado('aprendizado', 'desligado'),
-    item.falhou('graphify', 'erro', 'rode python3 -m pip install --user graphifyy==0.9.25'),
+    item.falhou('ferramentas da yu-ux', 'erro', 'rode bash setup.sh'),
   ];
   assert.equal(formatarResumo(itens), [
     '✓ hadouken-kit: instalado (1.1.0)', '= barra: já estava', '– aprendizado: pulado (desligado)',
-    '✗ graphify: falhou (erro; rode python3 -m pip install --user graphifyy==0.9.25)', '', 'Abra uma sessão nova do Claude Code.',
+    '✗ ferramentas da yu-ux: falhou (erro; rode bash setup.sh)', '', 'Abra uma sessão nova do Claude Code.',
   ].join('\n'));
   assert.equal(codigoDeSaida(itens), 1);
   assert.equal(codigoDeSaida(itens.slice(0, 3)), 0);

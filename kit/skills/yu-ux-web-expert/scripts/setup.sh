@@ -11,14 +11,17 @@
 #   bash scripts/setup.sh --check      # só verifica, não instala
 #   bash scripts/setup.sh --force      # reinstala mesmo o que já existe
 #
-# Instala: Chromium do Playwright, axe-core (npm local), lighthouse (npm local).
+# Instala: Chromium do Playwright, axe-core e lighthouse (npm, na pasta de dados do Hadouken).
 
 set -u  # sem -e de propósito: cada etapa trata seu próprio erro
 # sem pipefail: um `| head` fechando o pipe não pode derrubar o setup
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILL_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
-VENDOR_DIR="${SKILL_DIR}/vendor"   # node_modules locais ficam aqui, fora do projeto do usuário
+MANIFESTO_DIR="${SKILL_DIR}/vendor"   # package.json e lock que vem com o kit
+# Pasta de dados do Hadouken: a da skill muda a cada versao do kit e levava o
+# axe-core e o lighthouse junto. _common.py usa a mesma regra.
+VENDOR_DIR="${HADOUKEN_HOME:-$HOME/.claude/hadouken}/yu-ux"
 
 MODE="install"
 for arg in "$@"; do
@@ -136,66 +139,48 @@ else
   note_miss "node/npm"
 fi
 
-mkdir -p "${VENDOR_DIR}" 2>/dev/null
-if [ "$HAS_NPM" = "1" ] && [ ! -f "${VENDOR_DIR}/package.json" ]; then
-  # package.json mínimo e privado: evita que o npm suba a árvore procurando um
-  # projeto do usuário e instale coisas no lugar errado.
-  printf '{\n  "name": "yu-ux-web-expert-vendor",\n  "private": true,\n  "version": "1.0.0",\n  "description": "Dependencias locais da skill yu-ux-web-expert"\n}\n' > "${VENDOR_DIR}/package.json"
-fi
-
-# npm_have <nome-do-pacote> — presente em vendor/node_modules?
+# npm_have <nome-do-pacote> — presente na pasta das ferramentas?
 npm_have() { [ -d "${VENDOR_DIR}/node_modules/$1" ]; }
 
-# npm_install_local <nome-do-pacote> <rotulo>
-# Le a versao a partir de dentro de vendor/: um require() com caminho
-# absoluto do Git Bash ("/c/Users/...") nao resolve no Node do Windows e
-# imprimia "?" mesmo com o pacote instalado.
+# O manifesto e o lock do kit mandam nas versoes: instala quando falta algum
+# pacote, quando o lock mudou numa versao nova do kit, ou com --force.
+npm_em_dia() {
+  npm_have axe-core && npm_have lighthouse \
+    && cmp -s "${MANIFESTO_DIR}/package-lock.json" "${VENDOR_DIR}/package-lock.json"
+}
+if [ "$HAS_NPM" = "1" ] && [ "$MODE" != "check" ] && { [ "$MODE" = "force" ] || ! npm_em_dia; }; then
+  echo "   instalando axe-core e lighthouse ..."
+  # O lock so entra na pasta depois de o npm dar certo: uma instalacao
+  # interrompida nao pode parecer em dia na proxima vez.
+  mkdir -p "${VENDOR_DIR}" && rm -f "${VENDOR_DIR}/package-lock.json" \
+    && cp "${MANIFESTO_DIR}/package.json" "${VENDOR_DIR}/package.json" \
+    && cp "${MANIFESTO_DIR}/package-lock.json" "${VENDOR_DIR}/package-lock.json" \
+    && (cd "${VENDOR_DIR}" && npm ci --ignore-scripts --no-audit --no-fund --silent >/dev/null 2>&1) \
+    || rm -f "${VENDOR_DIR}/package-lock.json"
+fi
+
+# Le a versao de dentro da pasta: um require() com caminho absoluto do Git
+# Bash ("/c/Users/...") nao resolve no Node do Windows.
 npm_pkg_version() {
   (cd "${VENDOR_DIR}" && node -p "try{require('./node_modules/$1/package.json').version}catch(e){'?'}" 2>/dev/null) || echo "?"
 }
 
-# npm_install_local <nome-do-pacote> <rotulo> [faixa-semver]
-# A faixa fixa um PISO seguro: correcoes de bug entram, a proxima major nao.
-# Sem isso, uma major nova do lighthouse muda flags do CLI e quebra o
-# measure_cwv.py na maquina de quem recebeu a skill, sem aviso. O nome nu
-# continua sendo usado para achar o diretorio em vendor/node_modules.
-npm_install_local() {
-  pkg="$1"; label="$2"; range="${3:-}"
-  spec="$pkg"; [ -n "$range" ] && spec="${pkg}@${range}"
-  if [ "$HAS_NPM" != "1" ]; then
-    echo "   pulado: sem npm"; note_miss "$label"; return
-  fi
-  if [ "$MODE" != "force" ] && npm_have "$pkg"; then
-    ver="$(npm_pkg_version "$pkg")"
-    echo "   ok: ${pkg}@${ver} ja instalado em vendor/"
-    note_ok "${label} (${ver})"
-    return
-  fi
-  if [ "$MODE" = "check" ]; then
-    echo "   FALTOU: ${pkg} nao instalado"; note_miss "$label"; return
-  fi
-  echo "   instalando ${spec} em vendor/ ..."
-  # --no-audit --no-fund: reduz ruido e tempo; --prefix mantem tudo local.
-  if (cd "${VENDOR_DIR}" && npm install --no-audit --no-fund --silent "$spec" >/dev/null 2>&1); then
-    if npm_have "$pkg"; then
-      ver="$(npm_pkg_version "$pkg")"
-      echo "   ok: ${pkg}@${ver}"; note_ok "${label} (${ver})"
-    else
-      echo "   FALTOU: npm terminou mas ${pkg} nao apareceu"; note_miss "$label"
-    fi
+npm_conferir() {
+  if npm_have "$1"; then
+    ver="$(npm_pkg_version "$1")"
+    echo "   ok: $1@${ver}"; note_ok "$1 (${ver})"
   else
-    echo "   FALTOU: npm install ${spec} falhou (provavelmente sem rede)"
-    note_miss "$label"
+    echo "   FALTOU: $1 nao instalado"; note_miss "$1"
   fi
 }
 
 echo
 echo "-- [4/5] axe-core (motor de acessibilidade)"
-npm_install_local "axe-core" "axe-core" "^4.13"
+npm_conferir axe-core
 
 echo
 echo "-- [5/5] lighthouse (Core Web Vitals de laboratorio)"
-npm_install_local "lighthouse" "lighthouse" "^13"
+npm_conferir lighthouse
 
 # ---------------------------------------------------------------- resumo
 echo
@@ -204,8 +189,9 @@ if [ -n "$PY_BIN" ]; then
   # Grava o interpretador certo para os outros scripts e para o modelo:
   # no Windows, "python" e "python3" podem ser instalacoes diferentes e so
   # uma delas tem o playwright.
-  printf '%s\n' "$PY_BIN" > "${SKILL_DIR}/scripts/.python_bin" 2>/dev/null || true
-  echo "Interpretador com playwright: ${PY_BIN}   (use-o nos passos 3-9 e 14 do checklist)"
+  [ "$MODE" = "check" ] || mkdir -p "${VENDOR_DIR}"
+  printf '%s\n' "$PY_BIN" > "${VENDOR_DIR}/.python_bin" 2>/dev/null || true
+  echo "Interpretador com playwright: ${PY_BIN}   (use-o como PY nos scripts)"
 fi
 echo "Disponivel:"
 if [ ${#OK_LIST[@]} -eq 0 ]; then

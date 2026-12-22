@@ -3,7 +3,8 @@ import path from 'node:path';
 import { MARCA_QUARENTENA } from './reparo.js';
 
 // A pasta de dados não cresce sem fim (spec v0.5.5 §6.C). Só arquivos do
-// hadouken no primeiro nível, por nome; o venv (graphify) nunca é tocado, nem
+// hadouken no primeiro nível, por nome; as ferramentas da
+// yu-ux e o venv que o graphify deixou (até o kit 1.5) nunca são tocados, nem
 // para medir. Na ordem:
 // - quarentena (*.corrompido-<data>) com mais de 30 dias, pela data do nome
 //   (o rename mantém a data do arquivo original);
@@ -23,7 +24,7 @@ const HISTORICO = 'historico.jsonl';
 const HISTORICO_VELHO = 'historico.1.jsonl';
 const INDICE = /^indice-[\w-]{1,60}\.json$/;
 const QUARENTENA = /\.corrompido-(\d{4})-(\d{2})-(\d{2})-(\d{2})(\d{2})(?:-\d+)?$/;
-const FORA = new Set(['venv']);
+const FORA = new Set(['venv', 'yu-ux']);
 const ENTRADAS_MAX = 2000;
 
 function tamanhoRegular(arq) {
@@ -77,7 +78,7 @@ function cortarCauda(dir, nome, alvo, cortes) {
   }
 }
 
-// Soma do que é do hadouken: primeiro nível e um nível de subpasta, fora o venv.
+// Soma do que é do hadouken: primeiro nível e um nível de subpasta, fora as pastas de FORA.
 function totalBytes(dir) {
   let total = 0;
   let vistos = 0;
