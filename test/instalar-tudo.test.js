@@ -12,6 +12,7 @@ import { formatarResumo } from '../src/instalar/itens.js';
 import { versaoDoPlugin } from '../src/painel/instalar-painel.js';
 import { ARQ_DESLIGADO_USUARIO } from '../src/aprendizado/ligar.js';
 import { instalarFalso, rodarFalso } from './dados/instalador/claude-falso.mjs';
+import { ARQ_RECUSA_MATT } from '../kit/hooks/dependencias.js';
 
 // Instalador, passos 6 e 7 (spec v0.5.2). Tudo em pasta temporária: settings
 // por HADOUKEN_SETTINGS, pasta de dados por HADOUKEN_HOME, CLAUDE_CONFIG_DIR
@@ -153,9 +154,60 @@ test('cópias antigas instaladas: contam como instaladas, ficam ligadas e não s
   const itens = await rodarTudo(c);
   assert.deepEqual(itens.find((i) => i.nome === 'atualização automática'), { nome: 'atualização automática', estado: 'ok', detalhe: 'ligada' });
   assert.deepEqual(JSON.parse(fs.readFileSync(c.arq, 'utf8')).enabledPlugins, antigas);
-  for (const n of ['mattpocock-skills', 'poka-yoke']) assert.equal(itens.find((i) => i.nome === n).estado, 'igual', n);
+  assert.equal(itens.find((i) => i.nome === 'poka-yoke').estado, 'igual');
+  // 0.9.1: a cópia do Matt que o usuário usa é atualizada, seja de que marketplace for.
+  assert.deepEqual(itens.find((i) => i.nome === 'mattpocock-skills'), { nome: 'mattpocock-skills', estado: 'ok', detalhe: 'atualizado (1.0.0 → 1.3.2)' });
   for (const n of ['fullstack-dev-skills', 'ui-ux-pro-max']) assert.equal(itens.find((i) => i.nome === n), undefined, `${n} saiu das sugeridas`);
   assert.ok(!c.estado.log.some((l) => /install (superpowers|mattpocock|poka|fullstack|ui-ux|hadouken-rea)/.test(l)), c.estado.log.join('\n'));
+});
+
+// ------------------------------------------------------------ mattpocock-skills (0.9.1)
+
+const mattItem = (itens) => itens.find((i) => i.nome === 'mattpocock-skills');
+const instalouMatt = (c) => c.estado.log.includes(`plugin install ${MATT}`);
+const comResposta = (c, r) => {
+  const feitas = [];
+  return { feitas, itens: rodarTudo(c, { argv: ['--sem-extras'], perguntar: async (t) => { feitas.push(t); return r; } }) };
+};
+
+test('Matt faltando: com sim, instala; na rodada seguinte não pergunta', async () => {
+  const c = cenario();
+  const a = comResposta(c, true);
+  assert.equal(mattItem(await a.itens).estado, 'ok');
+  assert.ok(instalouMatt(c));
+  assert.equal(a.feitas.length, 1);
+  assert.match(a.feitas[0], /Matt Pocock.*Instalar\? \[S\/n\]/);
+  const b = comResposta(c, true);
+  assert.equal(mattItem(await b.itens).estado, 'igual');
+  assert.equal(b.feitas.length, 0);
+});
+
+test('Matt faltando: com não, não instala, segue sem falha e nunca mais pergunta', async () => {
+  const c = cenario();
+  const itens = await comResposta(c, false).itens;
+  assert.deepEqual(mattItem(itens), { nome: 'mattpocock-skills', estado: 'pulado', detalhe: 'recusado por você' });
+  assert.ok(fs.existsSync(path.join(c.casa, 'hadouken', ARQ_RECUSA_MATT)), 'a marca que o kit lê');
+  const b = comResposta(c, true);
+  assert.equal(mattItem(await b.itens).estado, 'pulado');
+  assert.equal(b.feitas.length, 0);
+  assert.ok(!instalouMatt(c));
+});
+
+test('Matt faltando: sem terminal ou com --sim, só sugere; ausência de resposta não vira recusa', async () => {
+  const c = cenario();
+  assert.equal(mattItem(await comResposta(c, null).itens).estado, 'sugerido');
+  assert.equal(mattItem(await rodarTudo(c)).estado, 'sugerido');
+  assert.ok(!instalouMatt(c));
+  assert.ok(!fs.existsSync(path.join(c.casa, 'hadouken', ARQ_RECUSA_MATT)));
+});
+
+test('Matt desligado pelo usuário: não religa, não atualiza, não pergunta', async () => {
+  const c = cenario();
+  plugin(c, MATT, '0.9.0', false);
+  const r = comResposta(c, true);
+  assert.equal(mattItem(await r.itens).estado, 'igual');
+  assert.equal(r.feitas.length, 0);
+  assert.ok(!c.estado.log.some((l) => /plugin (install|update|enable) mattpocock/.test(l)));
 });
 
 // ------------------------------------------------------------ cópias em dobro (v0.6.0)

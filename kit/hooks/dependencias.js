@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export const TERCEIROS_KIT = Object.freeze([
   'superpowers@claude-plugins-official', 'mattpocock-skills@claude-hadouken', 'poka-yoke@claude-hadouken',
@@ -224,6 +225,38 @@ export function linhasAviso(avaliacao) {
 export function pastaConfig(env = process.env, casa = os.homedir()) {
   const c = env?.CLAUDE_CONFIG_DIR;
   return typeof c === 'string' && path.isAbsolute(c) ? c : path.join(casa, '.claude');
+}
+
+// A marca de quem recusou o mattpocock-skills (recusar-matt.js e o instalador
+// a gravam), em HADOUKEN_HOME quando absoluto; senão ~/.claude/hadouken.
+export const CAMINHO_RECUSAR = fileURLToPath(new URL('./recusar-matt.js', import.meta.url)).replaceAll('\\', '/');
+export const ARQ_RECUSA_MATT = 'mattpocock-recusado.json';
+export function marcaDaRecusa(env = process.env, casa = os.homedir()) {
+  const h = env?.HADOUKEN_HOME;
+  return path.join(typeof h === 'string' && path.isAbsolute(h) ? h : path.join(casa, '.claude', 'hadouken'), ARQ_RECUSA_MATT);
+}
+
+// O mattpocock-skills nesta máquina (mantenedor, 2026-12-22):
+//   ligado   alguma cópia ligada no escopo do usuário → usar as melhores
+//   falta    nenhuma cópia, e o usuário não recusou → recomendar
+//   sem      recusado, ou instalado e desligado (escolha do usuário)
+//   null     não dá para saber (registro ilegível, só noutro escopo)
+export function estadoDoMatt(env = process.env) {
+  try {
+    const config = pastaConfig(env);
+    const registro = lerRegistro(config);
+    if (registro === null) return null;
+    const doMatt = (id) => nomeDe(id) === 'mattpocock-skills';
+    const copias = [...registro.plugins].filter(([id]) => doMatt(id));
+    if (copias.some(([, p]) => p.enabled)) return 'ligado';
+    if (copias.length > 0) return 'sem';
+    const bruto = lerJson(path.join(config, 'plugins', 'installed_plugins.json'));
+    if (!bruto.ok || Object.keys(bruto.valor.plugins).some(doMatt)) return null;
+    if (fs.existsSync(path.join(config, 'skills', 'mattpocock-skills'))) return null;
+    return fs.existsSync(marcaDaRecusa(env)) ? 'sem' : 'falta';
+  } catch {
+    return null;
+  }
 }
 
 // O texto do systemMessage do SessionStart: as linhas de aviso unidas por \n,

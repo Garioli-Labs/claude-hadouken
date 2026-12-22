@@ -20,6 +20,7 @@ export const CATALOGO = Object.freeze({
   'hadouken-rea@claude-hadouken': '1.0.1',
   'superpowers@claude-plugins-official': '6.4.1',
   'mattpocock-skills@claude-hadouken': '1.0.0',
+  'mattpocock-skills@mattpocock': '1.3.2',
   'poka-yoke@claude-hadouken': '1.0.0',
   'fullstack-dev-skills@claude-hadouken': '1.0.0',
   'ui-ux-pro-max@claude-hadouken': '1.0.0',

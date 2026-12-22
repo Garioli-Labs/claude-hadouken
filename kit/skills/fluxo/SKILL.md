@@ -7,7 +7,7 @@ description: Qual skill usar agora — o mapa do hadouken-kit entre superpowers,
 
 O **superpowers** cuida do processo. O **Matt Pocock** entra onde o superpowers não tem equivalente. Cada duplicata tem um dono só.
 
-Este mapa é referência, não roteiro. Use uma skill quando ela melhora o resultado, sem esperar o usuário pedir pelo nome; tarefa pequena ou já clara vai direto. As de terceiros (superpowers, Matt Pocock, poka-yoke) só valem **se instaladas**: sem elas, siga sem, e só sugira instalar se o usuário perguntar.
+Este mapa é referência, não roteiro. Use uma skill quando ela melhora o resultado, sem esperar o usuário pedir pelo nome; tarefa pequena ou já clara vai direto. As de terceiros (superpowers, Matt Pocock, poka-yoke) só valem **se instaladas**: sem elas, siga sem, e só sugira instalar se o usuário perguntar. A exceção é o Matt Pocock: faltando, o resumo da sessão diz quando recomendar.
 
 As citadas com `/` só o usuário aciona. No momento delas, sugira que ele digite o comando, com uma linha dizendo por quê; não leia o SKILL.md à mão para contornar isso.
 

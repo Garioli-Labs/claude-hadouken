@@ -11,7 +11,7 @@ import { lerJson } from './estado.js';
 import { instalarPainel, versaoDoPlugin } from './painel/instalar-painel.js';
 import { sincronizarShims } from './shim.js';
 import { ligarAtualizacao, marketplaceConhecido } from './instalar/atualizacao-auto.js';
-import { conferirSugeridas, criarClaude, passoDedup, passoKit } from './instalar/claude-cli.js';
+import { conferirSugeridas, criarClaude, passoDedup, passoKit, passoMatt } from './instalar/claude-cli.js';
 import { lerAutos, lerRepos, lerTestadoDoKit } from './instalar/dedup.js';
 import { codigoDeSaida, formatarResumo, item } from './instalar/itens.js';
 
@@ -62,14 +62,14 @@ export function respostaSim(texto, padrao) {
 // pendente que segura o processo e engole a resposta seguinte. No Windows,
 // da entrada do console, que nunca é destruída (a pergunta seguinte lê dela).
 // O prompt vai para o stderr: no install.ps1 o stdout do node passa pelo
-// Out-Host, que só mostra linha inteira. Sem tty: false.
+// Out-Host, que só mostra linha inteira. Sem tty: `semResposta` (false).
 export function criarPerguntar({ plataforma = process.platform, stdin = process.stdin, saida = process.stderr } = {}) {
-  return async (texto, padrao) => {
+  return async (texto, padrao, semResposta = false) => {
     let tty = null;
     try {
       let entrada;
       if (plataforma === 'win32') {
-        if (!stdin.isTTY) return false;
+        if (!stdin.isTTY) return semResposta;
         entrada = stdin;
       } else {
         tty = new TtyReadStream(fs.openSync('/dev/tty', 'r'));
@@ -83,7 +83,7 @@ export function criarPerguntar({ plataforma = process.platform, stdin = process.
         if (tty === null) entrada.pause();
       }
     } catch {
-      return false;
+      return semResposta;
     } finally {
       try { tty?.destroy(); } catch { /* já fechada */ }
     }
@@ -166,6 +166,20 @@ function desligadoPeloUsuario(dir) {
   } catch {
     return false;
   }
+}
+
+// A marca que o kit também lê (kit/hooks/dependencias.js, ARQ_RECUSA_MATT).
+const ARQ_RECUSA_MATT = 'mattpocock-recusado.json';
+function recusaDoMatt(dir) {
+  const arquivo = dir === null ? null : path.join(dir, ARQ_RECUSA_MATT);
+  return {
+    recusado: () => arquivo !== null && fs.existsSync(arquivo),
+    recusar: () => {
+      if (arquivo === null) return;
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(arquivo, '{"recusado":true}\n');
+    },
+  };
 }
 
 async function passoAprendizado({ dir, settings, opcoes, agoraMs, ambiente, aprendizado }) {
@@ -270,7 +284,11 @@ export async function instalarTudo(o) {
   } catch {
     itens.push(item.falhou('hadouken-kit: cópias em dobro', 'erro-interno', DE_NOVO));
   }
-  itens.push(...conferirSugeridas({ lista, pastaSkills: config === null ? null : path.join(config, 'skills'), existe }));
+  const sugeridas = conferirSugeridas({ lista, pastaSkills: config === null ? null : path.join(config, 'skills'), existe });
+  for (const s of sugeridas) {
+    if (s.nome !== 'mattpocock-skills') itens.push(s);
+    else await passo(itens, s.nome, () => passoMatt(rodar, { sugerido: s, lista, perguntar: opcoes.sim ? null : perguntar, ...recusaDoMatt(dir) }));
+  }
   await passo(itens, 'atualização automática', () => passoAtualizacao({ settings, configDir: pastaConfig(ambiente), agoraMs, ligar: ligarAuto }));
   await passo(itens, 'arquivos da barra', () => passoShims({ raizPlugin, sincronizar }));
   await passo(itens, 'barra', () => passoBarra({ settings, opcoes, perguntar, agoraMs: agoraMs + 1, aplicar }));

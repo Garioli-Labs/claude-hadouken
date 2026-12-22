@@ -404,6 +404,56 @@ const cenario = ({ instalados = {}, habilitados = {} } = {}) =>
 
 // O additionalContext "de hoje": a constante que o fluxo.js sempre imprimiu.
 const CONTEXTO = saida(novoTmp()).hookSpecificOutput.additionalContext;
+// O mesmo, com o mattpocock-skills ligado (kit 2.0.0): as cinco melhores.
+const CONTEXTO_MATT = saida(cenario()).hookSpecificOutput.additionalContext;
+
+const MELHORES = ['codebase-design', 'diagnosing-bugs', 'prototype', 'code-review', 'pr'].map((s) => `mattpocock-skills:${s}`);
+const semMatt = (mais = {}) => montarConfig({
+  instalados: Object.fromEntries(Object.entries({ ...TODAS, ...mais }).filter(([id]) => id !== MATT)), habilitados: TODAS_LIGADAS,
+});
+const doMatt = (cfg, extra = {}) => {
+  const r = spawnSync(process.execPath, [FLUXO], { input: '', encoding: 'utf8', timeout: 10000, env: envIsolado(novoTmp(), { CLAUDE_CONFIG_DIR: cfg, ...extra }) });
+  assert.equal(r.status, 0, r.stderr);
+  return JSON.parse(r.stdout).hookSpecificOutput.additionalContext;
+};
+const RECOMENDA = /plugin install mattpocock-skills@claude-hadouken --scope user/;
+
+test('Matt ligado, de qualquer marketplace: só as cinco melhores, pela situação, sem recomendar instalar', () => {
+  const doUsuario = semMatt({ [MATT_USUARIO]: usuario('1.3.2') });
+  const s = JSON.parse(fs.readFileSync(path.join(doUsuario, 'settings.json'), 'utf8'));
+  s.enabledPlugins[MATT_USUARIO] = true;
+  fs.writeFileSync(path.join(doUsuario, 'settings.json'), JSON.stringify(s));
+  for (const t of [CONTEXTO_MATT, doMatt(doUsuario)]) {
+    assert.deepEqual([...t.matchAll(/mattpocock-skills:[a-z-]+/g)].map((m) => m[0]), MELHORES);
+    assert.ok(t.indexOf(MELHORES[4]) < t.indexOf('Opcionais'), 'ficam entre as da situação');
+    assert.doesNotMatch(t, RECOMENDA);
+    assert.ok(t.length <= 1050 && t.split('\n').length <= 5, `${t.length} caracteres`);
+  }
+});
+
+test('Matt faltando: recomenda, com o comando e a saída para o não; recusado, não fala mais dele', () => {
+  const cfg = semMatt();
+  const casa = path.join(novoTmp(), 'dados novos');
+  const antes = doMatt(cfg, { HADOUKEN_HOME: casa });
+  assert.match(antes, RECOMENDA);
+  assert.doesNotMatch(antes, /mattpocock-skills:/, 'não cita skill que não existe');
+  const script = /node "([^"]+recusar-matt\.js)"/.exec(antes)[1];
+  const env = envIsolado(novoTmp(), { HADOUKEN_HOME: casa });
+  for (const esperado of [/não recomendo mais/, /já estava/]) {
+    const r = spawnSync(process.execPath, [script], { encoding: 'utf8', timeout: 10000, env });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, esperado);
+  }
+  assert.doesNotMatch(doMatt(cfg, { HADOUKEN_HOME: casa }), /matt/i);
+});
+
+test('Matt desligado pelo usuário: nem usa nem recomenda; só noutro escopo ou como skill solta: texto neutro', () => {
+  assert.doesNotMatch(doMatt(cenario({ habilitados: { [MATT]: false } })), /matt/i);
+  assert.equal(doMatt(semMatt({ [MATT_USUARIO]: [{ scope: 'project', version: '1.3.2', installPath: 'x' }] })), CONTEXTO);
+  const solta = semMatt();
+  fs.mkdirSync(path.join(solta, 'skills', 'mattpocock-skills'), { recursive: true });
+  assert.equal(doMatt(solta), CONTEXTO);
+});
 
 test('hook: pasta de config sem registro (D6) → só o additionalContext de hoje, sem systemMessage', () => {
   const j = saida(novoTmp());
@@ -417,13 +467,13 @@ test('hook: pasta de config sem registro (D6) → só o additionalContext de hoj
 test('hook: tudo próprio → sem systemMessage e o mesmo additionalContext', () => {
   const j = saida(cenario());
   assert.equal(j.systemMessage, undefined);
-  assert.equal(j.hookSpecificOutput.additionalContext, CONTEXTO);
+  assert.equal(j.hookSpecificOutput.additionalContext, CONTEXTO_MATT);
 });
 
 test('hook: duplicada com a cópia do kit instalada como dependência (auto) → systemMessage com a linha de desligar a cópia do kit, para o terminal, com --scope user', () => {
   const j = saida(cenario({ instalados: { [MATT]: usuario('1.0.0', true), [MATT_USUARIO]: usuario('1.3.2') }, habilitados: { [MATT_USUARIO]: true } }));
   assert.equal(j.systemMessage, 'hadouken-kit: mattpocock-skills em dobro (mattpocock-skills@mattpocock e mattpocock-skills@claude-hadouken). Desligue a cópia do kit, no terminal: claude plugin disable mattpocock-skills@claude-hadouken --scope user');
-  assert.equal(j.hookSpecificOutput.additionalContext, CONTEXTO);
+  assert.equal(j.hookSpecificOutput.additionalContext, CONTEXTO_MATT);
 });
 
 test('G1 no hook: duplicada sem `auto` → o aviso diz que as duas fazem o mesmo; não manda desligar a cópia do kit', () => {
@@ -477,7 +527,7 @@ test('D4 no hook: irmão ligado em marketplace com dois plugins "./" → sem lin
   assert.deepEqual([a.estado, a.equivalente], ['propria', null]);
   const j = saida(cfg);
   assert.equal(j.systemMessage, undefined);
-  assert.equal(j.hookSpecificOutput.additionalContext, CONTEXTO);
+  assert.equal(j.hookSpecificOutput.additionalContext, CONTEXTO_MATT);
 });
 
 test('D4 no hook: o único plugin do marketplace com a origem (fork renomeado) → a linha de desligar a cópia do kit continua', () => {
@@ -492,13 +542,13 @@ test('hook: terceiro ausente e não instalado → sem systemMessage (é sugerido
   });
   const j = saida(cfg);
   assert.equal(j.systemMessage, undefined);
-  assert.equal(j.hookSpecificOutput.additionalContext, CONTEXTO);
+  assert.equal(j.hookSpecificOutput.additionalContext, CONTEXTO_MATT);
 });
 
 test('D8: ausente, instalada e desligada, sem outra cópia → sem systemMessage (o aviso não manda religar)', () => {
   const j = saida(cenario({ habilitados: { [POKA]: false } }));
   assert.equal(j.systemMessage, undefined);
-  assert.equal(j.hookSpecificOutput.additionalContext, CONTEXTO);
+  assert.equal(j.hookSpecificOutput.additionalContext, CONTEXTO_MATT);
 });
 
 test('hook: várias linhas se unem por \\n; o terceiro desligado ao lado não gera linha', () => {

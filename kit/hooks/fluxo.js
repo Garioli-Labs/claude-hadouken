@@ -7,6 +7,16 @@
 // Kit 2.0.0 (mantenedor, 2026-12-22): as duas skills do kit entram pela
 // situação, sem o usuário pedir; as de terceiros seguem opcionais. Situação e
 // nome da skill, sem lista de etapas: o mapa está em hadouken-kit:fluxo.
+// Do Matt Pocock (mesmo dia): instalado, as cinco melhores também entram pela
+// situação; faltando, o Claude recomenda uma vez e instala se o usuário quiser.
+const MATT_OPCIONAL = ' mattpocock-skills (plano à prova, protótipo, desenho de módulo, domínio, pesquisa, revisão de branch, PR);';
+const MATT_LIGADO = '- desenhar a interface de um módulo: mattpocock-skills:codebase-design; lentidão ou regressão de desempenho: mattpocock-skills:diagnosing-bugs; dúvida de forma que conversa não resolve: mattpocock-skills:prototype; ramo inteiro pronto, antes do merge: mattpocock-skills:code-review; corpo de PR: mattpocock-skills:pr.';
+const recomendar = (recusa) => `O mattpocock-skills não está instalado. Na primeira tarefa de desenho de módulo, desempenho, protótipo, revisão de ramo ou PR, recomende-o e pergunte uma vez se o usuário quer instalar. Sim: rode \`claude plugin install mattpocock-skills@claude-hadouken --scope user\`; vale na próxima sessão. Não: rode \`node "${recusa}"\` e siga sem ele. Sem como perguntar: siga sem ele.`;
+const texto = (matt, recusa) => {
+  if (matt === 'ligado') return TEXTO.replace(MATT_OPCIONAL, '').replace(/\.\nTarefa/, `;\n${MATT_LIGADO}\nTarefa`);
+  if (matt === 'falta') return `${TEXTO.replace(MATT_OPCIONAL, '')}\n${recomendar(recusa)}`;
+  return matt === 'sem' ? TEXTO.replace(MATT_OPCIONAL, '') : TEXTO;
+};
 const TEXTO = [
   'hadouken-kit: estas entram pela situação, sem o usuário pedir pelo nome:',
   '- criar, mudar, revisar ou opinar sobre página, tela ou componente web: hadouken-kit:yu-ux-web-expert;',
@@ -19,10 +29,13 @@ const TEXTO = [
 // sem saída). O import() cobre também o módulo (ESM) não carregar.
 (async () => {
   let aviso = null;
+  let contexto = TEXTO;
   try {
-    aviso = (await import('./dependencias.js')).avisoDaSessao();
+    const d = await import('./dependencias.js');
+    aviso = d.avisoDaSessao();
+    contexto = texto(d.estadoDoMatt(), d.CAMINHO_RECUSAR);
   } catch { /* sem aviso */ }
-  const saida = { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: TEXTO } };
+  const saida = { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: contexto } };
   if (typeof aviso === 'string' && aviso !== '') saida.systemMessage = aviso;
   process.stdout.write(JSON.stringify(saida));
 })();

@@ -29,7 +29,7 @@
 | 📈 **Relatório** | `/hadouken:consumo`: tokens por projeto e por modelo·effort, plano da conta (Pro, Max, Ultra) e minutos do GitHub Actions. |
 | 🖥️ **Saúde do PC** | `/hadouken:saude`: RAM, temperaturas, bateria, disco, sessões paradas, modo leve e a instalação conferida. |
 | ⚙️ **Janela no VS Code** | Todas as configurações num clique na barra: tetos, faixas, alertas, roteamento e proteções. |
-| 🧰 **Kit e REA** | `hadouken-kit`, as skills do Garioli (yu-ux-web-expert, mutação) com o mapa de qual usar; as de terceiros são sugeridas, e a cópia em dobro que o kit instalou é desligada ([dedup](https://github.com/Garioli-Labs/claude-hadouken/wiki/Kit#dependências-e-cópias-em-dobro)); `hadouken-rea`, engenharia reversa (desligado por padrão). O Claude usa as do kit sozinho quando a situação pede. [Detalhes](https://github.com/Garioli-Labs/claude-hadouken/wiki/Kit#auditoria-e-mutação) |
+| 🧰 **Kit e REA** | `hadouken-kit`, as skills do Garioli (yu-ux-web-expert, mutação) com o mapa de qual usar; as de terceiros são sugeridas (as do Matt Pocock, instaladas se você aceitar, e o Claude usa as cinco melhores), e a cópia em dobro que o kit instalou é desligada ([dedup](https://github.com/Garioli-Labs/claude-hadouken/wiki/Kit#dependências-e-cópias-em-dobro)); `hadouken-rea`, engenharia reversa (desligado por padrão). O Claude usa as do kit sozinho quando a situação pede. [Detalhes](https://github.com/Garioli-Labs/claude-hadouken/wiki/Kit#auditoria-e-mutação) |
 
 ## Instalar
 
