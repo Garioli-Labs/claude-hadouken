@@ -62,7 +62,7 @@ O relatório tem estas seções:
 3. **Hooks:** o p95 de cada hook do hadouken e dos outros plugins nos últimos 7 dias, e as partes desligadas pelo teto de tempo.
 4. **Reparos:** os arquivos postos em quarentena.
 5. **Versões e compatibilidade.** Quando o `.vsix` do painel está na pasta de dados, a linha `Painel` mostra o caminho dele, para instalar em outro PC com `code --install-extension <esse arquivo>`. A linha `Instal.` confere se o plugin desta sessão, a extensão do VS Code e os atalhos de `~/.claude/hadouken/bin` estão na versão instalada no Claude Code, e se ficou instalado um plugin de nome antigo. Para cada diferença, ela diz o conserto.
-6. **Conflitos** com outros plugins.
+6. **Conflitos** com outros plugins. A linha `Agentes` mostra em que versão os agentes de cada família rodaram ([detalhe](Qualidade-do-codigo#agentes-no-modelo-mais-novo)).
 7. **Dados:** o tamanho de cada arquivo da pasta de dados e o teto.
 8. **Economia da semana.**
 9. **Plano** da conta, como o Claude Code o informa (Pro, Max ou Ultra), ou "não identificado".

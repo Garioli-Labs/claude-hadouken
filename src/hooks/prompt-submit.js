@@ -117,6 +117,13 @@ async function avisoDeCompactacoes({ entrada, dir, sessionId, agoraMs }) {
   return (await import('../saude/contexto.js')).avisoContexto({ dir, sessionId, agoraMs, cwd: entrada.cwd });
 }
 
+// v0.9.0: a catraca por projeto (catraca/sessao.js), só ao usuário. Fora de
+// um repositório git, custa os stat até a raiz e o config.json.
+async function avisosDaCatraca({ entrada, dir, agoraMs }) {
+  if (typeof entrada.cwd !== 'string' || !(await import('../config/ler.js')).configQualidade(dir, entrada.cwd).catraca) return [];
+  return (await import('../catraca/sessao.js')).conferirCatraca({ dir, cwd: entrada.cwd, agoraMs });
+}
+
 rodarHook(async (entrada) => {
   if (entrada === null || !Object.hasOwn(entrada, 'session_id')) return;
   const sessionId = entrada.session_id;
@@ -146,8 +153,9 @@ rodarHook(async (entrada) => {
   const saude = await lerSaudeDoHook({ dir, sessionId, agoraMs, tetos, dirProjeto: typeof entrada.cwd === 'string' ? entrada.cwd : undefined });
   const doTeto = await saude.avisosDoTeto();
   const compactacoes = await tentar(() => avisoDeCompactacoes(ctx));
+  const catraca = (await tentar(() => avisosDaCatraca(ctx))) ?? [];
   const aoClaude = [p2.linha, linhaRoteamento, saude.claude].filter(textoCheio);
-  const aoUsuario = [...linhas, saude.usuario, ...doTeto, compactacoes].filter(textoCheio);
+  const aoUsuario = [...linhas, saude.usuario, ...doTeto, compactacoes, ...catraca].filter(textoCheio);
   emitirPartes('UserPromptSubmit', aoUsuario, aoClaude);
   tetos.fechar();
   await saude.depois();

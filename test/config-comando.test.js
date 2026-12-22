@@ -387,7 +387,7 @@ test('skill e hooks.json de hadouken:config', () => {
   const skill = fs.readFileSync(path.join(repo, 'skills', 'config', 'SKILL.md'), 'utf8');
   assert.match(skill, /^---\nname: config\n/);
   assert.match(skill, /\ndisable-model-invocation: true\n/);
-  assert.ok(skill.includes('/hadouken:config [item valor | item padrao | padrao | agentes … | janela …]'));
+  assert.ok(skill.includes('/hadouken:config [item valor | item padrao | padrao | agentes … | janela … | projeto … | modelos …]'));
   const hooks = JSON.parse(fs.readFileSync(path.join(repo, 'hooks', 'hooks.json'), 'utf8'));
   const m = hooks.hooks.UserPromptExpansion.find((h) => h.matcher === 'hadouken:config');
   assert.deepEqual(m.hooks, [{ type: 'command', command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/src/hooks/config.js'], timeout: 10 }]);

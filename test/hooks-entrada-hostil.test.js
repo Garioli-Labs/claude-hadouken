@@ -35,10 +35,10 @@ function ambiente() {
   };
 }
 
-test('a lista cobre os 18 hooks do hooks.json', () => {
+test('a lista cobre os 23 hooks do hooks.json', () => {
   assert.deepEqual(SCRIPTS, [
-    'antes-do-resumo.js', 'aprender.js', 'compactacao.js', 'config.js', 'guarda-agenda.js', 'guarda-arquivos.js', 'guarda-config.js', 'guarda-despacho.js', 'guarda-filha.js',
-    'guarda-modelo.js', 'liberar.js', 'limite-atingido.js', 'limites.js', 'modelo-trocado.js', 'prompt-submit.js',
+    'antes-do-resumo.js', 'aprender.js', 'catraca-ci.js', 'compactacao.js', 'config.js', 'freio-catraca.js', 'guarda-agenda.js', 'guarda-arquivos.js', 'guarda-config.js', 'guarda-despacho.js', 'guarda-filha.js',
+    'guarda-modelo.js', 'liberar.js', 'limite-atingido.js', 'limites.js', 'modelo-do-agente.js', 'modelo-trocado.js', 'praticas-agente.js', 'praticas-inicio.js', 'prompt-submit.js',
     'saude.js', 'session-end.js', 'session-start.js',
   ]);
 });

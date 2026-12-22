@@ -7,7 +7,7 @@ import { ITEM } from './tabela.js';
 //
 // /hadouken:config também aceita `agentes <gramática de lerArgsAgentes>` e
 // `janela <gramática de lerArgsJanela>` (R-C3), e `projeto <praticas|catraca>
-// <liga|desliga>` (v0.9.0), que vale só no projeto da sessão.
+// <liga|desliga>` e `modelos <manter|avisar> <família>` (v0.9.0).
 //
 // /hadouken:limites só grava os itens inteiros dos grupos de GRUPOS_LIMITES
 // (R-C4): o booleano desses grupos vira `usar-config`. /hadouken:config aceita
@@ -54,7 +54,7 @@ export function lerPedidoLimites(args) {
 // fazem NFC, minúscula e o teto de tamanho. A primeira palavra casa sem
 // diferenciar caixa; fica antes do teste de ASCII de `partir` porque o resto
 // pode ter acento (`sáb`).
-const GRAMATICAS_PROPRIAS = Object.freeze(['agentes', 'janela', 'projeto']);
+const GRAMATICAS_PROPRIAS = Object.freeze(['agentes', 'janela', 'projeto', 'modelos']);
 
 function lerPedidoProprio(args) {
   if (typeof args !== 'string') return null;
@@ -70,6 +70,14 @@ export function lerArgsProjeto(args) {
   if (texto === '') return { recurso: null };
   const m = /^(praticas|catraca) (liga|desliga)$/.exec(texto);
   return m === null ? null : { recurso: m[1], ligar: m[2] === 'liga' };
+}
+
+// { familia, manter } | { familia: null } (mostrar) | null (inválido).
+export function lerArgsModelos(args) {
+  const texto = typeof args === 'string' ? args.trim().toLowerCase() : '';
+  if (texto === '') return { familia: null };
+  const m = /^(manter|avisar) (opus|sonnet|haiku|fable)$/.exec(texto);
+  return m === null ? null : { familia: m[2], manter: m[1] === 'manter' };
 }
 
 export function lerPedidoConfig(args) {

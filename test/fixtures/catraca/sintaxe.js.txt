@@ -1,0 +1,110 @@
+#!/usr/bin/env node
+// Casos difíceis de JavaScript: o que confunde um leitor de tokens.
+import fs, { a as b } from 'node:fs';
+import * as tudo from './tudo.js';
+export { b, tudo };
+export * from './outro.js';
+
+const divide = (a, b, g) => a / b / g;
+const regex = (s) => s.replace(/[/\]"'`]+\/(?=x)/gi, '') / 2;
+function depoisDeParenteses(x) {
+  if (x) /re"/.test(x);
+  const y = (x + 1) / 2; // comentário com 'aspas /* e abre
+  return y ? /a/g : x++ / 2 / 1;
+}
+const aninhado = (a) => `um ${a ? `dois ${a && `três } ${{ a }.a}`}` : '}'} fim \` ${'`'}`;
+const comLinhas = () => `
+  linha
+
+  // não é comentário
+`;
+
+/* bloco antes */ function comentada(/* p */ a = 1, { b = 2, c: { d = 3 } = {}, ...resto } = {}, [e = 4, , f] = []) { // aqui
+  /* só
+     comentário */ const x = 1;
+
+  // só comentário
+  return a + b + d + e + f + x + resto; /* fim
+  */
+}
+
+function logicas(a, b, c, d) {
+  const x = a && b && c || d && a;
+  const y = a && (b || c) && !(c && d);
+  const z = (a && b) && (c && d) || (a ?? b);
+  a &&= b;
+  b ||= c;
+  c ??= d;
+  return x || y || z;
+}
+
+function opcional(o) {
+  o?.a?.b?.[0]?.(1)?.c;
+  return o?.5:1;
+}
+
+function rotulos(m) {
+  fora: for (const l of m) {
+    dentro: for (let i = 0, n = l.length; i < n; i++) {
+      if (l[i] === 0) continue fora;
+      else if (l[i] === 1) break dentro;
+      else break;
+    }
+  }
+}
+
+function controle(x) {
+  switch (x) {
+    case 1: case 2:
+      if (x > 1) return 1;
+      break;
+    case x ? 3 : 4: { while (x--) do x -= 1; while (x > 0) }
+    default:
+      for (const k in x) if (k in x) return k;
+  }
+  try { x(); } catch ({ message = 'x' }) { if (message) throw x } finally { if (x) x() }
+  if (x) return
+  else if (!x) { if (x) x() }
+  else { for (;;) { if (x) break } }
+}
+
+class Pilha extends (class {}) {
+  #itens = [];
+  static total = 0 || 1;
+  campo = (a) => (a ? 1 : 2);
+  static { if (Pilha.total) { for (const x of []) if (x) x(); } }
+  static async *gera(n) { for await (const x of n) yield x; yield* n; yield }
+  get tamanho() { return this.#itens?.length ?? 0; }
+  set tamanho(v) { this.#itens.length = v; }
+  static static() { return #itens in this; }
+  get() { return 1 }
+  async = 1; 'com aspas'() {} 42() {} [`x${1}`](a) { return a }
+  constructor() { super(); }
+}
+
+const objeto = {
+  get a() { return 1; }, set a(v) {}, async b() { await 1; }, *c() {}, async *d() {}, get: 1, async, set(v) { return v },
+  'x-y': function () { return this; }, [1 + 1]: async (x) => { await x; }, seta: async x => x, ...{ e: () => 1 },
+};
+const { async } = objeto;
+let p, q, r;
+({ p = 1, x: q = 2, y: [r = 3], ...objeto.z } = objeto);
+[p = 1, [q] = [2], ...[r]] = [];
+for ({ p = 1 } of []) p;
+function trocas(o) { let i; ({ i = 1 } = o); [i = 2] = o; return { i: i = 3 }; }
+(function () { return 1; })();
+(() => { if (p) q(); })();
+!function () { return p ? q : r; }();
+(async function* nomeada() {}).call(null);
+new (class { m() {} })().m();
+
+const yieldar = { yield: 1, await: 2, of: 3, let: 4 }.yield;
+var of = 1, get = 2, set = get / of / 2;
+const carrega = async () => (await import('./tarde.js')).default ?? import.meta.url;
+bloco: { if (p) break bloco; }
+const e = 1e3 + .5 + 0xFFn + 1_000 + 1..toFixed(), \u0061bc = e, ação = abc;
+const cadeia = (a) => (b) => (c) => a ? b ? c : a : b;
+const virgula = (a, b) => (a, b)
+const virgulas = [, , 1, ,];
+
+export default async function () { return p, q }

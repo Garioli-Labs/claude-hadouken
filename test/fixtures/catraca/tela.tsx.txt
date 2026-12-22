@@ -1,0 +1,41 @@
+// Casos difíceis de JSX com tipos.
+import React, { useState } from 'react';
+
+const generica = <T,>(x: T) => x;
+const estendida = <T extends object>(x: T) => <Lista<T> itens={[x]} />;
+type Props = { a?: boolean; b: string; onClick: (e: Event) => void };
+
+export function Tela({ a = false, b, onClick }: Props) {
+  const [x, setX] = useState<string | null>(null);
+  if (!a) return null;
+  return (
+    <>
+      {/* comentário 'com aspas */}
+      <div className="a 'b' \" data-x-y={b} {...{ a }} aria-label='não "fecha' xlink:href="#">
+        Texto livre: don't // não é comentário /* nem isto */ `nem template` &amp; &nbsp;
+      </div>
+      {a && <b>curto</b>}
+      {a && b && <i />}
+      {(a || b) && <u>{a ? <s /> : 'x'}</u>}
+      {a && (b ? <s /> : null)}
+      {a ? <Menu.Item key={1}>um</Menu.Item> : b === 'x' ? <br /> : null}
+
+      <input disabled value={x ?? ''} onChange={(e) => { if (e) setX(e.target.value as string); }} onClick={a && onClick} />
+      {[1, 2].map((n) => <li key={n}>{n > 1 && n < 3 ? `n${n}` : <span>{'}'}</span>}</li>)}
+      <style>{`a { color: red } ${a ? 'b{}' : ''}`}</style>
+      <Render icone=<b /> filho={() => <p>{...[1]}</p>} />
+      <a.b.c></a.b.c>
+    </>
+  );
+}
+
+const Outra = React.memo(function Interna({ n }: { n: number }) {
+  const menor = n < 10, maior = n > (5);
+  return menor && maior ? <div>{n}</div> : <></>;
+});
+class Velha extends React.Component<Props, {}> {
+  static defaultProps = { a: 1 };
+  handle = async (e: Event): Promise<void> => { await e; };
+  render() { return <div onClick={this.handle}>{this.props.a && <b />}</div>; }
+}
+export default Outra;

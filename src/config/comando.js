@@ -144,6 +144,16 @@ async function executarJanela({ dir, args, agoraMs, superficie }, msg) {
   return msg.janelaGravada(j.descreverJanela(j.validarJanela(pedido.valor).janela));
 }
 
+// /hadouken:config modelos …: quem fixou uma versão antiga de propósito cala o
+// aviso daquela família (modelos/registro.js).
+async function executarModelos({ dir, args }, msg) {
+  const [{ lerArgsModelos }, { marcarManter, resumo }] = await Promise.all([import('./pedido.js'), import('../modelos/registro.js')]);
+  const pedido = lerArgsModelos(args);
+  if (pedido === null) return msg.MODELOS_INVALIDO;
+  if (pedido.familia !== null && !marcarManter(dir, pedido.familia, pedido.manter).ok) return msg.NAO_GRAVADO;
+  return msg.modelos(resumo(dir));
+}
+
 // /hadouken:config projeto …: a exceção de um projeto só. A pasta vem da
 // sessão, nunca do argumento.
 async function executarProjeto({ dir, args, agoraMs, cwd }, msg) {
@@ -179,6 +189,7 @@ export async function executarPedidoConfig({ dir, comando, args, agoraMs, superf
   if (pedido.acao === 'usar-aprender') return msg.USAR_APRENDER;
   if (pedido.acao === 'agentes') return executarAgentes({ dir, args: pedido.args, agoraMs, superficie }, msg);
   if (pedido.acao === 'janela') return executarJanela({ dir, args: pedido.args, agoraMs, superficie }, msg);
+  if (pedido.acao === 'modelos') return executarModelos({ dir, args: pedido.args }, msg);
   if (pedido.acao === 'projeto') return executarProjeto({ dir, args: pedido.args, agoraMs, cwd }, msg);
   const lido = lerConfiguracao(dir);
   if (pedido.acao === 'mostrar') {

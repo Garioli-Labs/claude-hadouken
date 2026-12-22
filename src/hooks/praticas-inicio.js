@@ -5,7 +5,7 @@ import { dirDados } from '../base.js';
 // uma linha do session-start.js: cada gancho tem o próprio teto de 10.000
 // caracteres, e lá os pedidos devolvidos após um resumo já usam quase todo.
 rodarHook(async (entrada) => {
-  if (entrada === null || dentroDeSubagente(entrada)) return;
+  if (entrada?.hook_event_name !== 'SessionStart' || dentroDeSubagente(entrada)) return;
   const { configQualidade } = await import('../config/ler.js');
   const { praticas, cards } = configQualidade(dirDados(), entrada.cwd);
   if (!praticas) return;

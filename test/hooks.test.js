@@ -530,12 +530,14 @@ test('prompt-submit: sessão não registrada não carrega estado.js nem alerta.j
   assert.match(avisos(dentro.r, 'UserPromptSubmit'), LINHA_SERIALIZAR);
   // v0.5.5: a saúde, só depois do gate (saude/tetos.js, hook.js, faixas.js,
   // modo.js, ler.js e, por ler.js, trava-pid.js; e, desde a Fatia 3 da v0.7.0,
-  // config/trava.js, que janela.js importa para gravarJanela). Sem nada a dizer, nem
+  // config/trava.js, que janela.js importa para gravarJanela); desde a v0.9.0,
+  // a catraca (catraca/sessao.js e cabeca.js, qualidade/projeto.js), sem o
+  // medidor, que só roda destacado. Sem nada a dizer, nem
   // avisos.js nem processos.js.
   assert.deepEqual(dentro.nomes, [
-    'alerta.js', 'alertas-gravados.js', 'aperto.js', 'arquivo.js', 'arquivos.js', 'ativas.js', 'avaliar.js', 'base.js',
+    'alerta.js', 'alertas-gravados.js', 'aperto.js', 'arquivo.js', 'arquivos.js', 'ativas.js', 'avaliar.js', 'base.js', 'cabeca.js',
     'comum.js', 'config.js', 'estado.js', 'eventos.js', 'faixas.js', 'gatilhos.js', 'hook.js', 'janela.js', 'ler-uso.js', 'ler.js', 'liberacao.js', 'mensagens.js',
-    'modo.js', 'previsao.js', 'prompt-submit.js', 'prompt.js', 'registros.js', 'ritmo.js', 'tabela.js', 'tetos.js',
+    'modo.js', 'previsao.js', 'projeto.js', 'prompt-submit.js', 'prompt.js', 'registros.js', 'ritmo.js', 'sessao.js', 'tabela.js', 'tetos.js',
     'trava-pid.js', 'trava.js', 'travas.js', 'util.js',
   ]);
 });

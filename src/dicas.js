@@ -67,7 +67,42 @@ function esforco({ settings, env }) {
     : `o esforço está fixo em ${nivel}. A Anthropic recomenda começar no medium e subir só no que é difícil; /effort muda.`;
 }
 
-const DICAS = [['advisor', advisor], ['claude-md', claudeMd], ['maiusculas', maiusculas], ['esforco', esforco]];
+// Plugins oficiais de code intelligence: o arquivo que diz a linguagem, o
+// plugin e o programa que a pessoa instala à parte.
+const LSP = [
+  ['tsconfig.json', 'typescript-lsp', 'typescript-language-server'],
+  ['pyproject.toml', 'pyright-lsp', 'pyright'],
+  ['Cargo.toml', 'rust-analyzer-lsp', 'rust-analyzer'],
+  ['go.mod', 'gopls-lsp', 'gopls'],
+];
+
+const temArquivo = (pasta, nome) => fs.statSync(path.join(pasta, nome), { throwIfNoEntry: false })?.isFile() === true;
+
+function tipos({ projeto, settings }) {
+  if (projeto === null) return null;
+  const ligado = (plugin) => settings.some((s) => ehObjeto(s.enabledPlugins)
+    && Object.keys(s.enabledPlugins).some((k) => k.startsWith(`${plugin}@`)));
+  const achado = LSP.find(([marca, plugin]) => temArquivo(projeto, marca) && !ligado(plugin));
+  return achado === undefined ? null
+    : `o Claude pode ver erro de tipo e import faltando logo depois de editar, antes do build. Instale o ${achado[2]} e digite /plugin install ${achado[1]}@claude-plugins-official.`;
+}
+
+function segredos({ projeto, settings }) {
+  if (projeto === null || !temArquivo(projeto, '.env')) return null;
+  const negado = settings.some((s) => ehObjeto(s.permissions) && Array.isArray(s.permissions.deny)
+    && s.permissions.deny.some((r) => typeof r === 'string' && r.includes('.env')));
+  return negado ? null
+    : 'este projeto tem um .env que o Claude pode abrir. Para impedir a leitura direta, ponha "Read(./.env)" em permissions.deny no .claude/settings.json; um script ainda alcança o arquivo.';
+}
+
+function semClaudeMd({ projeto }) {
+  if (projeto === null || !fs.existsSync(path.join(projeto, '.git'))) return null;
+  return ['CLAUDE.md', '.claude/CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md'].some((n) => temArquivo(projeto, n)) ? null
+    : 'este projeto não tem CLAUDE.md. O /init cria um a partir do código, para o Claude já saber como testar e compilar; depois, corte o que sobrar.';
+}
+
+const DICAS = [['advisor', advisor], ['claude-md', claudeMd], ['maiusculas', maiusculas], ['esforco', esforco],
+  ['segredos', segredos], ['tipos', tipos], ['init', semClaudeMd]];
 
 export function dicaDaSessao({ dir, sessionId, agoraMs, cwd, modelo = null, env = process.env, dirConfig }) {
   try {
@@ -91,7 +126,7 @@ export function dicaDaSessao({ dir, sessionId, agoraMs, cwd, modelo = null, env 
     ].map((a) => lerJson(a, SETTINGS_MAX_BYTES)).filter((r) => r.ok && ehObjeto(r.valor)).map((r) => r.valor);
     const mds = [projeto, casa].filter((p) => typeof p === 'string').map((p) => lerTexto(path.join(p, 'CLAUDE.md'))).filter((t) => t !== null);
     for (const [id, dica] of livres) {
-      const texto = dica({ settings, env, modelo, mds });
+      const texto = dica({ settings, env, modelo, mds, projeto });
       if (texto === null) continue;
       // Sem conseguir gravar, cala: melhor que repetir em toda sessão.
       if (!gravarJsonAtomico(arq, { v: 1, sessao: sessionId, vistas: { ...vistas, [id]: agoraMs } }, { compacto: true }).ok) return null;

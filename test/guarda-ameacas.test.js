@@ -68,6 +68,7 @@ const IF_P4 = [
   'PowerShell(pwsh *)', 'PowerShell(powershell *)', 'PowerShell(Start-Process *)',
 ];
 
+const CURTOS_V090 = ['praticas-inicio.js', 'praticas-agente.js', 'freio-catraca.js', 'modelo-do-agente.js'];
 test('hooks.json liga cada hook novo em forma exec, com os timeouts da spec', () => {
   const h = JSON.parse(ler('hooks', 'hooks.json')).hooks;
   const handlers = Object.entries(h).flatMap(([evento, grupos]) => grupos.flatMap((g) => g.hooks.map((x) => ({ evento, matcher: g.matcher, ...x }))));
@@ -90,13 +91,17 @@ test('hooks.json liga cada hook novo em forma exec, com os timeouts da spec', ()
   // 49 desde a Fatia 3 da v0.7.0: saem /hadouken:janela e /hadouken:agentes.
   // 50 desde a v0.8.0: + 1 do PostCompact (compactacao.js).
   // 51 desde a fatia 7 da v0.8.0: + 1 do PreCompact (antes-do-resumo.js).
-  assert.equal(novos.length, 51);
+  // 60 desde a v0.9.0: + 2 das práticas, + 1 do modelo dos agentes, + 1 do
+  // /hadouken:catraca-ci (mede o projeto: 90 s) e + 5 do freio da catraca.
+  assert.equal(novos.length, 60);
   for (const x of novos) {
     assert.equal(x.command, 'node');
     assert.equal(x.args.length, 1);
     assert.match(x.args[0], /^\$\{CLAUDE_PLUGIN_ROOT\}\/src\/hooks\/[a-z-]+\.js$/);
     assert.ok(fs.existsSync(path.join(repo, x.args[0].replace('${CLAUDE_PLUGIN_ROOT}/', ''))), x.args[0]);
-    assert.equal(x.timeout, ['PostModelSwitch', 'PreCompact', 'PostCompact', 'StopFailure'].includes(x.evento) ? 5 : 10);
+    const script = x.args[0].split('/').at(-1);
+    const curto = ['PostModelSwitch', 'PreCompact', 'PostCompact', 'StopFailure'].includes(x.evento) || CURTOS_V090.includes(script);
+    assert.equal(x.timeout, script === 'catraca-ci.js' ? 90 : curto ? 5 : 10, script);
   }
   // A P5: um handler por `if`, no grupo da sua ferramenta. Task 0 da parte 2:
   // os settings do usuário e os plugins em todas as quatro; os settings de
@@ -140,7 +145,11 @@ test('hooks.json liga cada hook novo em forma exec, com os timeouts da spec', ()
   // Nenhum `if` de Bash ou PowerShell com curinga antes do nome
   // (Bash(*claude*) levaria o git commit com o trailer do Claude à P4). Os de
   // caminho da P5 (//**/.claude/settings.json) são glob de arquivo, outra regra.
-  for (const x of handlers) if (x.if !== undefined && /^(?:Bash|PowerShell)\(/.test(x.if)) assert.match(x.if, /^[A-Za-z]+\([^*]/, x.if);
+  // A exceção é o freio da catraca (v0.9.0): o nome da pasta basta para
+  // distinguir, e ele só pede o clique de quem grava a base.
+  const comCuringa = handlers.filter((x) => /^(?:Bash|PowerShell)\(\*/.test(x.if ?? ''));
+  assert.deepEqual(comCuringa.map((x) => x.if), ['Bash(*.catraca*)', 'PowerShell(*.catraca*)']);
+  for (const x of handlers) if (x.if !== undefined && !comCuringa.includes(x) && /^(?:Bash|PowerShell)\(/.test(x.if)) assert.match(x.if, /^[A-Za-z]+\([^*]/, x.if);
   // Os três hooks antigos seguem em forma de shell; o prompt-submit bloqueia
   // desde a v0.4.0 e tem 10 s.
   const antigos = handlers.filter((x) => !Array.isArray(x.args));

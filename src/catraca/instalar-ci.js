@@ -1,0 +1,59 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { MARCA_CI, WORKFLOW, embutir } from './embutir.js';
+import { lerCabeca } from './cabeca.js';
+import { resolverExecutavel } from '../executavel.js';
+import { sanear } from '../util.js';
+
+// /hadouken:catraca-ci: grava a barreira no repositório da pessoa. Nada é
+// commitado nem enviado. A base que já existe nunca é regravada aqui, e um
+// workflow que a pessoa editou (sem a marca) fica como está.
+const PRAZO_MS = 60_000;
+
+// Uma pasta ou arquivo do caminho que seja link levaria a escrita para fora.
+function semLink(topo, relativo) {
+  let atual = topo;
+  for (const parte of relativo.split('/')) {
+    atual = path.join(atual, parte);
+    if (fs.lstatSync(atual, { throwIfNoEntry: false })?.isSymbolicLink()) return false;
+  }
+  return true;
+}
+
+function gravar(topo, relativo, texto) {
+  const arquivo = path.join(topo, relativo);
+  fs.mkdirSync(path.dirname(arquivo), { recursive: true });
+  fs.writeFileSync(arquivo, texto);
+}
+
+function rodarMedidor(topo, args) {
+  const git = resolverExecutavel('git');
+  if (git === null) return null;
+  const chave = Object.keys(process.env).find((k) => k.toUpperCase() === 'PATH') ?? 'PATH';
+  const env = { ...process.env, [chave]: `${path.dirname(git)}${path.delimiter}${process.env[chave] ?? ''}`, GITHUB_STEP_SUMMARY: '', GITHUB_EVENT_NAME: '' };
+  return spawnSync(process.execPath, [path.join(topo, '.catraca', 'medir.mjs'), ...args], { cwd: path.dirname(git), encoding: 'utf8', timeout: PRAZO_MS, windowsHide: true, env });
+}
+
+export function instalarCi(cwd) {
+  const cabeca = lerCabeca(cwd);
+  if (cabeca === null) return 'hadouken: nada mudado. Este comando precisa de um projeto git com pelo menos um commit.';
+  const { topo } = cabeca;
+  const alvos = ['.catraca/medir.mjs', '.catraca/base.json', '.github/workflows/catraca.yml'];
+  if (!alvos.every((a) => semLink(topo, a))) return 'hadouken: nada mudado. Uma das pastas de destino é um link para outro lugar.';
+  const workflow = path.join(topo, alvos[2]);
+  const doUsuario = fs.existsSync(workflow) && !fs.readFileSync(workflow, 'utf8').includes(MARCA_CI);
+  const tinhaBase = fs.existsSync(path.join(topo, alvos[1]));
+  gravar(topo, alvos[0], embutir());
+  if (!doUsuario) gravar(topo, alvos[2], WORKFLOW);
+  const r = rodarMedidor(topo, tinhaBase ? [] : ['--gravar']);
+  if (r === null || r.error || (r.status !== 0 && !tinhaBase)) return 'hadouken: os arquivos foram gravados, mas a primeira medida falhou. Rode no terminal: node .catraca/medir.mjs --gravar';
+  const medida = (r.stdout ?? '').split('\n').map((l) => sanear(l, 300)).filter(Boolean).slice(0, 12);
+  return [
+    `hadouken: catraca do PR ${tinhaBase ? 'atualizada' : 'pronta'}. ${doUsuario ? 'O workflow foi editado por você e ficou como estava.' : ''}`.trim(),
+    ...medida,
+    ...(tinhaBase ? ['A base antiga foi mantida. Para aceitar a medida de agora: node .catraca/medir.mjs --gravar'] : []),
+    'Agora faça o commit de .catraca/ e .github/workflows/catraca.yml. O PR passa a mostrar a checagem "catraca", vermelha quando o código piora.',
+    'Ela ainda não impede a mescla. Para impedir, exija a checagem "catraca" na branch principal (Settings, Rules, no GitHub), ou peça ao Claude: "exija a checagem catraca na main".',
+  ].join('\n');
+}
