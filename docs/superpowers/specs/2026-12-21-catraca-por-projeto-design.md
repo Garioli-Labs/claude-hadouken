@@ -216,3 +216,26 @@ a comparação roda com as ferramentas só em desenvolvimento, nunca no
 - O texto exato das mensagens, curto e com a recomendação primeiro.
 - Onde o gancho grava o resultado, sempre dentro da pasta de estado do
   Hadouken.
+
+## Como ficou na 0.9.0
+
+Onde este desenho e o código divergem, vale esta lista.
+
+- **Medidor:** as cinco medidas por função bateram com o ESLint e o sonarjs em
+  todas as 31.006 funções de cinco conjuntos (Hadouken, express, hono, nest e
+  excalidraw). Faltam 3 dos 2.290 blocos repetidos que o jscpd acha.
+  `bench/catraca-corpus.mjs` refaz a conta.
+- **Avisos inúteis:** só a medida de teste sem asserção depende de palpite. Em
+  9.796 testes, acusou 6, e em nenhum deles havia asserção no trecho.
+- **Opções:** `qualidade.catraca` liga e desliga em tudo, e
+  `/hadouken:config projeto catraca liga|desliga` vale para um projeto. Os
+  limites se ajustam em `.catraca/base.json`, não no `config.json`.
+- **Ciclo** só conta entre pastas diferentes.
+- **Regra na main:** o comando não a cria. O texto final e a wiki dizem como
+  marcar `catraca` como obrigatória no GitHub.
+- **Reinstalar** troca o medidor, preserva a base e diz se o código está pior
+  que ela; não pergunta.
+- **Peso:** `.github` e os testes saíram da conta de `peso-plugin.test.js`,
+  porque o que se mede é o que roda na sessão. O teto não mudou.
+- **Dicas de recursos pouco usados:** entraram três nesta versão (`.env`,
+  plugin de tipos e `/init`), em `src/dicas.js`.

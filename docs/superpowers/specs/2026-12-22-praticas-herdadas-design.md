@@ -98,3 +98,12 @@ autor e o capítulo. Tudo isso com o mínimo de tokens.
 - Prova de valor, antes do lançamento: as mesmas tarefas curtas com e sem o
   índice, comparando teste entregue, escopo e tokens. Linha que não mudar
   nada sai.
+
+## Como ficou na 0.9.0
+
+- Índice com 1.761 caracteres na conversa (com card completo) e 540 nos
+  agentes. Os tetos de 1.800 e 600 são conferidos por teste.
+- As opções são `qualidade.praticas`, `qualidade.cards` e
+  `qualidade.cardsCurtos`. `/hadouken:config projeto praticas desliga` vale
+  para um projeto.
+- O efeito do índice na qualidade do trabalho não foi medido.
