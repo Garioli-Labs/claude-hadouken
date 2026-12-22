@@ -77,3 +77,25 @@ test('o resumo é JSON puro e aceita nome de arquivo hostil', () => {
   const r = resumirProjeto({ medidas: new Map([['__proto__', medida([fn({ complexidade: 30 })])], ['constructor', medida()]]) });
   assert.deepEqual(comparar(JSON.parse(JSON.stringify(r)), r), { piorou: [], melhorou: [] });
 });
+
+test('localizar: tamanho do arquivo e teste sem verificação', () => {
+  const ver = (a, b) => {
+    const [velha, nova] = [a, b].map((o) => new Map(Object.entries(o)));
+    const r = comparar(resumirProjeto({ medidas: velha }), resumirProjeto({ medidas: nova }));
+    return localizar(r.piorou[0], nova, velha);
+  };
+  const grande = (linhas) => medida([], { linhas });
+  assert.deepEqual(ver({ 'a.js': grande(300) }, { 'a.js': grande(500) }), { arquivo: 'a.js', nome: null, linha: null, antes: 300, agora: 500 });
+  assert.equal(ver({}, { 'a.js': grande(500) }).antes, null);
+  const testes = (semAssercao, pulados = 0) => medida([], { testes: { total: 5, pulados, semAssercao } });
+  assert.equal(ver({}, { 'a.test.js': testes([7, 9]) }).linha, 7);
+  assert.equal(ver({}, { 'a.test.js': testes([], 1) }).linha, null);
+});
+
+test('o item lista só os arquivos que pioraram, do pior para o melhor', () => {
+  const com = (v) => projeto(Object.fromEntries(Object.entries(v).map(([a, complexidade]) => [a, medida([fn({ complexidade })])])));
+  const antes = com({ 'a.js': 30, 'b.js': 30, 'c.js': 30, 'e.js': 5 });
+  assert.deepEqual(Object.keys(antes.arquivos), ['a.js', 'b.js', 'c.js']);
+  const [item] = comparar(antes, com({ 'a.js': 31, 'b.js': 30, 'c.js': 25, 'd.js': 40, 'e.js': 31 })).piorou;
+  assert.deepEqual(item.arquivos.map((d) => d.arquivo), ['d.js', 'e.js', 'a.js']);
+});

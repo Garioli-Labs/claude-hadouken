@@ -44,13 +44,17 @@ test('CLAUDE.md longo, ordens em maiúsculas e esforço fixo no alto', (t) => {
 });
 
 test('.env aberto, linguagem sem o plugin de tipos e projeto sem CLAUDE.md', (t) => {
-  const com = (settings, arquivos) => {
+  const com = (settings, arquivos, doProjeto = null) => {
     const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'hadouken-dicas-'));
     t.after(() => fs.rmSync(raiz, { recursive: true, force: true }));
     const [dir, dirConfig, cwd] = ['dados', 'casa', 'projeto'].map((p) => path.join(raiz, p));
     for (const p of [dir, dirConfig, cwd]) fs.mkdirSync(p);
     fs.writeFileSync(path.join(dirConfig, 'settings.json'), JSON.stringify({ advisorModel: 'fable', ...settings }));
     for (const a of arquivos) a.endsWith('/') ? fs.mkdirSync(path.join(cwd, a)) : fs.writeFileSync(path.join(cwd, a), 'x');
+    if (doProjeto !== null) {
+      fs.mkdirSync(path.join(cwd, '.claude'));
+      fs.writeFileSync(path.join(cwd, '.claude', 'settings.json'), JSON.stringify(doProjeto));
+    }
     return dicaDaSessao({ dir, dirConfig, cwd, sessionId: 's', agoraMs: AGORA, modelo: 'claude-opus-5-6', env: {} });
   };
   assert.match(com({}, ['.env']), /tem um \.env .*"Read\(\.\/\.env\)"/);
@@ -59,6 +63,8 @@ test('.env aberto, linguagem sem o plugin de tipos e projeto sem CLAUDE.md', (t)
   assert.match(com({}, ['tsconfig.json']), /typescript-language-server .*\/plugin install typescript-lsp@claude-plugins-official/);
   assert.match(com({}, ['go.mod']), /gopls-lsp@/);
   assert.equal(com({ enabledPlugins: { 'typescript-lsp@claude-plugins-official': false } }, ['tsconfig.json']), null, 'desligado de propósito');
+  assert.equal(com({}, ['.env'], { permissions: { deny: ['Read(./.env)'] } }), null, 'negado no projeto');
+  assert.match(com({}, ['.env'], { permissions: { deny: [5, 'Read(./x)'] } }), /tem um \.env/);
   assert.match(com({}, ['.git/']), /\/init/);
   assert.equal(com({}, ['.git/', 'AGENTS.md']), null);
 });

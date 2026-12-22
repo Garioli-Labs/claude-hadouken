@@ -57,3 +57,7 @@ test('sem causa identificada: diz que não sabe e cita a lista da organização'
   assert.match(c.texto, /[Nn]ão sei/);
   assert.match(c.texto, /organização/);
 });
+
+test('Fable não depende da versão mínima do Claude Code', () => {
+  assert.equal(causa({ familia: 'fable', usada: '5.1', maisNova: '5.6', versaoClaude: '2.1.300' }).id, 'desconhecida');
+});
