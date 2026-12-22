@@ -185,7 +185,13 @@ export async function passoMatt(rodar, { sugerido, lista, perguntar = null, recu
   if (!(lista instanceof Map)) return sugerido;
   const copias = [...lista].filter(([id]) => id.startsWith(`${NOME_MATT}@`));
   const ligada = copias.find(([, p]) => p.enabled);
-  if (ligada !== undefined) return (await passoPlugin(rodar, ligada[0], NOME_MATT)).item;
+  if (ligada !== undefined) {
+    // O `plugin update` compara com o catálogo local: o do Hadouken o
+    // instalador já renovou; o de outro marketplace, só aqui.
+    const mercado = ligada[0].split('@')[1];
+    if (mercado !== 'claude-hadouken') await rodar(['plugin', 'marketplace', 'update', mercado]);
+    return (await passoPlugin(rodar, ligada[0], NOME_MATT)).item;
+  }
   if (sugerido.estado !== 'sugerido') return sugerido;
   if (recusado()) return item.pulado(NOME_MATT, 'recusado por você');
   if (perguntar === null) return sugerido;

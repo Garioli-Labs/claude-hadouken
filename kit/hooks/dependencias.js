@@ -228,12 +228,22 @@ export function pastaConfig(env = process.env, casa = os.homedir()) {
 }
 
 // A marca de quem recusou o mattpocock-skills (recusar-matt.js e o instalador
-// a gravam), em HADOUKEN_HOME quando absoluto; senão ~/.claude/hadouken.
+// a gravam), na pasta de dados do hadouken: HADOUKEN_HOME (inválido → null),
+// a da conta em ~/.claude-contas/<nome>, senão ~/.claude/hadouken. É a regra de
+// dirDados (src/base.js); test/kit-dependencias.test.js confere as duas.
+const COMPLETO = process.platform === 'win32' ? /^(?:[A-Za-z]:[\\/]|[\\/]{2}(?![?.][\\/])[^\\/]+[\\/]+[^\\/])/ : /^\//;
+const absolutoCompleto = (p) => typeof p === 'string' && COMPLETO.test(p) && !p.includes('\0');
 export const CAMINHO_RECUSAR = fileURLToPath(new URL('./recusar-matt.js', import.meta.url)).replaceAll('\\', '/');
 export const ARQ_RECUSA_MATT = 'mattpocock-recusado.json';
 export function marcaDaRecusa(env = process.env, casa = os.homedir()) {
   const h = env?.HADOUKEN_HOME;
-  return path.join(typeof h === 'string' && path.isAbsolute(h) ? h : path.join(casa, '.claude', 'hadouken'), ARQ_RECUSA_MATT);
+  if (h !== undefined) return absolutoCompleto(h) ? path.join(path.resolve(h), ARQ_RECUSA_MATT) : null;
+  const c = env?.CLAUDE_CONFIG_DIR;
+  const conta = absolutoCompleto(c) ? path.resolve(c) : '';
+  const nome = path.basename(conta);
+  const igual = (a, b) => (process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b);
+  const ehConta = /^[a-z0-9-]{1,32}$/.test(nome) && nome !== 'principal' && igual(path.dirname(conta), path.join(casa, '.claude-contas'));
+  return path.join(ehConta ? conta : path.join(casa, '.claude'), 'hadouken', ARQ_RECUSA_MATT);
 }
 
 // O mattpocock-skills nesta máquina (mantenedor, 2026-12-22):
@@ -253,7 +263,9 @@ export function estadoDoMatt(env = process.env) {
     const bruto = lerJson(path.join(config, 'plugins', 'installed_plugins.json'));
     if (!bruto.ok || Object.keys(bruto.valor.plugins).some(doMatt)) return null;
     if (fs.existsSync(path.join(config, 'skills', 'mattpocock-skills'))) return null;
-    return fs.existsSync(marcaDaRecusa(env)) ? 'sem' : 'falta';
+    // Sem pasta de dados não há onde guardar o não: melhor não perguntar.
+    const marca = marcaDaRecusa(env);
+    return marca === null || fs.existsSync(marca) ? 'sem' : 'falta';
   } catch {
     return null;
   }

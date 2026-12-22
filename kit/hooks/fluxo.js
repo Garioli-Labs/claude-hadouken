@@ -9,9 +9,10 @@
 // nome da skill, sem lista de etapas: o mapa está em hadouken-kit:fluxo.
 // Do Matt Pocock (mesmo dia): instalado, as cinco melhores também entram pela
 // situação; faltando, o Claude recomenda uma vez e instala se o usuário quiser.
+// Esse pedido é a única parte imperativa do texto: sem ordem, o Claude não pergunta.
 const MATT_OPCIONAL = ' mattpocock-skills (plano à prova, protótipo, desenho de módulo, domínio, pesquisa, revisão de branch, PR);';
 const MATT_LIGADO = '- desenhar a interface de um módulo: mattpocock-skills:codebase-design; lentidão ou regressão de desempenho: mattpocock-skills:diagnosing-bugs; dúvida de forma que conversa não resolve: mattpocock-skills:prototype; ramo inteiro pronto, antes do merge: mattpocock-skills:code-review; corpo de PR: mattpocock-skills:pr.';
-const recomendar = (recusa) => `O mattpocock-skills não está instalado. Na primeira tarefa de desenho de módulo, desempenho, protótipo, revisão de ramo ou PR, recomende-o e pergunte uma vez se o usuário quer instalar. Sim: rode \`claude plugin install mattpocock-skills@claude-hadouken --scope user\`; vale na próxima sessão. Não: rode \`node "${recusa}"\` e siga sem ele. Sem como perguntar: siga sem ele.`;
+const recomendar = (recusa) => `O mattpocock-skills não está instalado. Na primeira tarefa de desenho de módulo, desempenho, protótipo, revisão de ramo ou PR, recomende-o e pergunte uma vez se o usuário quer instalar. Sim: rode \`claude plugin install mattpocock-skills@claude-hadouken --scope user\`; vale na próxima sessão, e o aviso de mudança bloqueada que o hadouken mostra nessa hora é esperado (comando negado: o usuário roda no terminal). Não: rode \`node "${recusa}"\`. Com um não, ou sem como perguntar, o trabalho segue sem ele.`;
 const texto = (matt, recusa) => {
   if (matt === 'ligado') return TEXTO.replace(MATT_OPCIONAL, '').replace(/\.\nTarefa/, `;\n${MATT_LIGADO}\nTarefa`);
   if (matt === 'falta') return `${TEXTO.replace(MATT_OPCIONAL, '')}\n${recomendar(recusa)}`;

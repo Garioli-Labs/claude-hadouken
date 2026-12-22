@@ -157,6 +157,8 @@ test('cópias antigas instaladas: contam como instaladas, ficam ligadas e não s
   assert.equal(itens.find((i) => i.nome === 'poka-yoke').estado, 'igual');
   // 0.9.1: a cópia do Matt que o usuário usa é atualizada, seja de que marketplace for.
   assert.deepEqual(itens.find((i) => i.nome === 'mattpocock-skills'), { nome: 'mattpocock-skills', estado: 'ok', detalhe: 'atualizado (1.0.0 → 1.3.2)' });
+  const passos = c.estado.log.filter((l) => /mattpocock/.test(l));
+  assert.deepEqual(passos, ['plugin marketplace update mattpocock', 'plugin update mattpocock-skills@mattpocock'], 'renova o catálogo antes');
   for (const n of ['fullstack-dev-skills', 'ui-ux-pro-max']) assert.equal(itens.find((i) => i.nome === n), undefined, `${n} saiu das sugeridas`);
   assert.ok(!c.estado.log.some((l) => /install (superpowers|mattpocock|poka|fullstack|ui-ux|hadouken-rea)/.test(l)), c.estado.log.join('\n'));
 });

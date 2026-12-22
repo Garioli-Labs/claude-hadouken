@@ -5,8 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { marcaDaRecusa } from './dependencias.js';
 
-const arquivo = marcaDaRecusa();
 try {
+  const arquivo = marcaDaRecusa();
   fs.mkdirSync(path.dirname(arquivo), { recursive: true });
   fs.writeFileSync(arquivo, '{"recusado":true}\n', { flag: 'wx' });
   process.stdout.write('hadouken-kit: não recomendo mais o mattpocock-skills.\n');

@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as proj from '../src/instalar/dedup.js';
+import { dirDados } from '../src/base.js';
 import * as kit from '../kit/hooks/dependencias.js';
 
 // v0.6.0, Fatia 1, Tarefa 2 (spec §4 "SessionStart do kit" e "kit autocontido",
@@ -437,6 +438,13 @@ test('Matt faltando: recomenda, com o comando e a saída para o não; recusado, 
   const antes = doMatt(cfg, { HADOUKEN_HOME: casa });
   assert.match(antes, RECOMENDA);
   assert.doesNotMatch(antes, /mattpocock-skills:/, 'não cita skill que não existe');
+  // As regras de texto do kit-fluxo valem nas três formas; só o pedido da
+  // recomendação, no último parágrafo, é ordem.
+  const linhas = antes.split('\n');
+  assert.ok(linhas.length === 5 && antes.length <= 1350, `${antes.length} caracteres`);
+  for (const t of [linhas.slice(0, 4).join('\n'), CONTEXTO_MATT, doMatt(cenario({ habilitados: { [MATT]: false } }))]) {
+    assert.doesNotMatch(t, /\b(acione|carregue|sugira|siga|use|sempre|nunca|rode)\b/i);
+  }
   const script = /node "([^"]+recusar-matt\.js)"/.exec(antes)[1];
   const env = envIsolado(novoTmp(), { HADOUKEN_HOME: casa });
   for (const esperado of [/não recomendo mais/, /já estava/]) {
@@ -445,6 +453,22 @@ test('Matt faltando: recomenda, com o comando e a saída para o não; recusado, 
     assert.match(r.stdout, esperado);
   }
   assert.doesNotMatch(doMatt(cfg, { HADOUKEN_HOME: casa }), /matt/i);
+});
+
+test('a marca da recusa fica na pasta de dados do hadouken (mesma regra de dirDados)', () => {
+  const antes = { h: process.env.HADOUKEN_HOME, c: process.env.CLAUDE_CONFIG_DIR };
+  const por = (k, v) => { if (v === undefined) delete process.env[k]; else process.env[k] = v; };
+  const contas = path.join(os.homedir(), '.claude-contas');
+  try {
+    for (const h of [undefined, path.resolve('/dados/x'), 'rel/x', '', 'C:x', '\\\\x']) {
+      for (const c of [undefined, path.join(contas, 'trabalho'), path.join(contas, 'principal'), path.join(contas, 'a', 'b'), path.resolve('/outra')]) {
+        por('HADOUKEN_HOME', h);
+        por('CLAUDE_CONFIG_DIR', c);
+        const d = dirDados();
+        assert.equal(kit.marcaDaRecusa(), d === null ? null : path.join(d, kit.ARQ_RECUSA_MATT), `${h} | ${c}`);
+      }
+    }
+  } finally { por('HADOUKEN_HOME', antes.h); por('CLAUDE_CONFIG_DIR', antes.c); }
 });
 
 test('Matt desligado pelo usuário: nem usa nem recomenda; só noutro escopo ou como skill solta: texto neutro', () => {
