@@ -83,9 +83,45 @@ test('teto: ficam os mais recentes e o corte é dito', () => {
   assert.ok(b.length <= TETO_PEDIDOS, String(b.length));
   assert.match(b, /N59\./);
   assert.doesNotMatch(b, /N0\./);
-  assert.match(b, /\(Os anteriores a \d\d\/\d\d \d\d:\d\d não couberam aqui\.\)/);
+  assert.match(b, /\(Anteriores a \d\d\/\d\d \d\d:\d\d: só regras e pedidos mais longos, encurtados; \d+ não couberam aqui, e um deles pode ter mudado uma regra antiga\.\)/);
   assert.equal(bloco([pedido('x'.repeat(300))], { teto: 200 }), null);
   assert.match(bloco([pedido(`COMECO ${'z'.repeat(5000)} FINAL`)]), /COMECO z+ \[…\] z+ FINAL/);
+});
+
+test('v0.9.4: a regra dita no começo volta, mesmo com muita conversa depois', () => {
+  const regra = 'As somas têm que bater com a planilha, em todas as entregas';
+  const b = bloco([pedido(regra), pedido('Abre o arquivo três'), ...Array.from({ length: 90 }, (_, i) => pedido(`N${i} ${'conversa comprida sobre a tarefa do dia '.repeat(5)}`))]);
+  assert.ok(b.length <= TETO_PEDIDOS, String(b.length));
+  assert.ok(b.includes(regra), b.slice(0, 900));
+  assert.ok(b.indexOf(regra) < b.indexOf('N89'), 'em ordem de data');
+  assert.doesNotMatch(b, /Abre o arquivo três/);
+  // A metade recente continua inteira e sem furo.
+  for (let i = 80; i < 90; i++) assert.match(b, new RegExp(`N${i} `));
+});
+
+test('v0.9.4: a regra no meio de uma mensagem longa e antiga é a parte que fica', () => {
+  const b = bloco([pedido(`${'contexto da tarefa '.repeat(14)}NUNCA apague o banco de produção. ${'mais contexto da tarefa '.repeat(12)}`), ...Array.from({ length: 90 }, (_, i) => pedido(`N${i} ${'conversa comprida sobre a tarefa do dia '.repeat(5)}`))]);
+  assert.match(b, /NUNCA apague o banco de produção/);
+});
+
+test('v0.9.4: senha colada volta omitida, em qualquer lugar do texto; caminho de arquivo volta inteiro', () => {
+  const chave = 'aB3'.repeat(20);
+  const b = bloco([pedido('Primeiro pedido'), pedido(chave), pedido(`a chave é "${chave}" ok`), pedido(`Usa esta: <pasted_content id="x">${chave}</pasted_content>`), pedido('token ghp_abcdefghijklmnopqrstuvwx'), pedido('Segundo pedido')]);
+  assert.match(b, /Primeiro pedido[\s\S]*Segundo pedido/);
+  assert.doesNotMatch(b, /aB3aB3|ghp_|Anteriores a/);
+  assert.equal(b.match(/\[código omitido\]/g).length, 4);
+  for (const c of ['src/components/Checkout2026/PaymentForm.tsx', 'E:\\Projetos\\Relatorios2026\\EntregaFinalDaObra.pdf', 'RelatorioFinalDaEntregaDoCliente2026Rev03.pdf', 'calcularValorTotalDoPedidoComDesconto2']) assert.ok(bloco([pedido(c)]).includes(c), c);
+});
+
+test('v0.9.4: prazo esgotado e falta de espaço aparecem os dois na nota', () => {
+  const linhas = Array.from({ length: 300 }, (_, i) => pedido(`N${i} ${'x '.repeat(100)}`));
+  let n = 0;
+  const agora = Date.now;
+  const base = agora();
+  Date.now = () => base + (n++ > 150 ? 10_000 : 0);
+  let b;
+  try { b = bloco(linhas); } finally { Date.now = agora; }
+  assert.match(b, /\(Os anteriores a .* não foram lidos\. Anteriores a .*não couberam aqui/);
 });
 
 test('linha que atravessa blocos de leitura e linha gigante', () => {

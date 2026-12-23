@@ -20,6 +20,15 @@ const TETO_COLADO_JUNTO = 200;
 const TETO_PERGUNTA = 240;
 // Resposta curta ("Pode", "Sim, publica") só faz sentido com a pergunta.
 const CURTA = 80;
+// Quando nem tudo cabe: metade do espaço fica com os mais recentes, e a outra
+// com o que é antigo e parece regra ou pedido de peso, encurtado. Medido em
+// conversas longas marcadas à parte (spec da v0.9.4 §3).
+const PARTE_RECENTE = 0.5;
+const TETO_ANTIGO = 220;
+const TETO_PERGUNTA_ANTIGA = 120;
+const LONGO = 60;
+// Sem \p: o Node sem ICU não aceita (test/sem-icu.test.js).
+const REGRA = /(?<![a-zà-ÿ])(sempre|nunca|jamais|daqui (pra|para) frente|a partir de agora|de agora em diante|por padr[aã]o|garant[a-zà-ÿ]+|lembr[a-zà-ÿ]+|n[aã]o (pode|podem|quero|fa[cç]a|mex[ae]|use|toque|apague|mude|altere|esque[a-zà-ÿ]+|se esque[a-zà-ÿ]+)|evit[a-zà-ÿ]+|us[ae] s[oó]|tem que|t[eê]m que|precisa[a-zà-ÿ]*|deve[a-zà-ÿ]*|somente|apenas|cuidado|sem [a-zà-ÿ]+r|always|never|from now on|by default|must|make sure|ensure|don['’]?t|do not|avoid|only|remember)(?![a-zà-ÿ])/i;
 const PRAZO_MS = 1500;
 const BLOCO = 4 << 20;
 const LINHA_MAX = 5 << 20;
@@ -41,6 +50,15 @@ const limpar = (s) => s
   .replace(/<(?=\/?\s*system-reminder)/gi, '‹')
   .trim();
 
+// Senha ou chave colada na conversa não volta: a palavra solta e longa que
+// mistura maiúscula, minúscula e números, ou que tem prefixo conhecido de chave.
+// Caminho e nome de arquivo têm barra ou ponto e não casam.
+const PALAVRA = /[^\s"'`<>()[\]{},;]{20,}/g;
+const CHAVE_CONHECIDA = /^(sk-|sk_|pk_|rk_|gh[opsu]_|github_pat_|xox[abp]-|AKIA|AIza|eyJ)/;
+const pareceCodigo = (p) => CHAVE_CONHECIDA.test(p)
+  || (/^[A-Za-z0-9+_=-]{32,}$/.test(p) && /[a-z]/.test(p) && /[A-Z]/.test(p) && (p.match(/\d/g) ?? []).length >= 3);
+const limparTexto = (s) => limpar(s).replace(PALAVRA, (p) => (pareceCodigo(p) ? '[código omitido]' : p));
+
 // Guarda o começo e o fim: a correção costuma vir no fim do pedido.
 function cortar(s, max) {
   if (s.length <= max) return s;
@@ -48,10 +66,18 @@ function cortar(s, max) {
   return `${s.slice(0, max - fim - 5).toWellFormed()} […] ${s.slice(-fim).toWellFormed()}`;
 }
 
+// O pedido antigo encurtado: se a regra está no meio, é ela que fica.
+function cortarNaRegra(s) {
+  const m = s.length > TETO_ANTIGO ? REGRA.exec(s) : null;
+  if (m === null || m.index < TETO_ANTIGO / 2 || m.index > s.length - TETO_ANTIGO / 3) return cortar(s, TETO_ANTIGO);
+  const trecho = s.slice(m.index - 20, m.index + 120);
+  return `${s.slice(0, 65).toWellFormed()} […] ${trecho.toWellFormed()} […]`;
+}
+
 // O texto colado pode ser de terceiros: vai marcado como colado e curto.
 function textoDoPedido(bruto) {
   const colados = [];
-  const proprio = limpar(bruto.replace(/<pasted_content\b[^>]*>([\s\S]*?)<\/pasted_content[^>]*>/g, (_t, dentro) => { colados.push(limpar(dentro)); return ' '; }));
+  const proprio = limparTexto(bruto.replace(/<pasted_content\b[^>]*>([\s\S]*?)<\/pasted_content[^>]*>/g, (_t, dentro) => { colados.push(limparTexto(dentro)); return ' '; }));
   const teto = proprio === '' ? TETO_COLADO : TETO_COLADO_JUNTO;
   return {
     proprio,
@@ -67,13 +93,16 @@ function textoDe(c) {
 
 
 // Uma linha do transcript: { tipo: 'pedido' | 'respostas' | 'pergunta', ... } ou null.
-export function lerLinha(l) {
-  const humano = l.includes(M.humano);
-  const usuario = l.includes(M.usuario);
+// `querPergunta` falso pula o texto do assistente, que só serve para dar sentido
+// a uma resposta curta. A ordem das buscas poupa as linhas grandes de resultado.
+export function lerLinha(l, querPergunta = true) {
+  const curta = l.length <= LINHA_RESPOSTA_MAX;
   const resultado = l.includes(M.resultado);
-  const respostas = resultado && l.length <= LINHA_RESPOSTA_MAX && l.includes(M.respostas);
-  const pedido = !resultado && (humano || usuario || l.includes(M.fila));
-  const pergunta = !usuario && l.length <= LINHA_RESPOSTA_MAX && l.includes(M.assistente) && l.includes(M.texto);
+  if (resultado && !curta) return null;
+  const respostas = resultado && l.includes(M.respostas);
+  const usuario = l.includes(M.usuario);
+  const pedido = !resultado && (usuario || l.includes(M.humano) || l.includes(M.fila));
+  const pergunta = querPergunta && !usuario && curta && l.includes(M.assistente) && l.includes(M.texto);
   if (!pedido && !respostas && !pergunta) return null;
   let j;
   try { j = JSON.parse(l.toString('utf8')); } catch { return null; }
@@ -96,7 +125,7 @@ export function lerLinha(l) {
     const pares = Object.entries(a).filter(([, v]) => typeof v === 'string' && v.trim() !== '').map(([q, v]) => {
       const nota = notas[q]?.notes;
       const r = typeof nota === 'string' && nota.trim() !== '' ? `${v} (nota: ${nota})` : v;
-      return { pergunta: cortar(limpar(q), TETO_PERGUNTA), texto: cortar(limpar(r), TETO_ITEM) };
+      return { pergunta: cortar(limpar(q), TETO_PERGUNTA), texto: cortar(limparTexto(r), TETO_ITEM) };
     });
     return pares.length === 0 ? null : { tipo: 'respostas', quando, pares };
   }
@@ -121,6 +150,7 @@ function deTrasParaFrente(arquivo, limiteMs, fn) {
     let cauda = [];
     let tamanho = 0;
     const entregar = (parte) => {
+      if (Date.now() > limiteMs) return false;
       const total = parte.length + tamanho;
       const linha = total > LINHA_MAX || total < 20 ? null : (cauda.length === 0 ? parte : Buffer.concat([parte, ...cauda]));
       cauda = [];
@@ -157,20 +187,40 @@ function rotuloData(ms) {
 }
 const linhaDe = (i) => `- ${rotuloData(i.quando)}${i.pergunta ? ` | Claude perguntou: "${i.pergunta}" | usuário:` : ' |'} "${i.texto}"`;
 
+const peso = (i) => (REGRA.test(i.texto) ? 2 : 0) + (i.texto.length > LONGO && !i.pergunta ? 1 : 0);
+
+// `itens` vem do mais recente ao mais antigo. Devolve as linhas na mesma ordem,
+// o instante do mais antigo entre os recentes e quantos ficaram de fora.
+export function escolher(itens, espaco) {
+  const linhas = itens.map(linhaDe);
+  const custo = (l) => l.length + 1;
+  if (linhas.reduce((s, l) => s + custo(l), 0) <= espaco) return { linhas, desde: null, fora: 0 };
+  const postas = new Map();
+  let usado = 0;
+  let n = 0;
+  for (; n < itens.length && usado + custo(linhas[n]) <= (n === 0 ? espaco : espaco * PARTE_RECENTE); n++) {
+    usado += custo(linhas[n]);
+    postas.set(n, linhas[n]);
+  }
+  const antigos = itens.map((item, i) => ({ item, i, p: peso(item) })).slice(n).filter((x) => x.p > 0).sort((a, b) => b.p - a.p || a.i - b.i);
+  for (const { item, i } of antigos) {
+    const l = linhaDe({ ...item, texto: cortarNaRegra(item.texto), pergunta: item.pergunta ? cortar(item.pergunta, TETO_PERGUNTA_ANTIGA) : item.pergunta });
+    if (usado + custo(l) > espaco) continue;
+    usado += custo(l);
+    postas.set(i, l);
+  }
+  return { linhas: [...postas].sort((a, b) => a[0] - b[0]).map(([, l]) => l), desde: n > 0 ? itens[n - 1].quando : null, fora: itens.length - postas.size };
+}
+
 // O bloco pronto para o additionalContext, ou null. `teto` já vem descontado
 // do resto da saída do hook.
 export function blocoPedidos({ transcript, teto = TETO_PEDIDOS, prazoMs = PRAZO_MS }) {
   if (typeof transcript !== 'string' || !path.isAbsolute(transcript) || !transcript.endsWith('.jsonl')) return null;
   const max = Math.min(teto, TETO_PEDIDOS);
   const itens = []; // do mais recente ao mais antigo
-  let usado = CABECALHO.length + 80; // a linha do que ficou de fora
   let esperando = null; // resposta curta à procura da pergunta logo antes dela
-  let cheio = false;
   const por = (item) => {
-    const l = linhaDe(item);
-    if (usado + l.length + 1 > max) { cheio = true; return false; }
-    usado += l.length + 1;
-    itens.push({ quando: item.quando, texto: item.texto, linha: l });
+    itens.push(item);
     return true;
   };
   const soltar = (pergunta) => {
@@ -182,7 +232,7 @@ export function blocoPedidos({ transcript, teto = TETO_PEDIDOS, prazoMs = PRAZO_
   let inteiro;
   try {
     inteiro = deTrasParaFrente(transcript, Date.now() + prazoMs, (l) => {
-      const r = lerLinha(l);
+      const r = lerLinha(l, esperando !== null);
       if (r === null) return true;
       if (r.tipo === 'pergunta') return soltar(r.texto);
       // A mensagem enviada durante o trabalho pode aparecer na fila e de novo
@@ -198,13 +248,18 @@ export function blocoPedidos({ transcript, teto = TETO_PEDIDOS, prazoMs = PRAZO_
       if (r.curta) { esperando = r; return true; }
       return por(r);
     });
-    if (!cheio) soltar(null);
+    soltar(null);
   } catch {
     return null;
   }
   if (itens.length === 0) return null;
-  const fora = inteiro && !cheio ? [] : [`(Os anteriores a ${rotuloData(itens.at(-1).quando)} não couberam aqui.)`];
-  return [CABECALHO, ...fora, ...itens.map((i) => i.linha).toReversed()].join('\n');
+  // 300: a linha do que ficou de fora.
+  const { linhas, desde, fora } = escolher(itens, max - CABECALHO.length - 300);
+  if (linhas.length === 0) return null;
+  const notas = [];
+  if (!inteiro) notas.push(`Os anteriores a ${rotuloData(itens.at(-1).quando)} não foram lidos.`);
+  if (fora > 0) notas.push(`Anteriores a ${rotuloData(desde ?? itens[0].quando)}: só regras e pedidos mais longos, encurtados; ${fora} não couberam aqui, e um deles pode ter mudado uma regra antiga.`);
+  return [CABECALHO, ...(notas.length === 0 ? [] : [`(${notas.join(' ')})`]), ...linhas.toReversed()].join('\n');
 }
 
 // stdout do PreCompact: o Claude Code o usa como instrução do resumo

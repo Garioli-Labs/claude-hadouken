@@ -95,10 +95,40 @@ function barrar({ dir, agoraMs, reg, g, perfil, noSubagente, injecao }, { detalh
   reg.anexarEvento(dir, 'negado', detalheNegado, agoraMs);
 }
 
+// Os avisos ao Claude saem juntos, porque a saída é uma só por chamada.
+function avisar(textos, injecao) {
+  const contexto = textos.filter((t) => t !== null).join('\n');
+  if (contexto === '') return;
+  const aviso = { hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: contexto } };
+  if (injecao !== null) aviso.hookSpecificOutput.updatedInput = injecao;
+  emitir(aviso);
+}
+
+// v0.9.4: a trava que vale para este despacho, contada uma vez por disparo em
+// cada sessão. Subagente não recebe nem gasta o aviso da conversa principal. A
+// chave leva o reset da janela, e não a hora do disparo, que é nova a cada
+// chamada quando guarda.json está ilegível.
+async function avisoDeConsumo({ dir, sessionId, agoraMs, g, perfil, noSubagente, msg }) {
+  if (noSubagente) return null;
+  const motivos = g.motivos.filter((mo) => mo.trava !== 'ilegivel' && (GERAIS.has(mo.trava) || perfil.modelo === 'fable'));
+  if (motivos.length === 0 || !(await import('../config/ler.js')).contarConsumoAoClaude(dir)) return null;
+  const { primeiraVez } = await import('../guarda/avisado.js');
+  const novos = motivos.filter((mo) => primeiraVez({ dir, agoraMs, chave: `consumo|${sessionId}|${mo.trava}|${mo.gatilho}|${mo.resets_at}` }));
+  return novos.length === 0 ? null : msg.consumoClaude(novos, agoraMs);
+}
+
+// v0.9.4: A1 sai uma vez a cada 12 h na conversa principal e em cada subagente.
+const REPOUSO_A1_MS = 12 * 3_600_000;
+async function a1Repetido({ entrada, dir, sessionId, agoraMs, noSubagente }) {
+  const { primeiraVez } = await import('../guarda/avisado.js');
+  return !primeiraVez({ dir, agoraMs, prazoMs: REPOUSO_A1_MS, chave: `A1|${sessionId}|${noSubagente ? entrada.agent_id : ''}` });
+}
+
 // Spec roteamento §6: depois das travas e do G5 (foco 2), N1/N2 avisam (ou
 // negam, com negarN1/negarN2) e A1–A3 avisam. A negação não para o turno: o
 // modelo relança com o agente barato. Devolve se negou.
-async function rotear({ entrada, dir, sessionId, agoraMs, agentes, injecao, reg, msg, g, noSubagente, perfilPara }) {
+async function rotear(c) {
+  const { entrada, dir, sessionId, agoraMs, agentes, injecao, reg, msg, g, noSubagente, perfilPara } = c;
   const [{ lerConfigRoteamento }, { avaliarRoteamento }, rot] = await Promise.all([
     import('../roteamento/config.js'), import('../roteamento/regras.js'), import('../roteamento/registro.js'),
   ]);
@@ -107,22 +137,21 @@ async function rotear({ entrada, dir, sessionId, agoraMs, agentes, injecao, reg,
   const prompt = typeof ti.prompt === 'string' ? ti.prompt : '';
   const { config } = lerConfigRoteamento(dir);
   const d = avaliarRoteamento({ perfil, descricao: ti.description, prompt, recentes: rot.despachosRecentes(dir, sessionId, agoraMs), config, liberado: g.cobertura.ativa === true, agoraMs, agentes });
+  const calado = d.regra === 'A1' && await a1Repetido(c);
+  const decisao = calado ? 'passar' : d.decisao;
   // O registro leva o que o Agent vai rodar (com a injeção); as regras veem o
   // que o Claude escreveu (perfil).
   const efetivo = injecao === null ? perfil : perfilPara(injecao);
-  if (perfil.agente !== null) rot.registrarDespacho(dir, { sessao: sessionId, agente: perfil.agente, familia: efetivo.familia, effort: efetivo.effort, regra: d.regra, decisao: d.decisao, em: agoraMs, tamPrompt: Math.min(prompt.length, 1e6), palavras: rot.hashesDePalavras(ti.description) });
+  if (perfil.agente !== null) rot.registrarDespacho(dir, { sessao: sessionId, agente: perfil.agente, familia: efetivo.familia, effort: efetivo.effort, regra: d.regra, decisao, em: agoraMs, tamPrompt: Math.min(prompt.length, 1e6), palavras: rot.hashesDePalavras(ti.description) });
   if (d.decisao === 'negar') {
     const aoClaude = d.regra === 'N1' ? msg.N1_CLAUDE : msg.N2_CLAUDE;
     negar(noSubagente ? msg.N_SUBAGENTE : aoClaude, null);
     reg.anexarEvento(dir, 'roteamento-negado', d.regra, agoraMs);
     return true;
   }
-  if (d.decisao === 'avisar') {
-    const aviso = { hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: msg[d.regra.startsWith('N') ? `${d.regra}_AVISO` : `${d.regra}_CLAUDE`] } };
-    if (injecao !== null) aviso.hookSpecificOutput.updatedInput = injecao;
-    emitir(aviso);
-    reg.anexarEvento(dir, 'roteamento-aviso', d.regra, agoraMs);
-  }
+  const avisa = decisao === 'avisar';
+  avisar([avisa ? msg[d.regra.startsWith('N') ? `${d.regra}_AVISO` : `${d.regra}_CLAUDE`] : null, await avisoDeConsumo(c)], injecao);
+  if (avisa) reg.anexarEvento(dir, 'roteamento-aviso', d.regra, agoraMs);
   return false;
 }
 
@@ -184,7 +213,8 @@ async function avaliarDespacho({ entrada, dir, sessionId, agoraMs, agentes, inje
   }
   // emitirJson roda no máximo uma vez: depois do aviso do roteamento, o resto
   // só grava registros.
-  if (!ehWorkflow && await rotear(c)) return;
+  if (ehWorkflow) avisar([await avisoDeConsumo(c)], injecao);
+  else if (await rotear(c)) return;
   if (perfil.modelo === 'fable') reg.registrarDespachoFable(dir, agoraMs);
   if (perfil.modelo === 'desconhecido') reg.anexarEvento(dir, 'desconhecido', 'modelo', agoraMs);
   else if (perfil.effort === null) reg.anexarEvento(dir, 'desconhecido', 'effort', agoraMs);

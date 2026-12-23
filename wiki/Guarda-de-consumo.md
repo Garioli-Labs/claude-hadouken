@@ -121,7 +121,7 @@ O hadouken confere cada agente lançado pelo Claude e a sessão principal, sem c
 
 - **Avisa (N1):** agente de busca (`Explore`, `hadouken:busca`, `hadouken:varredor`) em Opus ou Fable, ou com effort `xhigh` ou `max`.
 - **Avisa (N2):** `hadouken:busca`, `hadouken:varredor` ou `hadouken:mecanico` com o modelo trocado para Opus ou Fable no despacho.
-- **Avisa (A1 a A3):** agente em Fable ou effort `max` sem o arquivo do agente pedir isso; agente caro com descrição de busca; mais de 5 despachos curtos em 10 minutos.
+- **Avisa (A1 a A3):** agente em Fable ou effort `max` sem o arquivo do agente pedir isso (uma vez a cada 12 h, na conversa e em cada agente); agente caro com descrição de busca; mais de 5 despachos curtos em 10 minutos.
 - **Sugere para a sessão:** `/effort high` quando há sinais de dificuldade; no máximo uma vez a cada 30 minutos. Desde a v0.8.0, nunca sugere baixar modelo nem effort.
 - **Otimizações:** arquivo lido inteiro várias vezes, comando com saída enorme, servidores MCP parados e contexto fixo caro. A sugestão de `/compact` saiu na v0.8.0.
 

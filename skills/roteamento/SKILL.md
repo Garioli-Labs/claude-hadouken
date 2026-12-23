@@ -52,7 +52,7 @@ Decida por despacho pela mesma regra, no parâmetro `effort` do Agent. `max` só
 
 ## Faixa de consumo
 
-O hadouken mostra cota e ritmo só ao usuário, nos avisos e em `/hadouken:consumo` (seção "Limites e ritmo"; o esperado conta só a janela de trabalho, `/hadouken:config janela`). Não mude modelo, effort nem método por causa deles, a não ser que o usuário peça.
+O hadouken mostra a cota e o ritmo só ao usuário, nos avisos e em `/hadouken:consumo` (seção "Limites e ritmo"; o esperado conta só a janela de trabalho, `/hadouken:config janela`). Não mude modelo, effort nem método por causa deles, a não ser que o usuário peça. A exceção é um aviso, uma vez por disparo, no lançamento de um agente quando a cota aperta: o trabalho segue igual, só sem agente dispensável.
 
 ## Linha por despacho
 

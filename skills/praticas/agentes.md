@@ -89,6 +89,12 @@ CC = documentação do Claude Code (code.claude.com/docs). ENG = blog de engenha
 **Porque**: explicação confiante não prova nada, e o texto do raciocínio pode não refletir o que houve.
 **Fonte**: Fowler, Some thoughts on LLMs (28/08/2025); Weng, Why We Think (2025); OWASP, ASI09, p. 33–35.
 
+### Prove a conferência antes do lote
+**Faça**: com uma fonte a seguir (desenho, planilha, tela), escreva a comparação com ela, veja-a reprovar um caso sabidamente errado, faça um item, confira e só então lance o resto. O brief de cada agente leva essa comparação.
+**Se o usuário apontar um erro**: antes de refazer, descubra por que a conferência passou e corrija a conferência; depois rode em tudo o que já foi entregue.
+**Porque**: conferência que mede o fácil (formato, duplicata) dá OK em tudo e o erro se multiplica pelo lote.
+**Fonte**: CC, Best practices, "Give Claude a check to run" e "Run Claude from a script" ("Try it on three files first, see what goes wrong, fix the prompt, then run the rest").
+
 ### Quem é medido não mexe na medida
 **Faça**: o agente não afrouxa teste, regra, linha de base nem permissão na mesma tarefa que eles julgam. Avaliação de desempenho sai de quem não edita o código.
 **Porque**: a saída mais curta para o verde é mudar o juiz.

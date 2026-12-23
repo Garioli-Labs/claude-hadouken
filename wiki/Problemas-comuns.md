@@ -14,6 +14,7 @@ Em `~/.claude/hadouken/` (ou em `HADOUKEN_HOME`), fora de qualquer repositório:
 | `uso-cwd/` | Pasta vazia onde o `claude` da leitura do painel roda. |
 | `painel/` | A extensão do painel montada (`.vsix`), o registro da versão instalada (`instalado.json`) e o da última tentativa (`tentativa.json`). |
 | `alertas.json` | Última faixa anunciada por janela, para não repetir aviso. |
+| `avisado/` | Arquivos vazios que marcam os avisos já dados ao Claude em cada sessão, para saírem uma vez só. Apagados depois de 8 dias. |
 | `projecao.json` | Faixas de projeção já anunciadas em cada sessão, para o aviso de projeção não se repetir (até 256 sessões). Só é criado quando há o que guardar; conteúdo fora do formato vira memória vazia. |
 | `historico.jsonl` | Uma linha por sessão encerrada, com a última leitura dela. |
 | `config.json` | Opcional: repos do GitHub. Você cria e edita. |

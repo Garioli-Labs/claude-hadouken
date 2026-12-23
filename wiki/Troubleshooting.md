@@ -14,6 +14,7 @@ In `~/.claude/hadouken/` (or in `HADOUKEN_HOME`), outside any repository:
 | `uso-cwd/` | Empty folder where the panel's `claude` read runs. |
 | `painel/` | The built panel extension (`.vsix`), the record of the installed version (`instalado.json`) and of the last attempt (`tentativa.json`). |
 | `alertas.json` | Last band announced per window, so no notice repeats. |
+| `avisado/` | Empty files that mark the notices already given to Claude in each session, so each comes only once. Deleted after 8 days. |
 | `projecao.json` | Projection bands already announced in each session, so the projection notice does not repeat (up to 256 sessions). Created only when there is something to keep; content out of format becomes empty memory. |
 | `historico.jsonl` | One line per finished session, with its last reading. |
 | `config.json` | Optional: GitHub repos. You create and edit it. |

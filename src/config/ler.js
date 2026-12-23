@@ -210,6 +210,7 @@ export function configSaude(dir) {
 export const avisarCompactacoes = (dir) => valoresDoDir(dir)['alertas.compactacoes'];
 export const devolverPedidos = (dir) => valoresDoDir(dir)['alertas.pedidos'];
 export const gravarResumoLocal = (dir) => valoresDoDir(dir)['alertas.resumoLocal'];
+export const contarConsumoAoClaude = (dir) => valoresDoDir(dir)['alertas.consumoAoClaude'];
 export const mostrarDicas = (dir) => valoresDoDir(dir)['alertas.dicas'];
 
 // No formato de FAIXAS_PROJECAO (alerta.js). O nome de cada faixa sai do
