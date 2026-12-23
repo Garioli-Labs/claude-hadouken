@@ -544,8 +544,11 @@ function ambienteDoHook(home) {
     HADOUKEN_SETTINGS: path.join(home, 'settings.json'), CLAUDE_CONFIG_DIR: path.join(home, 'claude'),
   };
 }
-function hook(nome, home, entrada) {
-  const r = spawnSync(process.execPath, [path.join(repo, 'src', 'hooks', nome)], { input: JSON.stringify(entrada), env: ambienteDoHook(home), encoding: 'utf8', timeout: 30_000 });
+// relogioMs: performance.now() parado nesse valor, para o resultado não depender
+// da carga da máquina.
+function hook(nome, home, entrada, relogioMs = null) {
+  const relogio = relogioMs === null ? [] : ['--import', `data:text/javascript,performance.now=()=>${relogioMs}`];
+  const r = spawnSync(process.execPath, [...relogio, path.join(repo, 'src', 'hooks', nome)], { input: JSON.stringify(entrada), env: ambienteDoHook(home), encoding: 'utf8', timeout: 30_000 });
   assert.equal(r.status, 0, r.stderr);
   return r.stdout;
 }
@@ -586,7 +589,11 @@ test('R13: ligado, o SessionStart manda o aviso por systemMessage, fora do conte
   assert.match(segunda.systemMessage, /^Aprendizado: /m);
   assert.doesNotMatch(segunda.hookSpecificOutput.additionalContext, /Aprendizado/);
   escreverTelemetria(d, [linhaPedido(Date.now() - 1000)]);
-  assert.equal(hook('session-end.js', d, { session_id: 'sessao-a', hook_event_name: 'SessionEnd', reason: 'exit' }), '');
+  const fim = { session_id: 'sessao-a', hook_event_name: 'SessionEnd', reason: 'exit' };
+  // v0.9.5: perto do 1,5 s que o Claude Code dá, o passo não começa.
+  assert.equal(hook('session-end.js', d, fim, 801), '');
+  assert.equal(pedidos(d, Date.now()), 0);
+  assert.equal(hook('session-end.js', d, fim, 799), '');
   assert.equal(pedidos(d, Date.now()), 1);
 });
 
