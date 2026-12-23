@@ -213,7 +213,7 @@ test('A1: revisor em fable explícito não avisa; implementador em fable avisa; 
   const imp = saida(rodar('guarda-despacho.js', despacho({ subagent_type: 'hadouken:implementador', model: 'fable', prompt: 'x', description: 'y' }), home, { CLAUDE_EFFORT: 'high' }));
   assert.equal(imp.hookSpecificOutput.additionalContext, mensagens.A1_CLAUDE);
 
-  assert.equal(mensagens.A1_CLAUDE, 'hadouken (aviso): despacho em Fable ou effort max fora de hadouken:revisor e hadouken:auditor. É a opção mais cara; costuma compensar em segurança, autenticação, dinheiro, arquitetura e problemas difíceis.');
+  assert.match(mensagens.A1_CLAUDE, /^hadouken \(aviso\): despacho em Fable ou effort max.*os próximos saem em Opus.*vale o pedido dele\.$/);
   assert.doesNotMatch(mensagens.A1_CLAUDE, /revisor-critico|executor/);
 });
 

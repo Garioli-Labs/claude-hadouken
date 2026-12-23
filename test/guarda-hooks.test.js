@@ -440,7 +440,8 @@ test('v0.8.0: por padrão a cota não interrompe despacho, subagente, despacho c
   registrar(home, 's1');
   gravarEstado(home, { u7: 99 });
   gravarModeloSessao(home, 's1', 'claude-fable-5-1', Date.now());
-  semSaida(rodar('guarda-despacho.js', despacho('s1', { subagent_type: 'general-purpose', model: 'sonnet' }), home, { CLAUDE_EFFORT: 'high' }));
+  const passou = rodar('guarda-despacho.js', despacho('s1', { subagent_type: 'general-purpose', model: 'sonnet' }), home, { CLAUDE_EFFORT: 'high' });
+  assert.doesNotMatch(passou.stdout, /permissionDecision|"continue"/);
   semSaida(rodar('guarda-despacho.js', despacho('s1', { subagent_type: 'general-purpose', model: 'sonnet' }, { agent_id: 'a1', agent_type: 'general-purpose' }), home, { CLAUDE_EFFORT: 'high' }));
   const caro = rodar('guarda-despacho.js', despacho('s1', { subagent_type: 'general-purpose' }), home, { CLAUDE_EFFORT: 'max' });
   assert.equal(caro.status, 0, caro.stderr);
@@ -452,6 +453,96 @@ test('v0.8.0: por padrão a cota não interrompe despacho, subagente, despacho c
   // A trava continua gravada para a barra; nada foi perguntado nem negado.
   assert.equal(eventos(home, 'disparo').length, 1);
   for (const tipo of ['perguntado', 'negado', 'prompt-bloqueado', 'troca-bloqueada', 'erro']) assert.equal(eventos(home, tipo).length, 0, tipo);
+});
+
+test('v0.9.4: a cota que aperta é contada ao Claude uma vez por disparo em cada sessão, sem negar nada', () => {
+  const home = novoHome();
+  fs.rmSync(path.join(home, 'config.json'));
+  for (const id of ['s1', 's2']) registrar(home, id);
+  gravarEstado(home, { u7: 99 });
+  const env = { CLAUDE_EFFORT: 'high' };
+  const lancar = (id, extra = {}, ti = { subagent_type: 'general-purpose', model: 'sonnet' }) => rodar('guarda-despacho.js', { ...despacho(id, ti), ...extra }, home, env);
+  // O subagente não recebe nem gasta o aviso da conversa principal.
+  semSaida(lancar('s1', { agent_id: 'a1' }));
+  const s = saida(lancar('s1')).hookSpecificOutput;
+  assert.deepEqual(Object.keys(s).sort(), ['additionalContext', 'hookEventName']);
+  assert.match(s.additionalContext, /7d em 99%.*mesmo modelo, effort e conferência/s);
+  semSaida(lancar('s1'));
+  assert.match(saida(lancar('s2', { tool_name: 'Workflow' }, { script: 'x' })).hookSpecificOutput.additionalContext, /7d em 99%/);
+  semSaida(lancar('s2', { tool_name: 'Workflow' }, { script: 'x' }));
+});
+
+test('v0.9.4: aviso de consumo junto do aviso de roteamento e do effort da config; desligado, cala', () => {
+  const home = novoHome();
+  registrar(home, 's1');
+  gravarEstado(home, { u7: 99 });
+  const cfg = (alertas) => fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ alertas, agentes: { implementador: { effort: 'max' } } }));
+  cfg({ consumoAoClaude: false });
+  const ti = { subagent_type: 'hadouken:implementador', prompt: 'p', description: 'd' };
+  const mudo = saida(rodar('guarda-despacho.js', despacho('s1', ti), home)).hookSpecificOutput;
+  assert.equal(mudo.updatedInput.effort, 'max');
+  assert.doesNotMatch(mudo.additionalContext ?? '', /7d em/);
+  cfg({});
+  const s = saida(rodar('guarda-despacho.js', despacho('s1', { ...ti, model: 'fable' }), home)).hookSpecificOutput;
+  assert.match(s.additionalContext, /opção mais cara[\s\S]*7d em 99%/);
+  assert.equal(s.updatedInput.effort, 'max');
+});
+
+test('v0.9.4: a trava só do Fable é contada no despacho em Fable, e não nos outros', () => {
+  const home = novoHome();
+  fs.rmSync(path.join(home, 'config.json'));
+  registrar(home, 's1');
+  gravarEstado(home);
+  const lancar = (model) => rodar('guarda-despacho.js', despacho('s1', { subagent_type: 'general-purpose', model }), home, { CLAUDE_EFFORT: 'high' });
+  for (let i = 4; i >= 1; i--) registrarDespachoFable(home, Date.now() - i * 10 * 60_000);
+  semSaida(lancar('sonnet'));
+  assert.match(saida(lancar('fable')).hookSpecificOutput.additionalContext, /4 despachos Fable em 5 h.*mesmo modelo, effort/s);
+  semSaida(lancar('fable'));
+});
+
+test('v0.9.4: subagente em Fable não gasta o aviso da conversa principal', () => {
+  const home = novoHome();
+  fs.rmSync(path.join(home, 'config.json'));
+  registrar(home, 's1');
+  gravarEstado(home);
+  const lancar = (extra) => saida(rodar('guarda-despacho.js', despacho('s1', { subagent_type: 'general-purpose', model: 'fable' }, extra), home, { CLAUDE_EFFORT: 'high' }));
+  assert.match(lancar({ agent_id: 'a1' }).hookSpecificOutput.additionalContext, /opção mais cara/);
+  assert.match(lancar({}).hookSpecificOutput.additionalContext, /opção mais cara/);
+});
+
+test('v0.9.4: com guarda.json ilegível o aviso de consumo também sai uma vez; a negação do roteamento não o gasta', () => {
+  const home = novoHome();
+  registrar(home, 's1');
+  gravarEstado(home, { u7: 99 });
+  fs.writeFileSync(path.join(home, 'guarda.json'), '{{{');
+  const cfg = (roteamento) => fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ roteamento }));
+  cfg({ negarN1: true });
+  assert.equal(saida(rodar('guarda-despacho.js', despacho('s1', { subagent_type: 'Explore', model: 'opus' }), home)).hookSpecificOutput.permissionDecision, 'deny');
+  cfg({});
+  const lancar = () => rodar('guarda-despacho.js', despacho('s1', { subagent_type: 'general-purpose', model: 'sonnet' }), home, { CLAUDE_EFFORT: 'high' });
+  const texto = saida(lancar()).hookSpecificOutput.additionalContext;
+  assert.match(texto, /7d em 99%/);
+  assert.doesNotMatch(texto, /ileg/);
+  semSaida(lancar());
+  semSaida(lancar());
+});
+
+test('v0.9.4: o aviso de Fable sai uma vez por sessão, e todo despacho segue registrado', () => {
+  const home = novoHome();
+  fs.rmSync(path.join(home, 'config.json'));
+  for (const id of ['s1', 's2']) registrar(home, id);
+  gravarEstado(home);
+  const lancar = (id) => rodar('guarda-despacho.js', despacho(id, { subagent_type: 'general-purpose', model: 'fable' }), home, { CLAUDE_EFFORT: 'high' });
+  assert.match(saida(lancar('s1')).hookSpecificOutput.additionalContext, /opção mais cara/);
+  semSaida(lancar('s1'));
+  assert.match(saida(lancar('s2')).hookSpecificOutput.additionalContext, /opção mais cara/);
+  const { despachos } = JSON.parse(fs.readFileSync(path.join(home, 'roteamento.json'), 'utf8'));
+  assert.deepEqual(despachos.map((d) => `${d.regra} ${d.decisao}`), ['A1 avisar', 'A1 passar', 'A1 avisar']);
+  // Passadas 12 h, avisa de novo.
+  const pasta = path.join(home, 'avisado');
+  const antes = (Date.now() - 13 * 3_600_000) / 1000;
+  for (const nome of fs.readdirSync(pasta)) fs.utimesSync(path.join(pasta, nome), antes, antes);
+  assert.match(saida(lancar('s1')).hookSpecificOutput.additionalContext, /opção mais cara/);
 });
 
 test('PostModelSwitch grava o modelo; nome estranho vira rótulo', () => {

@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { registrarSessao } from '../src/ativas.js';
-import { blocoPedidos, INSTRUCAO_RESUMO, TETO_PEDIDOS } from '../src/saude/pedidos.js';
+import { blocoPedidos, INSTRUCAO_RESUMO, prazoDaLeitura, TETO_PEDIDOS } from '../src/saude/pedidos.js';
 
 // Spec v0.8.0 §6, fatia 7: os pedidos do usuário depois de cada resumo.
 
@@ -83,9 +83,81 @@ test('teto: ficam os mais recentes e o corte é dito', () => {
   assert.ok(b.length <= TETO_PEDIDOS, String(b.length));
   assert.match(b, /N59\./);
   assert.doesNotMatch(b, /N0\./);
-  assert.match(b, /\(Os anteriores a \d\d\/\d\d \d\d:\d\d não couberam aqui\.\)/);
+  assert.match(b, /\(Anteriores a \d\d\/\d\d \d\d:\d\d: só regras e pedidos mais longos, encurtados; \d+ não couberam aqui, e um deles pode ter mudado uma regra antiga\.\)/);
   assert.equal(bloco([pedido('x'.repeat(300))], { teto: 200 }), null);
   assert.match(bloco([pedido(`COMECO ${'z'.repeat(5000)} FINAL`)]), /COMECO z+ \[…\] z+ FINAL/);
+});
+
+test('v0.9.4: a regra dita no começo volta, mesmo com muita conversa depois', () => {
+  const regra = 'As somas têm que bater com a planilha, em todas as entregas';
+  const b = bloco([pedido(regra), pedido('Abre o arquivo três'), ...Array.from({ length: 90 }, (_, i) => pedido(`N${i} ${'conversa comprida sobre a tarefa do dia '.repeat(5)}`))]);
+  assert.ok(b.length <= TETO_PEDIDOS, String(b.length));
+  assert.ok(b.includes(regra), b.slice(0, 900));
+  assert.ok(b.indexOf(regra) < b.indexOf('N89'), 'em ordem de data');
+  assert.doesNotMatch(b, /Abre o arquivo três/);
+  // A metade recente continua inteira e sem furo.
+  for (let i = 80; i < 90; i++) assert.match(b, new RegExp(`N${i} `));
+});
+
+test('v0.9.4: a regra no meio de uma mensagem longa e antiga é a parte que fica', () => {
+  const b = bloco([pedido(`${'contexto da tarefa '.repeat(14)}NUNCA apague o banco de produção. ${'mais contexto da tarefa '.repeat(12)}`), ...Array.from({ length: 90 }, (_, i) => pedido(`N${i} ${'conversa comprida sobre a tarefa do dia '.repeat(5)}`))]);
+  assert.match(b, /NUNCA apague o banco de produção/);
+});
+
+test('v0.9.4: senha colada volta omitida, em qualquer lugar do texto; caminho de arquivo volta inteiro', () => {
+  const chave = 'aB3'.repeat(20);
+  const b = bloco([pedido('Primeiro pedido'), pedido(chave), pedido(`a chave é "${chave}" ok`), pedido(`Usa esta: <pasted_content id="x">${chave}</pasted_content>`), pedido('token ghp_abcdefghijklmnopqrstuvwx'), pedido('Segundo pedido')]);
+  assert.match(b, /Primeiro pedido[\s\S]*Segundo pedido/);
+  assert.doesNotMatch(b, /aB3aB3|ghp_|Anteriores a/);
+  assert.equal(b.match(/\[código omitido\]/g).length, 4);
+  for (const c of ['src/components/Checkout2026/PaymentForm.tsx', 'E:\\Projetos\\Relatorios2026\\EntregaFinalDaObra.pdf', 'RelatorioFinalDaEntregaDoCliente2026Rev03.pdf', 'calcularValorTotalDoPedidoComDesconto2']) assert.ok(bloco([pedido(c)]).includes(c), c);
+});
+
+const conversa = (n) => Array.from({ length: n }, (_, i) => pedido(`N${i} ${'conversa comprida sobre a tarefa do dia '.repeat(5)}`));
+
+test('v0.9.4: dos antigos, a regra vem antes do pedido longo, em ordem de data, e a conta do que falta fecha', () => {
+  const longo = 'Monta o relatório de vendas do trimestre com as três filiais e o gráfico por mês';
+  const linhas = [pedido('Nunca publique sem teste'), pedido(longo), pedido('Sempre em português'), resposta({ 'Qual destas opções de layout você prefere para a primeira página do relatório?': 'A segunda opção, com o gráfico em cima e a tabela embaixo dele' }), ...conversa(90)];
+  const b = bloco(linhas);
+  const i = ['Nunca publique', 'Sempre em português', 'N89'].map((x) => b.indexOf(x));
+  assert.ok(i[0] > 0 && i[0] < i[1] && i[1] < i[2], b.slice(0, 1200));
+  // A resposta a uma opção, sem regra, não disputa o espaço dos antigos.
+  assert.doesNotMatch(b, /A segunda opção/);
+  const voltaram = b.split('\n').filter((l) => l.startsWith('- ')).length;
+  assert.equal(voltaram + Number(/; (\d+) não couberam/.exec(b)[1]), linhas.length);
+  // Pedido antigo e longo, sem palavra de regra, também volta quando há espaço.
+  const curtas = Array.from({ length: 250 }, (_, k) => pedido(`Ajuste ${k} na tela de vendas de hoje`));
+  const c = bloco([...linhas.slice(0, 4), ...curtas]);
+  assert.ok(c.includes(longo));
+  assert.doesNotMatch(c, /A segunda opção/);
+  const j = ['Nunca publique', longo, 'Sempre em português', 'Ajuste 249'].map((x) => c.indexOf(x));
+  assert.deepEqual(j, [...j].sort((x, y) => x - y));
+});
+
+test('v0.9.4: se tudo cabe, mensagem curta e antiga também volta; a mais recente cabe mesmo passando da metade', () => {
+  const b = bloco([pedido('Azul'), ...conversa(20)]);
+  assert.match(b, /"Azul"/);
+  assert.match(bloco([...Array.from({ length: 30 }, (_, i) => pedido(`Azul ${i}`)), pedido('z'.repeat(400))], { teto: 1200 }), /z{400}/);
+});
+
+test('v0.9.4: chave na resposta às opções volta omitida; hash de commit volta', () => {
+  assert.match(bloco([resposta({ 'Qual chave?': 'aB3'.repeat(20) })]), /usuário: "\[código omitido\]"/);
+  assert.match(bloco([pedido('Volta para 3f786850e387550fdab836ed7e6dc881de23001b')]), /3f786850e387550fdab836ed7e6dc881de23001b/);
+});
+
+test('v0.9.4: a leitura usa só o tempo que sobra do gancho', () => {
+  assert.deepEqual([100, 1500, 2000, 2900, 9000].map(prazoDaLeitura), [1500, 1500, 1000, 200, 200]);
+});
+
+test('v0.9.4: prazo esgotado e falta de espaço aparecem os dois na nota', () => {
+  const linhas = Array.from({ length: 300 }, (_, i) => pedido(`N${i} ${'x '.repeat(100)}`));
+  let n = 0;
+  const agora = Date.now;
+  const base = agora();
+  Date.now = () => base + (n++ > 150 ? 10_000 : 0);
+  let b;
+  try { b = bloco(linhas); } finally { Date.now = agora; }
+  assert.match(b, /\(Os anteriores a .* não foram lidos\. Anteriores a .*não couberam aqui/);
 });
 
 test('linha que atravessa blocos de leitura e linha gigante', () => {

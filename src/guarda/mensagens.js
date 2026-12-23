@@ -89,7 +89,12 @@ export const N_SUBAGENTE = 'hadouken: despacho negado pelo roteamento (modelo ou
 // "Add context for Claude"); quem escolhe o modelo é o Claude, pela tarefa.
 export const N1_AVISO = 'hadouken (aviso): este despacho de busca usa Opus/Fable ou effort alto; o padrão da paleta para busca é Haiku. O despacho seguiu: numa busca difícil, o modelo maior se justifica.';
 export const N2_AVISO = 'hadouken (aviso): este agente foi feito para trabalho simples e recebeu Opus/Fable. O despacho seguiu; hadouken:implementador e hadouken:revisor têm instruções para tarefas que pedem mais.';
-export const A1_CLAUDE = 'hadouken (aviso): despacho em Fable ou effort max fora de hadouken:revisor e hadouken:auditor. É a opção mais cara; costuma compensar em segurança, autenticação, dinheiro, arquitetura e problemas difíceis.';
+// v0.9.4: uma vez por conversa a cada 12 h, e com o que fazer. O texto antigo
+// ("costuma compensar em problemas difíceis") servia de licença e se repetia.
+export const A1_CLAUDE = 'hadouken (aviso): despacho em Fable ou effort max, a opção mais cara. O que a justifica é a tarefa de cada agente (segurança, autenticação, dinheiro, arquitetura, ou algo que o Opus já errou), não o lote; sem esse motivo, os próximos saem em Opus. Se o usuário pediu Fable, vale o pedido dele.';
+// v0.9.4: a proteção de consumo disparou; o Claude fica sabendo uma vez por
+// disparo em cada sessão. Só informa: nada é negado.
+export const consumoClaude = (motivos, agoraMs) => `hadouken (aviso): ${textoMotivos(motivos, agoraMs)}. O trabalho segue, com o mesmo modelo, effort e conferência. Daqui em diante, lance só os agentes de que a entrega precisa e evite refazer em lote o que ainda não foi conferido num primeiro.`;
 export const A2_CLAUDE = 'hadouken (aviso): parece busca em Opus/Fable; hadouken:busca (Haiku) costuma bastar para busca simples.';
 export const A3_CLAUDE = 'hadouken (aviso): mais de 5 despachos curtos em 10 min; cada agente recomeça sem o contexto da conversa.';
 // P5 estendida (Task 0 da parte 2): os settings do usuário e o próprio

@@ -8,7 +8,9 @@ Since v0.9.0, hadouken helps Claude write better code and shows you why it did t
 
 Every conversation starts with a short index of engineering practices: scope, tests, repetition, design, failure, security and reporting. Agents that change or review code get an even shorter version. You do not need to call anything.
 
-The index is about 1,800 characters in the conversation and 540 in each agent. Search and research agents do not get it, to save tokens.
+The index is about 2,000 characters in the conversation and 600 in each agent. Search and research agents do not get it, to save tokens.
+
+**The "Done" line (v0.9.4)** says that, if you gave a source to follow (drawing, spreadsheet, screen), done means matching it, and that each agent gets that comparison. It was measured on a test project: 4 areas that differed from the drawing, a check that only looked at the format, and one agent per area, with Sonnet in charge. Without the line, 1 of the 4 areas was right in all 4 runs. With it, all 4 were right in all 4 runs, at about twice the cost, because the missing work was now done. Opus already got it right without the line. A narrow edit stayed narrow in 6 of 6 runs. It is a single scenario and few runs: it reduces the error, it does not remove it.
 
 The detail lives in the `hadouken:praticas` skill, which Claude opens only when a decision calls for it. It has five topics: tests, code, design, delivery and AI agents. Each practice gives the reason, when not to use it and the source, with page or chapter. When two authors disagree, the catalogue says which one applies in each case.
 

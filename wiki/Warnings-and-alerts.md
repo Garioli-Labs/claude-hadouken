@@ -4,7 +4,7 @@
 
 ## Usage notices
 
-The bar, the panel and the notices are for you. Since v0.8.0, no quota or pace notice enters Claude's context: it does not change model, effort or working method because of usage. Saving is your call, when you ask for it.
+The bar, the panel and the notices are for you. Since v0.8.0, they do not enter Claude's context, with one exception: [quota running tight](#quota-running-tight-told-to-claude-v094). It does not change model, effort or working method because of usage. Saving is your call, when you ask for it.
 
 When a window changes band, the plugin shows **you one short line**, on your next prompt. At the start of every session, you also see the current usage in one line. And when, at the current pace, a window is going to hit 100 % before its reset, you get a projection notice.
 
@@ -144,7 +144,11 @@ At session start, if something goes wrong with the plugin itself, you get one mo
 
 ### Your requests after a summary (v0.8.0)
 
-When Claude Code summarises the conversation to fit the context, details can get lost. After each summary, hadouken rereads the conversation on your disk and gives Claude back your requests and answers, in your own words, newest first, up to 8,000 characters. Older ones may be left out, and the text says so when that happens. The plugin writes and sends nothing. This is the only hadouken feature that puts conversation text into the context. To turn it off: `/hadouken:config alertas.pedidos desliga`.
+When Claude Code summarises the conversation to fit the context, details can get lost. After each summary, hadouken rereads the conversation on your disk and gives Claude back your requests and answers, in your own words, up to 8,000 characters. If they do not all fit (v0.9.4), half the space goes to the most recent ones and the other half to what you said earlier that looks like a rule ("always", "never", "must") or a longer request, shortened. The text counts what was left out and says an old rule may have been changed later. In a huge conversation, above some 200 MB, the beginning may not be read in time, and the text says so. What looks like a password or key comes back as "[código omitido]" (code omitted); it is recognised by its format and can miss, so avoid pasting passwords in the conversation. The plugin writes and sends nothing. This is the only hadouken feature that puts conversation text into the context. To turn it off: `/hadouken:config alertas.pedidos desliga`.
+
+### Quota running tight, told to Claude (v0.9.4)
+
+When the usage guard triggers, Claude is told too, once per trigger in each session, when it launches an agent. The notice stops nothing and asks nothing, and it keeps the same model, effort and checking: it only drops agents that are not needed. To turn it off: `/hadouken:config alertas.consumoAoClaude desliga`.
 
 ### Best practice tips (v0.8.0)
 

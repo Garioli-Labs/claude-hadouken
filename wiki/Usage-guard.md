@@ -123,7 +123,7 @@ hadouken checks every agent Claude launches, and the main session, without calli
 
 - **Warns (N1):** a search agent (`Explore`, `hadouken:busca`, `hadouken:varredor`) on Opus or Fable, or with effort `xhigh` or `max`.
 - **Warns (N2):** `hadouken:busca`, `hadouken:varredor` or `hadouken:mecanico` with the model switched to Opus or Fable at dispatch.
-- **Warns (A1 to A3):** an agent on Fable or effort `max` when the agent file does not ask for it; an expensive agent with a search description; more than 5 short dispatches in 10 minutes.
+- **Warns (A1 to A3):** an agent on Fable or effort `max` when the agent file does not ask for it (once every 12 h, in the conversation and in each agent); an expensive agent with a search description; more than 5 short dispatches in 10 minutes.
 - **Suggests for the session:** `/effort high` when there are signs of difficulty; at most once every 30 minutes. Since v0.8.0, it never suggests a smaller model or lower effort.
 - **Optimizations:** a file read in full several times, a command with huge output, idle MCP servers and expensive fixed context. The `/compact` suggestion was removed in v0.8.0.
 

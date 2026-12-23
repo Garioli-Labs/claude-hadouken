@@ -4,7 +4,7 @@
 
 ## Os avisos de consumo
 
-A barra, o painel e os avisos são para você. Desde a v0.8.0, nenhum aviso de cota ou de ritmo entra no contexto do Claude: ele não muda modelo, effort nem método de trabalho por causa do consumo. Quem decide poupar é você, pedindo.
+A barra, o painel e os avisos são para você. Desde a v0.8.0, eles não entram no contexto do Claude, com uma exceção: [a cota apertando](#a-cota-apertando-contada-ao-claude-v094). Ele não muda modelo, effort nem método de trabalho por causa do consumo. Quem decide poupar é você, pedindo.
 
 Quando uma janela muda de faixa, o plugin mostra **uma linha curta a você**, no seu próximo prompt. No início de cada sessão, você também vê o consumo atual numa linha. E quando, no ritmo atual, uma janela vai chegar a 100 % antes do reset, sai um aviso de projeção.
 
@@ -142,7 +142,11 @@ No início da sessão, se algo der errado com o próprio plugin, você recebe ma
 
 ### Seus pedidos depois de um resumo (v0.8.0)
 
-Quando o Claude Code resume a conversa para caber no contexto, detalhes podem se perder. Depois de cada resumo, o hadouken relê a conversa no seu disco e devolve ao Claude os seus pedidos e as suas respostas, com as suas palavras, dos mais recentes para trás, até 8 mil letras. Os mais antigos podem ficar de fora, e o texto avisa quando isso acontece. Nada é gravado nem enviado pelo plugin. Esse é o único recurso do hadouken que põe texto da conversa no contexto. Para desligar: `/hadouken:config alertas.pedidos desliga`.
+Quando o Claude Code resume a conversa para caber no contexto, detalhes podem se perder. Depois de cada resumo, o hadouken relê a conversa no seu disco e devolve ao Claude os seus pedidos e as suas respostas, com as suas palavras, até 8 mil letras. Se não couber tudo (v0.9.4), metade do espaço fica com os mais recentes e a outra metade com o que você disse antes e parece regra ("sempre", "nunca", "tem que") ou pedido mais longo, encurtado. O texto conta o que ficou de fora e avisa que uma regra antiga pode ter sido mudada depois. Numa conversa enorme, acima de uns 200 MB, o começo pode não ser lido a tempo, e o texto diz isso. O que tem cara de senha ou chave volta como "[código omitido]"; o reconhecimento é por formato e pode falhar, então evite colar senhas na conversa. Nada é gravado nem enviado pelo plugin. Esse é o único recurso do hadouken que põe texto da conversa no contexto. Para desligar: `/hadouken:config alertas.pedidos desliga`.
+
+### A cota apertando, contada ao Claude (v0.9.4)
+
+Quando a proteção de consumo dispara, o Claude também fica sabendo, uma vez por disparo em cada sessão, na hora em que lança um agente. O aviso não para nem pergunta nada, e pede o mesmo modelo, o mesmo effort e a mesma conferência: só dispensa agente que não faz falta. Para desligar: `/hadouken:config alertas.consumoAoClaude desliga`.
 
 ### Dicas de boas práticas (v0.8.0)
 

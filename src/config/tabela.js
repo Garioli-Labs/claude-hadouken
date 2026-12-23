@@ -54,6 +54,8 @@ export const ITENS = Object.freeze([
   booleano('alertas.compactacoes', ['alertas', 'compactacoes'], 'alertas', 'Avisar compactações repetidas', true),
   // v0.8.0, fatia 7: os pedidos do usuário de volta ao Claude depois do resumo.
   booleano('alertas.pedidos', ['alertas', 'pedidos'], 'alertas', 'Devolver seus pedidos após cada resumo', true),
+  // v0.9.4: a proteção de consumo contada também ao Claude, sem parar nada.
+  booleano('alertas.consumoAoClaude', ['alertas', 'consumoAoClaude'], 'alertas', 'Contar ao Claude quando a cota aperta', true),
   // v0.8.0, fatia 9: boas práticas, uma linha por sessão, só ao usuário.
   booleano('alertas.dicas', ['alertas', 'dicas'], 'alertas', 'Mostrar dicas de boas práticas', true),
   // v0.9.3: resumo.json para outro programa desta máquina (resumo-local.js).
