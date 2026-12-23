@@ -453,6 +453,18 @@ test('§3.3 (ruling I2): o SessionEnd para o Collector antes do passo', () => {
   assert.equal(pedidos(d, AGORA), 1, 'e o passo rodou depois');
 });
 
+test('v0.9.5: sem tempo no fim da sessão, o passo fica para o próximo início, que não perde nada', () => {
+  const d = novoDir();
+  gravarPid(d, AGORA - H);
+  escreverTelemetria(d, [linhaPedido(AGORA - 1000)]);
+  const c = coletorFalso();
+  depoisDoFim({ dir: d, sessionId: 'saindo', agoraMs: AGORA, opcoesColetor: c.opcoes, daTempo: () => false });
+  assert.ok(c.chamadas.includes('taskkill.exe /pid 4242 /t /f'), 'o Collector para mesmo assim');
+  assert.ok(!fs.existsSync(caminhos(d).aprendizado), 'o passo não começa');
+  depoisDoInicio({ dir: d, sessionId: 'nova', source: 'startup', agoraMs: AGORA + 1000, opcoesColetor: coletorFalso().opcoes });
+  assert.equal(pedidos(d, AGORA + 1000), 1);
+});
+
 test('§3.3 (ruling I2): parar com erro no SessionEnd vira o evento parar-falhou e o passo roda', () => {
   const d = novoDir();
   gravarPid(d, AGORA - H);

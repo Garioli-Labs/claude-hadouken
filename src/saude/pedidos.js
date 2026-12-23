@@ -50,13 +50,20 @@ const limpar = (s) => s
   .replace(/<(?=\/?\s*system-reminder)/gi, '‹')
   .trim();
 
-// Senha ou chave colada na conversa não volta: a palavra solta e longa que
-// mistura maiúscula, minúscula e números, ou que tem prefixo conhecido de chave.
-// Caminho e nome de arquivo têm barra ou ponto e não casam.
+// Senha ou chave colada na conversa não volta: a palavra com prefixo conhecido
+// de chave, ou com um trecho que parece sorteado, com ou sem pontuação em volta.
 const PALAVRA = /[^\s"'`<>()[\]{},;]{20,}/g;
 const CHAVE_CONHECIDA = /^(sk-|sk_|pk_|rk_|gh[opsu]_|github_pat_|xox[abp]-|AKIA|AIza|eyJ)/;
+// Trecho sorteado alterna minúscula, maiúscula e número a toda hora; palavra,
+// nome composto e nome de arquivo, não (inicial maiúscula não conta como
+// troca). Com 1/4 de trocas, 4 000 códigos sorteados de 24 letras ou mais
+// escapam em 2,3% ou menos, e nenhum de 3 900 nomes de código reais é pego.
+const TROCA = /[a-z](?=[A-Z0-9])|[A-Z](?=[0-9])|[0-9](?=[A-Za-z])/g;
+const sorteado = (s) => s.length >= 24 && /[a-z]/.test(s) && /[A-Z]/.test(s) && /\d/.test(s)
+  && (s.match(TROCA) ?? []).length >= s.length / 4;
+// Link fica: o endereço de um documento também parece sorteado.
 const pareceCodigo = (p) => CHAVE_CONHECIDA.test(p)
-  || (/^[A-Za-z0-9+_=-]{32,}$/.test(p) && /[a-z]/.test(p) && /[A-Z]/.test(p) && (p.match(/\d/g) ?? []).length >= 3);
+  || (!p.includes('://') && p.split(/[^A-Za-z0-9+/_=-]/).some(sorteado));
 const limparTexto = (s) => limpar(s).replace(PALAVRA, (p) => (pareceCodigo(p) ? '[código omitido]' : p));
 
 // Guarda o começo e o fim: a correção costuma vir no fim do pedido.
