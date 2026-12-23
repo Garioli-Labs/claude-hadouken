@@ -69,7 +69,7 @@ function cortar(s, max) {
 // O pedido antigo encurtado: se a regra está no meio, é ela que fica.
 function cortarNaRegra(s) {
   const m = s.length > TETO_ANTIGO ? REGRA.exec(s) : null;
-  if (m === null || m.index < TETO_ANTIGO / 2 || m.index > s.length - TETO_ANTIGO / 3) return cortar(s, TETO_ANTIGO);
+  if (m === null || m.index < TETO_ANTIGO / 2) return cortar(s, TETO_ANTIGO);
   const trecho = s.slice(m.index - 20, m.index + 120);
   return `${s.slice(0, 65).toWellFormed()} […] ${trecho.toWellFormed()} […]`;
 }

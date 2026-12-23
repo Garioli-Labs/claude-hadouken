@@ -113,6 +113,38 @@ test('v0.9.4: senha colada volta omitida, em qualquer lugar do texto; caminho de
   for (const c of ['src/components/Checkout2026/PaymentForm.tsx', 'E:\\Projetos\\Relatorios2026\\EntregaFinalDaObra.pdf', 'RelatorioFinalDaEntregaDoCliente2026Rev03.pdf', 'calcularValorTotalDoPedidoComDesconto2']) assert.ok(bloco([pedido(c)]).includes(c), c);
 });
 
+const conversa = (n) => Array.from({ length: n }, (_, i) => pedido(`N${i} ${'conversa comprida sobre a tarefa do dia '.repeat(5)}`));
+
+test('v0.9.4: dos antigos, a regra vem antes do pedido longo, em ordem de data, e a conta do que falta fecha', () => {
+  const longo = 'Monta o relatório de vendas do trimestre com as três filiais e o gráfico por mês';
+  const linhas = [pedido('Nunca publique sem teste'), pedido(longo), pedido('Sempre em português'), resposta({ 'Qual destas opções de layout você prefere para a primeira página do relatório?': 'A segunda opção, com o gráfico em cima e a tabela embaixo dele' }), ...conversa(90)];
+  const b = bloco(linhas);
+  const i = ['Nunca publique', 'Sempre em português', 'N89'].map((x) => b.indexOf(x));
+  assert.ok(i[0] > 0 && i[0] < i[1] && i[1] < i[2], b.slice(0, 1200));
+  // A resposta a uma opção, sem regra, não disputa o espaço dos antigos.
+  assert.doesNotMatch(b, /A segunda opção/);
+  const voltaram = b.split('\n').filter((l) => l.startsWith('- ')).length;
+  assert.equal(voltaram + Number(/; (\d+) não couberam/.exec(b)[1]), linhas.length);
+  // Pedido antigo e longo, sem palavra de regra, também volta quando há espaço.
+  const curtas = Array.from({ length: 250 }, (_, k) => pedido(`Ajuste ${k} na tela de vendas de hoje`));
+  const c = bloco([...linhas.slice(0, 4), ...curtas]);
+  assert.ok(c.includes(longo));
+  assert.doesNotMatch(c, /A segunda opção/);
+  const j = ['Nunca publique', longo, 'Sempre em português', 'Ajuste 249'].map((x) => c.indexOf(x));
+  assert.deepEqual(j, [...j].sort((x, y) => x - y));
+});
+
+test('v0.9.4: se tudo cabe, mensagem curta e antiga também volta; a mais recente cabe mesmo passando da metade', () => {
+  const b = bloco([pedido('Azul'), ...conversa(20)]);
+  assert.match(b, /"Azul"/);
+  assert.match(bloco([...Array.from({ length: 30 }, (_, i) => pedido(`Azul ${i}`)), pedido('z'.repeat(400))], { teto: 1200 }), /z{400}/);
+});
+
+test('v0.9.4: chave na resposta às opções volta omitida; hash de commit volta', () => {
+  assert.match(bloco([resposta({ 'Qual chave?': 'aB3'.repeat(20) })]), /usuário: "\[código omitido\]"/);
+  assert.match(bloco([pedido('Volta para 3f786850e387550fdab836ed7e6dc881de23001b')]), /3f786850e387550fdab836ed7e6dc881de23001b/);
+});
+
 test('v0.9.4: prazo esgotado e falta de espaço aparecem os dois na nota', () => {
   const linhas = Array.from({ length: 300 }, (_, i) => pedido(`N${i} ${'x '.repeat(100)}`));
   let n = 0;
