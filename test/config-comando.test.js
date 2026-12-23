@@ -676,7 +676,7 @@ test('consumo: qualquer ação digitada do /hadouken:config antepõe a linha à 
   }
 });
 
-// Resíduo declarado (SECURITY.md S11 e R1): sem mods (Claude Code abaixo da 2.1.286) o hook só tem o
+// Resíduo declarado (SECURITY.md S11 e R1): sem mods (Claude Code abaixo da 2.1.333) o hook só tem o
 // entrypoint, e um filho `-p` o herda. Com `CLAUDE_CODE_ENTRYPOINT=cli` (o do filho, herdado da sessão
 // do terminal) e a expansão digitada, o hook do config grava e consome o aviso. Com mods, o módulo
 // recusa o `sdk` pela origem antes de o hook rodar (hooks/painel.test.tsx).

@@ -1,7 +1,8 @@
 // Contrato do $.state do painel do /hadouken:config (spec v0.7.0 §4.1).
 // Dono: plugin 'hadouken', como o `validate` exige.
 
-export type Aba = 'guarda' | 'barra' | 'alertas' | 'protecoes' | 'saude' | 'painel' | 'aprendizado' | 'roteamento' | 'agentes' | 'janela'
+// As abas da tela (hooks/painel-grade.ts); os grupos do config.json são outros e não mudam.
+export type Aba = 'cota' | 'barra' | 'avisos' | 'qualidade' | 'modelos' | 'protecao' | 'saude'
 
 export type ItemPainel = {
   id: string
@@ -50,8 +51,13 @@ export type TokenDesfazer = { antes: Record<string, boolean | number | null>; ve
 
 export type PainelEstado = {
   aba: Aba
+  // key do elemento com o cursor, como o motor o anuncia em ui.focus.
   foco: string | null
-  // id do inteiro com o campo aberto.
+  // O que está digitado na busca; '' mostra a aba.
+  busca: string
+  // Muda a key do campo de busca: é o que o esvazia (o motor guarda o que a pessoa digitou).
+  buscaVez: number
+  // id do inteiro com o campo aberto, 'janela' ou 'agente:<nome>'.
   editando: string | null
   mensagem: { linha: string; texto: string } | null
   desfazer: TokenDesfazer | null
