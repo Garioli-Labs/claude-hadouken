@@ -212,6 +212,10 @@ export function escolher(itens, espaco) {
   return { linhas: [...postas].sort((a, b) => a[0] - b[0]).map(([, l]) => l), desde: n > 0 ? itens[n - 1].quando : null, fora: itens.length - postas.size };
 }
 
+// O gancho se encerra aos 4 s e perderia a saída toda. Num PC lento, a leitura
+// cede: usa o que sobra até 3 s desde o início do processo.
+export const prazoDaLeitura = (passadosMs) => Math.max(200, Math.min(PRAZO_MS, 3_000 - passadosMs));
+
 // O bloco pronto para o additionalContext, ou null. `teto` já vem descontado
 // do resto da saída do hook.
 export function blocoPedidos({ transcript, teto = TETO_PEDIDOS, prazoMs = PRAZO_MS }) {

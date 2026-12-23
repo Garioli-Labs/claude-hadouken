@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { registrarSessao } from '../src/ativas.js';
-import { blocoPedidos, INSTRUCAO_RESUMO, TETO_PEDIDOS } from '../src/saude/pedidos.js';
+import { blocoPedidos, INSTRUCAO_RESUMO, prazoDaLeitura, TETO_PEDIDOS } from '../src/saude/pedidos.js';
 
 // Spec v0.8.0 §6, fatia 7: os pedidos do usuário depois de cada resumo.
 
@@ -143,6 +143,10 @@ test('v0.9.4: se tudo cabe, mensagem curta e antiga também volta; a mais recent
 test('v0.9.4: chave na resposta às opções volta omitida; hash de commit volta', () => {
   assert.match(bloco([resposta({ 'Qual chave?': 'aB3'.repeat(20) })]), /usuário: "\[código omitido\]"/);
   assert.match(bloco([pedido('Volta para 3f786850e387550fdab836ed7e6dc881de23001b')]), /3f786850e387550fdab836ed7e6dc881de23001b/);
+});
+
+test('v0.9.4: a leitura usa só o tempo que sobra do gancho', () => {
+  assert.deepEqual([100, 1500, 2000, 2900, 9000].map(prazoDaLeitura), [1500, 1500, 1000, 200, 200]);
 });
 
 test('v0.9.4: prazo esgotado e falta de espaço aparecem os dois na nota', () => {

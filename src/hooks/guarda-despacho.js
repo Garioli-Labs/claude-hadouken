@@ -121,7 +121,7 @@ async function avisoDeConsumo({ dir, sessionId, agoraMs, g, perfil, noSubagente,
 const REPOUSO_A1_MS = 12 * 3_600_000;
 async function a1Repetido({ entrada, dir, sessionId, agoraMs, noSubagente }) {
   const { primeiraVez } = await import('../guarda/avisado.js');
-  return !primeiraVez({ dir, agoraMs, prazoMs: REPOUSO_A1_MS, chave: `A1|${sessionId}|${noSubagente ? entrada.agent_id : ''}` });
+  return !primeiraVez({ dir, agoraMs, validadeMs: REPOUSO_A1_MS, chave: `A1|${sessionId}|${noSubagente ? entrada.agent_id : ''}` });
 }
 
 // Spec roteamento §6: depois das travas e do G5 (foco 2), N1/N2 avisam (ou

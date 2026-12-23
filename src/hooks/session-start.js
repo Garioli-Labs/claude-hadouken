@@ -224,7 +224,8 @@ const OPCIONAIS = [
   // additionalContext de cada hook.
   async function pedidosDoUsuario({ entrada, dir, aoClaude }) {
     if (entrada.source !== 'compact' || !(await import('../config/ler.js')).devolverPedidos(dir)) return;
-    const bloco = (await import('../saude/pedidos.js')).blocoPedidos({ transcript: entrada.transcript_path, teto: 9800 - aoClaude.join('\n').length });
+    const { blocoPedidos, prazoDaLeitura } = await import('../saude/pedidos.js');
+    const bloco = blocoPedidos({ transcript: entrada.transcript_path, teto: 9800 - aoClaude.join('\n').length, prazoMs: prazoDaLeitura(performance.now()) });
     if (bloco !== null) aoClaude.push(bloco);
   },
 ];

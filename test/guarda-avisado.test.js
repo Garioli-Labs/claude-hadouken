@@ -14,10 +14,10 @@ const novo = (t) => {
   return dir;
 };
 
-test('uma vez por chave, e a tentativa calada não estende o prazo', (t) => {
+test('uma vez por chave, e a tentativa calada não estende a validade', (t) => {
   const dir = novo(t);
   const t0 = Date.now();
-  const em = (h) => primeiraVez({ dir, chave: 'a', agoraMs: t0 + h * H, prazoMs: 12 * H });
+  const em = (h) => primeiraVez({ dir, chave: 'a', agoraMs: t0 + h * H, validadeMs: 12 * H });
   assert.deepEqual([0, 5, 11, 13, 24, 25.5].map(em), [true, false, false, true, false, true]);
   assert.equal(primeiraVez({ dir, chave: 'b', agoraMs: t0 }), true);
 });
