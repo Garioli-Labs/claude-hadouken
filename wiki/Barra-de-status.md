@@ -64,7 +64,7 @@ Vermelho no começo de uma sessão, ou logo depois de trocar de modelo, é norma
 
 ### O id da sessão
 
-Cinco caixas escolhem o que a barra mostra: `barra.mostrar.modelo`, `ctx`, `cache`, `sessao` e `versao`, no painel (aba barra) ou em `/hadouken:config barra.mostrar.<parte> liga|desliga`. Modelo, contexto, cache e versão vêm ligados; a **sessão** vem desligada. Sem a chave no `config.json`, vale o padrão. Sem a caixa do modelo, o effort some junto.
+Cinco caixas escolhem o que a barra mostra: `barra.mostrar.modelo`, `ctx`, `cache`, `sessao` e `versao`, no painel (aba Barra) ou em `/hadouken:config barra.mostrar.<parte> liga|desliga`. Modelo, contexto, cache e versão vêm ligados; a **sessão** vem desligada. Sem a chave no `config.json`, vale o padrão. Sem a caixa do modelo, o effort some junto.
 
 Ligada, a barra ganha o `session_id` inteiro, sem rótulo e sem cor, na penúltima posição: depois da guarda, da saúde e da marca do roteamento, e antes de `hadouken N.N.N`. Ele serve para achar a sessão pelo `claude -r` ou nos arquivos do projeto. Sem id válido no que o Claude Code manda, o segmento some. A guarda, a saúde e a marca do roteamento não têm caixa: seguem os interruptores que já têm.
 

@@ -64,7 +64,7 @@ Red at the start of a session, or right after switching models, is normal: the c
 
 ### The session id
 
-Five boxes choose what the bar shows: `barra.mostrar.modelo`, `ctx`, `cache`, `sessao` and `versao`, in the panel (barra tab) or through `/hadouken:config barra.mostrar.<part> liga|desliga`. Model, context, cache and version come on; the **session** one comes off. With no key in `config.json`, the default applies. Without the model box, the effort goes too.
+Five boxes choose what the bar shows: `barra.mostrar.modelo`, `ctx`, `cache`, `sessao` and `versao`, in the panel (Barra tab) or through `/hadouken:config barra.mostrar.<part> liga|desliga`. Model, context, cache and version come on; the **session** one comes off. With no key in `config.json`, the default applies. Without the model box, the effort goes too.
 
 When on, the bar gets the whole `session_id`, with no label and no colour, in the second-to-last position: after the guard, health and the routing mark, and before `hadouken N.N.N`. It helps you find the session through `claude -r` or in the project files. With no valid id in what Claude Code sends, the segment disappears. The guard, health and the routing mark have no box: they follow the switches they already have.
 

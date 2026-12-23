@@ -183,7 +183,7 @@ O plugin completo tem quatro subprojetos, cada um com spec, plano e revisão pr�
 
 | Subprojeto | O que faz | Status |
 |---|---|---|
-| **A. Leitor de consumo** | Barra, painel no VS Code, avisos, guarda e relatório. | **v0.9.5** (este) |
+| **A. Leitor de consumo** | Barra, painel no VS Code, avisos, guarda e relatório. | **v0.9.6** (este) |
 | B. Roteador | Lançador dinâmico de sessão, agente principal fixo, agentes por modelo × effort, regras injetadas e checagem de divergência com as regras do projeto. | Planejado |
 | C. Planejador | Planejamento de sessão e de semana a partir do plano do projeto e do custo medido por tarefa. | Planejado |
 | D. Guardas do GitHub | Guardas de pushes e de CI em mudança só de documentação, e sugestões de melhoria. | Planejado |
@@ -208,8 +208,9 @@ O plugin completo tem quatro subprojetos, cada um com spec, plano e revisão pr�
 - **v0.9.1** = o `hadouken-kit` 2.0.0, menor e conferido peça por peça. As duas skills do kit entram sozinhas quando a situação pede; a auditoria de páginas roda com um comando e não perde mais as ferramentas a cada atualização. Saem o Graphify e a régua (`/hadouken-kit:regua`): para dizer ao Claude qual skill usar em cada etapa, escreva uma linha no seu `CLAUDE.md`. Quem instalou o Graphify pelo Hadouken pode apagar a pasta `~/.claude/hadouken/venv`; o Hadouken não a apaga sozinho.
 - **v0.9.2** = nada novo para aprender, só conferência. A catraca não acusa mais de "grande demais" um arquivo só de textos ou dados, como o de traduções; o robô semanal passa a acompanhar também o `superpowers`, conferido na 7.0.2; e o efeito das práticas foi medido (veja [Qualidade do código](Qualidade-do-codigo)).
 - **v0.9.3** = o hadouken pode deixar um resumo do consumo num arquivo para outro programa desta máquina ler, como um painel ou um avisador no celular. Vem desligado (veja [Resumo para outro programa](Avisos-e-alertas#resumo-para-outro-programa-v093)).
-- **v0.9.5** (esta) = senha ou chave com pontuação no meio também volta omitida depois de um resumo; e o fim da sessão não começa o que não dá tempo de terminar.
 - **v0.9.4** = "pronto" passa a ser bater com a fonte que você deu, também no pedido feito a cada agente (veja [Qualidade do código](Qualidade-do-codigo)); as regras que você disse no começo voltam mais depois de um resumo; e o Claude fica sabendo, uma vez, quando a cota aperta (veja [Avisos e alertas](Avisos-e-alertas#a-cota-apertando-contada-ao-claude-v094)).
+- **v0.9.5** = senha ou chave com pontuação no meio também volta omitida depois de um resumo; e o fim da sessão não começa o que não dá tempo de terminar.
+- **v0.9.6** (esta) = o painel do `/hadouken:config` ficou no jeito do `/config` do Claude Code: abas, busca e setas. O painel agora pede o Claude Code 2.1.333 ou mais novo; abaixo disso aparece a tabela em texto.
 - **v1.0** = A + B + C + D.
 
 ### Notas de quebra da 0.8.0
@@ -221,10 +222,10 @@ O plugin completo tem quatro subprojetos, cada um com spec, plano e revisão pr�
 
 ### Notas de quebra da 0.7.0
 
-- **`/hadouken:agentes` e `/hadouken:janela` saíram.** Use `/hadouken:config agentes …` e `/hadouken:config janela …`, com os mesmos argumentos. `/hadouken:config` sem argumento abre o painel no terminal (Claude Code 2.1.286 ou mais novo; abaixo disso, a tabela em texto). Veja [Comandos](Comandos#o-painel-e-a-forma-digitada).
+- **`/hadouken:agentes` e `/hadouken:janela` saíram.** Use `/hadouken:config agentes …` e `/hadouken:config janela …`, com os mesmos argumentos. `/hadouken:config` sem argumento abre o painel no terminal (Claude Code 2.1.333 ou mais novo; abaixo disso, a tabela em texto). Veja [Comandos](Comandos#o-painel-e-a-forma-digitada).
 - **`/hadouken:limites` ficou só com os itens numéricos.** Os liga-desliga vão para o `/hadouken:config <item> liga|desliga`; o `limites` recusa booleano e aponta o comando.
 - **Barra com caixas.** Cinco caixas `barra.mostrar.*` escolhem o que a barra mostra; a do id da sessão vem desligada ([Barra de status](Barra-de-status#o-id-da-sessão)).
-- **Afrouxar tem portão por origem.** Pelo Controle Remoto (celular), a forma digitada só aperta, a partir do Claude Code 2.1.286 (abaixo disso o hook não distingue a origem e trata como terminal); no Desktop e no VS Code a origem não foi medida (se vier `unclassified`, só aperta).
+- **Afrouxar tem portão por origem.** Pelo Controle Remoto (celular), a forma digitada só aperta, a partir do Claude Code 2.1.333 (abaixo disso o hook não distingue a origem e trata como terminal); no Desktop e no VS Code a origem não foi medida (se vier `unclassified`, só aperta).
 
 ### Notas de quebra da 0.6.0
 
