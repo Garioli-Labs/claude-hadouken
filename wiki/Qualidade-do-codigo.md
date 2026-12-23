@@ -8,9 +8,9 @@ Desde a v0.9.0, o hadouken ajuda o Claude a programar melhor e mostra a você po
 
 Toda conversa começa com um índice curto de práticas de engenharia: escopo, teste, repetição, desenho, falha, segurança e relato. Os agentes que mexem em código, ou o revisam, recebem uma versão ainda menor. Você não precisa chamar nada.
 
-O índice tem cerca de 2.100 caracteres na conversa e 600 em cada agente. Agentes de busca e de pesquisa não o recebem, para não gastar tokens.
+O índice tem cerca de 2.000 caracteres na conversa e 600 em cada agente. Agentes de busca e de pesquisa não o recebem, para não gastar tokens.
 
-**A linha "Pronto" (v0.9.4)** diz que, se você deu uma fonte a seguir (desenho, planilha, tela), pronto é bater com ela, e que cada agente recebe essa comparação. Ela foi medida num projeto de teste: 4 áreas divergentes do desenho, uma conferência que só via o formato e um agente por área, com o Sonnet conduzindo. Sem a linha, 1 das 4 áreas ficou certa em todas as 4 rodadas. Com ela, as 4 ficaram certas em 3 das 4 rodadas; na outra ficaram 2, e o Claude disse o que ainda diferia e perguntou. Custou cerca do dobro, porque o trabalho que faltava passou a ser feito. O Opus já acertava sem a linha. Um ajuste pontual continuou pontual nas 3 rodadas. É um cenário só e poucas rodadas: reduz o erro, não o elimina.
+**A linha "Pronto" (v0.9.4)** diz que, se você deu uma fonte a seguir (desenho, planilha, tela), pronto é bater com ela, e que cada agente recebe essa comparação. Ela foi medida num projeto de teste: 4 áreas divergentes do desenho, uma conferência que só via o formato e um agente por área, com o Sonnet conduzindo. Sem a linha, 1 das 4 áreas ficou certa em todas as 4 rodadas. Com ela, as 4 ficaram certas nas 4 rodadas, com cerca do dobro do custo, porque o trabalho que faltava passou a ser feito. O Opus já acertava sem a linha. Um ajuste pontual continuou pontual em 6 de 6 rodadas. É um cenário só e poucas rodadas: reduz o erro, não o elimina.
 
 O detalhe fica na skill `hadouken:praticas`, que o Claude só abre quando a decisão pede. São cinco temas: testes, código, desenho, entrega e agentes de IA. Cada prática traz o motivo, quando não usar e a fonte, com a página ou o capítulo. Quando dois autores discordam, o catálogo diz qual vale em cada caso.
 
