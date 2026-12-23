@@ -162,6 +162,19 @@ Pulou o passo 1? Sem o plugin, a barra só fica vazia, sem mensagens de erro. Ti
 
 ## Perguntas frequentes
 
+**A atualização para com `Not updated: this GitHub address may belong to somebody else now`.**
+
+Acontece com quem instalou antes de 22/12/2026. Nesse dia o repositório foi recriado no mesmo endereço, pela mesma organização (`Garioli-Labs`), e o Claude Code recusa porque a versão instalada não existe no novo. É uma proteção dele: antes de seguir, confira que o endereço abaixo é o desta página. Feche o Claude Code e o VS Code e rode no terminal, um por vez:
+
+```
+claude plugin marketplace remove claude-hadouken
+claude plugin marketplace add Garioli-Labs/claude-hadouken
+claude plugin install hadouken@claude-hadouken
+claude plugin install hadouken-kit@claude-hadouken
+```
+
+O primeiro comando desinstala todos os plugins que vieram dessa loja e mostra a lista: reinstale os outros que você usava com `claude plugin install NOME@claude-hadouken`, e pule a última linha se não usava o kit. As suas configurações e o histórico do hadouken ficam, porque moram em `~/.claude/hadouken/`. Se a atualização automática estava ligada, ligue de novo em `/plugin` → **Marketplaces** → `claude-hadouken`.
+
 **Atualizei e a barra sumiu, ou apareceu `claude-hadouken not found`.**
 Na v0.5.2 o plugin mudou de nome, de `claude-hadouken` para `hadouken`, e precisa ser instalado uma vez com o nome novo. No terminal, rode `claude plugin install hadouken@claude-hadouken` e abra uma sessão nova. Rodar o comando único de instalação de novo também resolve (veja [Um comando](Home#um-comando)).
 
