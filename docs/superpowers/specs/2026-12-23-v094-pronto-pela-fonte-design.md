@@ -14,6 +14,7 @@ Projeto semeado: 4 áreas que divergem do desenho, conferência que não olha a 
 | segunda redação, cota em 96% | Sonnet | 4, 4 | todos |
 | 0.9.3 | Opus | 4, 4, 4 | todos os lidos |
 | segunda redação | Opus | 4, 4 | todos |
+| a que vai ao ar | Opus | 4, 4 | não contado |
 
 A que vai ao ar acrescenta à segunda "num ajuste pontual, a divergência fora dele só entra no relato", para não contrariar a linha de escopo. Na rodada com 2 áreas certas, os briefs exigiam a fonte e o que faltou foi declarado e perguntado.
 

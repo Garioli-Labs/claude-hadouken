@@ -488,6 +488,18 @@ test('v0.9.4: aviso de consumo junto do aviso de roteamento e do effort da confi
   assert.equal(s.updatedInput.effort, 'max');
 });
 
+test('v0.9.4: a trava só do Fable é contada no despacho em Fable, e não nos outros', () => {
+  const home = novoHome();
+  fs.rmSync(path.join(home, 'config.json'));
+  registrar(home, 's1');
+  gravarEstado(home);
+  const lancar = (model) => rodar('guarda-despacho.js', despacho('s1', { subagent_type: 'general-purpose', model }), home, { CLAUDE_EFFORT: 'high' });
+  for (let i = 4; i >= 1; i--) registrarDespachoFable(home, Date.now() - i * 10 * 60_000);
+  semSaida(lancar('sonnet'));
+  assert.match(saida(lancar('fable')).hookSpecificOutput.additionalContext, /4 despachos Fable em 5 h.*mesmo modelo, effort/s);
+  semSaida(lancar('fable'));
+});
+
 test('v0.9.4: subagente em Fable não gasta o aviso da conversa principal', () => {
   const home = novoHome();
   fs.rmSync(path.join(home, 'config.json'));
@@ -508,7 +520,9 @@ test('v0.9.4: com guarda.json ilegível o aviso de consumo também sai uma vez; 
   assert.equal(saida(rodar('guarda-despacho.js', despacho('s1', { subagent_type: 'Explore', model: 'opus' }), home)).hookSpecificOutput.permissionDecision, 'deny');
   cfg({});
   const lancar = () => rodar('guarda-despacho.js', despacho('s1', { subagent_type: 'general-purpose', model: 'sonnet' }), home, { CLAUDE_EFFORT: 'high' });
-  assert.match(saida(lancar()).hookSpecificOutput.additionalContext, /7d em 99%/);
+  const texto = saida(lancar()).hookSpecificOutput.additionalContext;
+  assert.match(texto, /7d em 99%/);
+  assert.doesNotMatch(texto, /ileg/);
   semSaida(lancar());
   semSaida(lancar());
 });
@@ -524,6 +538,11 @@ test('v0.9.4: o aviso de Fable sai uma vez por sessão, e todo despacho segue re
   assert.match(saida(lancar('s2')).hookSpecificOutput.additionalContext, /opção mais cara/);
   const { despachos } = JSON.parse(fs.readFileSync(path.join(home, 'roteamento.json'), 'utf8'));
   assert.deepEqual(despachos.map((d) => `${d.regra} ${d.decisao}`), ['A1 avisar', 'A1 passar', 'A1 avisar']);
+  // Passadas 12 h, avisa de novo.
+  const pasta = path.join(home, 'avisado');
+  const antes = (Date.now() - 13 * 3_600_000) / 1000;
+  for (const nome of fs.readdirSync(pasta)) fs.utimesSync(path.join(pasta, nome), antes, antes);
+  assert.match(saida(lancar('s1')).hookSpecificOutput.additionalContext, /opção mais cara/);
 });
 
 test('PostModelSwitch grava o modelo; nome estranho vira rótulo', () => {
