@@ -113,6 +113,18 @@ test('v0.9.4: senha colada volta omitida, em qualquer lugar do texto; caminho de
   for (const c of ['src/components/Checkout2026/PaymentForm.tsx', 'E:\\Projetos\\Relatorios2026\\EntregaFinalDaObra.pdf', 'RelatorioFinalDaEntregaDoCliente2026Rev03.pdf', 'calcularValorTotalDoPedidoComDesconto2']) assert.ok(bloco([pedido(c)]).includes(c), c);
 });
 
+test('v0.9.5: código com pontuação no meio também volta omitido; link, nome de arquivo e identificador voltam', () => {
+  const a = 'q7RzT2mXw9KdLp4VbN8sYc3H';
+  const b = 'Zf5Gj1UaE6oQi0WtB7rCk2Mv';
+  for (const c of [`${a}#${b}`, `${a}.${b}`, `senha:${a}`, `API_KEY=${a}!${b}`, `${a.slice(0, 15)}/${b.slice(0, 15)}/${a.slice(9)}`]) {
+    const saida = bloco([pedido(`usa ${c} agora`)]);
+    assert.match(saida, /usa \[código omitido\] agora/, c);
+  }
+  for (const c of [`https://docs.exemplo.com/d/${a}${b}/edit`, 'src/hooks/guarda-despacho.js:120', 'test_v2_CalculaIcmsStPara2026ComReducaoDeBase', 'C:\\Obras\\Bloco3A\\PlantaBaixa2026Rev03Final.dwg', '6f9619ff-8b86-d011-b42d-00cf4fc964ff', 'hadouken-kit:yu-ux-web-expert@2.0.1']) {
+    assert.ok(bloco([pedido(c)]).includes(c), c);
+  }
+});
+
 const conversa = (n) => Array.from({ length: n }, (_, i) => pedido(`N${i} ${'conversa comprida sobre a tarefa do dia '.repeat(5)}`));
 
 test('v0.9.4: dos antigos, a regra vem antes do pedido longo, em ordem de data, e a conta do que falta fecha', () => {

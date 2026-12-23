@@ -18,6 +18,9 @@ import { sessaoAtiva, renovarSessao } from '../ativas.js';
 // SessionStart e no UserPromptSubmit (revisão final de segurança), sem
 // depender da checagem interna de ativas.js.
 
+// Desde o início do processo: deixa cerca de 700 ms dos 1,5 s para o passo.
+const PASSO_ATE_MS = 800;
+
 rodarHook(async (entrada) => {
   if (entrada === null || !Object.hasOwn(entrada, 'session_id')) return;
   const sessionId = entrada.session_id;
@@ -41,6 +44,6 @@ rodarHook(async (entrada) => {
   anexarHistorico(dir, registro);
   try {
     const { ligadoExiste } = await import('../aprendizado/arquivos.js');
-    if (ligadoExiste(dir)) (await import('../aprendizado/passo.js')).depoisDoFim({ dir, sessionId, agoraMs });
+    if (ligadoExiste(dir)) (await import('../aprendizado/passo.js')).depoisDoFim({ dir, sessionId, agoraMs, daTempo: () => performance.now() < PASSO_ATE_MS });
   } catch { /* o histórico já foi gravado; o passo fica para a próxima sessão */ }
 }, undefined, undefined, undefined, { prazoMs: 4000 });

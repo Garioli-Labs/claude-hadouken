@@ -183,7 +183,7 @@ The complete plugin has four subprojects, each with its own spec, plan and revie
 
 | Subproject | What it does | Status |
 |---|---|---|
-| **A. Usage reader** | Status bar, VS Code panel, notices, guard and report. | **v0.9.4** (this one) |
+| **A. Usage reader** | Status bar, VS Code panel, notices, guard and report. | **v0.9.5** (this one) |
 | B. Router | Dynamic session launcher, fixed main agent, agents per model × effort, injected rules and a divergence check against the project's rules. | Planned |
 | C. Planner | Session and week planning from the project plan and the measured cost per task. | Planned |
 | D. GitHub guards | Guards for pushes and for CI on documentation-only changes, plus improvement suggestions. | Planned |
@@ -208,7 +208,8 @@ The complete plugin has four subprojects, each with its own spec, plan and revie
 - **v0.9.1** = `hadouken-kit` 2.0.0, smaller and checked piece by piece. The two kit skills come in on their own when the situation calls for them; the page audit runs with one command and no longer loses its tools on every update. Graphify and the ruler (`/hadouken-kit:regua`) are gone: to tell Claude which skill to use at each step, write a line in your `CLAUDE.md`. If hadouken installed Graphify for you, you can delete `~/.claude/hadouken/venv`; hadouken does not delete it by itself.
 - **v0.9.2** = nothing new to learn, only checking. The ratchet no longer calls a file "too large" when it holds only text or data, such as translations; the weekly robot now follows `superpowers` too, checked at 7.0.2; and the effect of the practices was measured (see [Code quality](Code-quality)).
 - **v0.9.3** = hadouken can leave a usage summary in a file for another program on this machine to read, such as a dashboard or a phone notifier. Off by default (see [Summary for another program](Warnings-and-alerts#summary-for-another-program-v093)).
-- **v0.9.4** (this one) = "done" now means matching the source you gave, also in the request made to each agent (see [Code quality](Code-quality)); the rules you gave early on come back more often after a summary; and Claude is told, once, when the quota runs tight (see [Warnings and alerts](Warnings-and-alerts#quota-running-tight-told-to-claude-v094)).
+- **v0.9.5** (this one) = a password or key with punctuation inside also comes back omitted after a summary; and the end of a session no longer starts what it has no time to finish.
+- **v0.9.4** = "done" now means matching the source you gave, also in the request made to each agent (see [Code quality](Code-quality)); the rules you gave early on come back more often after a summary; and Claude is told, once, when the quota runs tight (see [Warnings and alerts](Warnings-and-alerts#quota-running-tight-told-to-claude-v094)).
 - **v1.0** = A + B + C + D.
 
 ### Breaking changes in 0.8.0

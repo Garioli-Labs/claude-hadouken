@@ -296,7 +296,11 @@ export function depoisDoInicio({ dir, sessionId, source, agoraMs, opcoesColetor 
 // consulta depois do taskkill que falhou). A marca de fim vem antes da
 // conferência (rodada 2 da revisão da Task 12): com dois fins ao mesmo tempo,
 // quem confere por último vê a marca do outro e para o Collector.
-export function depoisDoFim({ dir, sessionId, agoraMs, opcoesColetor = {} } = {}) {
+// O Claude Code dá 1,5 s a todos os ganchos de fim de sessão dos plugins
+// juntos, e o timeout do hooks.json não aumenta isso (doc de hooks,
+// "SessionEnd"). Sem `daTempo()`, o passo nem começa: cortado entre gravar os
+// agregados e o cursor, ele contaria a mesma telemetria duas vezes.
+export function depoisDoFim({ dir, sessionId, agoraMs, opcoesColetor = {}, daTempo = () => true } = {}) {
   try {
     marcarEncerrada(dir, sessionId, agoraMs);
     const outras = outrasSessoes(estadoDe(dir, agoraMs), sessionId, agoraMs, lerEncerradas(dir, agoraMs));
@@ -306,6 +310,7 @@ export function depoisDoFim({ dir, sessionId, agoraMs, opcoesColetor = {} } = {}
   } catch {
     anexarEventoApr(dir, 'erro', agoraMs);
   }
+  if (!daTempo()) return;
   try {
     rodarPasso({ dir, agoraMs, inicio: false });
   } catch {
