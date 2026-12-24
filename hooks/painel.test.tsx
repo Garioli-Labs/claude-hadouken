@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { alvoDoEnter, depoisDe, donoDo, naAba, passoDaTecla } from './painel-grade'
+import { abaAtual, alvoDoEnter, depoisDe, donoDo, linhasVisiveis, naAba, passoDaTecla, todasAsLinhas } from './painel-grade'
 
 // O tsconfig do kit não traz os tipos do Node; o kit roda no Bun, que tem setTimeout.
 declare const setTimeout: (pronto: (valor?: unknown) => void, ms: number) => unknown
@@ -2198,6 +2198,8 @@ test('horário de trabalho aparece inteiro em qualquer largura', async ($, on) =
     const colunas = (linha as any).children[0].children.filter((c: any) => c?.type === 'Box').map((c: any) => c.props.width)
     expect(colunas[1], `${bodyColumns}`).toBeGreaterThanOrEqual(horario.length)
     expect(colunas[0] + colunas[1], `${bodyColumns}`).toBeLessThanOrEqual(bodyColumns)
+    // Sem espaço sobrando, o nome cede só o que o horário precisa.
+    if (bodyColumns === 60) expect(colunas).toEqual([60 - 2 - horario.length, horario.length])
     await ui.unmount()
   }
 })
@@ -2228,4 +2230,81 @@ test('setas em sequência: cada uma parte de onde a anterior vai deixar o cursor
   const aba = depoisDe({ ...p, busca: 'teto', armado: 'x' } as any, { foco: 'busca:4', aba: 'barra' })
   expect(aba).toMatchObject({ aba: 'barra', busca: '', buscaVez: 4, foco: 'busca:4', armado: null })
   expect(passoDaTecla(aba, 'down')).toMatchObject({ foco: 'linha:barra.mostrar.sessao' })
+})
+
+// ---- Furos que a mutação mostrou ----
+
+test('lista: nome sem o prefixo que a seção já diz, só quando ele está lá; aba guardada que sumiu cai na primeira', () => {
+  const nomes = todasAsLinhas(estadoCom({}, [ITEM_ROT, { ...ITEM_ROT, id: 'roteamento.x', rotulo: 'Roteamento: negar N2' }])).map((l) => l.nome)
+  expect(nomes).toEqual(['Horário de trabalho', 'revisor', 'busca', 'Explore', 'busca', 'Negar N1', 'Negar N2', 'Modo leve'])
+  const p = estadoCom({ aba: 'avisos' })
+  expect(abaAtual(p, todasAsLinhas(p))).toBe('cota')
+  expect(abaAtual({ ...p, aba: 'barra' }, todasAsLinhas(p))).toBe('barra')
+})
+
+test('busca: o nome da aba conta, e palavras vizinhas não se emendam', () => {
+  const acha = (busca: string) => linhasVisiveis(estadoCom({ busca })).map((l) => l.key)
+  expect(acha('modelos explore')).toEqual(['subida-remover:Explore'])
+  expect(acha('cota explore')).toEqual([])
+  expect(acha('modelossubidas')).toEqual([])
+})
+
+test('cursor: a escolha aberta conta como a linha do agente; sem nada mudado, ↓ para na última linha; a ida sem aba mantém a aba', () => {
+  expect(donoDo('agente-effort:revisor')).toBe('agente:revisor')
+  const p = estadoCom({ foco: 'linha:janela' }, [])
+  expect(passoDaTecla(p, 'down')).toEqual({ foco: 'linha:janela', topo: true })
+  expect(depoisDe(p, { foco: 'busca:3' })).toEqual({ ...p, foco: 'busca:3' })
+})
+
+test('rodapé: da linha com o cursor, diz o id, a faixa e o padrão; do agente, o padrão dele; da subida, que dá para remover', async ($, on) => {
+  stubs(on, { cli: () => COMPLETO() })
+  let foco: string | null = null
+  // O kit de teste não move o cursor: o foco entra pelo estado.
+  on('state.get', async (_: unknown, e: any, next: any) => {
+    const r = await next(e)
+    const lido = r.value?.value
+    return foco === null || lido?.value == null ? r : { ...r, value: { ...r.value, value: { ...lido, value: { ...lido.value, foco } } } }
+  })
+  const diz = async (aba: string, onde: string | null, texto: RegExp) => {
+    foco = null
+    const ui = await abrir($, aba)
+    foco = onde
+    await ui.unmount()
+    const outra = await $.ui.mount({ ...PANE, surface: 'terminal' })
+    expect(await outra.find({ type: 'Text', text: texto }), String(onde)).toBeTruthy()
+    await outra.unmount()
+  }
+  await diz('cota', 'linha:guarda.teto5h', /^guarda\.teto5h · de 50 a 100 ?% · padrão 90 ?%/)
+  await diz('barra', 'linha:barra.mostrar.sessao', /^barra\.mostrar\.sessao · padrão desligado$/)
+  await diz('cota', 'linha:janela', /^dias e horas em que você trabalha/)
+  await diz('modelos', 'agente:busca', /padrão haiku · low$/)
+  await diz('modelos', 'subida-remover:Explore', /Enter abre a opção de remover$/)
+  await diz('saude', 'modo-leve', /^reduz o trabalho do hadouken/)
+})
+
+test('colunas: horário e modo leve ligados saem em destaque; sem horário, apagado e com o que vale no lugar', async ($, on) => {
+  let dados: unknown = COMPLETO({ janela: { texto: 'seg–sex 09:00–21:00', aviso: null }, modo: { leve: true, ateMs: null } })
+  stubs(on, { cli: () => dados })
+  const valor = async (ui: any, key: string) => (await ui.find({ key }))?.children[0].children[1].children[0]
+  const monta = async (aba: string) => {
+    await $.command.run(CHAMADA)
+    const ui = await $.ui.mount({ ...PANE, props: { ...PANE.props, bodyColumns: 110 }, surface: 'terminal' })
+    await ui.press({ key: `aba:${aba}` })
+    return ui
+  }
+  let ui = await monta('cota')
+  expect((await valor(ui, 'linha:janela')).props).toMatchObject({ bold: true, dimColor: false })
+  await ui.press({ key: 'aba:saude' })
+  expect((await valor(ui, 'modo-leve')).props).toMatchObject({ bold: true, dimColor: false })
+  await ui.unmount()
+  dados = COMPLETO({ janela: { texto: null, aviso: null } })
+  ui = await monta('cota')
+  expect((await valor(ui, 'linha:janela')).props).toMatchObject({ bold: false, dimColor: true })
+  await ui.press({ key: 'aba:modelos' })
+  expect((await valor(ui, 'subida-remover:Explore')).props).toMatchObject({ bold: false, dimColor: false })
+  await ui.press({ key: 'aba:cota' })
+  expect(await ui.find({ type: 'Text', text: '168 h corridas' })).toBeTruthy()
+  await ui.press({ key: 'aba:saude' })
+  expect((await valor(ui, 'modo-leve')).props).toMatchObject({ bold: false, dimColor: true })
+  await ui.unmount()
 })
