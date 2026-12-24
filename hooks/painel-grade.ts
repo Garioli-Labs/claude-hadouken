@@ -104,6 +104,9 @@ export function abaAtual(p: PainelEstado, linhas: readonly Linha[]): Aba | undef
   return abas.some((a) => a.id === p.aba) ? p.aba : abas[0]?.id
 }
 
+// Por que outras palavras uma linha se acha: o id do comando digitado e o que ela abre.
+const outrosNomes = (l: Linha): string => (l.tipo === 'item' ? `${l.item.rotulo} ${l.item.id}` : l.tipo === 'janela' ? 'janela' : l.tipo === 'agente' ? 'modelo effort' : '')
+
 // O que a lista mostra agora: a aba, ou o resultado da busca em todas elas.
 // Todas as palavras digitadas têm de aparecer, em qualquer ordem e sem acento.
 export function linhasVisiveis(p: PainelEstado): Linha[] {
@@ -115,7 +118,7 @@ export function linhasVisiveis(p: PainelEstado): Linha[] {
   }
   return linhas.filter((l) => {
     const aba = ABAS.find((a) => a.id === l.aba)!.nome
-    const alvo = semAcento([aba, l.secao, l.nome, l.tipo === 'item' ? `${l.item.rotulo} ${l.item.id}` : ''].join(' '))
+    const alvo = semAcento([aba, l.secao, l.nome, outrosNomes(l)].join(' '))
     return palavras.every((x) => alvo.includes(x))
   })
 }
@@ -125,10 +128,29 @@ export const APRENDIZADO = 'aprendizado.ligado'
 export const mudadosDe = (p: PainelEstado) => (p.dados?.itens ?? []).filter((i) => i.id !== APRENDIZADO && i.valor !== i.padrao).length
 export const keyDaBusca = (p: PainelEstado) => `busca:${p.buscaVez}`
 // A linha dona do elemento em foco: o campo aberto e as escolhas contam como ela.
-export const donoDo = (foco: string) => (foco === 'janela' ? 'linha:janela' : foco.replace(/^campo:|^padrao:/, 'linha:').replace(/^agente-(modelo|effort):/, 'agente:'))
+export const donoDo = (foco: string) => (foco === 'janela' ? 'linha:janela' : foco.replace(/^campo:|^padrao:/, 'linha:').replace(/^agente-(modelo|effort):/, 'agente:').replace(/^subida-confirmar:/, 'subida-remover:'))
 const ehEscolha = (foco: string) => /^agente-(modelo|effort):/.test(foco)
 // Campo de texto ou escolha: ←→ e / são deles.
 const ehCampo = (foco: string) => foco.startsWith('campo:') || foco === 'janela' || ehEscolha(foco)
+
+// A quem o painel entrega o Enter por conta própria. O clique do motor vale para o
+// desenho em que a tecla caiu e se perde quando a lista se redesenha logo depois; e com
+// o cursor a caminho cairia na linha antiga. Null: o Enter é do motor (campo, busca, escolha).
+export function alvoDoEnter(foco: string | null, ida: Ida | null): string | null {
+  if (ida !== null) return ida.foco
+  return foco !== null && /^(linha|agente|subida-remover):|^(modo-leve|desfazer|padrao-tudo)$/.test(foco) ? foco : null
+}
+
+// Trocar de aba, por clique ou por seta: fecha o que estava aberto, limpa a busca
+// e desarma o aprendizado, porque o aviso que explicava o segundo Enter sai da tela.
+export const naAba = (p: PainelEstado, aba: Aba): PainelEstado => ({ ...p, aba, editando: null, mensagem: null, armado: null, busca: '', buscaVez: p.busca === '' ? p.buscaVez : p.buscaVez + 1 })
+
+// O caminho que o cursor ainda está fazendo: o elemento para onde vai e, se for o caso, a aba.
+// `tecla`: começou por uma seta, que o motor pode repetir por conta própria se a resposta demorar.
+export type Ida = { foco: string; aba?: Aba; tecla?: true }
+// O estado como fica quando a ida terminar: é dele que a tecla seguinte parte.
+export const depoisDe = (p: PainelEstado, ida: Ida | null): PainelEstado =>
+  ida === null ? p : { ...(ida.aba === undefined ? p : naAba(p, ida.aba)), foco: ida.foco }
 
 // O que uma tecla faz com o cursor em `p.foco`: trocar de aba, levar o cursor a
 // um elemento (`topo`: mostrar o começo da lista) ou nada (null, a tecla segue).
