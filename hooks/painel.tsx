@@ -2,8 +2,8 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderElement, RenderInput } from 'claude-code'
 
 import type { Aba, AgentePainel, DadosPainel, ItemPainel, PainelEstado, SubidaPainel, TokenDesfazer } from '../types'
-import { abaAtual, abasDe, APRENDIZADO, donoDo, keyDaBusca, linhasVisiveis, mudadosDe, passoDaTecla, todasAsLinhas } from './painel-grade'
-import type { Linha } from './painel-grade'
+import { abaAtual, abasDe, alvoDoEnter, APRENDIZADO, depoisDe, donoDo, keyDaBusca, linhasVisiveis, mudadosDe, naAba, passoDaTecla, todasAsLinhas } from './painel-grade'
+import type { Ida, Linha } from './painel-grade'
 
 // Painel do /hadouken:config no terminal (spec v0.7.0 §3.3, §4.1). O módulo só
 // desenha, intercepta o command.run e chama src/painel-cli.js; a regra mora no
@@ -167,16 +167,19 @@ const primeiroErro = (r: Resposta): string | null => {
   return typeof texto === 'string' ? texto : null
 }
 
-type Opcoes = { texto?: (r: Resposta) => string; invalido?: string; token?: boolean; mantemAberto?: boolean }
+// `fecha`: o campo que esta gravação fecha (o da própria linha, se não disser outro).
+type Opcoes = { fecha?: string; texto?: (r: Resposta) => string; invalido?: string; token?: boolean; mantemAberto?: boolean }
 
 // O desfecho de uma gravação: ok relê, fecha o campo, guarda o token (só
 // gravar e padrao, D9) e diz o texto; recusa mostra o motivo; 'mudou', 'erro' e
 // falha do CLI devolvem o valor mostrado ao do arquivo (T3, T4). Sem efeito:
 // nada é dito nem relido (R-P4).
 async function aplicar($: EngineInterface, linha: string, r: Resposta, opcoes: Opcoes = {}): Promise<void> {
+  // Só o campo desta gravação: enquanto o CLI rodava, a pessoa pode ter aberto outro.
+  const fechar = (editando: string | null) => (opcoes.mantemAberto !== true && editando === (opcoes.fecha ?? linha) ? null : editando)
   if (r.ok) {
     if (r.semEfeito === true) {
-      await update($, painel, (p) => ({ ...p, editando: null }))
+      await update($, painel, (p) => ({ ...p, editando: fechar(p.editando) }))
       return
     }
     const lido = await ler($)
@@ -184,7 +187,7 @@ async function aplicar($: EngineInterface, linha: string, r: Resposta, opcoes: O
     const texto = lido ? (opcoes.texto ? opcoes.texto(r) : MSG.gravado) : MSG.gravadoSemRelida
     // Só itens têm token (D9): gravar agente, janela ou subida invalida o que
     // havia, porque o config.json mudou e o CLI recusaria o token velho.
-    await update($, painel, (p) => ({ ...p, editando: opcoes.mantemAberto === true ? p.editando : null, desfazer: opcoes.token === true ? token : null, mensagem: { linha, texto } }))
+    await update($, painel, (p) => ({ ...p, editando: fechar(p.editando), desfazer: opcoes.token === true ? token : null, mensagem: { linha, texto } }))
     return
   }
   if (r.motivo === 'invalido') {
@@ -246,19 +249,35 @@ async function gravarInteiro($: EngineInterface, id: string, texto: string, supe
 }
 
 async function trocarAba($: EngineInterface, aba: Aba): Promise<void> {
-  await update($, painel, (p) => ({ ...p, aba, editando: null, mensagem: null, busca: '', buscaVez: p.busca === '' ? p.buscaVez : p.buscaVez + 1 }))
+  await update($, painel, (p) => naAba(p, aba))
+}
+
+// O caminho que o cursor está fazendo, até chegar. A tecla é respondida antes disso
+// (o motor só espera 50 ms por ela), e a seguinte parte de onde ele vai estar.
+let ida: Ida | null = null
+let chegada: Promise<void> = Promise.resolve()
+// Um Enter que ainda caiu no elemento antigo não muda o ajuste errado: `aoEnter` o leva ao destino.
+// E o mesmo Enter pode chegar também como clique, se o motor cansar de esperar: só vale o primeiro.
+let enterEm = 0
+const naVez = (key: string) => (ida === null || ida.foco === key) && Date.now() - enterEm > 150
+
+async function mover($: EngineInterface, minha: Ida): Promise<void> {
+  try {
+    const r = await $.ui.focus({ requestId: PAINEL, key: minha.foco })
+    // O motor não repassa ao próprio plugin o foco que ele mesmo moveu: anota aqui.
+    if (r.deny === undefined && ida === minha) await update($, painel, (p) => (p.foco === minha.foco ? p : { ...p, foco: minha.foco }))
+  } catch {
+    // o cursor é conforto: a gravação já aconteceu ou não depende dele.
+  }
 }
 
 // Leva o cursor a um elemento do painel. Só vale com o teclado no painel; sem
 // ele (ou numa versão sem esta chamada) o cursor fica onde está.
 async function focar($: EngineInterface, key: string): Promise<void> {
-  try {
-    const r = await $.ui.focus({ requestId: PAINEL, key })
-    // O motor não repassa ao próprio plugin o foco que ele mesmo moveu: anota aqui.
-    if (r.deny === undefined) await update($, painel, (p) => (p.foco === key ? p : { ...p, foco: key }))
-  } catch {
-    // o cursor é conforto: a gravação já aconteceu ou não depende dele.
-  }
+  const minha: Ida = { foco: key }
+  ida = minha
+  await mover($, minha)
+  if (ida === minha) ida = null
 }
 
 // Na primeira linha, mostra também o título da seção, que fica acima dela.
@@ -281,24 +300,84 @@ async function abrirCampo($: EngineInterface, id: string, campo: string): Promis
   if (abriu) await focar($, campo)
 }
 
+// Enter na busca. Lê o estado de agora: o desenho pode estar uma letra atrás.
+async function aoPrimeiro($: EngineInterface): Promise<void> {
+  const primeira = linhasVisiveis(await read($, painel))[0]
+  if (primeira !== undefined) await focar($, primeira.key)
+}
+
 async function buscar($: EngineInterface, busca: string): Promise<void> {
   await update($, painel, (p) => ({ ...p, busca, editando: null, mensagem: null }))
 }
 
 // As setas do painel, como no /config do Claude: ←→ trocam a aba, ↑↓ andam pela
-// lista e / volta à busca. Devolve true quando a tecla foi usada aqui. O cursor
-// anda depois da resposta: a tecla só espera 50 ms pelo painel.
+// lista e / volta à busca. Devolve true quando a tecla foi usada aqui.
 async function tecla($: EngineInterface, key: string): Promise<boolean> {
-  const passo = passoDaTecla(await read($, painel), key)
+  const p = depoisDe(await read($, painel), ida)
+  const passo = passoDaTecla(p, key)
   if (passo === null) return false
-  if ('aba' in passo) {
-    await trocarAba($, passo.aba)
-    // A linha em que o cursor estava saiu da tela: ele volta à busca.
-    if (passo.voltaABusca) void focar($, keyDaBusca(await read($, painel)))
-    return true
-  }
-  void focar($, passo.foco).then(() => (passo.topo ? aoTopo($) : undefined))
+  if (!('aba' in passo)) partir($, { foco: passo.foco, aba: ida?.aba, tecla: true }, passo.topo)
+  else partir($, { foco: passo.voltaABusca || p.busca !== '' ? keyDaBusca(naAba(p, passo.aba)) : (p.foco ?? ''), aba: passo.aba, tecla: true }, false)
   return true
+}
+
+// Começa uma ida depois da que está em curso. Se outra tecla vier antes de ela
+// começar, só a última anda: ela já parte do destino das anteriores.
+function partir($: EngineInterface, minha: Ida, topo: boolean): void {
+  ida = minha
+  chegada = chegada.then(async () => {
+    if (ida !== minha) return
+    try {
+      if (minha.aba !== undefined) await irParaAAba($, minha.aba)
+      if (ida === minha && (await read($, painel)).foco !== minha.foco) await mover($, minha)
+      if (topo) void aoTopo($)
+    } catch {
+      // sem o estado, o cursor fica onde está; a próxima tecla recomeça.
+    } finally {
+      if (ida === minha) ida = null
+    }
+  })
+}
+
+// O cursor sai da linha antes de ela sumir com a troca: sem dono, a tecla seguinte
+// iria para o prompt. A busca com texto também some, aí ele espera no botão da aba.
+async function irParaAAba($: EngineInterface, aba: Aba): Promise<void> {
+  const p = await read($, painel)
+  if (p.aba === aba && p.busca === '') return
+  // Já na busca e ela vazia: o cursor fica onde está.
+  if (p.foco?.startsWith('busca:') !== true || p.busca !== '') await $.ui.focus({ requestId: PAINEL, key: p.busca === '' ? keyDaBusca(p) : `aba:${aba}` })
+  // Aba e cursor numa gravação só: cada uma redesenha a lista inteira.
+  await update($, painel, (q) => ({ ...naAba(q, aba), foco: q.busca === '' ? keyDaBusca(q) : `aba:${aba}` }))
+}
+
+// Enter numa linha ou num botão do rodapé, já com o cursor nele.
+async function aoEnter($: EngineInterface, key: string): Promise<void> {
+  await chegada
+  const p = await read($, painel)
+  const linha = linhasVisiveis(p).find((l) => l.key === key)
+  if (linha !== undefined) await apertarLinha($, linha, 'terminal')
+  else if (key === keyDaBusca(p)) await aoPrimeiro($)
+  else if (key === 'desfazer') await agirESumir($, key, () => desfazerUltima($, 'terminal'))
+  else if (key === 'padrao-tudo') await agirESumir($, key, () => voltarAoPadrao($, null, 'terminal'))
+}
+
+// Grava a partir de um campo aberto. O cursor volta à linha antes, porque o campo some
+// ao gravar; se o valor foi recusado e a pessoa não saiu dali, ele retorna ao campo.
+async function gravarDoCampo($: EngineInterface, id: string, linha: string, campo: string, fazer: () => Promise<void>): Promise<void> {
+  await focar($, linha)
+  await agir($, id, async () => {
+    await fazer()
+    const p = await read($, painel)
+    if (p.editando === id && p.foco === linha) await focar($, campo)
+  })
+}
+
+// Um botão que some depois de usado: o cursor vai antes para a busca, que nunca some.
+async function agirESumir($: EngineInterface, linha: string, fazer: () => Promise<void>): Promise<void> {
+  await agir($, linha, async () => {
+    await focar($, keyDaBusca(await read($, painel)))
+    await fazer()
+  })
 }
 
 // Volta um item (`ids`) ou todos os de ITENS ao padrão (R-P3).
@@ -343,12 +422,13 @@ async function escolherAgente($: EngineInterface, nome: string, escolha: { model
   await aplicar($, `agente:${nome}`, r, { mantemAberto: true, texto: () => `${MSG.gravado} (antes: ${antes})` })
 }
 
-async function removerSubida($: EngineInterface, agente: string, linha: string, superficie: string): Promise<void> {
+async function removerSubida($: EngineInterface, agente: string, superficie: string): Promise<void> {
   const { dados } = await read($, painel)
   const subida = dados?.subidas.find((s) => s.agente === agente)
   if (!dados || !subida) return
   const r = await cli($, 'subida-remover', { agente, versao: dados.versao, superficie })
-  await aplicar($, linha, r, { texto: () => `removido (antes: ${subida.familia})` })
+  // A linha some com a remoção: o aviso sai no rodapé.
+  await aplicar($, 'rodape', r, { fecha: `subida-remover:${agente}`, texto: () => `subida de ${agente} removida (antes: ${subida.familia})` })
 }
 
 async function gravarJanela($: EngineInterface, texto: string, superficie: string): Promise<void> {
@@ -414,6 +494,18 @@ async function alternarModo($: EngineInterface, superficie: string): Promise<voi
   await dizer($, 'modo-leve', texto)
 }
 
+// O que o Enter faz em cada linha.
+function apertarLinha($: EngineInterface, l: Linha, superficie: string): Promise<void> {
+  if (l.tipo === 'agente') return agir($, l.key, () => abrirCampo($, l.key, `agente-modelo:${l.nome}`))
+  if (l.tipo === 'subida') return agir($, l.key, () => abrirCampo($, l.key, `subida-confirmar:${l.nome}`))
+  if (l.tipo === 'janela') return agir($, 'janela', () => abrirCampo($, 'janela', 'janela'))
+  if (l.tipo === 'modo') return agir($, 'modo-leve', () => alternarModo($, superficie))
+  const { id, tipo } = l.item
+  if (id === APRENDIZADO) return agir($, id, () => apertarAprendizado($, superficie), true)
+  if (tipo === 'booleano') return agir($, id, () => alternar($, id, superficie))
+  return agir($, id, () => abrirCampo($, id, `campo:${id}`))
+}
+
 const texto = (text: string) => ({ text, isTextDisplayOnly: true as const })
 
 // A forma digitada pelo Controle Remoto (R-C7): o CLI aplica o portão como na
@@ -452,7 +544,7 @@ function celulas(l: Linha, p: PainelEstado): Celulas {
     const extra = [mudou ? `padrão ${a.padrao.model} · ${a.padrao.effort}` : '', a.subida !== null ? `subida: ${a.subida}` : ''].filter(Boolean).join(' · ')
     return { nome: l.nome, valor: a.ativo ? `${a.model} · ${a.effort}` : 'desligado', extra, rotulo: descreverAgente(a), mudou, apagado: !a.ativo }
   }
-  if (l.tipo === 'subida') return { nome: l.nome, valor: l.subida.familia, extra: 'Enter remove', rotulo: `${l.subida.agente}: ${l.subida.familia} — remover`, mudou: false, apagado: false }
+  if (l.tipo === 'subida') return { nome: l.nome, valor: l.subida.familia, extra: '', rotulo: `${l.subida.agente}: ${l.subida.familia}`, mudou: false, apagado: false }
   if (l.tipo === 'janela') {
     const janela = dados?.janela?.texto ?? null
     return { nome: l.nome, valor: janela ?? 'sem janela', extra: janela === null ? '168 h corridas' : '', rotulo: `Janela: ${janela ?? 'sem janela (168 h corridas)'}`, mudou: janela !== null, apagado: janela === null }
@@ -466,8 +558,8 @@ function celulas(l: Linha, p: PainelEstado): Celulas {
 function detalhe(l: Linha | undefined): string {
   if (l === undefined) return ' '
   if (l.tipo === 'item') return [l.item.id, l.item.tipo === 'inteiro' && l.item.min !== null && l.item.max !== null ? `de ${l.item.min} a ${valorCurto(l.item, l.item.max)}` : '', `padrão ${valorCurto(l.item, l.item.padrao)}`, apertoDe(l.item)].filter(Boolean).join(' · ')
-  if (l.tipo === 'agente') return 'Enter abre a escolha de modelo e effort'
-  if (l.tipo === 'subida') return 'modelo mais forte que o aprendizado aprovou para este agente'
+  if (l.tipo === 'agente') return `Enter abre modelo e effort (Tab passa de um ao outro) · padrão ${l.agente.padrao.model} · ${l.agente.padrao.effort}`
+  if (l.tipo === 'subida') return 'modelo mais forte que o aprendizado aprovou · Enter abre a opção de remover'
   if (l.tipo === 'janela') return 'dias e horas em que você trabalha: o ritmo da semana conta só elas'
   return 'reduz o trabalho do hadouken neste PC por um tempo'
 }
@@ -510,16 +602,7 @@ async function desenhar($: EngineInterface, e: EventoPane, colunas: boolean): Pr
       </Box>
     ) : null
 
-  const aoApertar = (l: Linha) => (ev: { surface?: unknown }) => {
-    if (l.tipo === 'agente') return agir($, l.key, () => abrirCampo($, l.key, `agente-modelo:${l.nome}`))
-    if (l.tipo === 'subida') return agir($, `subida:${l.nome}`, () => removerSubida($, l.nome, `subida:${l.nome}`, via(ev)))
-    if (l.tipo === 'janela') return agir($, 'janela', () => abrirCampo($, 'janela', 'janela'))
-    if (l.tipo === 'modo') return agir($, 'modo-leve', () => alternarModo($, via(ev)))
-    const { id, tipo } = l.item
-    if (id === APRENDIZADO) return agir($, id, () => apertarAprendizado($, via(ev)), true)
-    if (tipo === 'booleano') return agir($, id, () => alternar($, id, via(ev)))
-    return agir($, id, () => abrirCampo($, id, `campo:${id}`))
-  }
+  const aoApertar = (l: Linha) => (ev: { surface?: unknown }) => (naVez(l.key) ? apertarLinha($, l, via(ev)) : undefined)
 
   const botaoDaLinha = (l: Linha) => {
     const c = celulas(l, p)
@@ -531,13 +614,17 @@ async function desenhar($: EngineInterface, e: EventoPane, colunas: boolean): Pr
       )
     }
     const comCursor = dono === l.key
+    // Valor comprido (o horário de trabalho) usa a sobra; sem ela, tira do nome.
+    const cheia = cabeExtra && c.extra !== ''
+    const valorLinha = cheia ? valorLargura : Math.max(valorLargura, c.valor.length)
+    const nomeLinha = cabeExtra ? nomeLargura : Math.max(NOME_MIN, nomeLargura - (valorLinha - valorLargura))
     return (
       <Button key={l.key} plain label={c.rotulo} onPress={aoApertar(l)}>
         <Box flexDirection="row">
-          <Box width={nomeLargura} flexShrink={0} paddingRight={1}>
+          <Box width={nomeLinha} flexShrink={0} paddingRight={1}>
             <Text wrap="truncate-end" bold={comCursor} color={comCursor ? COR.azul : undefined}>{`${comCursor ? '❯' : ' '} ${c.nome}`}</Text>
           </Box>
-          <Box width={valorLargura} flexShrink={0}>
+          <Box width={valorLinha} flexShrink={0}>
             <Text wrap="truncate-end" bold={c.mudou} color={c.mudou ? COR.azul : undefined} dimColor={c.apagado && !c.mudou}>
               {c.valor}
             </Text>
@@ -558,9 +645,9 @@ async function desenhar($: EngineInterface, e: EventoPane, colunas: boolean): Pr
       const { id } = l.item
       return (
         <Box flexDirection="row" flexWrap="wrap" paddingLeft={4} columnGap={2}>
-          <Input key={`campo:${id}`} label="novo valor" placeholder={faixaDe(l.item)} submitLabel="gravar" onSubmit={(texto, ev) => agir($, id, () => gravarInteiro($, id, texto, via(ev))).then(() => focar($, l.key))} />
+          <Input key={`campo:${id}`} label="novo valor" placeholder={faixaDe(l.item)} submitLabel="gravar" onSubmit={(texto, ev) => (naVez(`campo:${id}`) ? gravarDoCampo($, id, l.key, `campo:${id}`, () => gravarInteiro($, id, texto, via(ev))) : undefined)} />
           {l.item.valor !== l.item.padrao && (
-            <Button key={`padrao:${id}`} plain dimColor onPress={(ev) => agir($, id, () => voltarAoPadrao($, id, via(ev))).then(() => focar($, l.key))}>
+            <Button key={`padrao:${id}`} plain dimColor onPress={(ev) => (naVez(`padrao:${id}`) ? gravarDoCampo($, id, l.key, `campo:${id}`, () => voltarAoPadrao($, id, via(ev))) : undefined)}>
               {`voltar ao padrão (${valorCurto(l.item, l.item.padrao)})`}
             </Button>
           )}
@@ -570,7 +657,16 @@ async function desenhar($: EngineInterface, e: EventoPane, colunas: boolean): Pr
     if (l.tipo === 'janela' && editando === 'janela') {
       return (
         <Box paddingLeft={4}>
-          <Input key="janela" label="horário" placeholder="seg-sex 9-21, ou off" submitLabel="gravar" onSubmit={(texto, ev) => agir($, 'janela', () => gravarJanela($, texto, via(ev))).then(() => focar($, l.key))} />
+          <Input key="janela" label="horário" placeholder="seg-sex 9-21, ou off" submitLabel="gravar" onSubmit={(texto, ev) => (naVez('janela') ? gravarDoCampo($, 'janela', l.key, 'janela', () => gravarJanela($, texto, via(ev))) : undefined)} />
+        </Box>
+      )
+    }
+    if (l.tipo === 'subida' && editando === l.key) {
+      return (
+        <Box paddingLeft={4}>
+          <Button key={`subida-confirmar:${l.nome}`} plain onPress={(ev) => (naVez(`subida-confirmar:${l.nome}`) ? agirESumir($, 'rodape', () => removerSubida($, l.nome, via(ev))) : undefined)}>
+            {`remover: ${l.nome} volta ao modelo da lista de agentes`}
+          </Button>
         </Box>
       )
     }
@@ -598,7 +694,7 @@ async function desenhar($: EngineInterface, e: EventoPane, colunas: boolean): Pr
     }
     return null
   }
-  const linhaDaMensagem = (l: Linha) => (l.tipo === 'item' ? l.item.id : l.tipo === 'janela' ? 'janela' : l.tipo === 'subida' ? `subida:${l.nome}` : l.key)
+  const linhaDaMensagem = (l: Linha) => (l.tipo === 'item' ? l.item.id : l.tipo === 'janela' ? 'janela' : l.key)
 
   const tituloDe = (l: Linha) => (buscando ? `${abas.find((a) => a.id === l.aba)?.nome ?? ''} › ${l.secao}` : l.secao)
   const lista = linhas.map((l, n) => {
@@ -645,7 +741,7 @@ async function desenhar($: EngineInterface, e: EventoPane, colunas: boolean): Pr
       </Box>
       <Box flexDirection="row" {...(baixo ? {} : { borderStyle: 'round', borderColor: COR.ciano, paddingX: 1 })}>
         <Text color={COR.ciano}>{'⌕ '}</Text>
-        <Input key={keyDaBusca(p)} placeholder="Buscar um ajuste…" submitLabel="ir ao primeiro" autoFocus onInput={(texto) => void agir($, 'busca', () => buscar($, texto))} onSubmit={() => (linhas[0] === undefined ? undefined : focar($, linhas[0].key))} />
+        <Input key={keyDaBusca(p)} placeholder="Buscar um ajuste…" submitLabel="ir ao primeiro" autoFocus onInput={(texto) => void agir($, 'busca', () => buscar($, texto))} onSubmit={() => aoPrimeiro($)} />
       </Box>
       {dados?.afrouxadas != null && <Text>{dados.afrouxadas}</Text>}
       {(dados?.avisos ?? []).map((aviso) => (
@@ -660,12 +756,12 @@ async function desenhar($: EngineInterface, e: EventoPane, colunas: boolean): Pr
         {(desfazer !== null || mudados > 0) && (
           <Box flexDirection="row" flexWrap="wrap" columnGap={3}>
             {desfazer !== null && (
-              <Button key="desfazer" plain onPress={(ev) => agir($, 'desfazer', () => desfazerUltima($, via(ev)))}>
+              <Button key="desfazer" plain onPress={(ev) => (naVez('desfazer') ? agirESumir($, 'desfazer', () => desfazerUltima($, via(ev))) : undefined)}>
                 Desfazer última
               </Button>
             )}
             {mudados > 0 && (
-              <Button key="padrao-tudo" plain dimColor onPress={(ev) => agir($, 'padrao-tudo', () => voltarAoPadrao($, null, via(ev)))}>
+              <Button key="padrao-tudo" plain dimColor onPress={(ev) => (naVez('padrao-tudo') ? agirESumir($, 'padrao-tudo', () => voltarAoPadrao($, null, via(ev))) : undefined)}>
                 {`Voltar tudo ao padrão (${mudados} ${mudados === 1 ? 'mudado' : 'mudados'})`}
               </Button>
             )}
@@ -673,9 +769,10 @@ async function desenhar($: EngineInterface, e: EventoPane, colunas: boolean): Pr
         )}
         {msg('desfazer')}
         {msg('padrao-tudo')}
+        {msg('rodape')}
         {terminal && colunas && !baixo && (
           <Text dimColor wrap="truncate-end">
-            ↑↓ mover · ←→ aba · Enter mudar · / buscar · Esc fechar
+            ↑↓ mover · ←→ aba · Enter mudar · Tab próximo campo · / buscar · Esc fechar
           </Text>
         )}
       </Box>
@@ -741,14 +838,25 @@ export const register: Register = (on) => {
 
   // O cursor da pessoa: a linha em foco ganha o ❯ e o rodapé conta o que ela é.
   on('ui.focus', { component: 'Pane', requestId: PAINEL }, async ($, e, next) => {
+    // Passados 50 ms sem resposta, o motor também move o cursor pela mesma seta: seriam dois passos.
+    if (ida?.tecla === true && e.origin.kind === 'person') return {}
+    // Clique ou Tab enquanto o painel leva o cursor a um campo: vale a escolha da pessoa.
+    ida = null
     await update($, painel, (p) => (p.foco === (e.element ?? null) ? p : { ...p, foco: e.element ?? null }))
     return next(e)
   }).catch(($, e, next) => next(e))
 
   // Por esta linha o módulo só carrega da 2.1.333 em diante: antes dela o evento não
   // existe e o motor recusa o módulo inteiro, com o painel e o portão de origem.
-  on('ui.key', { component: 'Pane', requestId: PAINEL, key: ['up', 'down', 'left', 'right', '/'] }, async ($, e, next) => {
+  on('ui.key', { component: 'Pane', requestId: PAINEL, key: ['up', 'down', 'left', 'right', '/', 'return'] }, async ($, e, next) => {
     if (e.ctrl || e.meta || e.shift) return next(e)
+    if (e.key === 'return') {
+      const alvo = alvoDoEnter((await read($, painel)).foco, ida)
+      if (alvo === null) return next(e)
+      enterEm = Date.now()
+      void aoEnter($, alvo).catch(() => {})
+      return {}
+    }
     return (await tecla($, e.key)) ? {} : next(e)
   }).catch(($, e, next) => next(e))
 

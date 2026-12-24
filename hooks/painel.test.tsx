@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { passoDaTecla } from './painel-grade'
+import { alvoDoEnter, depoisDe, donoDo, naAba, passoDaTecla } from './painel-grade'
 
 // O tsconfig do kit não traz os tipos do Node; o kit roda no Bun, que tem setTimeout.
 declare const setTimeout: (pronto: (valor?: unknown) => void, ms: number) => unknown
@@ -408,6 +408,11 @@ const COMPLETO = (extra: Record<string, unknown> = {}, itens: unknown[] = [ITEM_
 const TOKEN = { antes: { 'guarda.teto5h': 90 }, versaoDepois: 'v2', ate: 9_999_999_999_999 }
 const hhmm = (ms: number) => `${String(new Date(ms).getHours()).padStart(2, '0')}:${String(new Date(ms).getMinutes()).padStart(2, '0')}`
 const chamadas = (v: Stubs, nome: string) => v.argv.filter((a) => comando(a) === nome)
+// Remover uma subida são dois passos: abrir a linha e apertar o botão que diz o que faz.
+const removerSubida = async (ui: any, nome: string) => {
+  await ui.press({ key: `subida-remover:${nome}` })
+  await ui.press({ key: `subida-confirmar:${nome}` })
+}
 
 test('inteiro: o Enter abre o campo; submit grava; abc mostra a faixa sem chamar o CLI (T7)', async ($, on) => {
   const v = stubs(on, { cli: (argv) => (comando(argv) === 'gravar' ? { ok: true, versao: 'v2', desfazer: TOKEN, afrouxou: [] } : COMPLETO()) })
@@ -574,11 +579,11 @@ test('subida: a lista "subidas aprovadas" mostra Explore e busca; remover Explor
   const v = stubs(on, { cli: (argv) => (comando(argv) === 'subida-remover' ? { ok: true, versao: 'v2' } : COMPLETO()) })
   const ui = await abrir($, 'modelos')
   expect(await ui.find({ type: 'Text', text: 'Subidas aprovadas' })).toBeTruthy()
-  expect((await ui.find({ key: 'subida-remover:Explore' }))?.props.label).toBe('Explore: opus — remover')
-  expect((await ui.find({ key: 'subida-remover:busca' }))?.props.label).toBe('busca: sonnet — remover')
-  await ui.press({ key: 'subida-remover:Explore' })
+  expect((await ui.find({ key: 'subida-remover:Explore' }))?.props.label).toBe('Explore: opus')
+  expect((await ui.find({ key: 'subida-remover:busca' }))?.props.label).toBe('busca: sonnet')
+  await removerSubida(ui, 'Explore')
   expect(corpo(chamadas(v, 'subida-remover')[0]!)).toEqual({ agente: 'Explore', versao: 'v1', superficie: 'terminal' })
-  expect(await ui.find({ type: 'Text', text: 'removido (antes: opus)' })).toBeTruthy()
+  expect(await ui.find({ type: 'Text', text: 'subida de Explore removida (antes: opus)' })).toBeTruthy()
   await ui.unmount()
 })
 
@@ -588,7 +593,7 @@ test('subida do aprendizado (chave hadouken:mecanico): o botão da linha manda a
   const v = stubs(on, { cli: (argv) => (comando(argv) === 'subida-remover' ? { ok: true, versao: 'v2' } : COMPLETO({ agentes, subidas })) })
   const ui = await abrir($, 'modelos')
   expect((await ui.find({ key: 'agente:mecanico' }))?.props.label).toContain('subida: sonnet')
-  await ui.press({ key: 'subida-remover:hadouken:mecanico' })
+  await removerSubida(ui, 'hadouken:mecanico')
   expect(corpo(chamadas(v, 'subida-remover')[0]!)).toEqual({ agente: 'hadouken:mecanico', versao: 'v1', superficie: 'terminal' })
   await ui.unmount()
 })
@@ -598,7 +603,7 @@ test('subida: o agente da paleta com subida a diz na própria linha e tem o remo
   const ui = await abrir($, 'modelos')
   expect(await ui.find({ key: 'subida-remover:revisor' })).toBeUndefined()
   expect((await ui.find({ key: 'agente:busca' }))?.props.label).toContain('subida: sonnet')
-  await ui.press({ key: 'subida-remover:busca' })
+  await removerSubida(ui, 'busca')
   expect(corpo(chamadas(v, 'subida-remover')[0]!)).toEqual({ agente: 'busca', versao: 'v1', superficie: 'terminal' })
   await ui.unmount()
 })
@@ -832,7 +837,7 @@ test('desfazer: gravação de agente, janela ou subida tira o botão; modo leve 
   expect(await ui.find({ key: 'desfazer' })).toBeUndefined()
   await comToken()
   await ui.press({ key: 'aba:modelos' })
-  await ui.press({ key: 'subida-remover:busca' })
+  await removerSubida(ui, 'busca')
   expect(await ui.find({ key: 'desfazer' })).toBeUndefined()
   await comToken()
   await ui.press({ key: 'aba:cota' })
@@ -1220,7 +1225,7 @@ test('leitura do CLI: modo, janela e aprendizado nulos ou com tipo errado viram 
   extra = { subidas: [{ agente: 'Explore', familia: 'opus' }] }
   ui = await abrir($, 'modelos')
   expect(await tem(ui, 'Subidas aprovadas')).toBe(true)
-  expect(await botao(ui, 'subida-remover:Explore')).toBe('Explore: opus — remover')
+  expect(await botao(ui, 'subida-remover:Explore')).toBe('Explore: opus')
   await ui.unmount()
 
   // aprendizado ligado vem do CLI, não do valor do item: o primeiro Enter arma o desligar.
@@ -1501,8 +1506,8 @@ test('erro inesperado no clique vira "não gravado" na linha do clique, com rele
     { aba: 'cota', chave: 'padrao-tudo', agir: (ui) => ui.press({ key: 'padrao-tudo' }) },
     { aba: 'modelos', chave: 'agente-modelo:revisor', agir: (ui) => ui.select({ key: 'agente-modelo:revisor', value: 'opus' }), caixa: (ui) => caixaDoAgente(ui, 'revisor'), preparar: (ui) => ui.press({ key: 'agente:revisor' }) },
     { aba: 'modelos', chave: 'agente-effort:revisor', agir: (ui) => ui.select({ key: 'agente-effort:revisor', value: 'max' }), caixa: (ui) => caixaDoAgente(ui, 'revisor'), preparar: (ui) => ui.press({ key: 'agente:revisor' }) },
-    { aba: 'modelos', chave: 'subida-remover:busca', agir: (ui) => ui.press({ key: 'subida-remover:busca' }), caixa: (ui) => caixaDe(ui, 'subida-remover:busca') },
-    { aba: 'modelos', chave: 'subida-remover:Explore', agir: (ui) => ui.press({ key: 'subida-remover:Explore' }) },
+    { aba: 'modelos', chave: 'subida-confirmar:busca', agir: (ui) => ui.press({ key: 'subida-confirmar:busca' }), preparar: (ui) => ui.press({ key: 'subida-remover:busca' }) },
+    { aba: 'modelos', chave: 'subida-confirmar:Explore', agir: (ui) => ui.press({ key: 'subida-confirmar:Explore' }), preparar: (ui) => ui.press({ key: 'subida-remover:Explore' }) },
     { aba: 'cota', chave: 'janela', agir: (ui) => ui.input({ key: 'janela', text: 'off' }), preparar: (ui) => ui.press({ key: 'linha:janela' }) },
     { aba: 'saude', chave: 'modo-leve', agir: (ui) => ui.press({ key: 'modo-leve' }) },
     { aba: 'qualidade', chave: 'linha:aprendizado.ligado', agir: (ui) => ui.press({ key: 'linha:aprendizado.ligado' }) },
@@ -1541,9 +1546,9 @@ test('agente e subida: "antes" do agente escolhido, desligado como off, mensagem
   await ui.press({ key: 'agente:quieto' })
   await ui.select({ key: 'agente-modelo:quieto', value: 'opus' })
   expect(await dizTexto(ui, 'gravado (antes: off (opus max))')).toBe(true)
-  expect((await ui.find({ key: 'subida-remover:busca' }))?.props.label).toBe('busca: sonnet — remover')
-  await ui.press({ key: 'subida-remover:busca' })
-  expect((await caixaDe(ui, 'subida-remover:busca'))?.text).toMatch(/removido \(antes: sonnet\)$/)
+  expect((await ui.find({ key: 'subida-remover:busca' }))?.props.label).toBe('busca: sonnet')
+  await removerSubida(ui, 'busca')
+  expect(await dizTexto(ui, 'subida de busca removida (antes: sonnet)')).toBe(true)
   await ui.unmount()
 })
 
@@ -1775,7 +1780,7 @@ test('clique obsoleto: a linha que saiu do arquivo entre o desenho e o clique n�
   expect(await cenario('barra', COMPLETO({}, [ITEM_TETO]), (ui) => ui.press({ key: 'linha:barra.mostrar.sessao' })), 'booleano').toEqual(['ler'])
   expect(await cenario('cota', COMPLETO({}, [ITEM_SESSAO]), (ui) => ui.input({ key: 'campo:guarda.teto5h', text: 'abc' }), (ui) => ui.press({ key: 'linha:guarda.teto5h' })), 'inteiro').toEqual(['ler'])
   expect(await cenario('modelos', COMPLETO({ agentes: [AGENTES[1]] }), (ui) => ui.select({ key: 'agente-modelo:revisor', value: 'opus' }), (ui) => ui.press({ key: 'agente:revisor' })), 'agente').toEqual(['ler'])
-  expect(await cenario('modelos', COMPLETO({ subidas: [SUBIDAS[1]] }), (ui) => ui.press({ key: 'subida-remover:Explore' })), 'subida').toEqual(['ler'])
+  expect(await cenario('modelos', COMPLETO({ subidas: [SUBIDAS[1]] }), (ui) => ui.press({ key: 'subida-confirmar:Explore' }), (ui) => ui.press({ key: 'subida-remover:Explore' })), 'subida').toEqual(['ler'])
   expect(await cenario('cota', COMPLETO({ janela: null }), (ui) => ui.input({ key: 'janela', text: 'off' }), (ui) => ui.press({ key: 'linha:janela' })), 'janela').toEqual(['ler', 'janela', 'ler'])
   expect(await cenario('saude', COMPLETO({ modo: null }), (ui) => ui.press({ key: 'modo-leve' })), 'modo').toEqual(['ler'])
   expect(await cenario('qualidade', COMPLETO({ aprendizado: null }, [ITEM_SESSAO]), (ui) => ui.press({ key: 'linha:aprendizado.ligado' })), 'aprendizado').toEqual(['ler'])
@@ -1843,7 +1848,7 @@ test('estado que muda entre a leitura do clique e a decisão: sem dados ou sem o
     { nome: 'gravarInteiro sem dados', aba: 'cota', elemento: 'campo:guarda.teto5h', leitura: 2, mudar: semDados, agir: (ui) => ui.input({ key: 'campo:guarda.teto5h', text: 'abc' }), preparar: (ui) => ui.press({ key: 'linha:guarda.teto5h' }) },
     { nome: 'voltarAoPadrao sem dados', aba: 'cota', elemento: 'padrao:guarda.teto5h', leitura: 2, mudar: semDados, agir: (ui) => ui.press({ key: 'padrao:guarda.teto5h' }), preparar: (ui) => ui.press({ key: 'linha:guarda.teto5h' }) },
     { nome: 'escolherAgente sem dados', aba: 'modelos', elemento: 'agente-modelo:revisor', leitura: 2, mudar: semDados, agir: (ui) => ui.select({ key: 'agente-modelo:revisor', value: 'opus' }), preparar: (ui) => ui.press({ key: 'agente:revisor' }) },
-    { nome: 'removerSubida sem dados', aba: 'modelos', elemento: 'subida-remover:Explore', leitura: 2, mudar: semDados, agir: (ui) => ui.press({ key: 'subida-remover:Explore' }) },
+    { nome: 'removerSubida sem dados', aba: 'modelos', elemento: 'subida-confirmar:Explore', leitura: 3, mudar: semDados, agir: (ui) => ui.press({ key: 'subida-confirmar:Explore' }), preparar: (ui) => ui.press({ key: 'subida-remover:Explore' }) },
     { nome: 'gravarJanela sem dados', aba: 'cota', elemento: 'janela', leitura: 2, mudar: semDados, agir: (ui) => ui.input({ key: 'janela', text: 'off' }), preparar: (ui) => ui.press({ key: 'linha:janela' }) },
     { nome: 'alternarModo sem dados', aba: 'saude', elemento: 'modo-leve', leitura: 2, mudar: semDados, agir: (ui) => ui.press({ key: 'modo-leve' }) },
     { nome: 'apertarAprendizado sem dados', aba: 'qualidade', elemento: 'linha:aprendizado.ligado', leitura: 2, mudar: semDados, agir: (ui) => ui.press({ key: 'linha:aprendizado.ligado' }) },
@@ -2143,4 +2148,84 @@ test('grupo que a tela não conhece aparece em Saúde › Outros, em vez de sumi
   expect(await ui.find({ type: 'Text', text: 'Outros' })).toBeTruthy()
   expect(await chavesDasLinhas(ui)).toEqual(['linha:novidade.x'])
   await ui.unmount()
+})
+
+// ---- Correções da revisão da 0.9.6 ----
+
+test('subida: o primeiro Enter só abre a opção de remover; nada vai ao CLI antes do segundo', async ($, on) => {
+  const v = stubs(on, { cli: () => COMPLETO() })
+  const ui = await abrir($, 'modelos')
+  await ui.press({ key: 'subida-remover:Explore' })
+  expect(chamadas(v, 'subida-remover')).toEqual([])
+  expect((await ui.find({ key: 'subida-confirmar:Explore' }))?.text).toContain('remover: Explore')
+  expect(donoDo('subida-confirmar:hadouken:mecanico')).toBe('subida-remover:hadouken:mecanico')
+  await ui.press({ key: 'subida-remover:Explore' }) // de novo na linha: desiste
+  expect(await ui.find({ key: 'subida-confirmar:Explore' })).toBeUndefined()
+  expect(chamadas(v, 'subida-remover')).toEqual([])
+  await ui.unmount()
+})
+
+test('trocar de aba, por clique ou por seta, desarma o aprendizado, fecha o campo e só renova a busca que tinha texto', () => {
+  const antes = estadoCom({ armado: 'aprendizado:ligar', editando: 'guarda.teto5h', mensagem: { linha: 'x', texto: 'y' }, desfazer: TOKEN })
+  expect(naAba(antes, 'barra')).toEqual({ ...antes, aba: 'barra', armado: null, editando: null, mensagem: null })
+  expect(naAba(estadoCom({ busca: 'teto' }), 'barra')).toMatchObject({ busca: '', buscaVez: 4 })
+})
+
+test('gravar fecha só o próprio campo: o que a pessoa abriu enquanto o CLI rodava continua aberto', async ($, on) => {
+  let soltar = () => {}
+  const espera = new Promise<void>((pronto) => {
+    soltar = pronto
+  })
+  stubs(on, { cli: (argv) => (comando(argv) === 'gravar' ? espera.then(() => ({ ok: true, versao: 'v2', desfazer: TOKEN, afrouxou: [] })) : COMPLETO()) })
+  const ui = await abrir($, 'cota')
+  await ui.press({ key: 'linha:guarda.teto5h' })
+  const gravando = ui.input({ key: 'campo:guarda.teto5h', text: '70' })
+  await ui.press({ key: 'linha:guarda.teto7d' })
+  soltar()
+  await gravando
+  expect(await ui.find({ key: 'campo:guarda.teto7d' })).toBeTruthy()
+  expect(await ui.find({ key: 'campo:guarda.teto5h' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('horário de trabalho aparece inteiro em qualquer largura', async ($, on) => {
+  const horario = 'seg–sex 09:00–21:00'
+  stubs(on, { cli: () => COMPLETO({ janela: { texto: horario, aviso: null } }) })
+  await $.command.run(CHAMADA)
+  for (const bodyColumns of [38, 60, 78, 82, 100, 160]) {
+    const ui = await $.ui.mount({ ...PANE, props: { ...PANE.props, bodyColumns }, surface: 'terminal' })
+    const linha = await ui.find({ key: 'linha:janela' })
+    const colunas = (linha as any).children[0].children.filter((c: any) => c?.type === 'Box').map((c: any) => c.props.width)
+    expect(colunas[1], `${bodyColumns}`).toBeGreaterThanOrEqual(horario.length)
+    expect(colunas[0] + colunas[1], `${bodyColumns}`).toBeLessThanOrEqual(bodyColumns)
+    await ui.unmount()
+  }
+})
+
+test('busca: acha o horário por "janela" e os agentes por "effort"', async ($, on) => {
+  stubs(on, { cli: () => COMPLETO() })
+  const ui = await abrir($, 'cota')
+  const campo = await keyBusca(ui)
+  await ui.input({ key: campo, text: 'janela', kind: 'change' })
+  expect(await chavesDasLinhas(ui)).toContain('linha:janela')
+  await ui.input({ key: campo, text: 'effort', kind: 'change' })
+  expect(await chavesDasLinhas(ui)).toEqual(['agente:revisor', 'agente:busca'])
+  await ui.unmount()
+})
+
+test('Enter: nas linhas e nos botões do rodapé é do painel; no campo, na busca e na escolha é do motor; a caminho, vale o destino', () => {
+  for (const meu of ['linha:guarda.teto5h', 'linha:janela', 'agente:revisor', 'subida-remover:Explore', 'modo-leve', 'desfazer', 'padrao-tudo']) expect(alvoDoEnter(meu, null), meu).toBe(meu)
+  for (const dele of [null, 'busca:0', 'campo:guarda.teto5h', 'janela', 'padrao:guarda.teto5h', 'agente-modelo:revisor', 'subida-confirmar:Explore', 'aba:cota']) expect(alvoDoEnter(dele, null), String(dele)).toBeNull()
+  expect(alvoDoEnter('linha:guarda.teto5h', { foco: 'linha:guarda.teto7d' })).toBe('linha:guarda.teto7d')
+})
+
+test('setas em sequência: cada uma parte de onde a anterior vai deixar o cursor, mesmo antes de ele chegar', () => {
+  const p = estadoCom({ aba: 'cota', foco: 'busca:3' })
+  expect(depoisDe(p, null)).toBe(p)
+  const primeira = passoDaTecla(p, 'down') as { foco: string }
+  const segunda = passoDaTecla(depoisDe(p, { foco: primeira.foco }), 'down') as { foco: string }
+  expect([primeira.foco, segunda.foco]).toEqual(['linha:guarda.teto5h', 'linha:guarda.teto7d'])
+  const aba = depoisDe({ ...p, busca: 'teto', armado: 'x' } as any, { foco: 'busca:4', aba: 'barra' })
+  expect(aba).toMatchObject({ aba: 'barra', busca: '', buscaVez: 4, foco: 'busca:4', armado: null })
+  expect(passoDaTecla(aba, 'down')).toMatchObject({ foco: 'linha:barra.mostrar.sessao' })
 })
