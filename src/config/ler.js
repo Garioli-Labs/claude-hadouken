@@ -174,6 +174,7 @@ export function barraDaConfig(dir) {
       cache: { amarelo: v['barra.cache.amarelo'], verde: v['barra.cache.verde'] },
     },
     partes: {
+      projeto: v['barra.mostrar.projeto'],
       modelo: v['barra.mostrar.modelo'],
       ctx: v['barra.mostrar.ctx'],
       cache: v['barra.mostrar.cache'],

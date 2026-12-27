@@ -36,9 +36,9 @@ O princípio que guia tudo: **qualidade antes da economia**. Economizar corta vo
 
 O plugin faz quatro coisas:
 
-1. **Uma barra de status**, sempre no rodapé do Claude Code. Ela diz, numa linha, o modelo e o effort desta sessão, quanto do contexto já está ocupado, quanto veio do cache e até que horas ele vale.
+1. **Uma barra de status**, sempre no rodapé do Claude Code. Ela diz, numa linha, o projeto, o modelo e o effort desta sessão, quanto do contexto já está ocupado e quanto veio do cache.
 
-   ![Barra de status do hadouken: Opus 5.5·high; contexto em 37%, com 74 mil tokens, e cache 92% até 13:00, os dois em verde](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-calma.svg)
+   ![Barra de status do hadouken: projeto loja; Opus 5.5·high; contexto em 37%, com 74 mil tokens, e cache 92%, os dois em verde](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-calma.svg)
 
 2. **Um item na barra de status do VS Code**, com os limites da conta: a sessão de 5 horas, a semana e a semana do Fable, com os números da aba Uso do claude.ai. Passe o mouse para ver quando cada janela reinicia e a previsão, na mesma frase do claude.ai.
 
@@ -213,7 +213,7 @@ O plugin completo tem quatro subprojetos, cada um com spec, plano e revisão pr�
 - **v0.9.6** = o painel do `/hadouken:config` ficou no jeito do `/config` do Claude Code: abas, busca e setas. O painel agora pede o Claude Code 2.1.333 ou mais novo; abaixo disso aparece a tabela em texto.
 - **v0.9.7** = correções no painel do `/hadouken:config`: Enter logo depois de uma seta vale para a linha certa, setas rápidas não perdem passos, remover uma subida pede confirmação e o horário de trabalho aparece inteiro.
 - **v0.9.8** = a barra de baixo mostra o que ajuda a decidir: os tokens do contexto junto do percentual e até que horas o cache vale (ou quanto custa quando venceu). A versão do hadouken sai da barra por padrão, e a linha encolhe em terminal estreito (veja [Barra de status](Barra-de-status)).
-- **v0.9.9** (esta) = o acerto do cache volta a aparecer sempre na barra, ao lado da hora até quando ele vale.
+- **v0.9.9** (esta) = a barra mostra o nome do projeto e, sempre, o acerto do cache; a hora de vencimento deu lugar a um aviso em minutos, só quando falta pouco. Com a versão ligada, ela ganha a bola de energia do hadouken.
 - **v1.0** = A + B + C + D.
 
 ### Notas de quebra da 0.8.0
@@ -227,7 +227,7 @@ O plugin completo tem quatro subprojetos, cada um com spec, plano e revisão pr�
 
 - **`/hadouken:agentes` e `/hadouken:janela` saíram.** Use `/hadouken:config agentes …` e `/hadouken:config janela …`, com os mesmos argumentos. `/hadouken:config` sem argumento abre o painel no terminal (Claude Code 2.1.333 ou mais novo; abaixo disso, a tabela em texto). Veja [Comandos](Comandos#o-painel-e-a-forma-digitada).
 - **`/hadouken:limites` ficou só com os itens numéricos.** Os liga-desliga vão para o `/hadouken:config <item> liga|desliga`; o `limites` recusa booleano e aponta o comando.
-- **Barra com caixas.** Cinco caixas `barra.mostrar.*` escolhem o que a barra mostra; a do id da sessão vem desligada ([Barra de status](Barra-de-status#o-id-da-sessão)).
+- **Barra com caixas.** Seis caixas `barra.mostrar.*` escolhem o que a barra mostra; a do id da sessão e a da versão vêm desligadas ([Barra de status](Barra-de-status#o-id-da-sessão)).
 - **Afrouxar tem portão por origem.** Pelo Controle Remoto (celular), a forma digitada só aperta, a partir do Claude Code 2.1.333 (abaixo disso o hook não distingue a origem e trata como terminal); no Desktop e no VS Code a origem não foi medida (se vier `unclassified`, só aperta).
 
 ### Notas de quebra da 0.6.0

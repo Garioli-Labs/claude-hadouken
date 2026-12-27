@@ -42,6 +42,7 @@ export const ITENS = Object.freeze([
   inteiro('barra.cache.amarelo', ['barra', 'cache', 'amarelo'], 'barra', 'Cache: amarelo a partir de', '%', 10, 90, 50, 'menor'),
   inteiro('barra.cache.verde', ['barra', 'cache', 'verde'], 'barra', 'Cache: verde a partir de', '%', 20, 99, 80, 'menor'),
   // v0.7.0 §4.4: as caixas de marcar da barra. Sem a chave no arquivo vale o padrão.
+  booleano('barra.mostrar.projeto', ['barra', 'mostrar', 'projeto'], 'barra', 'Barra: mostrar nome do projeto', true),
   booleano('barra.mostrar.modelo', ['barra', 'mostrar', 'modelo'], 'barra', 'Barra: mostrar modelo', true),
   booleano('barra.mostrar.ctx', ['barra', 'mostrar', 'ctx'], 'barra', 'Barra: mostrar contexto', true),
   booleano('barra.mostrar.cache', ['barra', 'mostrar', 'cache'], 'barra', 'Barra: mostrar cache', true),

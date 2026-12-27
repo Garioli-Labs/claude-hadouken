@@ -1,6 +1,6 @@
 import { barrinha } from './barrinha.js';
 import { ehObjeto, idValido } from './base.js';
-import { effortValido, GLIFOS_BARRA, horaLocal, numeroFinito, sanear } from './util.js';
+import { effortValido, GLIFOS_BARRA, numeroFinito, sanear } from './util.js';
 
 // Linha da barra de status. Desde a E6 (emenda 2026-09-29 da spec do
 // guardião) ela fica só com o que é desta sessão: modelo·effort, ctx e cache.
@@ -9,9 +9,13 @@ import { effortValido, GLIFOS_BARRA, horaLocal, numeroFinito, sanear } from './u
 // Todo dado externo passa por aqui antes do terminal (spec 8.1, S2/S3): o nome
 // do modelo passa por `sanear`; o effort vem de lista fixa; o resto são
 // números validados, barrinhas (barrinha.js) e rótulos do código. As únicas
-// sequências ANSI da saída são as quatro cores abaixo, e só com `cor === true`.
+// sequências ANSI da saída são as cores abaixo, e só com `cor === true`.
 
 const COR = { verde: '\x1b[32m', amarelo: '\x1b[33m', vermelho: '\x1b[31m', fim: '\x1b[0m' };
+// A bola de energia com o rastro, nos azuis do hadouken (paleta de 256 cores,
+// que todo terminal com cor entende). A barra só aceita texto: nada de imagem.
+const SIMBOLO = '≡◉';
+const SIMBOLO_COR = `\x1b[38;5;27m≡\x1b[38;5;39m◉${COR.fim}`;
 // Faixas só visuais de ctx e cache (spec v0.2.0 §5): não geram aviso nem
 // mudam alerta.js. Comparam o inteiro exibido (piso), para a cor nunca
 // contradizer o número. Casa única (test/casa-unica.test.js).
@@ -20,9 +24,6 @@ const FAIXAS_CACHE = Object.freeze({ amarelo: 50, verde: 80 });
 // Falta pouco para o cache vencer: 10 min na validade de 1 h, 1 min na de 5 min.
 const VENCENDO_S = 600;
 const VENCENDO_CURTO_S = 60;
-// A validade do cache é de no máximo 1 h; um valor a mais de um dia daqui está
-// em outra unidade ou errado, e não vira hora na tela.
-const VALIDADE_MAX_S = 86_400;
 // O Claude Code pede ao menos 4 colunas de folga na linha (doc da statusline).
 const FOLGA_COLUNAS = 4;
 const corCtx = (n, f = FAIXAS_CTX) => (n >= f.vermelho ? 'vermelho' : n >= f.amarelo ? 'amarelo' : 'verde');
@@ -33,6 +34,7 @@ const parValido = (o, a, b) => ehObjeto(o) && noIntervalo(o[a], 0, 100) && noInt
 const faixasCtx = (f) => (ehObjeto(f) && parValido(f.ctx, 'amarelo', 'vermelho') ? f.ctx : FAIXAS_CTX);
 const faixasCache = (f) => (ehObjeto(f) && parValido(f.cache, 'amarelo', 'verde') ? f.cache : FAIXAS_CACHE);
 const MAX_MODELO = 40;
+const MAX_PROJETO = 24;
 const SEM_VALOR = '—';
 const SEPARADOR = ' │ ';
 const GUARDA_MAX = 120;
@@ -40,7 +42,7 @@ const SAUDE_MAX = 24;
 const VERSAO = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/;
 const noIntervalo = (n, min, max) => numeroFinito(n) && n >= min && n <= max;
 // Colunas na tela: as cores não ocupam nenhuma.
-const colunas = (texto) => [...texto.replace(/\x1b\[\d+m/g, '')].length;
+const colunas = (texto) => [...texto.replace(/\x1b\[[\d;]+m/g, '')].length;
 const pinta = (texto, cor, ligado) => (ligado ? `${COR[cor]}${texto}${COR.fim}` : texto);
 // Piso, nunca arredondamento (decisão (c) da Task 3): 89.6 aparece como 89%,
 // e não como um 90% que contradiria a faixa ainda abaixo de 90.
@@ -52,17 +54,28 @@ const pct = (x) => `${Math.floor(x)}%`;
 const emPontos = (r) => Math.round(r * 1e6) / 1e4;
 
 // As partes da linha com caixa de marcar, na ordem (E6, v0.7.0 §3.1).
-export const PARTES_BARRA = Object.freeze(['modelo', 'ctx', 'cache', 'sessao', 'versao']);
+export const PARTES_BARRA = Object.freeze(['projeto', 'modelo', 'ctx', 'cache', 'sessao', 'versao']);
 
 // Padrão de cada caixa (barra.mostrar.* em config/tabela.js; o teste confere
 // que são os mesmos). Aqui, porque a barra não importa a tabela (caminho quente).
-export const PARTES_PADRAO = Object.freeze({ modelo: true, ctx: true, cache: true, sessao: false, versao: false });
+export const PARTES_PADRAO = Object.freeze({ projeto: true, modelo: true, ctx: true, cache: true, sessao: false, versao: false });
 
 // Caixa ausente ou que não é booleano vale o padrão.
 const marcada = (partes, nome) => (ehObjeto(partes) && typeof partes[nome] === 'boolean' ? partes[nome] : PARTES_PADRAO[nome]);
 
 // Tokens em milhares, em piso como os percentuais; abaixo de mil não diz nada.
 const emMil = (n) => (noIntervalo(n, 1000, Number.MAX_SAFE_INTEGER) ? `${Math.floor(n / 1000)}k` : null);
+
+// Nome externo sem os glifos da barra (GLIFOS_BARRA), para nunca forjar um
+// segmento, uma barrinha ou o effort.
+const nomeLimpo = (texto, max) => (sanear(texto, max) ?? '').replace(GLIFOS_BARRA, ' ').replace(/ {2,}/g, ' ').trim();
+
+// A pasta onde a sessão abriu; numa versão que não a mande, a pasta atual.
+function nomeDoProjeto(workspace) {
+  const w = ehObjeto(workspace) ? workspace : {};
+  const pasta = [w.project_dir, w.current_dir].find((p) => typeof p === 'string');
+  return nomeLimpo(pasta?.split(/[\\/]/).findLast((p) => p !== ''), MAX_PROJETO);
+}
 
 // `enxuto`: 0 = tudo; 1 = sem a barrinha; 2 = sem os tokens também.
 function segmentoCtx(janela, faixas, enxuto) {
@@ -79,21 +92,19 @@ function segmentoCtx(janela, faixas, enxuto) {
 // quando o Claude Code não manda a validade.
 function segmentoCache(c, faixas, agoraMs) {
   if (!ehObjeto(c)) return null;
-  const acerto = noIntervalo(c.hit_ratio, 0, 1) ? Math.floor(emPontos(c.hit_ratio)) : null;
-  const corAcerto = acerto === null ? 'verde' : corCache(acerto, faixas);
-  const restaS = numeroFinito(agoraMs) && numeroFinito(c.expires_at) && c.expires_at > 0 ? c.expires_at - agoraMs / 1000 : null;
-  if (restaS === null || restaS > VALIDADE_MAX_S) return acerto === null ? null : { texto: `cache ${acerto}%`, cor: corAcerto };
+  const restaS = numeroFinito(agoraMs) && numeroFinito(c.expires_at) && c.expires_at > 0 ? c.expires_at - agoraMs / 1000 : Infinity;
   if (restaS <= 0) {
     const regrava = emMil(c.recache_tokens_if_cold);
     return { texto: `cache vencido${regrava ? ` · regrava ${regrava}` : ''}`, cor: 'amarelo' };
   }
+  const acerto = noIntervalo(c.hit_ratio, 0, 1) ? Math.floor(emPontos(c.hit_ratio)) : null;
+  // O vencimento só aparece quando falta pouco: no resto do tempo é ruído.
+  const vence = restaS <= (c.ttl === '5m' ? VENCENDO_CURTO_S : VENCENDO_S) ? `vence em ${Math.ceil(restaS / 60)} min` : null;
+  const texto = [acerto === null ? null : `${acerto}%`, vence].filter(Boolean).join(' · ');
+  if (texto === '') return null;
   // `misses` 0: acerto baixo é só o começo da sessão, sem cor de alerta.
-  const baixo = corAcerto !== 'verde' && c.misses !== 0;
-  const vencendo = restaS <= (c.ttl === '5m' ? VENCENDO_CURTO_S : VENCENDO_S);
-  return {
-    texto: `cache ${acerto === null ? '' : `${acerto}% · `}até ${horaLocal(c.expires_at)}`,
-    cor: baixo ? corAcerto : vencendo ? 'amarelo' : 'verde',
-  };
+  const cor = acerto === null || c.misses === 0 ? 'verde' : corCache(acerto, faixas);
+  return { texto: `cache ${texto}`, cor: cor === 'verde' && vence ? 'amarelo' : cor };
 }
 
 // As marcas que roteamento/fila.js põe na barra (test/roteamento-fila.test.js
@@ -103,7 +114,7 @@ export const MARCAS_VALIDAS = Object.freeze(['↑ effort high']);
 // Monta a linha "modelo·effort │ ctx │ cache" (E6). `cor` liga as cores só se
 // for exatamente true. Campo ausente ou fora do schema tira o segmento (o
 // modelo vira "—"). `largura` são as colunas do terminal: se a linha não couber,
-// saem a barrinha e depois os tokens; número e aviso nunca são cortados. As
+// saem o projeto, a barrinha e os tokens, nesta ordem; número e aviso nunca são cortados. As
 // opções antigas `limites`, `previsao` e `sessoesAtivas` seguem aceitas, sem
 // uso. Nunca lança: uma falha interna devolve '' (spec 6.4). Spec §8.3:
 // `guarda` (texto de segmentoBarra) vai no fim, saneado; vazio não muda nada.
@@ -113,10 +124,7 @@ export function formatarBarra(opcoes) {
     const e = ehObjeto(entrada) ? entrada : {};
     const ligado = cor === true;
 
-    // O nome do modelo perde os glifos da barra (GLIFOS_BARRA), para nunca
-    // forjar um segmento, uma barrinha ou o effort.
-    const saneado = sanear(ehObjeto(e.model) ? e.model.display_name : undefined, MAX_MODELO);
-    const nome = (saneado ?? '').replace(GLIFOS_BARRA, ' ').replace(/ {2,}/g, ' ').trim() || SEM_VALOR;
+    const nome = nomeLimpo(ehObjeto(e.model) ? e.model.display_name : undefined, MAX_MODELO) || SEM_VALOR;
     // A mesma lista que estado.js usa ao gravar a sessão (util.EFFORTS_VALIDOS).
     const effort = effortValido(e.effort);
     const partes = [];
@@ -151,14 +159,16 @@ export function formatarBarra(opcoes) {
     // inválido, o segmento some.
     if (marcada(caixas, 'sessao') && idValido(sessao)) partes.push(sessao);
 
-    if (marcada(caixas, 'versao') && typeof versao === 'string' && VERSAO.test(versao)) partes.push(`hadouken ${versao}`);
+    if (marcada(caixas, 'versao') && typeof versao === 'string' && VERSAO.test(versao)) partes.push(`${ligado ? SIMBOLO_COR : SIMBOLO} hadouken ${versao}`);
 
     const linha = (enxuto) => {
       const ctx = marcada(caixas, 'ctx') ? segmentoCtx(e.context_window, faixasCtx(faixas), enxuto) : null;
       return (ctx ? partes.toSpliced(posicaoCtx, 0, pinta(ctx.texto, ctx.cor, ligado)) : partes).join(SEPARADOR);
     };
     const cabe = (texto) => !(numeroFinito(largura) && largura > 0) || colunas(texto) <= largura - FOLGA_COLUNAS;
-    return [linha(0), linha(1)].find(cabe) ?? linha(2);
+    const projeto = marcada(caixas, 'projeto') ? nomeDoProjeto(e.workspace) : '';
+    const inteira = linha(0);
+    return [projeto && `${projeto}${SEPARADOR}${inteira}`, inteira, linha(1)].find((l) => l !== '' && cabe(l)) ?? linha(2);
   } catch {
     return '';
   }
