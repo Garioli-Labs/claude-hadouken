@@ -26,18 +26,18 @@ test('sem dado, o segmento some em vez de mostrar —', () => {
   assert.equal(barra({ context_window: { used_percentage: null }, prompt_cache: { hit_ratio: null } }), 'Opus 5.6·high');
 });
 
-test('cache saudável mostra até que horas vale, sem percentual', () => {
-  assert.equal(cache(quente), `cache até ${horaLocal(em(40))}`);
+test('cache saudável mostra o acerto e até que horas vale', () => {
+  assert.equal(cache(quente), `cache 95% · até ${horaLocal(em(40))}`);
   // Acerto ausente não atrapalha a validade.
   assert.equal(cache({ ...quente, hit_ratio: null }), `cache até ${horaLocal(em(40))}`);
 });
 
-test('acerto abaixo da faixa verde volta a aparecer', () => {
-  assert.equal(cache({ ...quente, hit_ratio: 0.8 }), `cache até ${horaLocal(em(40))}`);
+test('o acerto aparece sempre, com ou sem perda', () => {
+  assert.equal(cache({ ...quente, hit_ratio: 0.8 }), `cache 80% · até ${horaLocal(em(40))}`);
   assert.equal(cache({ ...quente, hit_ratio: 0.79 }), `cache 79% · até ${horaLocal(em(40))}`);
   // Visto ao vivo: na primeira resposta de toda sessão o acerto é baixo e não
-  // houve perda nenhuma (`misses` 0). Só a perda de verdade aparece.
-  assert.equal(cache({ ...quente, hit_ratio: 0.47, misses: 0 }), `cache até ${horaLocal(em(40))}`);
+  // houve perda nenhuma (`misses` 0): o número aparece, sem cor de alerta.
+  assert.equal(cache({ ...quente, hit_ratio: 0.47, misses: 0 }), `cache 47% · até ${horaLocal(em(40))}`);
   assert.equal(cache({ ...quente, hit_ratio: 0.47, misses: 1 }), `cache 47% · até ${horaLocal(em(40))}`);
   const faixas = { cache: { amarelo: 50, verde: 97 } };
   assert.equal(cache(quente, { faixas }), `cache 95% · até ${horaLocal(em(40))}`);
@@ -47,7 +47,7 @@ test('cache vencido diz quanto a próxima mensagem regrava', () => {
   assert.equal(cache({ ...quente, warm: false, expires_at: em(-5) }), 'cache vencido · regrava 112k');
   // A hora manda, mesmo com warm de uma leitura antiga; no instante exato já venceu.
   assert.equal(cache({ ...quente, expires_at: agoraS }), 'cache vencido · regrava 112k');
-  assert.equal(cache({ ...quente, expires_at: agoraS + 1 }), `cache até ${horaLocal(agoraS + 1)}`);
+  assert.equal(cache({ ...quente, expires_at: agoraS + 1 }), `cache 95% · até ${horaLocal(agoraS + 1)}`);
   assert.equal(cache({ ...quente, expires_at: em(-5), recache_tokens_if_cold: null }), 'cache vencido');
 });
 
@@ -76,9 +76,9 @@ test('cor do cache: verde, amarelo perto de vencer ou vencido, vermelho no acert
 test('terminal estreito: sai a barrinha, depois os tokens; número e aviso nunca', () => {
   const extra = { context_window: { used_percentage: 56, total_input_tokens: 112_000 }, prompt_cache: quente };
   const h = horaLocal(em(40));
-  const cheia = `Opus 5.6·high │ ctx ▰▰▰▰▱▱▱▱ 56% · 112k │ cache até ${h}`;
-  const semBarrinha = `Opus 5.6·high │ ctx 56% · 112k │ cache até ${h}`;
-  const minima = `Opus 5.6·high │ ctx 56% │ cache até ${h}`;
+  const cheia = `Opus 5.6·high │ ctx ▰▰▰▰▱▱▱▱ 56% · 112k │ cache 95% · até ${h}`;
+  const semBarrinha = `Opus 5.6·high │ ctx 56% · 112k │ cache 95% · até ${h}`;
+  const minima = `Opus 5.6·high │ ctx 56% │ cache 95% · até ${h}`;
   const com = (largura, op) => barra(extra, { largura, ...op });
   for (const l of [undefined, null, 0, NaN, 'x', cheia.length + 4]) assert.equal(com(l), cheia, String(l));
   assert.equal(com(cheia.length + 3), semBarrinha);

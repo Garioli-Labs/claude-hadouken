@@ -7,16 +7,16 @@
 The bar shows only what belongs to **this session**, in one line split into three pieces separated by `│`:
 
 ```text
-Opus 5.5·high │ ctx ▰▰▰▱▱▱▱▱ 37% · 74k │ cache até 13:00
-└─────┬─────┘   └─────────┬─────────┘   └──────┬──────┘
-      1                   2                    3
+Opus 5.5·high │ ctx ▰▰▰▱▱▱▱▱ 37% · 74k │ cache 92% · até 13:00
+└─────┬─────┘   └──────────┬───────────┘   └─────────┬─────────┘
+      1                    2                         3
 ```
 
 | # | Segment | What it means | Where the number comes from | Colour | What to do |
 |---|---|---|---|---|---|
 | 1 | `Opus 5.5·high` | Model and effort level of **this session**. | Claude Code sends it to the bar on every refresh. | No colour. | Check it before a big task: is this the model and effort you wanted? |
 | 2 | `ctx ▰▰▰▱▱▱▱▱ 37% · 74k` | **37 %** of the room before the automatic summary is in use: **74 thousand** tokens, sent again on every response. | Claude Code sends it to the bar. | Green below 70 %, yellow from 70 % to 84 %, red from 85 % on. | Yellow or red and about to change topic? A new session (or `/compact`) starts lighter. |
-| 3 | `cache até 13:00` ("until 13:00") | Until that time, the next message reuses the stored conversation. After it, the conversation is written again, at a higher price. | Claude Code sends it to the bar. | Green; yellow when time is short or it has expired. | Staying on topic? Reply before that time. Expired and the topic changed? Open a new session. |
+| 3 | `cache 92% · até 13:00` ("until 13:00") | **92 %** of what was sent in this session came from the cache. Until that time, the next message reuses the stored conversation. After it, the conversation is written again, at a higher price. | Claude Code sends it to the bar. | Green; yellow when time is short or it has expired. | Staying on topic? Reply before that time. Expired and the topic changed? Open a new session. |
 
 The account limits (5 hours, week and Fable) are not on the bar: they are the same in every session and show up once, in the [VS Code panel](VS-Code-panel-and-window#the-vs-code-panel). On every refresh the bar still saves the 5-hour and 7-day reading that Claude Code sends along: the panel, the usage notices and the report all come from it.
 
@@ -54,12 +54,12 @@ What is expensive is letting the cache expire: the next message writes the whole
 
 | On the bar | What it means | Colour |
 |---|---|---|
-| `cache até 13:00` | The cache is good until that time. | Green; yellow in the last 10 minutes (in the last minute, when it lasts 5 minutes). |
+| `cache 92% · até 13:00` | 92 % of what was sent in this session came from the cache, and it is good until that time. | Green; yellow in the last 10 minutes (in the last minute, when it lasts 5 minutes). |
 | `cache vencido · regrava 74k` | Expired. The next message writes 74 thousand tokens again. | Yellow |
 | `cache 64% · até 13:00` | The cache was lost at some point in this session and the hit rate is low: only 64 % of what was sent came from it. | Yellow from 50 % to 79 %, red below 50 % |
 | `cache 92%` | Claude Code did not say when it expires; only the hit rate is left. | Green from 80 % on; below that, as in the row above |
 
-The hit rate only shows when it is low and the cache was lost, because in a normal session it is high and changes no decision. At the start of a session it is low with nothing lost (the cache is still being built), and the bar does not show it. The bands change in `/hadouken:config`, Barra tab. The report shows the hit rate per project, model and session; see [1 h and 5 min cache](Usage-report#1-h-and-5-min-cache-what-ttl-means).
+At the start of a session the hit rate is low with nothing lost, because the cache is still being built: the number shows, but the colour follows the expiry. The bands change in `/hadouken:config`, Barra tab. The report shows the hit rate per project, model and session; see [1 h and 5 min cache](Usage-report#1-h-and-5-min-cache-what-ttl-means).
 
 ### The session id
 
@@ -67,11 +67,11 @@ Five boxes choose what the bar shows: `barra.mostrar.modelo`, `ctx`, `cache`, `s
 
 When on, the bar gets the whole `session_id`, with no label and no colour, after the guard, health and the routing mark, and before `hadouken N.N.N`, if the version is on. It helps you find the session through `claude -r` or in the project files. With no valid id in what Claude Code sends, the segment disappears. The guard, health and the routing mark have no box: they follow the switches they already have.
 
-![Status bar with the session id and the version on: Opus 5.5·high; ctx 37% · 74k; cache até 13:00; the whole session id; hadouken 0.9.8](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-sessao.svg)
+![Status bar with the session id and the version on: Opus 5.5·high; ctx 37% · 74k; cache 92% · até 13:00; the whole session id; hadouken 0.9.9](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-sessao.svg)
 
 ### The bar in other situations
 
-![Six states of the bar: ctx 76% in yellow; ctx 88% in red; cache até 12:08 in yellow, about to expire; cache vencido, regrava 74k, in yellow; cache 31% in red, after losing the cache; and a session with no data yet, showing just the model](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-estados.svg)
+![Six states of the bar: ctx 76% in yellow; ctx 88% in red; cache 92% · até 12:08 in yellow, about to expire; cache vencido, regrava 74k, in yellow; cache 31% in red, after losing the cache; and a session with no data yet, showing just the model](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-estados.svg)
 
 The grey comment lines in the image are in Portuguese; in order they say: ctx from 70 % to 84 %, context filling up (yellow); ctx at 85 % or more, context almost full (red); cache about to expire (yellow); cache expired, the next message writes everything again (yellow); low cache hit rate after losing the cache (red); new session before the first response (no data yet).
 

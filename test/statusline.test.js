@@ -232,8 +232,8 @@ test('COLUMNS chega à barra: estreita sai sem barrinha e sem tokens; a validade
   registrar(home, 's1');
   const vence = Math.floor(Date.now() / 1000) + 1800;
   const stdin = JSON.stringify(entradaValida({ context_window: { used_percentage: 31, total_input_tokens: 62_000 }, prompt_cache: { warm: true, expires_at: vence, hit_ratio: 0.97 } }));
-  assert.equal(rodar(stdin, home, { COLUMNS: '200' }).stdout, `Opus 5.5 │ ctx ▰▰▱▱▱▱▱▱ 31% · 62k │ cache até ${horaLocal(vence)}`);
-  assert.equal(rodar(stdin, home, { COLUMNS: '20' }).stdout, `Opus 5.5 │ ctx 31% │ cache até ${horaLocal(vence)}`);
+  assert.equal(rodar(stdin, home, { COLUMNS: '200' }).stdout, `Opus 5.5 │ ctx ▰▰▱▱▱▱▱▱ 31% · 62k │ cache 97% · até ${horaLocal(vence)}`);
+  assert.equal(rodar(stdin, home, { COLUMNS: '20' }).stdout, `Opus 5.5 │ ctx 31% │ cache 97% · até ${horaLocal(vence)}`);
 });
 
 test('entrada maliciosa de ponta a ponta: uma linha, sem escapes de fora', () => {

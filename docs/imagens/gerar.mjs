@@ -134,7 +134,7 @@ const barra = (entrada) => formatarBarra({ entrada, cor: true, agoraMs: AGORA_MS
 const calma = barra(sessao);
 gravar('barra-calma.svg', janela({
   titulo: 'barra de status do Claude Code',
-  descricao: 'Barra de status do claude-hadouken: Opus 5.5·high; contexto em 37%, com 74 mil tokens, e cache até 13:00, os dois em verde.',
+  descricao: 'Barra de status do claude-hadouken: Opus 5.5·high; contexto em 37%, com 74 mil tokens, e cache 92% até 13:00, os dois em verde.',
   linhas: [deAnsi(calma)],
 }));
 
@@ -145,13 +145,13 @@ const comSessao = formatarBarra({
   entrada: sessao,
   cor: true,
   agoraMs: AGORA_MS,
-  versao: '0.9.8',
+  versao: '0.9.9',
   sessao: '3f2a9c1e-7b4d-4e21-9a0c-5d6e7f8a9b01',
   partes: { modelo: true, ctx: true, cache: true, sessao: true, versao: true },
 });
 gravar('barra-sessao.svg', janela({
   titulo: 'barra de status com o id da sessão',
-  descricao: 'Barra de status do hadouken com as caixas "id da sessão" e "versão" marcadas: Opus 5.5·high; contexto em 37%, com 74 mil tokens; cache até 13:00; depois o id inteiro da sessão, sem rótulo, e por último hadouken 0.9.8.',
+  descricao: 'Barra de status do hadouken com as caixas "id da sessão" e "versão" marcadas: Opus 5.5·high; contexto em 37%, com 74 mil tokens; cache 92% até 13:00; depois o id inteiro da sessão, sem rótulo, e por último hadouken 0.9.9.',
   linhas: [deAnsi(comSessao)],
 }));
 
@@ -171,7 +171,7 @@ for (const [i, [nota, linha]] of estados.entries()) {
 }
 gravar('barra-estados.svg', janela({
   titulo: 'a mesma barra em outras situações',
-  descricao: 'Seis estados da barra: ctx 76% em amarelo; ctx 88% em vermelho; cache até 12:08 em amarelo, perto de vencer; cache vencido, regrava 74k, em amarelo; cache 31% em vermelho, depois de perder o cache; e uma sessão sem dado ainda, só com o modelo.',
+  descricao: 'Seis estados da barra: ctx 76% em amarelo; ctx 88% em vermelho; cache 92% até 12:08 em amarelo, perto de vencer; cache vencido, regrava 74k, em amarelo; cache 31% em vermelho, depois de perder o cache; e uma sessão sem dado ainda, só com o modelo.',
   linhas: linhasEstados,
 }));
 

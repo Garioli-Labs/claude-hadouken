@@ -7,16 +7,16 @@
 A barra mostra só o que é **desta sessão**, numa linha dividida em três pedaços separados por `│`:
 
 ```text
-Opus 5.5·high │ ctx ▰▰▰▱▱▱▱▱ 37% · 74k │ cache até 13:00
-└─────┬─────┘   └─────────┬─────────┘   └──────┬──────┘
-      1                   2                    3
+Opus 5.5·high │ ctx ▰▰▰▱▱▱▱▱ 37% · 74k │ cache 92% · até 13:00
+└─────┬─────┘   └──────────┬───────────┘   └─────────┬─────────┘
+      1                    2                         3
 ```
 
 | # | Segmento | O que quer dizer | De onde vem o número | Cor | O que fazer |
 |---|---|---|---|---|---|
 | 1 | `Opus 5.5·high` | Modelo e nível de effort **desta sessão**. | O Claude Code manda para a barra a cada atualização. | Sem cor. | Confira antes de uma tarefa grande: é o modelo e o effort que você queria? |
 | 2 | `ctx ▰▰▰▱▱▱▱▱ 37% · 74k` | **37 %** do espaço até o resumo automático está ocupado: **74 mil** tokens, reenviados a cada resposta. | O Claude Code manda para a barra. | Verde abaixo de 70 %, amarelo de 70 % a 84 %, vermelho de 85 % em diante. | Amarelo ou vermelho e vai mudar de assunto? Uma sessão nova (ou `/compact`) começa mais leve. |
-| 3 | `cache até 13:00` | Até essa hora, a próxima mensagem reaproveita a conversa guardada. Depois, ela é gravada de novo, a um preço maior. | O Claude Code manda para a barra. | Verde; amarelo quando falta pouco ou já venceu. | Vai continuar o assunto? Responda antes da hora. Venceu e o assunto mudou? Abra uma sessão nova. |
+| 3 | `cache 92% · até 13:00` | **92 %** do que foi enviado nesta sessão veio do cache. Até essa hora, a próxima mensagem reaproveita a conversa guardada. Depois, ela é gravada de novo, a um preço maior. | O Claude Code manda para a barra. | Verde; amarelo quando falta pouco ou já venceu. | Vai continuar o assunto? Responda antes da hora. Venceu e o assunto mudou? Abra uma sessão nova. |
 
 Os limites da conta (5 horas, semana e Fable) não ficam na barra: são os mesmos em todas as sessões e aparecem uma vez só, no [painel do VS Code](Painel-e-janela-do-VS-Code#o-painel-no-vs-code). A barra continua gravando, a cada atualização, a leitura de 5 horas e 7 dias que o Claude Code manda junto: é dela que saem o painel, os avisos de consumo e o relatório.
 
@@ -54,12 +54,12 @@ O que custa caro é deixar o cache vencer: a mensagem seguinte grava a conversa 
 
 | Na barra | O que quer dizer | Cor |
 |---|---|---|
-| `cache até 13:00` | O cache vale até essa hora. | Verde; amarelo nos últimos 10 minutos (no último minuto, se a validade for de 5 minutos). |
+| `cache 92% · até 13:00` | 92 % do que foi enviado nesta sessão veio do cache, e ele vale até essa hora. | Verde; amarelo nos últimos 10 minutos (no último minuto, se a validade for de 5 minutos). |
 | `cache vencido · regrava 74k` | Venceu. A próxima mensagem grava 74 mil tokens de novo. | Amarelo |
 | `cache 64% · até 13:00` | Houve perda de cache nesta sessão, e o acerto está baixo: só 64 % do que foi enviado veio dele. | Amarelo de 50 % a 79 %, vermelho abaixo de 50 % |
 | `cache 92%` | O Claude Code não informou a validade; fica só o acerto. | Verde de 80 % em diante; abaixo disso, como na linha de cima |
 
-O acerto só aparece quando está baixo e houve perda, porque numa sessão normal ele fica alto e não muda nenhuma decisão. No começo de uma sessão ele é baixo sem perda nenhuma (o cache ainda está sendo criado), e a barra não o mostra. As faixas mudam em `/hadouken:config`, aba Barra. O relatório mostra o acerto por projeto, modelo e sessão; veja [Cache de 1 h e de 5 min](Relatorio-de-consumo#cache-de-1-h-e-de-5-min-o-que-é-ttl).
+No começo de uma sessão o acerto é baixo sem perda nenhuma, porque o cache ainda está sendo criado: o número aparece, mas a cor segue a validade. As faixas mudam em `/hadouken:config`, aba Barra. O relatório mostra o acerto por projeto, modelo e sessão; veja [Cache de 1 h e de 5 min](Relatorio-de-consumo#cache-de-1-h-e-de-5-min-o-que-é-ttl).
 
 ### O id da sessão
 
@@ -67,11 +67,11 @@ Cinco caixas escolhem o que a barra mostra: `barra.mostrar.modelo`, `ctx`, `cach
 
 Ligada, a barra ganha o `session_id` inteiro, sem rótulo e sem cor, depois da guarda, da saúde e da marca do roteamento, e antes de `hadouken N.N.N`, se a versão estiver ligada. Ele serve para achar a sessão pelo `claude -r` ou nos arquivos do projeto. Sem id válido no que o Claude Code manda, o segmento some. A guarda, a saúde e a marca do roteamento não têm caixa: seguem os interruptores que já têm.
 
-![Barra com o id da sessão e a versão ligados: Opus 5.5·high; ctx 37% · 74k; cache até 13:00; o id inteiro da sessão; hadouken 0.9.8](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-sessao.svg)
+![Barra com o id da sessão e a versão ligados: Opus 5.5·high; ctx 37% · 74k; cache 92% · até 13:00; o id inteiro da sessão; hadouken 0.9.9](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-sessao.svg)
 
 ### A barra em outras situações
 
-![Seis estados da barra: ctx 76% em amarelo; ctx 88% em vermelho; cache até 12:08 em amarelo, perto de vencer; cache vencido, regrava 74k, em amarelo; cache 31% em vermelho, depois de perder o cache; e uma sessão sem dado ainda, só com o modelo](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-estados.svg)
+![Seis estados da barra: ctx 76% em amarelo; ctx 88% em vermelho; cache 92% · até 12:08 em amarelo, perto de vencer; cache vencido, regrava 74k, em amarelo; cache 31% em vermelho, depois de perder o cache; e uma sessão sem dado ainda, só com o modelo](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-estados.svg)
 
 ### Quando aparece `—`, e quando a barra fica vazia
 

@@ -87,11 +87,11 @@ function segmentoCache(c, faixas, agoraMs) {
     const regrava = emMil(c.recache_tokens_if_cold);
     return { texto: `cache vencido${regrava ? ` · regrava ${regrava}` : ''}`, cor: 'amarelo' };
   }
-  // `misses` 0: acerto baixo é só o começo da sessão, não uma perda.
+  // `misses` 0: acerto baixo é só o começo da sessão, sem cor de alerta.
   const baixo = corAcerto !== 'verde' && c.misses !== 0;
   const vencendo = restaS <= (c.ttl === '5m' ? VENCENDO_CURTO_S : VENCENDO_S);
   return {
-    texto: `cache ${baixo ? `${acerto}% · ` : ''}até ${horaLocal(c.expires_at)}`,
+    texto: `cache ${acerto === null ? '' : `${acerto}% · `}até ${horaLocal(c.expires_at)}`,
     cor: baixo ? corAcerto : vencendo ? 'amarelo' : 'verde',
   };
 }
