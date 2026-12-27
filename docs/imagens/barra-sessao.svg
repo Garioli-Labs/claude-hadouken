@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1015" height="87" viewBox="0 0 1015 87" role="img" aria-label="Barra de status do hadouken com as caixas &quot;id da sessão&quot; e &quot;versão&quot; marcadas: projeto loja; Opus 5.5·high; contexto em 37%, com 74 mil tokens; cache 92%; depois o id inteiro da sessão, sem rótulo, e por último hadouken 0.9.9.">
-  <title>Barra de status do hadouken com as caixas &quot;id da sessão&quot; e &quot;versão&quot; marcadas: projeto loja; Opus 5.5·high; contexto em 37%, com 74 mil tokens; cache 92%; depois o id inteiro da sessão, sem rótulo, e por último hadouken 0.9.9.</title>
-  <rect x="0.5" y="0.5" width="1014" height="86" rx="8" fill="#0D1117" stroke="#30363D"/>
-  <path d="M0.5 34 V8.5 a8 8 0 0 1 8 -8 H1006.5 a8 8 0 0 1 8 8 V34 Z" fill="#161B22" stroke="#30363D"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1032" height="87" viewBox="0 0 1032 87" role="img" aria-label="Barra de status do hadouken com as caixas &quot;id da sessão&quot; e &quot;versão&quot; marcadas: hadouken 0.9.9; projeto loja; Opus 5.5·high; 126 mil tokens de contexto restantes; cache 92%; e, no fim, o id inteiro da sessão, sem rótulo.">
+  <title>Barra de status do hadouken com as caixas &quot;id da sessão&quot; e &quot;versão&quot; marcadas: hadouken 0.9.9; projeto loja; Opus 5.5·high; 126 mil tokens de contexto restantes; cache 92%; e, no fim, o id inteiro da sessão, sem rótulo.</title>
+  <rect x="0.5" y="0.5" width="1031" height="86" rx="8" fill="#0D1117" stroke="#30363D"/>
+  <path d="M0.5 34 V8.5 a8 8 0 0 1 8 -8 H1023.5 a8 8 0 0 1 8 8 V34 Z" fill="#161B22" stroke="#30363D"/>
   <circle cx="18" cy="17" r="5" fill="#484F58"/>
   <circle cx="34" cy="17" r="5" fill="#484F58"/>
   <circle cx="50" cy="17" r="5" fill="#484F58"/>
-  <text x="507.5" y="22" text-anchor="middle" font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="12" fill="#8B949E">barra de status com o id da sessão</text>
+  <text x="516" y="22" text-anchor="middle" font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="12" fill="#8B949E">barra de status com o id da sessão</text>
   <g font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="14">
-    <text x="20" y="65" xml:space="preserve"><tspan fill="#E6EDF3">loja │ Opus 5.5·high │ </tspan><tspan fill="#3FB950">ctx ▰▰▰▱▱▱▱▱ 37% · 74k</tspan><tspan fill="#E6EDF3"> │ </tspan><tspan fill="#3FB950">cache 92%</tspan><tspan fill="#E6EDF3"> │ 3f2a9c1e-7b4d-4e21-9a0c-5d6e7f8a9b01 │ </tspan><tspan fill="#005FFF">≡</tspan><tspan fill="#00AFFF">◉</tspan><tspan fill="#E6EDF3"> hadouken 0.9.9</tspan></text>
+    <text x="20" y="65" xml:space="preserve"><tspan fill="#005FFF">≡</tspan><tspan fill="#00AFFF">◉</tspan><tspan fill="#E6EDF3"> hadouken 0.9.9 │ loja │ Opus 5.5·high │ </tspan><tspan fill="#3FB950">ctx ▰▰▰▰▰▱▱▱ restam 126k</tspan><tspan fill="#E6EDF3"> │ </tspan><tspan fill="#3FB950">cache 92%</tspan><tspan fill="#E6EDF3"> │ 3f2a9c1e-7b4d-4e21-9a0c-5d6e7f8a9b01</tspan></text>
   </g>
 </svg>

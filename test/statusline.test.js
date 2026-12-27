@@ -72,7 +72,7 @@ const semCores = (s) => s.replace(/\x1b\[(?:3[123]|0)m/g, '');
 // context_window nem prompt_cache no stdin, ctx e cache somem.
 // A versão do plugin.json ao lado do script só sai com a caixa marcada.
 const VERSAO = JSON.parse(fs.readFileSync(new URL('../.claude-plugin/plugin.json', import.meta.url), 'utf8')).version;
-const FIM_VERSAO = ` │ ≡◉ hadouken ${VERSAO}`;
+const INICIO_VERSAO = `≡◉ hadouken ${VERSAO} │ `;
 const BARRA_SESSAO = 'Opus 5.5';
 
 test('sessão registrada imprime a barra só da sessão e grava 5h/7d em estado.json (E6)', () => {
@@ -94,14 +94,14 @@ test('sessão registrada imprime a barra só da sessão e grava 5h/7d em estado.
 const ID_UUID = '7b901deb-8b2c-40c5-b8d2-3a3a9a751bc0';
 const comConfig = (home, config) => fs.writeFileSync(path.join(home, 'config.json'), typeof config === 'string' ? config : JSON.stringify(config));
 
-test('statusline: barra.mostrar.sessao true mostra o session_id antes da versão', () => {
+test('statusline: barra.mostrar.sessao true mostra o session_id no fim', () => {
   const home = novoHome();
   registrar(home, ID_UUID);
   comConfig(home, { barra: { mostrar: { sessao: true, versao: true } } });
   const r = rodar(JSON.stringify(entradaValida({ session_id: ID_UUID })), home);
   assert.equal(r.status, 0);
   assert.equal(r.stderr, '');
-  assert.equal(r.stdout, `Opus 5.5 │ ${ID_UUID}${FIM_VERSAO}`);
+  assert.equal(r.stdout, `${INICIO_VERSAO}Opus 5.5 │ ${ID_UUID}`);
 });
 
 test('statusline: barra.mostrar.sessao "true" (string) não mostra o id', () => {
@@ -209,7 +209,7 @@ test('cores: só os códigos fixos, e nenhuma com NO_COLOR', () => {
   const home = novoHome();
   registrar(home, 's1');
   const stdin = JSON.stringify(entradaValida({ effort: { level: 'high' }, context_window: { used_percentage: 31 }, prompt_cache: { hit_ratio: 0.9749 } }));
-  const COLORIDA = 'Opus 5.5·high │ \x1b[32mctx ▰▰▱▱▱▱▱▱ 31%\x1b[0m │ \x1b[32mcache 97%\x1b[0m';
+  const COLORIDA = 'Opus 5.5·high │ \x1b[32mctx ▰▰▰▰▰▰▱▱ 69% livre\x1b[0m │ \x1b[32mcache 97%\x1b[0m';
   const colorida = rodar(stdin, home, { NO_COLOR: undefined });
   assert.equal(colorida.status, 0);
   assert.equal(colorida.stdout, COLORIDA);
@@ -223,17 +223,17 @@ test('cores: só os códigos fixos, e nenhuma com NO_COLOR', () => {
   assert.equal(sem.status, 0);
   assert.equal(sem.stderr, '');
   // E6: a linha completa da sessão, sem 5h, 7d nem marca.
-  assert.equal(sem.stdout, 'Opus 5.5·high │ ctx ▰▰▱▱▱▱▱▱ 31% │ cache 97%');
+  assert.equal(sem.stdout, 'Opus 5.5·high │ ctx ▰▰▰▰▰▰▱▱ 69% livre │ cache 97%');
   assert.ok(!sem.stdout.includes('\x1b'));
 });
 
-test('COLUMNS chega à barra: estreita sai sem barrinha e sem tokens; a validade do cache usa o relógio', () => {
+test('COLUMNS chega à barra: estreita sai sem barrinha; a validade do cache usa o relógio', () => {
   const home = novoHome();
   registrar(home, 's1');
   const vence = Math.floor(Date.now() / 1000) + 1800;
   const stdin = JSON.stringify(entradaValida({ context_window: { used_percentage: 31, total_input_tokens: 62_000 }, prompt_cache: { warm: true, expires_at: vence, hit_ratio: 0.97 } }));
-  assert.equal(rodar(stdin, home, { COLUMNS: '200' }).stdout, `Opus 5.5 │ ctx ▰▰▱▱▱▱▱▱ 31% · 62k │ cache 97%`);
-  assert.equal(rodar(stdin, home, { COLUMNS: '20' }).stdout, `Opus 5.5 │ ctx 31% │ cache 97%`);
+  assert.equal(rodar(stdin, home, { COLUMNS: '200' }).stdout, `Opus 5.5 │ ctx ▰▰▰▰▰▰▱▱ restam 138k │ cache 97%`);
+  assert.equal(rodar(stdin, home, { COLUMNS: '20' }).stdout, `Opus 5.5 │ ctx restam 138k │ cache 97%`);
 });
 
 test('entrada maliciosa de ponta a ponta: uma linha, sem escapes de fora', () => {

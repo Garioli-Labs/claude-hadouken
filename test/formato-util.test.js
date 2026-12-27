@@ -13,12 +13,19 @@ const barra = (extra, op = {}) => formatarBarra({ entrada: { ...base, ...extra }
 const cache = (c, op) => barra({ prompt_cache: c }, op).replace('Opus 5.6·high', '').replace(/^ │ /, '');
 const quente = { warm: true, ttl: '1h', expires_at: em(40), hit_ratio: 0.95, recache_tokens_if_cold: 112_400 };
 
-test('ctx mostra os tokens ao lado do percentual', () => {
-  const ctx = (n) => barra({ context_window: { used_percentage: 56, total_input_tokens: n } }).split(' │ ')[1];
-  assert.equal(ctx(112_999), 'ctx ▰▰▰▰▱▱▱▱ 56% · 112k');
-  assert.equal(ctx(1000), 'ctx ▰▰▰▰▱▱▱▱ 56% · 1k');
-  assert.equal(ctx(1_250_000), 'ctx ▰▰▰▰▱▱▱▱ 56% · 1250k');
-  for (const n of [undefined, null, 0, 999, -5, NaN, Infinity, '112000', {}]) assert.equal(ctx(n), 'ctx ▰▰▰▰▱▱▱▱ 56%', String(n));
+test('ctx é contagem regressiva: tokens que faltam até o resumo automático', () => {
+  const ctx = (usado, total, tamanho) => barra({ context_window: { used_percentage: usado, total_input_tokens: total, context_window_size: tamanho } }).split(' │ ')[1];
+  assert.equal(ctx(10, 40_000), 'ctx ▰▰▰▰▰▰▰▱ restam 360k');
+  assert.equal(ctx(50, 200_000), 'ctx ▰▰▰▰▱▱▱▱ restam 200k');
+  assert.equal(ctx(90, 360_000), 'ctx ▰▱▱▱▱▱▱▱ restam 40k');
+  assert.equal(ctx(100, 400_000), 'ctx ▱▱▱▱▱▱▱▱ restam 0k');
+  // O limite calculado nunca passa da janela do modelo; janela inválida não conta.
+  assert.equal(ctx(2, 5_000, 200_000), 'ctx ▰▰▰▰▰▰▰▱ restam 195k');
+  assert.equal(ctx(50, 200_000, 1_000_000), 'ctx ▰▰▰▰▱▱▱▱ restam 200k');
+  for (const t of [undefined, null, 0, 100, 'x', NaN]) assert.equal(ctx(50, 200_000, t), 'ctx ▰▰▰▰▱▱▱▱ restam 200k', String(t));
+  // Sem os tokens, ou com uso abaixo de 1%, não dá para saber o limite.
+  for (const n of [undefined, null, 0, -5, NaN, Infinity, '112000', {}]) assert.equal(ctx(56, n), 'ctx ▰▰▰▰▱▱▱▱ 44% livre', String(n));
+  assert.equal(ctx(0, 900), 'ctx ▰▰▰▰▰▰▰▰ 100% livre');
 });
 
 test('sem dado, o segmento some em vez de mostrar —', () => {
@@ -81,15 +88,20 @@ test('projeto: nome da pasta no começo, limpo, e some com a caixa desligada', (
 
 test('terminal estreito: o projeto é o primeiro a sair', () => {
   const dados = { workspace: { project_dir: '/x/loja' }, context_window: { used_percentage: 56 } };
-  const cheia = 'loja │ Opus 5.6·high │ ctx ▰▰▰▰▱▱▱▱ 56%';
+  const cheia = 'loja │ Opus 5.6·high │ ctx ▰▰▰▰▱▱▱▱ 44% livre';
   assert.equal(barra(dados, { largura: cheia.length + 4 }), cheia);
-  assert.equal(barra(dados, { largura: cheia.length + 3 }), 'Opus 5.6·high │ ctx ▰▰▰▰▱▱▱▱ 56%');
+  assert.equal(barra(dados, { largura: cheia.length + 3 }), 'Opus 5.6·high │ ctx ▰▰▰▰▱▱▱▱ 44% livre');
+});
+
+test('ordem: hadouken, projeto, modelo, ctx e cache', () => {
+  const tudo = { workspace: { project_dir: '/x/loja' }, context_window: { used_percentage: 50, total_input_tokens: 200_000 }, prompt_cache: quente };
+  assert.equal(barra(tudo, { versao: '1.2.3', partes: { versao: true } }), '≡◉ hadouken 1.2.3 │ loja │ Opus 5.6·high │ ctx ▰▰▰▰▱▱▱▱ restam 200k │ cache 95%');
 });
 
 test('símbolo: bola azul com rastro antes da versão, sem contar as cores na largura', () => {
   const op = { versao: '1.2.3', partes: { versao: true } };
-  assert.equal(barra({}, op), 'Opus 5.6·high │ ≡◉ hadouken 1.2.3');
-  assert.equal(barra({}, { ...op, cor: true }), 'Opus 5.6·high │ \x1b[38;5;27m≡\x1b[38;5;39m◉\x1b[0m hadouken 1.2.3');
+  assert.equal(barra({}, op), '≡◉ hadouken 1.2.3 │ Opus 5.6·high');
+  assert.equal(barra({}, { ...op, cor: true }), '\x1b[38;5;27m≡\x1b[38;5;39m◉\x1b[0m hadouken 1.2.3 │ Opus 5.6·high');
   const dados = { context_window: { used_percentage: 56 } };
   const cheia = barra(dados, op);
   assert.ok(barra(dados, { ...op, cor: true, largura: cheia.length + 4 }).includes('▰'));
@@ -109,16 +121,13 @@ test('cor do cache: verde, amarelo perto de vencer ou vencido, vermelho no acert
   assert.equal(cor({ ...quente, hit_ratio: 0.2, expires_at: em(5) }), '31');
 });
 
-test('terminal estreito: sai a barrinha, depois os tokens; número e aviso nunca', () => {
+test('terminal estreito: sai a barrinha; número e aviso nunca', () => {
   const extra = { context_window: { used_percentage: 56, total_input_tokens: 112_000 }, prompt_cache: quente };
-  const cheia = `Opus 5.6·high │ ctx ▰▰▰▰▱▱▱▱ 56% · 112k │ cache 95%`;
-  const semBarrinha = `Opus 5.6·high │ ctx 56% · 112k │ cache 95%`;
-  const minima = `Opus 5.6·high │ ctx 56% │ cache 95%`;
+  const cheia = 'Opus 5.6·high │ ctx ▰▰▰▰▱▱▱▱ restam 88k │ cache 95%';
+  const minima = 'Opus 5.6·high │ ctx restam 88k │ cache 95%';
   const com = (largura, op) => barra(extra, { largura, ...op });
   for (const l of [undefined, null, 0, NaN, 'x', cheia.length + 4]) assert.equal(com(l), cheia, String(l));
-  assert.equal(com(cheia.length + 3), semBarrinha);
-  assert.equal(com(semBarrinha.length + 4), semBarrinha);
-  assert.equal(com(semBarrinha.length + 3), minima);
+  assert.equal(com(cheia.length + 3), minima);
   assert.equal(com(10), minima);
   assert.equal(com(10, { guarda: 'guarda: 7d' }), `${minima} │ guarda: 7d`);
   // As cores não ocupam coluna.
@@ -127,5 +136,5 @@ test('terminal estreito: sai a barrinha, depois os tokens; número e aviso nunca
 
 test('versão fora do padrão; quem marcou a caixa continua vendo', () => {
   assert.equal(barra({}, { versao: '0.9.8' }), 'Opus 5.6·high');
-  assert.equal(barra({}, { versao: '0.9.8', partes: { versao: true } }), 'Opus 5.6·high │ ≡◉ hadouken 0.9.8');
+  assert.equal(barra({}, { versao: '0.9.8', partes: { versao: true } }), '≡◉ hadouken 0.9.8 │ Opus 5.6·high');
 });

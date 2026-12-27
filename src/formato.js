@@ -54,11 +54,11 @@ const pct = (x) => `${Math.floor(x)}%`;
 const emPontos = (r) => Math.round(r * 1e6) / 1e4;
 
 // As partes da linha com caixa de marcar, na ordem (E6, v0.7.0 §3.1).
-export const PARTES_BARRA = Object.freeze(['projeto', 'modelo', 'ctx', 'cache', 'sessao', 'versao']);
+export const PARTES_BARRA = Object.freeze(['versao', 'projeto', 'modelo', 'ctx', 'cache', 'sessao']);
 
 // Padrão de cada caixa (barra.mostrar.* em config/tabela.js; o teste confere
 // que são os mesmos). Aqui, porque a barra não importa a tabela (caminho quente).
-export const PARTES_PADRAO = Object.freeze({ projeto: true, modelo: true, ctx: true, cache: true, sessao: false, versao: false });
+export const PARTES_PADRAO = Object.freeze({ versao: false, projeto: true, modelo: true, ctx: true, cache: true, sessao: false });
 
 // Caixa ausente ou que não é booleano vale o padrão.
 const marcada = (partes, nome) => (ehObjeto(partes) && typeof partes[nome] === 'boolean' ? partes[nome] : PARTES_PADRAO[nome]);
@@ -77,13 +77,28 @@ function nomeDoProjeto(workspace) {
   return nomeLimpo(pasta?.split(/[\\/]/).findLast((p) => p !== ''), MAX_PROJETO);
 }
 
-// `enxuto`: 0 = tudo; 1 = sem a barrinha; 2 = sem os tokens também.
-function segmentoCtx(janela, faixas, enxuto) {
+// Tokens que faltam até o resumo automático. O Claude Code não manda o limite,
+// mas `used_percentage` é `total_input_tokens` sobre ele (doc da statusline).
+// A porcentagem vem inteira: no começo a conta erra mais, e a janela do modelo
+// é o teto. Sem dado para a conta, null.
+function tokensRestantes(janela, usado) {
+  const total = janela.total_input_tokens;
+  if (usado < 1 || !noIntervalo(total, 1, Number.MAX_SAFE_INTEGER)) return null;
+  const limite = (total * 100) / usado;
+  const teto = janela.context_window_size;
+  const cabe = noIntervalo(teto, total, Number.MAX_SAFE_INTEGER) ? Math.min(limite, teto) : limite;
+  return `${Math.floor(Math.round(cabe - total) / 1000)}k`;
+}
+
+// Contagem regressiva: a barrinha esvazia e o número desce até o resumo. A cor
+// segue o uso, nas faixas do config.json.
+function segmentoCtx(janela, faixas, comBarrinha) {
   const usado = ehObjeto(janela) ? janela.used_percentage : undefined;
   if (!noIntervalo(usado, 0, 100)) return null;
-  const casas = enxuto < 1 ? `${barrinha(usado)} ` : '';
-  const tokens = enxuto < 2 ? emMil(janela.total_input_tokens) : null;
-  return { texto: `ctx ${casas}${pct(usado)}${tokens ? ` · ${tokens}` : ''}`, cor: corCtx(Math.floor(usado), faixas) };
+  const casas = comBarrinha ? `${barrinha(100 - usado)} ` : '';
+  const restam = tokensRestantes(janela, usado);
+  const texto = restam === null ? `${100 - Math.floor(usado)}% livre` : `restam ${restam}`;
+  return { texto: `ctx ${casas}${texto}`, cor: corCtx(Math.floor(usado), faixas) };
 }
 
 // O acerto passa de 90% em quase toda resposta, então sozinho não orienta: o
@@ -114,7 +129,7 @@ export const MARCAS_VALIDAS = Object.freeze(['↑ effort high']);
 // Monta a linha "modelo·effort │ ctx │ cache" (E6). `cor` liga as cores só se
 // for exatamente true. Campo ausente ou fora do schema tira o segmento (o
 // modelo vira "—"). `largura` são as colunas do terminal: se a linha não couber,
-// saem o projeto, a barrinha e os tokens, nesta ordem; número e aviso nunca são cortados. As
+// saem o projeto e a barrinha, nesta ordem; número e aviso nunca são cortados. As
 // opções antigas `limites`, `previsao` e `sessoesAtivas` seguem aceitas, sem
 // uso. Nunca lança: uma falha interna devolve '' (spec 6.4). Spec §8.3:
 // `guarda` (texto de segmentoBarra) vai no fim, saneado; vazio não muda nada.
@@ -128,11 +143,6 @@ export function formatarBarra(opcoes) {
     // A mesma lista que estado.js usa ao gravar a sessão (util.EFFORTS_VALIDOS).
     const effort = effortValido(e.effort);
     const partes = [];
-    // v0.7.0 B4: sem a caixa do modelo, o effort vai junto.
-    if (marcada(caixas, 'modelo')) partes.push(effort ? `${nome}·${effort}` : nome);
-
-    // O ctx fica por último na montagem, porque é ele que encolhe.
-    const posicaoCtx = partes.length;
 
     const cache = marcada(caixas, 'cache') ? segmentoCache(e.prompt_cache, faixasCache(faixas), agoraMs) : null;
     if (cache) partes.push(pinta(cache.texto, cache.cor, ligado));
@@ -149,26 +159,27 @@ export function formatarBarra(opcoes) {
     if (s) partes.push(s);
 
     // Spec roteamento §7: a marca da sugestão em curso (roteamento/fila.js),
-    // sem cor e só da lista fixa; fica antes da versão.
+    // sem cor e só da lista fixa.
     if (MARCAS_VALIDAS.includes(marca)) partes.push(marca);
 
-    // v0.5.3: a versão do hadouken desta sessão, fixa no canto direito (o
-    // último segmento). Só no formato N.N.N; qualquer outra coisa some.
     // v0.7.0 R-B3: o id da sessão (só com a caixa marcada e no formato de
-    // idValido), sem rótulo, sem cor e inteiro, penúltimo; ausente ou
-    // inválido, o segmento some.
+    // idValido), sem rótulo, sem cor e inteiro, no fim.
     if (marcada(caixas, 'sessao') && idValido(sessao)) partes.push(sessao);
 
-    if (marcada(caixas, 'versao') && typeof versao === 'string' && VERSAO.test(versao)) partes.push(`${ligado ? SIMBOLO_COR : SIMBOLO} hadouken ${versao}`);
+    // Só no formato N.N.N; qualquer outra coisa some.
+    const comVersao = marcada(caixas, 'versao') && typeof versao === 'string' && VERSAO.test(versao);
+    const marcaVersao = comVersao ? `${ligado ? SIMBOLO_COR : SIMBOLO} hadouken ${versao}` : null;
+    const projeto = marcada(caixas, 'projeto') ? nomeDoProjeto(e.workspace) : null;
+    // v0.7.0 B4: sem a caixa do modelo, o effort vai junto.
+    const modelo = marcada(caixas, 'modelo') ? [nome, effort].filter(Boolean).join('·') : null;
 
-    const linha = (enxuto) => {
-      const ctx = marcada(caixas, 'ctx') ? segmentoCtx(e.context_window, faixasCtx(faixas), enxuto) : null;
-      return (ctx ? partes.toSpliced(posicaoCtx, 0, pinta(ctx.texto, ctx.cor, ligado)) : partes).join(SEPARADOR);
+    const linha = (comProjeto, comBarrinha) => {
+      const ctx = marcada(caixas, 'ctx') ? segmentoCtx(e.context_window, faixasCtx(faixas), comBarrinha) : null;
+      return [marcaVersao, comProjeto && projeto, modelo, ctx && pinta(ctx.texto, ctx.cor, ligado), ...partes].filter(Boolean).join(SEPARADOR);
     };
     const cabe = (texto) => !(numeroFinito(largura) && largura > 0) || colunas(texto) <= largura - FOLGA_COLUNAS;
-    const projeto = marcada(caixas, 'projeto') ? nomeDoProjeto(e.workspace) : '';
-    const inteira = linha(0);
-    return [projeto && `${projeto}${SEPARADOR}${inteira}`, inteira, linha(1)].find((l) => l !== '' && cabe(l)) ?? linha(2);
+    // Num terminal estreito sai o projeto e, depois, a barrinha.
+    return [linha(true, true), linha(false, true)].find(cabe) ?? linha(false, false);
   } catch {
     return '';
   }

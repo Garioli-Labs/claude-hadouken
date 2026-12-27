@@ -134,13 +134,12 @@ const barra = (entrada) => formatarBarra({ entrada, cor: true, agoraMs: AGORA_MS
 const calma = barra(sessao);
 gravar('barra-calma.svg', janela({
   titulo: 'barra de status do Claude Code',
-  descricao: 'Barra de status do claude-hadouken: projeto loja; Opus 5.5·high; contexto em 37%, com 74 mil tokens, e cache 92%, os dois em verde.',
+  descricao: 'Barra de status do claude-hadouken: projeto loja; Opus 5.5·high; 126 mil tokens de contexto restantes, e cache 92%, os dois em verde.',
   linhas: [deAnsi(calma)],
 }));
 
 // v0.7.0: com a caixa "id da sessão" marcada (desligada por padrão), o
-// session_id inteiro vira o penúltimo segmento, sem rótulo e sem cor, antes de
-// "hadouken N.N.N". O id é inventado.
+// session_id inteiro vira o último segmento, sem rótulo e sem cor. O id é inventado.
 const comSessao = formatarBarra({
   entrada: sessao,
   cor: true,
@@ -151,14 +150,14 @@ const comSessao = formatarBarra({
 });
 gravar('barra-sessao.svg', janela({
   titulo: 'barra de status com o id da sessão',
-  descricao: 'Barra de status do hadouken com as caixas "id da sessão" e "versão" marcadas: projeto loja; Opus 5.5·high; contexto em 37%, com 74 mil tokens; cache 92%; depois o id inteiro da sessão, sem rótulo, e por último hadouken 0.9.9.',
+  descricao: 'Barra de status do hadouken com as caixas "id da sessão" e "versão" marcadas: hadouken 0.9.9; projeto loja; Opus 5.5·high; 126 mil tokens de contexto restantes; cache 92%; e, no fim, o id inteiro da sessão, sem rótulo.',
   linhas: [deAnsi(comSessao)],
 }));
 
 const comCache = (c, ctx = {}) => barra({ ...sessao, context_window: { ...sessao.context_window, ...ctx }, prompt_cache: { ...sessao.prompt_cache, ...c } });
 const estados = [
-  ['# ctx de 70% a 84%: contexto enchendo (amarelo)', comCache({}, { used_percentage: 76, total_input_tokens: 152_000 })],
-  ['# ctx em 85% ou mais: contexto quase cheio (vermelho)', comCache({}, { used_percentage: 88, total_input_tokens: 176_000 })],
+  ['# de 30% a 16% livre: contexto acabando (amarelo)', comCache({}, { used_percentage: 76, total_input_tokens: 152_000 })],
+  ['# 15% livre ou menos: o resumo automático está perto (vermelho)', comCache({}, { used_percentage: 88, total_input_tokens: 176_000 })],
   ['# cache perto de vencer (amarelo)', comCache({ expires_at: AGORA_MS / 1000 + 480 })],
   ['# cache vencido: a próxima mensagem grava tudo de novo (amarelo)', comCache({ expires_at: AGORA_MS / 1000 - 60 })],
   ['# cache perdido no meio da sessão: acerto baixo (vermelho)', comCache({ hit_ratio: 0.31, misses: 2 })],
@@ -171,7 +170,7 @@ for (const [i, [nota, linha]] of estados.entries()) {
 }
 gravar('barra-estados.svg', janela({
   titulo: 'a mesma barra em outras situações',
-  descricao: 'Seis estados da barra: ctx 76% em amarelo; ctx 88% em vermelho; cache 92%, vence em 8 min, em amarelo, perto de vencer; cache vencido, regrava 74k, em amarelo; cache 31% em vermelho, depois de perder o cache; e uma sessão sem dado ainda, só com o modelo.',
+  descricao: 'Seis estados da barra: ctx restam 48k em amarelo; ctx restam 24k em vermelho; cache 92%, vence em 8 min, em amarelo, perto de vencer; cache vencido, regrava 74k, em amarelo; cache 31% em vermelho, depois de perder o cache; e uma sessão sem dado ainda, só com o modelo.',
   linhas: linhasEstados,
 }));
 

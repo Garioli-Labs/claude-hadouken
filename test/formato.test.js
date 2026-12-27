@@ -11,15 +11,15 @@ const agoraS = Math.floor(agora / 1000);
 const entrada = { model: { display_name: 'Opus 5.5' }, effort: { level: 'high' }, context_window: { used_percentage: 31 }, prompt_cache: { hit_ratio: 0.9749 } };
 const limites = { five_hour: { used_percentage: 42, resets_at: agoraS + 3600 }, seven_day: { used_percentage: 61, resets_at: reset7 } };
 
-// Barrinha da linha padrão (spec v0.2.0 §4 e §5): ctx 31 → 2 casas.
-const BCTX = '▰▰▱▱▱▱▱▱';
+// Barrinha da linha padrão (spec v0.2.0 §4 e §5): ctx 31 usado → sobram 6 casas.
+const BCTX = '▰▰▰▰▰▰▱▱';
 // E6 (emenda 2026-09-29): a barra do terminal fica só com a sessão.
-const LINHA = `Opus 5.5·high │ ctx ${BCTX} 31% │ cache 97%`;
+const LINHA = `Opus 5.5·high │ ctx ${BCTX} 69% livre │ cache 97%`;
 const MIN = 60_000;
 
-test('E6: barra completa sem cor é modelo·effort, ctx e cache; as 5 partes são modelo, ctx, cache, sessao e versao', () => {
+test('E6: barra completa sem cor é modelo·effort, ctx e cache; as partes na ordem da tela', () => {
   assert.equal(formatarBarra({ entrada, cor: false }), LINHA);
-  assert.deepEqual(PARTES_BARRA, ['projeto', 'modelo', 'ctx', 'cache', 'sessao', 'versao']);
+  assert.deepEqual(PARTES_BARRA, ['versao', 'projeto', 'modelo', 'ctx', 'cache', 'sessao']);
   assert.ok(Object.isFrozen(PARTES_BARRA));
 });
 
@@ -108,7 +108,7 @@ test('display_name sem os glifos da barra e da barrinha: nunca forja segmento, e
       const limpa = s.replace(CORES_FIXAS, '');
       assert.equal(limpa.split(' │ ').length, 3, limpa);
       assert.equal((limpa.match(/│/g) ?? []).length, 2, limpa);
-      assert.equal(limpa, `${esperado}·high │ ctx ${BCTX} 31% │ cache 97%`);
+      assert.equal(limpa, `${esperado}·high │ ctx ${BCTX} 69% livre │ cache 97%`);
       assert.equal((limpa.match(/·/g) ?? []).length, 1, limpa);
       assert.equal(limpa.includes('↻'), false, limpa);
       // Só a barrinha do código, a do ctx: 8 casas e nenhuma marca.
@@ -144,11 +144,11 @@ test('effort só de lista fixa; qualquer outro valor some', () => {
   }
 });
 
-test('ctx só com número finito de 0 a 100 (valores vindos de JSON); a barrinha usa o valor antes do piso', () => {
+test('ctx só com número finito de 0 a 100 (valores vindos de JSON); a barrinha e o número contam o que sobra', () => {
   const casos = [
     ['"50"', null], ['1e999', null], ['-1e999', null], ['-5', null], ['100.5', null], ['null', null],
     ['true', null], ['[50]', null], ['{"v":50}', null],
-    ['0', 'ctx ▱▱▱▱▱▱▱▱ 0%'], ['100', 'ctx ▰▰▰▰▰▰▰▰ 100%'], ['31.9', 'ctx ▰▰▰▱▱▱▱▱ 31%'], ['0.5', 'ctx ▱▱▱▱▱▱▱▱ 0%'], ['1', 'ctx ▰▱▱▱▱▱▱▱ 1%'],
+    ['0', 'ctx ▰▰▰▰▰▰▰▰ 100% livre'], ['100', 'ctx ▱▱▱▱▱▱▱▱ 0% livre'], ['31.9', 'ctx ▰▰▰▰▰▱▱▱ 69% livre'], ['0.5', 'ctx ▰▰▰▰▰▰▰▱ 100% livre'], ['99', 'ctx ▰▱▱▱▱▱▱▱ 1% livre'],
   ];
   for (const [bruto, esperado] of casos) {
     const e = JSON.parse(`{"context_window":{"used_percentage":${bruto}}}`);
@@ -191,12 +191,12 @@ const AMARELO = '\x1b[33m';
 const VERMELHO = '\x1b[31m';
 const FIM = '\x1b[0m';
 
-test('ctx: cor por faixa nos limites 69/70 e 84/85, pelo piso exibido', () => {
+test('ctx: cor por faixa nos limites 69/70 e 84/85, pelo piso do uso', () => {
   const comCtx = (v, cor = true) => barra({ context_window: { used_percentage: v } }, { cor });
   const casos = [
-    [0, VERDE, '▱▱▱▱▱▱▱▱ 0%'], [69, VERDE, '▰▰▰▰▰▰▱▱ 69%'], [69.99, VERDE, '▰▰▰▰▰▰▱▱ 69%'],
-    [70, AMARELO, '▰▰▰▰▰▰▱▱ 70%'], [84, AMARELO, '▰▰▰▰▰▰▰▱ 84%'], [84.99, AMARELO, '▰▰▰▰▰▰▰▱ 84%'],
-    [85, VERMELHO, '▰▰▰▰▰▰▰▱ 85%'], [100, VERMELHO, '▰▰▰▰▰▰▰▰ 100%'],
+    [0, VERDE, '▰▰▰▰▰▰▰▰ 100% livre'], [69, VERDE, '▰▰▱▱▱▱▱▱ 31% livre'], [69.99, VERDE, '▰▰▱▱▱▱▱▱ 31% livre'],
+    [70, AMARELO, '▰▰▱▱▱▱▱▱ 30% livre'], [84, AMARELO, '▰▱▱▱▱▱▱▱ 16% livre'], [84.99, AMARELO, '▰▱▱▱▱▱▱▱ 16% livre'],
+    [85, VERMELHO, '▰▱▱▱▱▱▱▱ 15% livre'], [100, VERMELHO, '▱▱▱▱▱▱▱▱ 0% livre'],
   ];
   for (const [v, cor, texto] of casos) {
     const s = comCtx(v);
@@ -227,7 +227,7 @@ test('cache: cor por faixa nos limites 49/50 e 79/80, pelo piso exibido', () => 
 
 test('com cor: cada segmento colorido fecha com o código de fim; o modelo fica sem cor', () => {
   const s = formatarBarra({ entrada, cor: true });
-  assert.equal(s, `Opus 5.5·high │ ${VERDE}ctx ${BCTX} 31%${FIM} │ ${VERDE}cache 97%${FIM}`);
+  assert.equal(s, `Opus 5.5·high │ ${VERDE}ctx ${BCTX} 69% livre${FIM} │ ${VERDE}cache 97%${FIM}`);
   assertLinhaSegura(s, true);
 });
 
@@ -261,22 +261,21 @@ test('segmento da guarda: vai no fim, saneado; vazio não muda a barra', () => {
   assert.ok(!/[\u001b\u0007`]/.test(hostil));
 });
 
-// v0.5.3 (pedido do mantenedor): a versão do hadouken desta sessão fica fixa
-// no canto direito, depois até da guarda; versão fora de N.N.N não aparece.
-test('versão do hadouken: último segmento, com a caixa marcada; inválida some', () => {
-  assert.equal(formatarBarra({ entrada, cor: false, versao: '0.5.3', partes: { versao: true } }), `${LINHA} │ ≡◉ hadouken 0.5.3`);
-  assert.equal(formatarBarra({ entrada, cor: false, guarda: 'guarda: 7d', versao: '0.5.3', partes: { versao: true } }), `${LINHA} │ guarda: 7d │ ≡◉ hadouken 0.5.3`);
+// v0.9.9 (pedido do mantenedor): a versão do hadouken desta sessão abre a
+// barra; versão fora de N.N.N não aparece.
+test('versão do hadouken: primeiro segmento, com a caixa marcada; inválida some', () => {
+  assert.equal(formatarBarra({ entrada, cor: false, versao: '0.5.3', partes: { versao: true } }), `≡◉ hadouken 0.5.3 │ ${LINHA}`);
+  assert.equal(formatarBarra({ entrada, cor: false, guarda: 'guarda: 7d', versao: '0.5.3', partes: { versao: true } }), `≡◉ hadouken 0.5.3 │ ${LINHA} │ guarda: 7d`);
   // Mutação (formato.js:131): só texto vale; objeto ou lista que vira N.N.N pelo toString não.
   for (const v of [undefined, null, 53, '', '0.5', '0.5.3\u001b[31m', '1.2.3 │ x', ['0.5.3'], { toString: () => '0.5.3' }]) {
     assert.equal(formatarBarra({ entrada, cor: false, versao: v, partes: { versao: true } }), LINHA);
   }
 });
 
-// Task 10 do roteamento: a marca da sugestão, sem cor e só da lista fixa;
-// a versão continua o último segmento.
-test('marca do roteamento: só da lista fixa, antes da versão', () => {
+// Task 10 do roteamento: a marca da sugestão, sem cor e só da lista fixa.
+test('marca do roteamento: só da lista fixa, depois do cache', () => {
   assert.equal(formatarBarra({ entrada, cor: false, guarda: '', marca: '↑ effort high' }), `${LINHA} │ ↑ effort high`);
-  assert.equal(formatarBarra({ entrada, cor: true, marca: '↑ effort high', versao: '0.5.3', partes: { versao: true } }).endsWith(' │ ↑ effort high │ \x1b[38;5;27m≡\x1b[38;5;39m◉\x1b[0m hadouken 0.5.3'), true);
+  assert.equal(formatarBarra({ entrada, cor: true, marca: '↑ effort high', versao: '0.5.3', partes: { versao: true } }).endsWith(' │ ↑ effort high'), true);
   for (const m of ['⇣ compact', '↓ effort medium', '↓ sonnet', 'x', '', null, 7, '↑ effort high\u001b[31m']) {
     assert.equal(formatarBarra({ entrada, cor: false, marca: m }), LINHA);
   }
@@ -293,9 +292,9 @@ test('PARTES_PADRAO casa com os padrões de tabela.js', () => {
   for (const nome of PARTES_BARRA) assert.equal(p[nome], ITEM[`barra.mostrar.${nome}`].padrao, nome);
 });
 
-test('R-B3: sessão marcada fica penúltima, depois de guarda, saúde e marca', () => {
+test('R-B3: sessão marcada fica por último, depois de guarda, saúde e marca', () => {
   const s = formatarBarra({ entrada, cor: false, guarda: 'G', saude: 'PC: RAM 94%', marca: '↑ effort high', versao: '0.6.0', partes: { sessao: true, versao: true }, sessao: ID });
-  assert.ok(s.endsWith(`G${SEP}PC: RAM 94%${SEP}↑ effort high${SEP}${ID}${SEP}≡◉ hadouken 0.6.0`), s);
+  assert.ok(s.endsWith(`G${SEP}PC: RAM 94%${SEP}↑ effort high${SEP}${ID}`), s);
 });
 
 test('sessão desmarcada (padrão) ou sem partes: o id não aparece', () => {
@@ -306,7 +305,7 @@ test('sessão desmarcada (padrão) ou sem partes: o id não aparece', () => {
 
 test('B1: id fora do formato UUID sai inteiro', () => {
   const s = formatarBarra({ entrada, cor: false, versao: '0.6.0', partes: { sessao: true, versao: true }, sessao: 'abc_DEF-1' });
-  assert.equal(s, `${LINHA}${SEP}abc_DEF-1${SEP}≡◉ hadouken 0.6.0`);
+  assert.equal(s, `≡◉ hadouken 0.6.0${SEP}${LINHA}${SEP}abc_DEF-1`);
 });
 
 test('B2: id ausente, __proto__, com espaço ou com 65 caracteres: o segmento some, sem — extra', () => {
@@ -324,13 +323,13 @@ test('B3: 5 caixas desmarcadas, sem guarda, saúde e marca → linha vazia', () 
 
 test('B4: modelo desmarcado leva o effort junto', () => {
   const s = formatarBarra({ entrada, cor: false, partes: { modelo: false } });
-  assert.equal(s, `ctx ${BCTX} 31%${SEP}cache 97%`);
+  assert.equal(s, `ctx ${BCTX} 69% livre${SEP}cache 97%`);
   assert.ok(!s.includes('Opus') && !s.includes('·high'));
 });
 
 test('ctx desmarcado some; cache desmarcado some; versão desmarcada some', () => {
   assert.equal(formatarBarra({ entrada, cor: false, partes: { ctx: false } }), `Opus 5.5·high${SEP}cache 97%`);
-  assert.equal(formatarBarra({ entrada, cor: false, partes: { cache: false } }), `Opus 5.5·high${SEP}ctx ${BCTX} 31%`);
+  assert.equal(formatarBarra({ entrada, cor: false, partes: { cache: false } }), `Opus 5.5·high${SEP}ctx ${BCTX} 69% livre`);
   assert.equal(formatarBarra({ entrada, cor: false, versao: '0.6.0', partes: { versao: false } }), LINHA);
 });
 
@@ -346,7 +345,7 @@ test('B9: id de 64 caracteres não é cortado', () => {
 
 test('B10: com cor, o segmento da sessão não tem escape', () => {
   const s = formatarBarra({ entrada, cor: true, versao: '0.6.0', partes: { sessao: true, versao: true }, sessao: ID });
-  assert.ok(s.endsWith(`${SEP}${ID}${SEP}\x1b[38;5;27m≡\x1b[38;5;39m◉\x1b[0m hadouken 0.6.0`), JSON.stringify(s));
+  assert.ok(s.endsWith(`${SEP}${ID}`), JSON.stringify(s));
   const segmento = s.split(SEP).find((p) => p.includes(ID));
   assert.equal(segmento, ID);
   assertLinhaSegura(s, true);

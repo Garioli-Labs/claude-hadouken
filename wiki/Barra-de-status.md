@@ -7,26 +7,26 @@
 A barra mostra só o que é **desta sessão**, numa linha dividida em quatro pedaços separados por `│`:
 
 ```text
-loja │ Opus 5.5·high │ ctx ▰▰▰▱▱▱▱▱ 37% · 74k │ cache 92%
-└┬─┘   └─────┬─────┘   └──────────┬───────────┘   └───┬───┘
- 0           1                    2                   3
+loja │ Opus 5.5·high │ ctx ▰▰▰▰▰▱▱▱ restam 126k │ cache 92%
+└┬─┘   └─────┬─────┘   └───────────┬────────────┘   └───┬───┘
+ 0           1                     2                     3
 ```
 
 | # | Segmento | O que quer dizer | De onde vem o número | Cor | O que fazer |
 |---|---|---|---|---|---|
 | 0 | `loja` | O **projeto**: o nome da pasta onde a sessão foi aberta. | O Claude Code manda para a barra. | Sem cor. | Com várias janelas abertas, confira se esta é a certa. |
 | 1 | `Opus 5.5·high` | Modelo e nível de effort **desta sessão**. | O Claude Code manda para a barra a cada atualização. | Sem cor. | Confira antes de uma tarefa grande: é o modelo e o effort que você queria? |
-| 2 | `ctx ▰▰▰▱▱▱▱▱ 37% · 74k` | **37 %** do espaço até o resumo automático está ocupado: **74 mil** tokens, reenviados a cada resposta. | O Claude Code manda para a barra. | Verde abaixo de 70 %, amarelo de 70 % a 84 %, vermelho de 85 % em diante. | Amarelo ou vermelho e vai mudar de assunto? Uma sessão nova (ou `/compact`) começa mais leve. |
+| 2 | `ctx ▰▰▰▰▰▱▱▱ restam 126k` | Contagem regressiva: faltam **126 mil** tokens para o resumo automático (auto-compact). | Conta do hadouken com o percentual e os tokens que o Claude Code manda. | Verde com mais de 30 % livre, amarelo de 30 % a 16 %, vermelho com 15 % ou menos. | Amarelo ou vermelho e vai mudar de assunto? Uma sessão nova (ou `/compact`) começa mais leve. |
 | 3 | `cache 92%` | **92 %** do que foi enviado nesta sessão veio do cache, que custa bem menos. Quando falta pouco para ele vencer, aparece também em quantos minutos. | O Claude Code manda para a barra. | Verde; amarelo quando falta pouco ou já venceu. | Vai continuar o assunto? Responda antes de vencer. Venceu e o assunto mudou? Abra uma sessão nova. |
 
 Os limites da conta (5 horas, semana e Fable) não ficam na barra: são os mesmos em todas as sessões e aparecem uma vez só, no [painel do VS Code](Painel-e-janela-do-VS-Code#o-painel-no-vs-code). A barra continua gravando, a cada atualização, a leitura de 5 horas e 7 dias que o Claude Code manda junto: é dela que saem o painel, os avisos de consumo e o relatório.
 
 ### As barrinhas
 
-O percentual do contexto vem também numa barrinha de 8 quadradinhos: `▰` é uma casa cheia, `▱` uma vazia, e cada casa vale 12,5 pontos.
+O espaço livre do contexto vem também numa barrinha de 8 quadradinhos, que esvazia como uma bateria: `▰` é uma casa livre, `▱` uma já usada, e cada casa vale 12,5 pontos.
 
-- A conta arredonda para a casa mais perto, com duas travas: uso de 1 % ou mais nunca aparece vazio (fica pelo menos uma casa), e a barrinha só enche de todo com 100 %.
-- A barrinha é o mesmo número em outra forma: o percentual continua escrito ao lado, e a cor sai do número, nunca da barrinha.
+- A conta arredonda para a casa mais perto, com duas travas: com 1 % ou mais livre, sobra pelo menos uma casa, e a barrinha só fica cheia de todo com 100 % livre.
+- A barrinha é o mesmo número em outra forma: os tokens que restam ficam escritos ao lado, e a cor sai do número, nunca da barrinha.
 - Num terminal estreito, a barrinha sai logo depois do nome do projeto.
 
 ### 1. Modelo·effort
@@ -37,15 +37,15 @@ O percentual do contexto vem também numa barrinha de 8 quadradinhos: `▰` é u
 
 ### 2. Contexto (`ctx`)
 
-O contexto é a conversa, os arquivos e os resultados de ferramentas que o modelo considera de uma vez. `ctx 37% · 74k` quer dizer que 74 mil tokens estão ocupados, 37 % do ponto em que o Claude Code resume a conversa sozinho: em 100 %, o resumo automático acontece. Com o resumo automático desligado, e no Claude Code anterior ao 2.1.336, o percentual é da janela inteira do modelo. Os números vêm do próprio Claude Code ([documentação](https://code.claude.com/docs/en/statusline)). Quanto mais cheio, mais cada resposta carrega; ao mudar de assunto, uma sessão nova costuma sair mais barata.
+O contexto é a conversa, os arquivos e os resultados de ferramentas que o modelo considera de uma vez. `ctx restam 126k` quer dizer que cabem mais 126 mil tokens antes de o Claude Code resumir a conversa sozinho (auto-compact). Depois do resumo o número sobe de novo, mas não até o total, porque o resumo também ocupa espaço. Com o resumo automático desligado, e no Claude Code anterior ao 2.1.336, a contagem é até o fim da janela do modelo. O hadouken faz a conta com o percentual e os tokens que o Claude Code manda; como o percentual vem arredondado, o número oscila um pouco no começo da sessão e fica mais certo perto do fim. Sem os tokens, aparece só o percentual, como `63% livre` ([documentação](https://code.claude.com/docs/en/statusline)). Quanto mais cheio, mais cada resposta carrega; ao mudar de assunto, uma sessão nova costuma sair mais barata.
 
-A cor avisa quando o contexto enche (as faixas de ctx e cache são só visuais: não mandam aviso):
+A cor avisa quando o contexto está acabando (as faixas de ctx e cache são só visuais: não mandam aviso):
 
-| Uso | Cor |
+| Livre | Cor |
 |---|---|
-| abaixo de 70 % | verde |
-| 70 % a 84 % | amarelo |
-| 85 % ou mais | vermelho |
+| mais de 30 % | verde |
+| 30 % a 16 % | amarelo |
+| 15 % ou menos | vermelho |
 
 ### 3. Cache (`cache`)
 
@@ -66,13 +66,13 @@ No começo de uma sessão o acerto é baixo sem perda nenhuma, porque o cache ai
 
 Seis caixas escolhem o que a barra mostra: `barra.mostrar.projeto`, `modelo`, `ctx`, `cache`, `sessao` e `versao`, no painel (aba Barra) ou em `/hadouken:config barra.mostrar.<parte> liga|desliga`. Projeto, modelo, contexto e cache vêm ligados; a **sessão** e a **versão** do hadouken vêm desligadas. Sem a chave no `config.json`, vale o padrão. Sem a caixa do modelo, o effort some junto.
 
-Ligada, a barra ganha o `session_id` inteiro, sem rótulo e sem cor, depois da guarda, da saúde e da marca do roteamento, e antes de `≡◉ hadouken N.N.N`, se a versão estiver ligada (o `≡◉`, em azul, é a bola de energia do hadouken). Ele serve para achar a sessão pelo `claude -r` ou nos arquivos do projeto. Sem id válido no que o Claude Code manda, o segmento some. A guarda, a saúde e a marca do roteamento não têm caixa: seguem os interruptores que já têm.
+Ligada, a barra ganha o `session_id` inteiro, sem rótulo e sem cor, no fim da linha, depois da guarda, da saúde e da marca do roteamento. Com a versão ligada, a barra começa por `≡◉ hadouken N.N.N` (o `≡◉`, em azul, é a bola de energia do hadouken). Ele serve para achar a sessão pelo `claude -r` ou nos arquivos do projeto. Sem id válido no que o Claude Code manda, o segmento some. A guarda, a saúde e a marca do roteamento não têm caixa: seguem os interruptores que já têm.
 
-![Barra com o id da sessão e a versão ligados: projeto loja; Opus 5.5·high; ctx 37% · 74k; cache 92%; o id inteiro da sessão; hadouken 0.9.9](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-sessao.svg)
+![Barra com o id da sessão e a versão ligados: hadouken 0.9.9; projeto loja; Opus 5.5·high; ctx restam 126k; cache 92%; o id inteiro da sessão](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-sessao.svg)
 
 ### A barra em outras situações
 
-![Seis estados da barra: ctx 76% em amarelo; ctx 88% em vermelho; cache 92% · vence em 8 min, em amarelo, perto de vencer; cache vencido, regrava 74k, em amarelo; cache 31% em vermelho, depois de perder o cache; e uma sessão sem dado ainda, só com o modelo](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-estados.svg)
+![Seis estados da barra: ctx restam 48k em amarelo; ctx restam 24k em vermelho; cache 92% · vence em 8 min, em amarelo, perto de vencer; cache vencido, regrava 74k, em amarelo; cache 31% em vermelho, depois de perder o cache; e uma sessão sem dado ainda, só com o modelo](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-estados.svg)
 
 ### Quando aparece `—`, e quando a barra fica vazia
 
@@ -85,6 +85,6 @@ Ligada, a barra ganha o `session_id` inteiro, sem rótulo e sem cor, depois da g
 - **Só a sessão.** Modelo, effort, contexto e cache são de cada sessão: duas sessões abertas mostram, cada uma, os seus. O que é da conta fica no [painel do VS Code](Painel-e-janela-do-VS-Code#o-painel-no-vs-code).
 - **Percentuais arredondados para baixo.** 89,6 % aparece como `89%`, e a cor sai desse mesmo inteiro, então o número e a cor nunca discordam.
 - **Cor de alerta só em `ctx` e `cache`**: verde, amarelo e vermelho. O símbolo da versão é azul, só enfeite. A cor vale para o segmento inteiro; o modelo fica sem cor. A variável [`NO_COLOR`](https://no-color.org/) (definida e não vazia) desliga as cores; a barrinha continua.
-- **Largura.** Se a linha não couber no terminal, sai primeiro o projeto, depois a barrinha e por último a quantidade de tokens. O percentual, o cache e os avisos nunca são cortados.
+- **Largura.** Se a linha não couber no terminal, sai primeiro o projeto e depois a barrinha. Os tokens que restam, o cache e os avisos nunca são cortados.
 
 ---

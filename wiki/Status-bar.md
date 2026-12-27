@@ -7,27 +7,27 @@
 The bar shows only what belongs to **this session**, in one line split into four pieces separated by `│`:
 
 ```text
-loja │ Opus 5.5·high │ ctx ▰▰▰▱▱▱▱▱ 37% · 74k │ cache 92%
-└┬─┘   └─────┬─────┘   └──────────┬───────────┘   └───┬───┘
- 0           1                    2                   3
+loja │ Opus 5.5·high │ ctx ▰▰▰▰▰▱▱▱ restam 126k │ cache 92%
+└┬─┘   └─────┬─────┘   └───────────┬────────────┘   └───┬───┘
+ 0           1                     2                     3
 ```
 
 | # | Segment | What it means | Where the number comes from | Colour | What to do |
 |---|---|---|---|---|---|
 | 0 | `loja` | The **project**: the name of the folder the session was opened in. | Claude Code sends it to the bar. | No colour. | With several windows open, check this is the right one. |
 | 1 | `Opus 5.5·high` | Model and effort level of **this session**. | Claude Code sends it to the bar on every refresh. | No colour. | Check it before a big task: is this the model and effort you wanted? |
-| 2 | `ctx ▰▰▰▱▱▱▱▱ 37% · 74k` | **37 %** of the room before the automatic summary is in use: **74 thousand** tokens, sent again on every response. | Claude Code sends it to the bar. | Green below 70 %, yellow from 70 % to 84 %, red from 85 % on. | Yellow or red and about to change topic? A new session (or `/compact`) starts lighter. |
+| 2 | `ctx ▰▰▰▰▰▱▱▱ restam 126k` | Countdown ("126k left"): **126 thousand** tokens left before the automatic summary (auto-compact). | Worked out by hadouken from the percentage and the tokens Claude Code sends. | Green with more than 30 % left, yellow from 30 % to 16 %, red at 15 % or less. | Yellow or red and about to change topic? A new session (or `/compact`) starts lighter. |
 | 3 | `cache 92%` | **92 %** of what was sent in this session came from the cache, which costs much less. When it is about to expire, the bar also says in how many minutes. | Claude Code sends it to the bar. | Green; yellow when time is short or it has expired. | Staying on topic? Reply before it expires. Expired and the topic changed? Open a new session. |
 
 The account limits (5 hours, week and Fable) are not on the bar: they are the same in every session and show up once, in the [VS Code panel](VS-Code-panel-and-window#the-vs-code-panel). On every refresh the bar still saves the 5-hour and 7-day reading that Claude Code sends along: the panel, the usage notices and the report all come from it.
 
 ### The little bars
 
-The context percentage also comes as a bar of 8 squares: `▰` is a full square, `▱` an empty one, and each square is worth 12.5 points.
+The room left in the context also comes as a bar of 8 squares that empties like a battery: `▰` is a free square, `▱` a used one, and each square is worth 12.5 points.
 
-- The maths rounds to the nearest square, with two guards: usage of 1 % or more never shows as empty (at least one square stays), and the bar is only completely full at 100 %.
-- The bar is the same number in another shape: the percentage is still written next to it, and the colour comes from the number, never from the bar.
-- In a narrow terminal, the little bar is the first thing to go.
+- The maths rounds to the nearest square, with two guards: with 1 % or more left, at least one square stays, and the bar is only completely full at 100 % left.
+- The bar is the same number in another shape: the tokens left are written next to it, and the colour comes from the number, never from the bar.
+- In a narrow terminal, the little bar goes right after the project name.
 
 ### 1. Model·effort
 
@@ -37,15 +37,15 @@ The context percentage also comes as a bar of 8 squares: `▰` is a full square,
 
 ### 2. Context (`ctx`)
 
-The context is the conversation, files and tool results the model takes into account at once. `ctx 37% · 74k` means 74 thousand tokens are in use, 37 % of the point where Claude Code summarises the conversation by itself: at 100 %, the automatic summary happens. With the automatic summary off, and in Claude Code before 2.1.336, the percentage is of the model's whole window. The numbers come from Claude Code itself ([documentation](https://code.claude.com/docs/en/statusline)). The fuller it is, the more every response carries; when you change topic, a new session is usually cheaper.
+The context is the conversation, files and tool results the model takes into account at once. `ctx restam 126k` ("126k left") means another 126 thousand tokens fit before Claude Code summarises the conversation by itself (auto-compact). After the summary the number goes up again, but not all the way, because the summary takes room too. With the automatic summary off, and in Claude Code before 2.1.336, the countdown runs to the end of the model's window. Hadouken works it out from the percentage and the tokens Claude Code sends; as the percentage comes rounded, the number wobbles a little at the start of the session and gets more exact near the end. Without the tokens, only the percentage shows, as `63% livre` ("63% free") ([documentation](https://code.claude.com/docs/en/statusline)). The fuller it is, the more every response carries; when you change topic, a new session is usually cheaper.
 
-The colour warns when the context fills up (the ctx and cache bands are visual only: they send no notice):
+The colour warns when the context is running out (the ctx and cache bands are visual only: they send no notice):
 
-| Usage | Colour |
+| Left | Colour |
 |---|---|
-| below 70 % | green |
-| 70 % to 84 % | yellow |
-| 85 % or more | red |
+| more than 30 % | green |
+| 30 % to 16 % | yellow |
+| 15 % or less | red |
 
 ### 3. Cache (`cache`)
 
@@ -66,15 +66,15 @@ At the start of a session the hit rate is low with nothing lost, because the cac
 
 Six boxes choose what the bar shows: `barra.mostrar.projeto`, `modelo`, `ctx`, `cache`, `sessao` and `versao`, in the panel (Barra tab) or through `/hadouken:config barra.mostrar.<part> liga|desliga`. Project, model, context and cache come on; the **session** and the hadouken **version** come off. With no key in `config.json`, the default applies. Without the model box, the effort goes too.
 
-When on, the bar gets the whole `session_id`, with no label and no colour, after the guard, health and the routing mark, and before `≡◉ hadouken N.N.N`, if the version is on (the blue `≡◉` is the hadouken energy ball). It helps you find the session through `claude -r` or in the project files. With no valid id in what Claude Code sends, the segment disappears. The guard, health and the routing mark have no box: they follow the switches they already have.
+When on, the bar gets the whole `session_id`, with no label and no colour, after the guard, health and the routing mark, at the end of the line. With the version on, the bar starts with `≡◉ hadouken N.N.N` (the blue `≡◉` is the hadouken energy ball). It helps you find the session through `claude -r` or in the project files. With no valid id in what Claude Code sends, the segment disappears. The guard, health and the routing mark have no box: they follow the switches they already have.
 
-![Status bar with the session id and the version on: project loja; Opus 5.5·high; ctx 37% · 74k; cache 92%; the whole session id; hadouken 0.9.9](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-sessao.svg)
+![Status bar with the session id and the version on: hadouken 0.9.9; project loja; Opus 5.5·high; ctx restam 126k; cache 92%; the whole session id](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-sessao.svg)
 
 ### The bar in other situations
 
-![Six states of the bar: ctx 76% in yellow; ctx 88% in red; cache 92% · vence em 8 min, in yellow, about to expire; cache vencido, regrava 74k, in yellow; cache 31% in red, after losing the cache; and a session with no data yet, showing just the model](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-estados.svg)
+![Six states of the bar: ctx restam 48k in yellow; ctx restam 24k in red; cache 92% · vence em 8 min, in yellow, about to expire; cache vencido, regrava 74k, in yellow; cache 31% in red, after losing the cache; and a session with no data yet, showing just the model](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-estados.svg)
 
-The grey comment lines in the image are in Portuguese; in order they say: ctx from 70 % to 84 %, context filling up (yellow); ctx at 85 % or more, context almost full (red); cache about to expire (yellow); cache expired, the next message writes everything again (yellow); low cache hit rate after losing the cache (red); new session before the first response (no data yet).
+The grey comment lines in the image are in Portuguese; in order they say: 30 % to 16 % of the context left (yellow); 15 % or less left, automatic summary close (red); cache about to expire (yellow); cache expired, the next message writes everything again (yellow); low cache hit rate after losing the cache (red); new session before the first response (no data yet).
 
 ### When `—` shows up, and when the bar is empty
 
@@ -87,6 +87,6 @@ The grey comment lines in the image are in Portuguese; in order they say: ctx fr
 - **Only the session.** Model, effort, context and cache belong to each session: two open sessions each show their own. What belongs to the account is in the [VS Code panel](VS-Code-panel-and-window#the-vs-code-panel).
 - **Percentages are rounded down.** 89.6 % shows as `89%`, and the colour comes from that same whole number, so the number and the colour never disagree.
 - **Warning colours only on `ctx` and `cache`**: green, yellow and red. The version symbol is blue, just decoration. The colour covers the whole segment; the model has no colour. The [`NO_COLOR`](https://no-color.org/) variable (set and non-empty) turns colours off; the little bar stays.
-- **Width.** If the line does not fit the terminal, the project goes first, then the little bar and last the token count. The percentage, the cache and the notices are never cut.
+- **Width.** If the line does not fit the terminal, the project goes first, then the little bar. The tokens left, the cache and the notices are never cut.
 
 ---
