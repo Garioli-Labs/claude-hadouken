@@ -98,6 +98,14 @@ test('ordem: hadouken, projeto, modelo, ctx e cache', () => {
   assert.equal(barra(tudo, { versao: '1.2.3', partes: { versao: true } }), '≡◉ hadouken 1.2.3 │ loja │ Opus 5.6·high │ ctx ▰▰▰▰▱▱▱▱ restam 200k │ cache 95%');
 });
 
+test('projeto com hadouken no nome não repete a marca da versão', () => {
+  const com = (pasta, op) => barra({ workspace: { project_dir: `/x/${pasta}` } }, op);
+  const versao = { versao: '1.2.3', partes: { versao: true } };
+  for (const p of ['Claude Hadouken', 'claude-hadouken']) assert.equal(com(p, versao), '≡◉ hadouken 1.2.3 │ Opus 5.6·high', p);
+  assert.equal(com('loja', versao), '≡◉ hadouken 1.2.3 │ loja │ Opus 5.6·high');
+  assert.equal(com('Claude Hadouken'), 'Claude Hadouken │ Opus 5.6·high');
+});
+
 test('símbolo: bola azul com rastro antes da versão, sem contar as cores na largura', () => {
   const op = { versao: '1.2.3', partes: { versao: true } };
   assert.equal(barra({}, op), '≡◉ hadouken 1.2.3 │ Opus 5.6·high');
