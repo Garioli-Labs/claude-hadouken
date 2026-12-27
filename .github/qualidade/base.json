@@ -106,8 +106,7 @@
     "sonarjs/cognitive-complexity": 1
   },
   "src/formato.js": {
-    "complexity": 1,
-    "sonarjs/cognitive-complexity": 1
+    "complexity": 1
   },
   "src/github.js": {
     "complexity": 3,

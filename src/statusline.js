@@ -51,6 +51,13 @@ async function segmentoDaGuarda(dir, entrada, agoraMs) {
   }
 }
 
+// v0.5.3: a versão do hadouken que roda esta barra, do plugin.json ao lado
+// deste script, só para quem marcou a caixa; formatarBarra valida o formato.
+function versaoDoPlugin(lerJson) {
+  const plugin = lerJson(fileURLToPath(new URL('../.claude-plugin/plugin.json', import.meta.url)), 64 * 1024);
+  return plugin.ok ? plugin.valor?.version : undefined;
+}
+
 async function principal() {
   const texto = await lerStdin(PRAZO_STDIN_MS);
   let entrada = {};
@@ -93,13 +100,7 @@ async function principal() {
   try {
     ({ faixas, partes, resumoLocal } = (await import('./config/ler.js')).barraDaConfig(dirDados()));
   } catch { /* faixas e partes de sempre */ }
-  // v0.5.3: a versão do hadouken que roda esta barra, do plugin.json ao lado
-  // deste script, só para quem marcou a caixa; formatarBarra valida o formato.
-  let versao;
-  if (partes?.versao === true) {
-    const plugin = lerJson(fileURLToPath(new URL('../.claude-plugin/plugin.json', import.meta.url)), 64 * 1024);
-    if (plugin.ok && plugin.valor !== null && typeof plugin.valor === 'object') versao = plugin.valor.version;
-  }
+  const versao = partes?.versao === true ? versaoDoPlugin(lerJson) : undefined;
   // v0.5.5 §6.B e §6.C: o segmento da saúde do PC, só de saude.json; com a
   // leitura velha, o coletor é disparado depois da escrita da barra.
   let saude = { barra: null, depois: async () => {} };
