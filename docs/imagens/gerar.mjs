@@ -124,17 +124,17 @@ function gravar(nome, svg) {
 // A entrada é o JSON que o Claude Code manda para a statusline. Desde a v0.3.0
 // (E6) a barra só mostra modelo·effort, ctx e cache: os limites da conta foram
 // para o painel do VS Code (abaixo), e formatarBarra nem os lê.
-const sessao = { model: { display_name: 'Opus 5.5' }, effort: 'high', context_window: { used_percentage: 37 }, prompt_cache: { hit_ratio: 0.92 } };
+const sessao = { model: { display_name: 'Opus 5.5' }, effort: 'high', context_window: { used_percentage: 37, total_input_tokens: 74_000 }, prompt_cache: { ttl: '1h', expires_at: AGORA_MS / 1000 + 3600, hit_ratio: 0.92, recache_tokens_if_cold: 74_000 } };
 const limites = (u5, u7) => ({
   five_hour: u5 === null ? null : { used_percentage: u5, resets_at: RESET_5H },
   seven_day: u7 === null ? null : { used_percentage: u7, resets_at: RESET_7D },
 });
-const barra = (entrada) => formatarBarra({ entrada, cor: true });
+const barra = (entrada) => formatarBarra({ entrada, cor: true, agoraMs: AGORA_MS });
 
 const calma = barra(sessao);
 gravar('barra-calma.svg', janela({
   titulo: 'barra de status do Claude Code',
-  descricao: 'Barra de status do claude-hadouken: Opus 5.5·high; contexto em 37% e acerto de cache em 92%, cada um com a sua barrinha, os dois em verde.',
+  descricao: 'Barra de status do claude-hadouken: Opus 5.5·high; contexto em 37%, com 74 mil tokens, e cache até 13:00, os dois em verde.',
   linhas: [deAnsi(calma)],
 }));
 
@@ -144,22 +144,24 @@ gravar('barra-calma.svg', janela({
 const comSessao = formatarBarra({
   entrada: sessao,
   cor: true,
-  versao: '0.8.0',
+  agoraMs: AGORA_MS,
+  versao: '0.9.8',
   sessao: '3f2a9c1e-7b4d-4e21-9a0c-5d6e7f8a9b01',
   partes: { modelo: true, ctx: true, cache: true, sessao: true, versao: true },
 });
 gravar('barra-sessao.svg', janela({
   titulo: 'barra de status com o id da sessão',
-  descricao: 'Barra de status do hadouken com a caixa "id da sessão" marcada: Opus 5.5·high; contexto em 37% e acerto de cache em 92%; depois o id inteiro da sessão, sem rótulo, e por último hadouken 0.8.0.',
+  descricao: 'Barra de status do hadouken com as caixas "id da sessão" e "versão" marcadas: Opus 5.5·high; contexto em 37%, com 74 mil tokens; cache até 13:00; depois o id inteiro da sessão, sem rótulo, e por último hadouken 0.9.8.',
   linhas: [deAnsi(comSessao)],
 }));
 
+const comCache = (c, ctx = {}) => barra({ ...sessao, context_window: { ...sessao.context_window, ...ctx }, prompt_cache: { ...sessao.prompt_cache, ...c } });
 const estados = [
-  ['# ctx de 70% a 84%: contexto enchendo (amarelo)', barra({ ...sessao, context_window: { used_percentage: 76 } })],
-  ['# ctx em 85% ou mais: contexto quase cheio (vermelho)', barra({ ...sessao, context_window: { used_percentage: 88 } })],
-  ['# acerto de cache de 50% a 79% (amarelo)', barra({ ...sessao, prompt_cache: { hit_ratio: 0.64 } })],
-  ['# acerto de cache abaixo de 50%: começo de sessão ou troca de modelo (vermelho)', barra({ ...sessao, context_window: { used_percentage: 4 }, prompt_cache: { hit_ratio: 0.31 } })],
-  ['# effort fora dos cinco níveis conhecidos: só o nome do modelo', barra({ ...sessao, effort: undefined })],
+  ['# ctx de 70% a 84%: contexto enchendo (amarelo)', comCache({}, { used_percentage: 76, total_input_tokens: 152_000 })],
+  ['# ctx em 85% ou mais: contexto quase cheio (vermelho)', comCache({}, { used_percentage: 88, total_input_tokens: 176_000 })],
+  ['# cache perto de vencer (amarelo)', comCache({ expires_at: AGORA_MS / 1000 + 480 })],
+  ['# cache vencido: a próxima mensagem grava tudo de novo (amarelo)', comCache({ expires_at: AGORA_MS / 1000 - 60 })],
+  ['# cache perdido no meio da sessão: acerto baixo (vermelho)', comCache({ hit_ratio: 0.31, misses: 2 })],
   ['# sessão nova, antes da primeira resposta: ainda sem dado', barra({ model: { display_name: 'Opus 5.5' }, effort: 'high' })],
 ];
 const linhasEstados = [];
@@ -169,7 +171,7 @@ for (const [i, [nota, linha]] of estados.entries()) {
 }
 gravar('barra-estados.svg', janela({
   titulo: 'a mesma barra em outras situações',
-  descricao: 'Seis estados da barra: ctx 76% em amarelo; ctx 88% em vermelho; cache 64% em amarelo; cache 31% em vermelho, com ctx 4%, no começo de uma sessão; um effort desconhecido, com só o nome do modelo; e uma sessão sem dado ainda, com travessões e sem barrinha.',
+  descricao: 'Seis estados da barra: ctx 76% em amarelo; ctx 88% em vermelho; cache até 12:08 em amarelo, perto de vencer; cache vencido, regrava 74k, em amarelo; cache 31% em vermelho, depois de perder o cache; e uma sessão sem dado ainda, só com o modelo.',
   linhas: linhasEstados,
 }));
 

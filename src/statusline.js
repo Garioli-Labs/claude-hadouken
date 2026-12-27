@@ -85,10 +85,6 @@ async function principal() {
   } catch { /* sem marca */ }
   // no-color.org: NO_COLOR presente e não vazio desliga as cores.
   const cor = !process.env.NO_COLOR;
-  // v0.5.3: a versão do hadouken que roda esta barra, do plugin.json ao lado
-  // deste script; formatarBarra valida o formato e a põe no canto direito.
-  const plugin = lerJson(fileURLToPath(new URL('../.claude-plugin/plugin.json', import.meta.url)), 64 * 1024);
-  const versao = plugin.ok && plugin.valor !== null && typeof plugin.valor === 'object' ? plugin.valor.version : undefined;
   // v0.5.4: faixas da barra do config.json; v0.7.0: as caixas de marcar na
   // mesma leitura. Uma falha deixa as faixas de sempre e todas as partes (B6).
   let faixas;
@@ -97,13 +93,20 @@ async function principal() {
   try {
     ({ faixas, partes, resumoLocal } = (await import('./config/ler.js')).barraDaConfig(dirDados()));
   } catch { /* faixas e partes de sempre */ }
+  // v0.5.3: a versão do hadouken que roda esta barra, do plugin.json ao lado
+  // deste script, só para quem marcou a caixa; formatarBarra valida o formato.
+  let versao;
+  if (partes?.versao === true) {
+    const plugin = lerJson(fileURLToPath(new URL('../.claude-plugin/plugin.json', import.meta.url)), 64 * 1024);
+    if (plugin.ok && plugin.valor !== null && typeof plugin.valor === 'object') versao = plugin.valor.version;
+  }
   // v0.5.5 §6.B e §6.C: o segmento da saúde do PC, só de saude.json; com a
   // leitura velha, o coletor é disparado depois da escrita da barra.
   let saude = { barra: null, depois: async () => {} };
   try {
     saude = (await import('./saude/barra.js')).saudeNaBarra(dirDados(), agoraMs);
   } catch { /* sem o segmento */ }
-  process.stdout.write(formatarBarra({ entrada, cor, guarda, versao, marca, faixas, partes, sessao: entrada.session_id, saude: saude.barra }));
+  process.stdout.write(formatarBarra({ entrada, cor, guarda, versao, marca, faixas, partes, sessao: entrada.session_id, saude: saude.barra, agoraMs, largura: Number(process.env.COLUMNS) }));
   // v0.9.3: desligado, só apaga o resumo que tiver ficado, e só se for do
   // hadouken. Configuração que não deu para ler (undefined) não mexe em nada.
   const dir = dirDados();

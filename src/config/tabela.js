@@ -46,7 +46,7 @@ export const ITENS = Object.freeze([
   booleano('barra.mostrar.ctx', ['barra', 'mostrar', 'ctx'], 'barra', 'Barra: mostrar contexto', true),
   booleano('barra.mostrar.cache', ['barra', 'mostrar', 'cache'], 'barra', 'Barra: mostrar cache', true),
   booleano('barra.mostrar.sessao', ['barra', 'mostrar', 'sessao'], 'barra', 'Barra: mostrar id da sessão', false),
-  booleano('barra.mostrar.versao', ['barra', 'mostrar', 'versao'], 'barra', 'Barra: mostrar versão', true),
+  booleano('barra.mostrar.versao', ['barra', 'mostrar', 'versao'], 'barra', 'Barra: mostrar versão', false),
   inteiro('alertas.projecao5hMin.0', ['alertas', 'projecao5hMin', 0], 'alertas', 'Projeção de 5 h: primeiro aviso', 'min', 10, 180, 60, 'menor'),
   inteiro('alertas.projecao5hMin.1', ['alertas', 'projecao5hMin', 1], 'alertas', 'Projeção de 5 h: segundo aviso', 'min', 5, 120, 30, 'menor'),
   inteiro('alertas.projecao7dH', ['alertas', 'projecao7dH'], 'alertas', 'Projeção da semana: aviso', 'h', 1, 72, 24, 'menor'),

@@ -196,14 +196,13 @@ test('session-start com o modo leve ligado: a orientação vai ao contexto', () 
   assert.match(s.contexto, /hadouken: o usuário ligou o modo leve até \d\d:\d\d, para aliviar este PC\./);
 });
 
-test('statusline com saude barra: termina com PC: RAM 94% │ hadouken X', () => {
+test('statusline com saude barra: termina com PC: RAM 94%', () => {
   const home = novoHome();
   registrar(home, 'sessao-5');
   gravarSaude(home, 94);
   const r = rodar('statusline.js', { session_id: 'sessao-5', model: { display_name: 'Opus' } }, home);
   assert.equal(r.status, 0, r.stderr);
-  const versao = JSON.parse(fs.readFileSync(path.join(repo, '.claude-plugin', 'plugin.json'), 'utf8')).version;
-  assert.ok(r.stdout.endsWith(`PC: RAM 94% │ hadouken ${versao}`), r.stdout);
+  assert.ok(r.stdout.endsWith(' │ PC: RAM 94%'), r.stdout);
 });
 
 test('statusline com saude.json velho: segmento some e o coletor é disparado; fresco não dispara', () => {

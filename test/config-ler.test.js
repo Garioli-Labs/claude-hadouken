@@ -77,7 +77,7 @@ test('faixasBarra e limiaresAlertas: configurados, e padrões com config inváli
 
 const partesBarra = (d) => ler.partesBarra(d);
 const barraDaConfig = (d) => ler.barraDaConfig(d);
-const PARTES_PADRAO = { modelo: true, ctx: true, cache: true, sessao: false, versao: true };
+const PARTES_PADRAO = { modelo: true, ctx: true, cache: true, sessao: false, versao: false };
 
 test('partesBarra: sem config.json vale o padrão', () => {
   assert.deepEqual(partesBarra(com()), PARTES_PADRAO);
@@ -85,7 +85,7 @@ test('partesBarra: sem config.json vale o padrão', () => {
 
 test('partesBarra: lê as caixas', () => {
   const d = com({ barra: { mostrar: { sessao: true, ctx: false } } });
-  assert.deepEqual(partesBarra(d), { modelo: true, ctx: false, cache: true, sessao: true, versao: true });
+  assert.deepEqual(partesBarra(d), { modelo: true, ctx: false, cache: true, sessao: true, versao: false });
 });
 
 test('partesBarra: tipo errado vale o padrão e avisa (B5, RF5)', () => {
@@ -121,6 +121,6 @@ test('tabela: 5 itens barra.mostrar.* booleanos, grupo barra, sem frouxo', () =>
     assert.equal(i.grupo, 'barra');
     assert.equal(i.frouxo, null);
     assert.deepEqual([...i.caminho], ['barra', 'mostrar', n]);
-    assert.equal(i.padrao, n !== 'sessao');
+    assert.equal(i.padrao, !['sessao', 'versao'].includes(n));
   }
 });
