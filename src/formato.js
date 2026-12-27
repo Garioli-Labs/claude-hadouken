@@ -44,9 +44,6 @@ const noIntervalo = (n, min, max) => numeroFinito(n) && n >= min && n <= max;
 // Colunas na tela: as cores não ocupam nenhuma.
 const colunas = (texto) => [...texto.replace(/\x1b\[[\d;]+m/g, '')].length;
 const pinta = (texto, cor, ligado) => (ligado ? `${COR[cor]}${texto}${COR.fim}` : texto);
-// Piso, nunca arredondamento (decisão (c) da Task 3): 89.6 aparece como 89%,
-// e não como um 90% que contradiria a faixa ainda abaixo de 90.
-const pct = (x) => `${Math.floor(x)}%`;
 
 // Razão de acerto 0–1 em pontos (0–100). O arredondamento em 6 casas tira o
 // ruído do double (0.57 * 100 = 56.99999999999999), que de outro modo
@@ -126,6 +123,42 @@ function segmentoCache(c, faixas, agoraMs) {
 // confere que são as mesmas da tabela de lá).
 export const MARCAS_VALIDAS = Object.freeze(['↑ effort high']);
 
+// O fim da linha: guarda, saúde, marca do roteamento e id da sessão, só quando
+// há o que dizer.
+function avisos({ guarda, saude, marca, sessao, partes: caixas }) {
+  const partes = [];
+  // Spec v0.4.0 §8.3: o segmento da guarda (mensagens.segmentoBarra), no
+  // fim e só quando há algo a dizer. Texto do código, saneado mesmo assim (S3).
+  const g = typeof guarda === 'string' && guarda.length > 0 ? sanear(guarda, GUARDA_MAX) : null;
+  if (g) partes.push(g);
+
+  // Spec v0.5.5 §6.B e §6.C: a saúde do PC (`barra` de saude/avisos.js,
+  // como "PC: RAM 94%" ou "leve"), antes da marca do roteamento. Rótulos e
+  // números do código, saneados mesmo assim, sem os glifos da barra.
+  const s = typeof saude === 'string' && saude.length > 0 ? sanear(saude, SAUDE_MAX)?.replace(GLIFOS_BARRA, ' ').trim() : null;
+  if (s) partes.push(s);
+
+  // Spec roteamento §7: a marca da sugestão em curso (roteamento/fila.js),
+  // sem cor e só da lista fixa.
+  if (MARCAS_VALIDAS.includes(marca)) partes.push(marca);
+
+  // v0.7.0 R-B3: o id da sessão (só com a caixa marcada e no formato de
+  // idValido), sem rótulo, sem cor e inteiro, no fim.
+  if (marcada(caixas, 'sessao') && idValido(sessao)) partes.push(sessao);
+  return partes;
+}
+
+// O começo da linha: a versão do hadouken e o projeto.
+function abertura({ versao, partes: caixas }, workspace, ligado) {
+  // Só no formato N.N.N; qualquer outra coisa some.
+  const comVersao = marcada(caixas, 'versao') && typeof versao === 'string' && VERSAO.test(versao);
+  const marcaVersao = comVersao ? `${ligado ? SIMBOLO_COR : SIMBOLO} HADOUKEN ${versao}` : null;
+  const pasta = marcada(caixas, 'projeto') ? nomeDoProjeto(workspace) : '';
+  // Na pasta do próprio hadouken, o nome já está no começo da barra.
+  const projeto = comVersao && /hadouken/i.test(pasta) ? null : pasta;
+  return { marcaVersao, projeto };
+}
+
 // Monta a linha "modelo·effort │ ctx │ cache" (E6). `cor` liga as cores só se
 // for exatamente true. Campo ausente ou fora do schema tira o segmento (o
 // modelo vira "—"). `largura` são as colunas do terminal: se a linha não couber,
@@ -135,49 +168,23 @@ export const MARCAS_VALIDAS = Object.freeze(['↑ effort high']);
 // `guarda` (texto de segmentoBarra) vai no fim, saneado; vazio não muda nada.
 export function formatarBarra(opcoes) {
   try {
-    const { entrada, cor, guarda, versao, marca, faixas, saude, partes: caixas, sessao, agoraMs, largura } = opcoes ?? {};
+    const dados = opcoes ?? {};
+    const { entrada, cor, faixas, partes: caixas, agoraMs, largura } = dados;
     const e = ehObjeto(entrada) ? entrada : {};
     const ligado = cor === true;
 
     const nome = nomeLimpo(ehObjeto(e.model) ? e.model.display_name : undefined, MAX_MODELO) || SEM_VALOR;
     // A mesma lista que estado.js usa ao gravar a sessão (util.EFFORTS_VALIDOS).
     const effort = effortValido(e.effort);
-    const partes = [];
-
+    const { marcaVersao, projeto } = abertura(dados, e.workspace, ligado);
     const cache = marcada(caixas, 'cache') ? segmentoCache(e.prompt_cache, faixasCache(faixas), agoraMs) : null;
-    if (cache) partes.push(pinta(cache.texto, cache.cor, ligado));
-
-    // Spec v0.4.0 §8.3: o segmento da guarda (mensagens.segmentoBarra), no
-    // fim e só quando há algo a dizer. Texto do código, saneado mesmo assim (S3).
-    const g = typeof guarda === 'string' && guarda.length > 0 ? sanear(guarda, GUARDA_MAX) : null;
-    if (g) partes.push(g);
-
-    // Spec v0.5.5 §6.B e §6.C: a saúde do PC (`barra` de saude/avisos.js,
-    // como "PC: RAM 94%" ou "leve"), antes da marca do roteamento. Rótulos e
-    // números do código, saneados mesmo assim, sem os glifos da barra.
-    const s = typeof saude === 'string' && saude.length > 0 ? sanear(saude, SAUDE_MAX)?.replace(GLIFOS_BARRA, ' ').trim() : null;
-    if (s) partes.push(s);
-
-    // Spec roteamento §7: a marca da sugestão em curso (roteamento/fila.js),
-    // sem cor e só da lista fixa.
-    if (MARCAS_VALIDAS.includes(marca)) partes.push(marca);
-
-    // v0.7.0 R-B3: o id da sessão (só com a caixa marcada e no formato de
-    // idValido), sem rótulo, sem cor e inteiro, no fim.
-    if (marcada(caixas, 'sessao') && idValido(sessao)) partes.push(sessao);
-
-    // Só no formato N.N.N; qualquer outra coisa some.
-    const comVersao = marcada(caixas, 'versao') && typeof versao === 'string' && VERSAO.test(versao);
-    const marcaVersao = comVersao ? `${ligado ? SIMBOLO_COR : SIMBOLO} HADOUKEN ${versao}` : null;
-    const pasta = marcada(caixas, 'projeto') ? nomeDoProjeto(e.workspace) : '';
-    // Na pasta do próprio hadouken, o nome já está no começo da barra.
-    const projeto = comVersao && /hadouken/i.test(pasta) ? null : pasta;
+    const fim = [cache && pinta(cache.texto, cache.cor, ligado), ...avisos(dados)];
     // v0.7.0 B4: sem a caixa do modelo, o effort vai junto.
     const modelo = marcada(caixas, 'modelo') ? [nome, effort].filter(Boolean).join('·') : null;
 
     const linha = (comProjeto, comBarrinha) => {
       const ctx = marcada(caixas, 'ctx') ? segmentoCtx(e.context_window, faixasCtx(faixas), comBarrinha) : null;
-      return [marcaVersao, comProjeto && projeto, modelo, ctx && pinta(ctx.texto, ctx.cor, ligado), ...partes].filter(Boolean).join(SEPARADOR);
+      return [marcaVersao, comProjeto && projeto, modelo, ctx && pinta(ctx.texto, ctx.cor, ligado), ...fim].filter(Boolean).join(SEPARADOR);
     };
     const cabe = (texto) => !(numeroFinito(largura) && largura > 0) || colunas(texto) <= largura - FOLGA_COLUNAS;
     // Num terminal estreito sai o projeto e, depois, a barrinha.
