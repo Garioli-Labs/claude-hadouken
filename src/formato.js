@@ -168,7 +168,7 @@ export function formatarBarra(opcoes) {
 
     // Só no formato N.N.N; qualquer outra coisa some.
     const comVersao = marcada(caixas, 'versao') && typeof versao === 'string' && VERSAO.test(versao);
-    const marcaVersao = comVersao ? `${ligado ? SIMBOLO_COR : SIMBOLO} hadouken ${versao}` : null;
+    const marcaVersao = comVersao ? `${ligado ? SIMBOLO_COR : SIMBOLO} HADOUKEN ${versao}` : null;
     const pasta = marcada(caixas, 'projeto') ? nomeDoProjeto(e.workspace) : '';
     // Na pasta do próprio hadouken, o nome já está no começo da barra.
     const projeto = comVersao && /hadouken/i.test(pasta) ? null : pasta;

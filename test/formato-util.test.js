@@ -95,21 +95,21 @@ test('terminal estreito: o projeto é o primeiro a sair', () => {
 
 test('ordem: hadouken, projeto, modelo, ctx e cache', () => {
   const tudo = { workspace: { project_dir: '/x/loja' }, context_window: { used_percentage: 50, total_input_tokens: 200_000 }, prompt_cache: quente };
-  assert.equal(barra(tudo, { versao: '1.2.3', partes: { versao: true } }), '≡◉ hadouken 1.2.3 │ loja │ Opus 5.6·high │ ctx ▰▰▰▰▱▱▱▱ restam 200k │ cache 95%');
+  assert.equal(barra(tudo, { versao: '1.2.3', partes: { versao: true } }), '≡◉ HADOUKEN 1.2.3 │ loja │ Opus 5.6·high │ ctx ▰▰▰▰▱▱▱▱ restam 200k │ cache 95%');
 });
 
 test('projeto com hadouken no nome não repete a marca da versão', () => {
   const com = (pasta, op) => barra({ workspace: { project_dir: `/x/${pasta}` } }, op);
   const versao = { versao: '1.2.3', partes: { versao: true } };
-  for (const p of ['Claude Hadouken', 'claude-hadouken']) assert.equal(com(p, versao), '≡◉ hadouken 1.2.3 │ Opus 5.6·high', p);
-  assert.equal(com('loja', versao), '≡◉ hadouken 1.2.3 │ loja │ Opus 5.6·high');
+  for (const p of ['Claude Hadouken', 'claude-hadouken']) assert.equal(com(p, versao), '≡◉ HADOUKEN 1.2.3 │ Opus 5.6·high', p);
+  assert.equal(com('loja', versao), '≡◉ HADOUKEN 1.2.3 │ loja │ Opus 5.6·high');
   assert.equal(com('Claude Hadouken'), 'Claude Hadouken │ Opus 5.6·high');
 });
 
 test('símbolo: bola azul com rastro antes da versão, sem contar as cores na largura', () => {
   const op = { versao: '1.2.3', partes: { versao: true } };
-  assert.equal(barra({}, op), '≡◉ hadouken 1.2.3 │ Opus 5.6·high');
-  assert.equal(barra({}, { ...op, cor: true }), '\x1b[38;5;27m≡\x1b[38;5;39m◉\x1b[0m hadouken 1.2.3 │ Opus 5.6·high');
+  assert.equal(barra({}, op), '≡◉ HADOUKEN 1.2.3 │ Opus 5.6·high');
+  assert.equal(barra({}, { ...op, cor: true }), '\x1b[38;5;27m≡\x1b[38;5;39m◉\x1b[0m HADOUKEN 1.2.3 │ Opus 5.6·high');
   const dados = { context_window: { used_percentage: 56 } };
   const cheia = barra(dados, op);
   assert.ok(barra(dados, { ...op, cor: true, largura: cheia.length + 4 }).includes('▰'));
@@ -144,5 +144,5 @@ test('terminal estreito: sai a barrinha; número e aviso nunca', () => {
 
 test('versão fora do padrão; quem marcou a caixa continua vendo', () => {
   assert.equal(barra({}, { versao: '0.9.8' }), 'Opus 5.6·high');
-  assert.equal(barra({}, { versao: '0.9.8', partes: { versao: true } }), '≡◉ hadouken 0.9.8 │ Opus 5.6·high');
+  assert.equal(barra({}, { versao: '0.9.8', partes: { versao: true } }), '≡◉ HADOUKEN 0.9.8 │ Opus 5.6·high');
 });

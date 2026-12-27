@@ -72,7 +72,7 @@ const semCores = (s) => s.replace(/\x1b\[(?:3[123]|0)m/g, '');
 // context_window nem prompt_cache no stdin, ctx e cache somem.
 // A versão do plugin.json ao lado do script só sai com a caixa marcada.
 const VERSAO = JSON.parse(fs.readFileSync(new URL('../.claude-plugin/plugin.json', import.meta.url), 'utf8')).version;
-const INICIO_VERSAO = `≡◉ hadouken ${VERSAO} │ `;
+const INICIO_VERSAO = `≡◉ HADOUKEN ${VERSAO} │ `;
 const BARRA_SESSAO = 'Opus 5.5';
 
 test('sessão registrada imprime a barra só da sessão e grava 5h/7d em estado.json (E6)', () => {

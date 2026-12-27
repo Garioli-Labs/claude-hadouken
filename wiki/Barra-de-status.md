@@ -66,9 +66,9 @@ No começo de uma sessão o acerto é baixo sem perda nenhuma, porque o cache ai
 
 Seis caixas escolhem o que a barra mostra: `barra.mostrar.projeto`, `modelo`, `ctx`, `cache`, `sessao` e `versao`, no painel (aba Barra) ou em `/hadouken:config barra.mostrar.<parte> liga|desliga`. Projeto, modelo, contexto e cache vêm ligados; a **sessão** e a **versão** do hadouken vêm desligadas. Sem a chave no `config.json`, vale o padrão. Sem a caixa do modelo, o effort some junto.
 
-Ligada, a barra ganha o `session_id` inteiro, sem rótulo e sem cor, no fim da linha, depois da guarda, da saúde e da marca do roteamento. Com a versão ligada, a barra começa por `≡◉ hadouken N.N.N` (o `≡◉`, em azul, é a bola de energia do hadouken), e o nome do projeto some se já tiver "hadouken", para não repetir. O id serve para achar a sessão pelo `claude -r` ou nos arquivos do projeto. Sem id válido no que o Claude Code manda, o segmento some. A guarda, a saúde e a marca do roteamento não têm caixa: seguem os interruptores que já têm.
+Ligada, a barra ganha o `session_id` inteiro, sem rótulo e sem cor, no fim da linha, depois da guarda, da saúde e da marca do roteamento. Com a versão ligada, a barra começa por `≡◉ HADOUKEN N.N.N` (o `≡◉`, em azul, é a bola de energia do hadouken), e o nome do projeto some se já tiver "hadouken", para não repetir. O id serve para achar a sessão pelo `claude -r` ou nos arquivos do projeto. Sem id válido no que o Claude Code manda, o segmento some. A guarda, a saúde e a marca do roteamento não têm caixa: seguem os interruptores que já têm.
 
-![Barra com o id da sessão e a versão ligados: hadouken 0.9.9; projeto loja; Opus 5.5·high; ctx restam 126k; cache 92%; o id inteiro da sessão](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-sessao.svg)
+![Barra com o id da sessão e a versão ligados: HADOUKEN 0.9.9; projeto loja; Opus 5.5·high; ctx restam 126k; cache 92%; o id inteiro da sessão](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-sessao.svg)
 
 ### A barra em outras situações
 

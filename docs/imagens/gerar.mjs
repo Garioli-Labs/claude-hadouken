@@ -150,7 +150,7 @@ const comSessao = formatarBarra({
 });
 gravar('barra-sessao.svg', janela({
   titulo: 'barra de status com o id da sessão',
-  descricao: 'Barra de status do hadouken com as caixas "id da sessão" e "versão" marcadas: hadouken 0.9.9; projeto loja; Opus 5.5·high; 126 mil tokens de contexto restantes; cache 92%; e, no fim, o id inteiro da sessão, sem rótulo.',
+  descricao: 'Barra de status do hadouken com as caixas "id da sessão" e "versão" marcadas: HADOUKEN 0.9.9; projeto loja; Opus 5.5·high; 126 mil tokens de contexto restantes; cache 92%; e, no fim, o id inteiro da sessão, sem rótulo.',
   linhas: [deAnsi(comSessao)],
 }));
 
