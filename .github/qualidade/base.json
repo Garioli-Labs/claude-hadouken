@@ -105,9 +105,6 @@
     "max-params": 1,
     "sonarjs/cognitive-complexity": 1
   },
-  "src/formato.js": {
-    "complexity": 1
-  },
   "src/github.js": {
     "complexity": 3,
     "max-lines-per-function": 1,
