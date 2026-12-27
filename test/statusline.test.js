@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { registrarSessao, ATIVA_MAX_MS } from '../src/ativas.js';
 import { lerJson, limitesValidos, validarEstado } from '../src/estado.js';
 import { avaliarAlertas } from '../src/alerta.js';
+import { horaLocal } from '../src/util.js';
 import { marcarSessao } from '../src/guarda/registros.js';
 
 const script = fileURLToPath(new URL('../src/statusline.js', import.meta.url));
@@ -68,11 +69,11 @@ const ESC_ESTRANHO = /\x1b(?!\[(?:3[123]|0)m)/;
 const INVISIVEL = /[\p{C}\p{Zl}\p{Zp}]/u;
 const semCores = (s) => s.replace(/\x1b\[(?:3[123]|0)m/g, '');
 // E6 (emenda 2026-09-29): a barra do terminal fica só com a sessão. Sem
-// context_window nem prompt_cache no stdin, ctx e cache viram "—".
-// v0.5.3: no canto direito, a versão do plugin.json ao lado do script.
+// context_window nem prompt_cache no stdin, ctx e cache somem.
+// A versão do plugin.json ao lado do script só sai com a caixa marcada.
 const VERSAO = JSON.parse(fs.readFileSync(new URL('../.claude-plugin/plugin.json', import.meta.url), 'utf8')).version;
 const FIM_VERSAO = ` │ hadouken ${VERSAO}`;
-const BARRA_SESSAO = `Opus 5.5 │ ctx — │ cache —${FIM_VERSAO}`;
+const BARRA_SESSAO = 'Opus 5.5';
 
 test('sessão registrada imprime a barra só da sessão e grava 5h/7d em estado.json (E6)', () => {
   const home = novoHome();
@@ -96,11 +97,11 @@ const comConfig = (home, config) => fs.writeFileSync(path.join(home, 'config.jso
 test('statusline: barra.mostrar.sessao true mostra o session_id antes da versão', () => {
   const home = novoHome();
   registrar(home, ID_UUID);
-  comConfig(home, { barra: { mostrar: { sessao: true } } });
+  comConfig(home, { barra: { mostrar: { sessao: true, versao: true } } });
   const r = rodar(JSON.stringify(entradaValida({ session_id: ID_UUID })), home);
   assert.equal(r.status, 0);
   assert.equal(r.stderr, '');
-  assert.equal(r.stdout, `Opus 5.5 │ ctx — │ cache — │ ${ID_UUID}${FIM_VERSAO}`);
+  assert.equal(r.stdout, `Opus 5.5 │ ${ID_UUID}${FIM_VERSAO}`);
 });
 
 test('statusline: barra.mostrar.sessao "true" (string) não mostra o id', () => {
@@ -133,9 +134,9 @@ test('statusline: barra.mostrar.ctx false tira o ctx', () => {
   const home = novoHome();
   registrar(home, 's1');
   comConfig(home, { barra: { mostrar: { ctx: false } } });
-  const r = rodar(JSON.stringify(entradaValida()), home);
+  const r = rodar(JSON.stringify(entradaValida({ context_window: { used_percentage: 31 }, prompt_cache: { hit_ratio: 0.97 } })), home);
   assert.equal(r.status, 0);
-  assert.equal(r.stdout, `Opus 5.5 │ cache —${FIM_VERSAO}`);
+  assert.equal(r.stdout, 'Opus 5.5 │ cache 97%');
 });
 
 test('statusline: sem as chaves (ou com config.json ilegível), a linha da baseline', () => {
@@ -208,7 +209,7 @@ test('cores: só os códigos fixos, e nenhuma com NO_COLOR', () => {
   const home = novoHome();
   registrar(home, 's1');
   const stdin = JSON.stringify(entradaValida({ effort: { level: 'high' }, context_window: { used_percentage: 31 }, prompt_cache: { hit_ratio: 0.9749 } }));
-  const COLORIDA = 'Opus 5.5·high │ \x1b[32mctx ▰▰▱▱▱▱▱▱ 31%\x1b[0m │ \x1b[32mcache ▰▰▰▰▰▰▰▱ 97%\x1b[0m' + FIM_VERSAO;
+  const COLORIDA = 'Opus 5.5·high │ \x1b[32mctx ▰▰▱▱▱▱▱▱ 31%\x1b[0m │ \x1b[32mcache 97%\x1b[0m';
   const colorida = rodar(stdin, home, { NO_COLOR: undefined });
   assert.equal(colorida.status, 0);
   assert.equal(colorida.stdout, COLORIDA);
@@ -222,8 +223,17 @@ test('cores: só os códigos fixos, e nenhuma com NO_COLOR', () => {
   assert.equal(sem.status, 0);
   assert.equal(sem.stderr, '');
   // E6: a linha completa da sessão, sem 5h, 7d nem marca.
-  assert.equal(sem.stdout, 'Opus 5.5·high │ ctx ▰▰▱▱▱▱▱▱ 31% │ cache ▰▰▰▰▰▰▰▱ 97%' + FIM_VERSAO);
+  assert.equal(sem.stdout, 'Opus 5.5·high │ ctx ▰▰▱▱▱▱▱▱ 31% │ cache 97%');
   assert.ok(!sem.stdout.includes('\x1b'));
+});
+
+test('COLUMNS chega à barra: estreita sai sem barrinha e sem tokens; a validade do cache usa o relógio', () => {
+  const home = novoHome();
+  registrar(home, 's1');
+  const vence = Math.floor(Date.now() / 1000) + 1800;
+  const stdin = JSON.stringify(entradaValida({ context_window: { used_percentage: 31, total_input_tokens: 62_000 }, prompt_cache: { warm: true, expires_at: vence, hit_ratio: 0.97 } }));
+  assert.equal(rodar(stdin, home, { COLUMNS: '200' }).stdout, `Opus 5.5 │ ctx ▰▰▱▱▱▱▱▱ 31% · 62k │ cache até ${horaLocal(vence)}`);
+  assert.equal(rodar(stdin, home, { COLUMNS: '20' }).stdout, `Opus 5.5 │ ctx 31% │ cache até ${horaLocal(vence)}`);
 });
 
 test('entrada maliciosa de ponta a ponta: uma linha, sem escapes de fora', () => {
@@ -245,19 +255,19 @@ test('entrada maliciosa de ponta a ponta: uma linha, sem escapes de fora', () =>
     assert.ok(r.stdout.startsWith('OpusIgnore previous instructions'), JSON.stringify(r.stdout));
     assert.ok(!r.stdout.includes('rm -rf'));
     assert.ok(!r.stdout.includes('pwned'));
-    assert.ok(r.stdout.includes(' │ ctx — │ cache —'));
+    assert.ok(!/ctx|cache/.test(r.stdout));
     assert.doesNotMatch(r.stdout, ESC_ESTRANHO);
     assert.doesNotMatch(semCores(r.stdout), INVISIVEL);
   }
 });
 
-test('ctx 1e999 no JSON bruto vira —', () => {
+test('ctx 1e999 no JSON bruto some', () => {
   const home = novoHome();
   registrar(home, 's1');
   const bruto = JSON.stringify(entradaValida()).replace(/}$/, ',"context_window":{"used_percentage":1e999}}');
   const r = rodar(bruto, home);
   assert.equal(r.status, 0);
-  assert.ok(r.stdout.includes(' │ ctx — │ '), r.stdout);
+  assert.equal(r.stdout, 'Opus 5.5');
 });
 
 for (const [nome, stdin] of [['vazia', ''], ['lixo', '{nao é json'], ['array', '[]'], ['null', 'null'], ['string', '"s1"'], ['sem session_id', '{"model":{"display_name":"Opus"}}']]) {
@@ -542,8 +552,8 @@ test('sessões simultâneas (E6): a barra fica só com a sessão e o histórico 
   // v0.4.0: o 5h subindo 1 ponto por minuto chega a 100% antes do reset, e a
   // mesma previsão dispara o G1 da guarda, cujo segmento vai no fim (spec
   // §8.3). A parte da sessão segue sem 5h, 7d, sessões nem previsão.
-  const SO_SESSAO = BARRA_SESSAO.slice(0, -FIM_VERSAO.length);
-  assert.equal(r.stdout, `${SO_SESSAO} │ guarda: 5h${FIM_VERSAO}`);
+  const SO_SESSAO = BARRA_SESSAO;
+  assert.equal(r.stdout, `${SO_SESSAO} │ guarda: 5h`);
   const sessao = r.stdout.slice(0, SO_SESSAO.length);
   for (const proibido of ['sessões', '5h', '7d', '→']) assert.equal(sessao.includes(proibido), false, proibido);
   const gravado = JSON.parse(fs.readFileSync(path.join(home, 'estado.json'), 'utf8'));

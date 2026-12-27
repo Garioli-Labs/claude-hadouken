@@ -36,9 +36,9 @@ O princípio que guia tudo: **qualidade antes da economia**. Economizar corta vo
 
 O plugin faz quatro coisas:
 
-1. **Uma barra de status**, sempre no rodapé do Claude Code. Ela diz, numa linha, em números e em barrinhas, o modelo e o effort desta sessão, quanto do contexto já está ocupado e quanto do que vai ao modelo sai do cache.
+1. **Uma barra de status**, sempre no rodapé do Claude Code. Ela diz, numa linha, o modelo e o effort desta sessão, quanto do contexto já está ocupado e até que horas o cache vale.
 
-   ![Barra de status do hadouken: Opus 5.5·high; contexto em 37% e acerto de cache em 92%, cada um com a sua barrinha, os dois em verde](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-calma.svg)
+   ![Barra de status do hadouken: Opus 5.5·high; contexto em 37%, com 74 mil tokens, e cache até 13:00, os dois em verde](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-calma.svg)
 
 2. **Um item na barra de status do VS Code**, com os limites da conta: a sessão de 5 horas, a semana e a semana do Fable, com os números da aba Uso do claude.ai. Passe o mouse para ver quando cada janela reinicia e a previsão, na mesma frase do claude.ai.
 
@@ -183,7 +183,7 @@ O plugin completo tem quatro subprojetos, cada um com spec, plano e revisão pr�
 
 | Subprojeto | O que faz | Status |
 |---|---|---|
-| **A. Leitor de consumo** | Barra, painel no VS Code, avisos, guarda e relatório. | **v0.9.7** (este) |
+| **A. Leitor de consumo** | Barra, painel no VS Code, avisos, guarda e relatório. | **v0.9.8** (este) |
 | B. Roteador | Lançador dinâmico de sessão, agente principal fixo, agentes por modelo × effort, regras injetadas e checagem de divergência com as regras do projeto. | Planejado |
 | C. Planejador | Planejamento de sessão e de semana a partir do plano do projeto e do custo medido por tarefa. | Planejado |
 | D. Guardas do GitHub | Guardas de pushes e de CI em mudança só de documentação, e sugestões de melhoria. | Planejado |
@@ -211,7 +211,8 @@ O plugin completo tem quatro subprojetos, cada um com spec, plano e revisão pr�
 - **v0.9.4** = "pronto" passa a ser bater com a fonte que você deu, também no pedido feito a cada agente (veja [Qualidade do código](Qualidade-do-codigo)); as regras que você disse no começo voltam mais depois de um resumo; e o Claude fica sabendo, uma vez, quando a cota aperta (veja [Avisos e alertas](Avisos-e-alertas#a-cota-apertando-contada-ao-claude-v094)).
 - **v0.9.5** = senha ou chave com pontuação no meio também volta omitida depois de um resumo; e o fim da sessão não começa o que não dá tempo de terminar.
 - **v0.9.6** = o painel do `/hadouken:config` ficou no jeito do `/config` do Claude Code: abas, busca e setas. O painel agora pede o Claude Code 2.1.333 ou mais novo; abaixo disso aparece a tabela em texto.
-- **v0.9.7** (esta) = correções no painel do `/hadouken:config`: Enter logo depois de uma seta vale para a linha certa, setas rápidas não perdem passos, remover uma subida pede confirmação e o horário de trabalho aparece inteiro.
+- **v0.9.7** = correções no painel do `/hadouken:config`: Enter logo depois de uma seta vale para a linha certa, setas rápidas não perdem passos, remover uma subida pede confirmação e o horário de trabalho aparece inteiro.
+- **v0.9.8** (esta) = a barra de baixo mostra o que ajuda a decidir: os tokens do contexto junto do percentual e até que horas o cache vale (ou quanto custa quando venceu). A versão do hadouken sai da barra por padrão, e a linha encolhe em terminal estreito (veja [Barra de status](Barra-de-status)).
 - **v1.0** = A + B + C + D.
 
 ### Notas de quebra da 0.8.0

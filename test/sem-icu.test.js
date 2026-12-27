@@ -8,7 +8,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { regexOu, sanear, _reservas as reservasUtil } from '../src/util.js';
 import { jsonSeguro, _reservas as reservasComandos } from '../src/comandos.js';
 import { _reservas as reservasInstalar } from '../src/instalar-cli.js';
-import { semVersao } from './versao-barra.js';
 
 // Node compilado sem ICU (https://nodejs.org/api/intl.html, coluna none): o
 // V8 recusa todo escape de propriedade \p{...} e \P{...}. Numa regex literal
@@ -369,7 +368,7 @@ test('sem ICU: os três hooks e a barra carregam, saem com código 0 e sem stder
   });
   ok(barra, 'statusline');
   // E6: a barra fica só com a sessão.
-  assert.equal(semVersao(barra.stdout), 'Opus 5.5 │ ctx — │ cache —');
+  assert.equal(barra.stdout, 'Opus 5.5');
   const prompt = rodar('hooks/prompt-submit.js', { session_id: 's1', hook_event_name: 'UserPromptSubmit', cwd: raiz, prompt: 'oi' });
   ok(prompt, 'prompt-submit');
   // v0.8.0: o que o prompt tem a dizer sobre o consumo vai só ao usuário.

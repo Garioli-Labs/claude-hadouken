@@ -11,12 +11,10 @@ const agoraS = Math.floor(agora / 1000);
 const entrada = { model: { display_name: 'Opus 5.5' }, effort: { level: 'high' }, context_window: { used_percentage: 31 }, prompt_cache: { hit_ratio: 0.9749 } };
 const limites = { five_hour: { used_percentage: 42, resets_at: agoraS + 3600 }, seven_day: { used_percentage: 61, resets_at: reset7 } };
 
-// Barrinhas da linha padrão (spec v0.2.0 §4 e §5): ctx 31 → 2 casas; cache
-// 97,49 → 7.
+// Barrinha da linha padrão (spec v0.2.0 §4 e §5): ctx 31 → 2 casas.
 const BCTX = '▰▰▱▱▱▱▱▱';
-const BCACHE = '▰▰▰▰▰▰▰▱';
 // E6 (emenda 2026-09-29): a barra do terminal fica só com a sessão.
-const LINHA = `Opus 5.5·high │ ctx ${BCTX} 31% │ cache ${BCACHE} 97%`;
+const LINHA = `Opus 5.5·high │ ctx ${BCTX} 31% │ cache 97%`;
 const MIN = 60_000;
 
 test('E6: barra completa sem cor é modelo·effort, ctx e cache; as 5 partes são modelo, ctx, cache, sessao e versao', () => {
@@ -25,10 +23,10 @@ test('E6: barra completa sem cor é modelo·effort, ctx e cache; as 5 partes sã
   assert.ok(Object.isFrozen(PARTES_BARRA));
 });
 
-test('E6: limites, agoraMs, previsão e sessões ativas são aceitos e ignorados', () => {
+test('E6: limites, previsão e sessões ativas são aceitos e ignorados', () => {
   const previsao = { five_hour: agora + 26 * MIN, seven_day: agora + 30 * H };
   for (const cor of [false, true]) {
-    const s = formatarBarra({ entrada, limites, agoraMs: agora, cor, previsao, sessoesAtivas: 3 });
+    const s = formatarBarra({ entrada, limites, cor, previsao, sessoesAtivas: 3 });
     const limpa = s.replace(CORES_FIXAS, '');
     for (const proibido of ['5h', '7d', 'sessões', '→100%', '→', '↻', '┃']) {
       assert.equal(limpa.includes(proibido), false, `${proibido} em ${limpa}`);
@@ -39,7 +37,7 @@ test('E6: limites, agoraMs, previsão e sessões ativas são aceitos e ignorados
 });
 
 test('entrada vazia não quebra', () => {
-  assert.equal(formatarBarra({ entrada: {}, limites: null, agoraMs: agora, cor: false }), '— │ ctx — │ cache —');
+  assert.equal(formatarBarra({ entrada: {}, limites: null, agoraMs: agora, cor: false }), '—');
 });
 
 // ---------------------------------------------------------------------------
@@ -110,11 +108,11 @@ test('display_name sem os glifos da barra e da barrinha: nunca forja segmento, e
       const limpa = s.replace(CORES_FIXAS, '');
       assert.equal(limpa.split(' │ ').length, 3, limpa);
       assert.equal((limpa.match(/│/g) ?? []).length, 2, limpa);
-      assert.equal(limpa, `${esperado}·high │ ctx ${BCTX} 31% │ cache ${BCACHE} 97%`);
+      assert.equal(limpa, `${esperado}·high │ ctx ${BCTX} 31% │ cache 97%`);
       assert.equal((limpa.match(/·/g) ?? []).length, 1, limpa);
       assert.equal(limpa.includes('↻'), false, limpa);
-      // Só as duas barrinhas do código: 16 casas e nenhuma marca.
-      assert.equal((limpa.match(/[▰▱]/g) ?? []).length, 16, limpa);
+      // Só a barrinha do código, a do ctx: 8 casas e nenhuma marca.
+      assert.equal((limpa.match(/[▰▱]/g) ?? []).length, 8, limpa);
       assert.equal(limpa.includes('┃'), false, limpa);
       assert.equal(limpa.split(' │ ')[0].match(/[▰▱┃]/), null, limpa);
       assert.equal(limpa.includes('→'), false, limpa);
@@ -123,7 +121,7 @@ test('display_name sem os glifos da barra e da barrinha: nunca forja segmento, e
   const soGlifos = barra({ model: { display_name: ' │ ↻ · ▰ ▱ ┃ → ' } });
   assert.ok(soGlifos.startsWith('—·high │ ctx '), soGlifos);
   const semEffort = formatarBarra({ entrada: { model: { display_name: 'Opus·max' } }, cor: false });
-  assert.equal(semEffort, 'Opus max │ ctx — │ cache —');
+  assert.equal(semEffort, 'Opus max');
 });
 
 test('display_name ausente, vazio ou não-string vira —', () => {
@@ -148,39 +146,41 @@ test('effort só de lista fixa; qualquer outro valor some', () => {
 
 test('ctx só com número finito de 0 a 100 (valores vindos de JSON); a barrinha usa o valor antes do piso', () => {
   const casos = [
-    ['"50"', 'ctx —'], ['1e999', 'ctx —'], ['-1e999', 'ctx —'], ['-5', 'ctx —'], ['100.5', 'ctx —'], ['null', 'ctx —'],
-    ['true', 'ctx —'], ['[50]', 'ctx —'], ['{"v":50}', 'ctx —'],
+    ['"50"', null], ['1e999', null], ['-1e999', null], ['-5', null], ['100.5', null], ['null', null],
+    ['true', null], ['[50]', null], ['{"v":50}', null],
     ['0', 'ctx ▱▱▱▱▱▱▱▱ 0%'], ['100', 'ctx ▰▰▰▰▰▰▰▰ 100%'], ['31.9', 'ctx ▰▰▰▱▱▱▱▱ 31%'], ['0.5', 'ctx ▱▱▱▱▱▱▱▱ 0%'], ['1', 'ctx ▰▱▱▱▱▱▱▱ 1%'],
   ];
   for (const [bruto, esperado] of casos) {
     const e = JSON.parse(`{"context_window":{"used_percentage":${bruto}}}`);
     const s = barra(e);
-    assert.ok(s.includes(` │ ${esperado} │ `), `${bruto} -> ${s}`);
+    if (esperado === null) assert.ok(!s.includes('ctx'), `${bruto} -> ${s}`);
+    else assert.ok(s.includes(` │ ${esperado} │ `), `${bruto} -> ${s}`);
   }
-  // NaN atravessa o JSON como null; direto, também vira —.
+  // NaN atravessa o JSON como null; direto, também some.
   const viaJson = JSON.parse(JSON.stringify({ context_window: { used_percentage: NaN } }));
   assert.equal(viaJson.context_window.used_percentage, null);
-  assert.ok(barra(viaJson).includes(' │ ctx — │ '));
-  assert.ok(barra({ context_window: { used_percentage: NaN } }).includes(' │ ctx — │ '));
-  assert.ok(barra({ context_window: 50 }).includes(' │ ctx — │ '));
+  assert.ok(!barra(viaJson).includes('ctx'));
+  assert.ok(!barra({ context_window: { used_percentage: NaN } }).includes('ctx'));
+  assert.ok(!barra({ context_window: 50 }).includes('ctx'));
   for (const v of [Number.MAX_SAFE_INTEGER, Number.MAX_VALUE, -0.0001, Infinity]) {
-    assert.ok(barra({ context_window: { used_percentage: v } }).includes(' │ ctx — │ '), String(v));
+    assert.ok(!barra({ context_window: { used_percentage: v } }).includes('ctx'), String(v));
   }
 });
 
 test('cache só com razão finita de 0 a 1, em piso sem ruído de ponto flutuante', () => {
   const casos = [
-    [7, 'cache —'], [1.0001, 'cache —'], [-0.01, 'cache —'], ['0.9', 'cache —'], [Infinity, 'cache —'], [NaN, 'cache —'], [null, 'cache —'],
-    [0, 'cache ▱▱▱▱▱▱▱▱ 0%'], [1, 'cache ▰▰▰▰▰▰▰▰ 100%'], [0.9749, `cache ${BCACHE} 97%`], [0.999, 'cache ▰▰▰▰▰▰▰▱ 99%'],
+    [7, null], [1.0001, null], [-0.01, null], ['0.9', null], [Infinity, null], [NaN, null], [null, null],
+    [0, 'cache 0%'], [1, 'cache 100%'], [0.9749, 'cache 97%'], [0.999, 'cache 99%'],
     // 0.57 * 100 = 56.99999999999999 e 0.29 * 100 = 28.999999999999996 em double.
-    [0.57, 'cache ▰▰▰▰▰▱▱▱ 57%'], [0.29, 'cache ▰▰▱▱▱▱▱▱ 29%'], [0.58, 'cache ▰▰▰▰▰▱▱▱ 58%'],
+    [0.57, 'cache 57%'], [0.29, 'cache 29%'], [0.58, 'cache 58%'],
   ];
   for (const [hit, esperado] of casos) {
     const s = barra({ prompt_cache: { hit_ratio: hit } });
-    assert.ok(s.endsWith(` │ ${esperado}`), `${hit} -> ${s}`);
+    if (esperado === null) assert.ok(!s.includes('cache'), `${hit} -> ${s}`);
+    else assert.ok(s.endsWith(` │ ${esperado}`), `${hit} -> ${s}`);
   }
   const viaJson = JSON.parse('{"prompt_cache":{"hit_ratio":7}}');
-  assert.ok(barra(viaJson).endsWith(' │ cache —'));
+  assert.ok(!barra(viaJson).includes('cache'));
 });
 
 // Faixas novas, só visuais (spec v0.2.0 §5): ctx verde abaixo de 70, amarelo
@@ -211,9 +211,9 @@ test('ctx: cor por faixa nos limites 69/70 e 84/85, pelo piso exibido', () => {
 test('cache: cor por faixa nos limites 49/50 e 79/80, pelo piso exibido', () => {
   const comCache = (v, cor = true) => barra({ prompt_cache: { hit_ratio: v } }, { cor });
   const casos = [
-    [0, VERMELHO, '▱▱▱▱▱▱▱▱ 0%'], [0.49, VERMELHO, '▰▰▰▰▱▱▱▱ 49%'], [0.4999, VERMELHO, '▰▰▰▰▱▱▱▱ 49%'],
-    [0.5, AMARELO, '▰▰▰▰▱▱▱▱ 50%'], [0.79, AMARELO, '▰▰▰▰▰▰▱▱ 79%'], [0.7999, AMARELO, '▰▰▰▰▰▰▱▱ 79%'],
-    [0.8, VERDE, '▰▰▰▰▰▰▱▱ 80%'], [0.9749, VERDE, `${BCACHE} 97%`], [1, VERDE, '▰▰▰▰▰▰▰▰ 100%'],
+    [0, VERMELHO, '0%'], [0.49, VERMELHO, '49%'], [0.4999, VERMELHO, '49%'],
+    [0.5, AMARELO, '50%'], [0.79, AMARELO, '79%'], [0.7999, AMARELO, '79%'],
+    [0.8, VERDE, '80%'], [0.9749, VERDE, '97%'], [1, VERDE, '100%'],
   ];
   for (const [v, cor, texto] of casos) {
     const s = comCache(v);
@@ -227,7 +227,7 @@ test('cache: cor por faixa nos limites 49/50 e 79/80, pelo piso exibido', () => 
 
 test('com cor: cada segmento colorido fecha com o código de fim; o modelo fica sem cor', () => {
   const s = formatarBarra({ entrada, cor: true });
-  assert.equal(s, `Opus 5.5·high │ ${VERDE}ctx ${BCTX} 31%${FIM} │ ${VERDE}cache ${BCACHE} 97%${FIM}`);
+  assert.equal(s, `Opus 5.5·high │ ${VERDE}ctx ${BCTX} 31%${FIM} │ ${VERDE}cache 97%${FIM}`);
   assertLinhaSegura(s, true);
 });
 
@@ -239,9 +239,9 @@ test('cor só liga com true; sem cor as barrinhas ficam', () => {
 });
 
 test('formatarBarra nunca lança', () => {
-  assert.equal(formatarBarra(), '— │ ctx — │ cache —');
-  assert.equal(formatarBarra(null), '— │ ctx — │ cache —');
-  assert.equal(formatarBarra({ entrada: null, limites: 'x', agoraMs: 'y', cor: 'z' }), '— │ ctx — │ cache —');
+  assert.equal(formatarBarra(), '—');
+  assert.equal(formatarBarra(null), '—');
+  assert.equal(formatarBarra({ entrada: null, limites: 'x', agoraMs: 'y', cor: 'z' }), '—');
   const armadilha = { get model() { throw new Error('getter'); } };
   assert.equal(formatarBarra({ entrada: armadilha, cor: false }), '');
   // As opções ignoradas (E6) nem são lidas: getter que lança não muda a linha.
@@ -263,12 +263,12 @@ test('segmento da guarda: vai no fim, saneado; vazio não muda a barra', () => {
 
 // v0.5.3 (pedido do mantenedor): a versão do hadouken desta sessão fica fixa
 // no canto direito, depois até da guarda; versão fora de N.N.N não aparece.
-test('versão do hadouken: último segmento, sempre; inválida some', () => {
-  assert.equal(formatarBarra({ entrada, cor: false, versao: '0.5.3' }), `${LINHA} │ hadouken 0.5.3`);
-  assert.equal(formatarBarra({ entrada, cor: false, guarda: 'guarda: 7d', versao: '0.5.3' }), `${LINHA} │ guarda: 7d │ hadouken 0.5.3`);
+test('versão do hadouken: último segmento, com a caixa marcada; inválida some', () => {
+  assert.equal(formatarBarra({ entrada, cor: false, versao: '0.5.3', partes: { versao: true } }), `${LINHA} │ hadouken 0.5.3`);
+  assert.equal(formatarBarra({ entrada, cor: false, guarda: 'guarda: 7d', versao: '0.5.3', partes: { versao: true } }), `${LINHA} │ guarda: 7d │ hadouken 0.5.3`);
   // Mutação (formato.js:131): só texto vale; objeto ou lista que vira N.N.N pelo toString não.
   for (const v of [undefined, null, 53, '', '0.5', '0.5.3\u001b[31m', '1.2.3 │ x', ['0.5.3'], { toString: () => '0.5.3' }]) {
-    assert.equal(formatarBarra({ entrada, cor: false, versao: v }), LINHA);
+    assert.equal(formatarBarra({ entrada, cor: false, versao: v, partes: { versao: true } }), LINHA);
   }
 });
 
@@ -276,7 +276,7 @@ test('versão do hadouken: último segmento, sempre; inválida some', () => {
 // a versão continua o último segmento.
 test('marca do roteamento: só da lista fixa, antes da versão', () => {
   assert.equal(formatarBarra({ entrada, cor: false, guarda: '', marca: '↑ effort high' }), `${LINHA} │ ↑ effort high`);
-  assert.equal(formatarBarra({ entrada, cor: true, marca: '↑ effort high', versao: '0.5.3' }).endsWith(' │ ↑ effort high │ hadouken 0.5.3'), true);
+  assert.equal(formatarBarra({ entrada, cor: true, marca: '↑ effort high', versao: '0.5.3', partes: { versao: true } }).endsWith(' │ ↑ effort high │ hadouken 0.5.3'), true);
   for (const m of ['⇣ compact', '↓ effort medium', '↓ sonnet', 'x', '', null, 7, '↑ effort high\u001b[31m']) {
     assert.equal(formatarBarra({ entrada, cor: false, marca: m }), LINHA);
   }
@@ -294,18 +294,18 @@ test('PARTES_PADRAO casa com os padrões de tabela.js', () => {
 });
 
 test('R-B3: sessão marcada fica penúltima, depois de guarda, saúde e marca', () => {
-  const s = formatarBarra({ entrada, cor: false, guarda: 'G', saude: 'PC: RAM 94%', marca: '↑ effort high', versao: '0.6.0', partes: { sessao: true }, sessao: ID });
+  const s = formatarBarra({ entrada, cor: false, guarda: 'G', saude: 'PC: RAM 94%', marca: '↑ effort high', versao: '0.6.0', partes: { sessao: true, versao: true }, sessao: ID });
   assert.ok(s.endsWith(`G${SEP}PC: RAM 94%${SEP}↑ effort high${SEP}${ID}${SEP}hadouken 0.6.0`), s);
 });
 
 test('sessão desmarcada (padrão) ou sem partes: o id não aparece', () => {
   for (const partes of [undefined, {}, { sessao: false }, { sessao: 'true' }, { sessao: 1 }, null]) {
-    assert.equal(formatarBarra({ entrada, cor: false, versao: '0.6.0', partes, sessao: ID }), `${LINHA}${SEP}hadouken 0.6.0`);
+    assert.equal(formatarBarra({ entrada, cor: false, versao: '0.6.0', partes, sessao: ID }), LINHA);
   }
 });
 
 test('B1: id fora do formato UUID sai inteiro', () => {
-  const s = formatarBarra({ entrada, cor: false, versao: '0.6.0', partes: { sessao: true }, sessao: 'abc_DEF-1' });
+  const s = formatarBarra({ entrada, cor: false, versao: '0.6.0', partes: { sessao: true, versao: true }, sessao: 'abc_DEF-1' });
   assert.equal(s, `${LINHA}${SEP}abc_DEF-1${SEP}hadouken 0.6.0`);
 });
 
@@ -324,18 +324,18 @@ test('B3: 5 caixas desmarcadas, sem guarda, saúde e marca → linha vazia', () 
 
 test('B4: modelo desmarcado leva o effort junto', () => {
   const s = formatarBarra({ entrada, cor: false, partes: { modelo: false } });
-  assert.equal(s, `ctx ${BCTX} 31%${SEP}cache ${BCACHE} 97%`);
+  assert.equal(s, `ctx ${BCTX} 31%${SEP}cache 97%`);
   assert.ok(!s.includes('Opus') && !s.includes('·high'));
 });
 
 test('ctx desmarcado some; cache desmarcado some; versão desmarcada some', () => {
-  assert.equal(formatarBarra({ entrada, cor: false, partes: { ctx: false } }), `Opus 5.5·high${SEP}cache ${BCACHE} 97%`);
+  assert.equal(formatarBarra({ entrada, cor: false, partes: { ctx: false } }), `Opus 5.5·high${SEP}cache 97%`);
   assert.equal(formatarBarra({ entrada, cor: false, partes: { cache: false } }), `Opus 5.5·high${SEP}ctx ${BCTX} 31%`);
   assert.equal(formatarBarra({ entrada, cor: false, versao: '0.6.0', partes: { versao: false } }), LINHA);
 });
 
 test('partes parciais ou com tipo errado: a chave faltante vale o padrão', () => {
-  assert.equal(formatarBarra({ entrada, cor: false, versao: '0.6.0', partes: { ctx: 'x', sessao: undefined } }), `${LINHA}${SEP}hadouken 0.6.0`);
+  assert.equal(formatarBarra({ entrada, cor: false, versao: '0.6.0', partes: { ctx: 'x', sessao: undefined } }), LINHA);
 });
 
 test('B9: id de 64 caracteres não é cortado', () => {
@@ -345,7 +345,7 @@ test('B9: id de 64 caracteres não é cortado', () => {
 });
 
 test('B10: com cor, o segmento da sessão não tem escape', () => {
-  const s = formatarBarra({ entrada, cor: true, versao: '0.6.0', partes: { sessao: true }, sessao: ID });
+  const s = formatarBarra({ entrada, cor: true, versao: '0.6.0', partes: { sessao: true, versao: true }, sessao: ID });
   assert.ok(s.endsWith(`${SEP}${ID}${SEP}hadouken 0.6.0`), JSON.stringify(s));
   const segmento = s.split(SEP).find((p) => p.includes(ID));
   assert.equal(segmento, ID);
