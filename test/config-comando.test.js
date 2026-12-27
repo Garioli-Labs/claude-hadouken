@@ -552,6 +552,7 @@ test('a reserva do hook de config é o mesmo texto de NAO_GRAVADO (hooks/config.
 test('tabela: grupo e rótulo dos booleanos de guarda, barra e roteamento (tabela.js:34, 44-48, 55-56)', () => {
   const esperado = {
     'guarda.perguntar': ['guarda', 'Perguntar em vez de bloquear'],
+    'barra.mostrar.projeto': ['barra', 'Barra: mostrar nome do projeto'],
     'barra.mostrar.modelo': ['barra', 'Barra: mostrar modelo'],
     'barra.mostrar.ctx': ['barra', 'Barra: mostrar contexto'],
     'barra.mostrar.cache': ['barra', 'Barra: mostrar cache'],

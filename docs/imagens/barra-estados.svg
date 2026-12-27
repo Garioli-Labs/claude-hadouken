@@ -1,28 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="612" height="423" viewBox="0 0 612 423" role="img" aria-label="Seis estados da barra: ctx 76% em amarelo; ctx 88% em vermelho; cache até 12:08 em amarelo, perto de vencer; cache vencido, regrava 74k, em amarelo; cache 31% em vermelho, depois de perder o cache; e uma sessão sem dado ainda, só com o modelo.">
-  <title>Seis estados da barra: ctx 76% em amarelo; ctx 88% em vermelho; cache até 12:08 em amarelo, perto de vencer; cache vencido, regrava 74k, em amarelo; cache 31% em vermelho, depois de perder o cache; e uma sessão sem dado ainda, só com o modelo.</title>
-  <rect x="0.5" y="0.5" width="611" height="422" rx="8" fill="#0D1117" stroke="#30363D"/>
-  <path d="M0.5 34 V8.5 a8 8 0 0 1 8 -8 H603.5 a8 8 0 0 1 8 8 V34 Z" fill="#161B22" stroke="#30363D"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="687" height="423" viewBox="0 0 687 423" role="img" aria-label="Seis estados da barra: ctx restam 48k em amarelo; ctx restam 24k em vermelho; cache 92%, vence em 8 min, em amarelo, perto de vencer; cache vencido, regrava 74k, em amarelo; cache 31% em vermelho, depois de perder o cache; e uma sessão sem dado ainda, só com o modelo.">
+  <title>Seis estados da barra: ctx restam 48k em amarelo; ctx restam 24k em vermelho; cache 92%, vence em 8 min, em amarelo, perto de vencer; cache vencido, regrava 74k, em amarelo; cache 31% em vermelho, depois de perder o cache; e uma sessão sem dado ainda, só com o modelo.</title>
+  <rect x="0.5" y="0.5" width="686" height="422" rx="8" fill="#0D1117" stroke="#30363D"/>
+  <path d="M0.5 34 V8.5 a8 8 0 0 1 8 -8 H678.5 a8 8 0 0 1 8 8 V34 Z" fill="#161B22" stroke="#30363D"/>
   <circle cx="18" cy="17" r="5" fill="#484F58"/>
   <circle cx="34" cy="17" r="5" fill="#484F58"/>
   <circle cx="50" cy="17" r="5" fill="#484F58"/>
-  <text x="306" y="22" text-anchor="middle" font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="12" fill="#8B949E">a mesma barra em outras situações</text>
+  <text x="343.5" y="22" text-anchor="middle" font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="12" fill="#8B949E">a mesma barra em outras situações</text>
   <g font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="14">
-    <text x="20" y="65" xml:space="preserve"><tspan fill="#8B949E"># ctx de 70% a 84%: contexto enchendo (amarelo)</tspan></text>
-    <text x="20" y="86" xml:space="preserve"><tspan fill="#E6EDF3">Opus 5.5·high │ </tspan><tspan fill="#D29922">ctx ▰▰▰▰▰▰▱▱ 76% · 152k</tspan><tspan fill="#E6EDF3"> │ </tspan><tspan fill="#3FB950">cache até 13:00</tspan></text>
+    <text x="20" y="65" xml:space="preserve"><tspan fill="#8B949E"># de 30% a 16% livre: contexto acabando (amarelo)</tspan></text>
+    <text x="20" y="86" xml:space="preserve"><tspan fill="#E6EDF3">loja │ Opus 5.5·high │ </tspan><tspan fill="#D29922">ctx ▰▰▱▱▱▱▱▱ restam 48k</tspan><tspan fill="#E6EDF3"> │ </tspan><tspan fill="#3FB950">cache 92%</tspan></text>
     <text x="20" y="107" xml:space="preserve"></text>
-    <text x="20" y="128" xml:space="preserve"><tspan fill="#8B949E"># ctx em 85% ou mais: contexto quase cheio (vermelho)</tspan></text>
-    <text x="20" y="149" xml:space="preserve"><tspan fill="#E6EDF3">Opus 5.5·high │ </tspan><tspan fill="#F85149">ctx ▰▰▰▰▰▰▰▱ 88% · 176k</tspan><tspan fill="#E6EDF3"> │ </tspan><tspan fill="#3FB950">cache até 13:00</tspan></text>
+    <text x="20" y="128" xml:space="preserve"><tspan fill="#8B949E"># 15% livre ou menos: o resumo automático está perto (vermelho)</tspan></text>
+    <text x="20" y="149" xml:space="preserve"><tspan fill="#E6EDF3">loja │ Opus 5.5·high │ </tspan><tspan fill="#F85149">ctx ▰▱▱▱▱▱▱▱ restam 24k</tspan><tspan fill="#E6EDF3"> │ </tspan><tspan fill="#3FB950">cache 92%</tspan></text>
     <text x="20" y="170" xml:space="preserve"></text>
     <text x="20" y="191" xml:space="preserve"><tspan fill="#8B949E"># cache perto de vencer (amarelo)</tspan></text>
-    <text x="20" y="212" xml:space="preserve"><tspan fill="#E6EDF3">Opus 5.5·high │ </tspan><tspan fill="#3FB950">ctx ▰▰▰▱▱▱▱▱ 37% · 74k</tspan><tspan fill="#E6EDF3"> │ </tspan><tspan fill="#D29922">cache até 12:08</tspan></text>
+    <text x="20" y="212" xml:space="preserve"><tspan fill="#E6EDF3">loja │ Opus 5.5·high │ </tspan><tspan fill="#3FB950">ctx ▰▰▰▰▰▱▱▱ restam 126k</tspan><tspan fill="#E6EDF3"> │ </tspan><tspan fill="#D29922">cache 92% · vence em 8 min</tspan></text>
     <text x="20" y="233" xml:space="preserve"></text>
     <text x="20" y="254" xml:space="preserve"><tspan fill="#8B949E"># cache vencido: a próxima mensagem grava tudo de novo (amarelo)</tspan></text>
-    <text x="20" y="275" xml:space="preserve"><tspan fill="#E6EDF3">Opus 5.5·high │ </tspan><tspan fill="#3FB950">ctx ▰▰▰▱▱▱▱▱ 37% · 74k</tspan><tspan fill="#E6EDF3"> │ </tspan><tspan fill="#D29922">cache vencido · regrava 74k</tspan></text>
+    <text x="20" y="275" xml:space="preserve"><tspan fill="#E6EDF3">loja │ Opus 5.5·high │ </tspan><tspan fill="#3FB950">ctx ▰▰▰▰▰▱▱▱ restam 126k</tspan><tspan fill="#E6EDF3"> │ </tspan><tspan fill="#D29922">cache vencido · regrava 74k</tspan></text>
     <text x="20" y="296" xml:space="preserve"></text>
     <text x="20" y="317" xml:space="preserve"><tspan fill="#8B949E"># cache perdido no meio da sessão: acerto baixo (vermelho)</tspan></text>
-    <text x="20" y="338" xml:space="preserve"><tspan fill="#E6EDF3">Opus 5.5·high │ </tspan><tspan fill="#3FB950">ctx ▰▰▰▱▱▱▱▱ 37% · 74k</tspan><tspan fill="#E6EDF3"> │ </tspan><tspan fill="#F85149">cache 31% · até 13:00</tspan></text>
+    <text x="20" y="338" xml:space="preserve"><tspan fill="#E6EDF3">loja │ Opus 5.5·high │ </tspan><tspan fill="#3FB950">ctx ▰▰▰▰▰▱▱▱ restam 126k</tspan><tspan fill="#E6EDF3"> │ </tspan><tspan fill="#F85149">cache 31%</tspan></text>
     <text x="20" y="359" xml:space="preserve"></text>
     <text x="20" y="380" xml:space="preserve"><tspan fill="#8B949E"># sessão nova, antes da primeira resposta: ainda sem dado</tspan></text>
-    <text x="20" y="401" xml:space="preserve"><tspan fill="#E6EDF3">Opus 5.5·high</tspan></text>
+    <text x="20" y="401" xml:space="preserve"><tspan fill="#E6EDF3">loja │ Opus 5.5·high</tspan></text>
   </g>
 </svg>

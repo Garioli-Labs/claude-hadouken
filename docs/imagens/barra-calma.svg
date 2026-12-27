@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="511" height="87" viewBox="0 0 511 87" role="img" aria-label="Barra de status do claude-hadouken: Opus 5.5·high; contexto em 37%, com 74 mil tokens, e cache até 13:00, os dois em verde.">
-  <title>Barra de status do claude-hadouken: Opus 5.5·high; contexto em 37%, com 74 mil tokens, e cache até 13:00, os dois em verde.</title>
-  <rect x="0.5" y="0.5" width="510" height="86" rx="8" fill="#0D1117" stroke="#30363D"/>
-  <path d="M0.5 34 V8.5 a8 8 0 0 1 8 -8 H502.5 a8 8 0 0 1 8 8 V34 Z" fill="#161B22" stroke="#30363D"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="536" height="87" viewBox="0 0 536 87" role="img" aria-label="Barra de status do claude-hadouken: projeto loja; Opus 5.5·high; 126 mil tokens de contexto restantes, e cache 92%, os dois em verde.">
+  <title>Barra de status do claude-hadouken: projeto loja; Opus 5.5·high; 126 mil tokens de contexto restantes, e cache 92%, os dois em verde.</title>
+  <rect x="0.5" y="0.5" width="535" height="86" rx="8" fill="#0D1117" stroke="#30363D"/>
+  <path d="M0.5 34 V8.5 a8 8 0 0 1 8 -8 H527.5 a8 8 0 0 1 8 8 V34 Z" fill="#161B22" stroke="#30363D"/>
   <circle cx="18" cy="17" r="5" fill="#484F58"/>
   <circle cx="34" cy="17" r="5" fill="#484F58"/>
   <circle cx="50" cy="17" r="5" fill="#484F58"/>
-  <text x="255.5" y="22" text-anchor="middle" font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="12" fill="#8B949E">barra de status do Claude Code</text>
+  <text x="268" y="22" text-anchor="middle" font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="12" fill="#8B949E">barra de status do Claude Code</text>
   <g font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="14">
-    <text x="20" y="65" xml:space="preserve"><tspan fill="#E6EDF3">Opus 5.5·high │ </tspan><tspan fill="#3FB950">ctx ▰▰▰▱▱▱▱▱ 37% · 74k</tspan><tspan fill="#E6EDF3"> │ </tspan><tspan fill="#3FB950">cache até 13:00</tspan></text>
+    <text x="20" y="65" xml:space="preserve"><tspan fill="#E6EDF3">loja │ Opus 5.5·high │ </tspan><tspan fill="#3FB950">ctx ▰▰▰▰▰▱▱▱ restam 126k</tspan><tspan fill="#E6EDF3"> │ </tspan><tspan fill="#3FB950">cache 92%</tspan></text>
   </g>
 </svg>

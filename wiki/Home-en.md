@@ -36,9 +36,9 @@ The guiding principle: **quality before savings**. Saving cuts volume, paralleli
 
 The plugin does four things:
 
-1. **A status bar**, always at the bottom of Claude Code. In one line, it tells you this session's model and effort, how much of the context is in use and until what time the cache lasts.
+1. **A status bar**, always at the bottom of Claude Code. In one line, it tells you the project, this session's model and effort, how much is left before the conversation is summarised, and how much came from the cache.
 
-   ![hadouken status bar: Opus 5.5·high; context at 37%, with 74 thousand tokens, and cache until 13:00, both green](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-calma.svg)
+   ![hadouken status bar: project loja; Opus 5.5·high; 126 thousand tokens of context left and cache 92%, both green](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-calma.svg)
 
 2. **A VS Code status bar item** with the account limits: the 5-hour session, the week and the Fable week, with the numbers from the claude.ai Usage tab. Hover it to see when each window resets and the forecast, worded like claude.ai.
 
@@ -183,7 +183,7 @@ The complete plugin has four subprojects, each with its own spec, plan and revie
 
 | Subproject | What it does | Status |
 |---|---|---|
-| **A. Usage reader** | Status bar, VS Code panel, notices, guard and report. | **v0.9.8** (this one) |
+| **A. Usage reader** | Status bar, VS Code panel, notices, guard and report. | **v0.9.9** (this one) |
 | B. Router | Dynamic session launcher, fixed main agent, agents per model × effort, injected rules and a divergence check against the project's rules. | Planned |
 | C. Planner | Session and week planning from the project plan and the measured cost per task. | Planned |
 | D. GitHub guards | Guards for pushes and for CI on documentation-only changes, plus improvement suggestions. | Planned |
@@ -212,7 +212,8 @@ The complete plugin has four subprojects, each with its own spec, plan and revie
 - **v0.9.5** = a password or key with punctuation inside also comes back omitted after a summary; and the end of a session no longer starts what it has no time to finish.
 - **v0.9.6** = the `/hadouken:config` panel is laid out like Claude Code's own `/config`: tabs, a search box and arrow keys. The panel now needs Claude Code 2.1.333 or newer; below that the table appears as text.
 - **v0.9.7** = fixes to the `/hadouken:config` panel: Enter right after an arrow key acts on the right row, fast arrow presses no longer lose steps, removing an upgrade asks for confirmation and the work hours show in full.
-- **v0.9.8** (this one) = the bottom bar shows what helps you decide: the context tokens next to the percentage, and until what time the cache lasts (or what it costs once expired). The hadouken version leaves the bar by default, and the line shrinks in a narrow terminal (see [Status bar](Status-bar)).
+- **v0.9.8** = the bottom bar shows what helps you decide: the context tokens next to the percentage, and until what time the cache lasts (or what it costs once expired). The hadouken version leaves the bar by default, and the line shrinks in a narrow terminal (see [Status bar](Status-bar)).
+- **v0.9.9** (this one) = on the bar, the context becomes a countdown to the automatic summary (`restam 126k`), joined by the project name and, always, the cache hit rate; the expiry time gave way to a notice in minutes, only when time is short. With the version on, it starts with the hadouken energy ball.
 - **v1.0** = A + B + C + D.
 
 ### Breaking changes in 0.8.0
@@ -226,7 +227,7 @@ The complete plugin has four subprojects, each with its own spec, plan and revie
 
 - **`/hadouken:agentes` and `/hadouken:janela` are gone.** Use `/hadouken:config agentes …` and `/hadouken:config janela …`, with the same arguments. `/hadouken:config` with no argument opens the panel in the terminal (Claude Code 2.1.333 or newer; below that, the table as text). See [Commands](Commands#the-panel-and-the-typed-form).
 - **`/hadouken:limites` is numeric items only.** On-off switches go to `/hadouken:config <item> liga|desliga`; `limites` refuses a boolean and points to the command.
-- **A bar with boxes.** Five `barra.mostrar.*` boxes choose what the bar shows; the session id one is off by default ([Status bar](Status-bar#the-session-id)).
+- **A bar with boxes.** Six `barra.mostrar.*` boxes choose what the bar shows; the session id and version ones are off by default ([Status bar](Status-bar#the-session-id)).
 - **Loosening is gated by origin.** Through Remote Control (phone), the typed form can only tighten, from Claude Code 2.1.333 (below that the hook cannot tell the origin and treats it as terminal); on Desktop and VS Code the origin was not measured (if it comes as `unclassified`, it can only tighten).
 
 ### Breaking changes in 0.6.0
