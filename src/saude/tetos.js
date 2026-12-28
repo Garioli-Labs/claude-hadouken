@@ -7,12 +7,12 @@ import { anexarEvento } from '../guarda/registros.js';
 // O teto de tempo das partes opcionais dos hooks (spec v0.5.5 §6.F). Cada
 // parte que passa de saude.tetoHooks.ms em 3 das últimas 10 execuções fica
 // desligada por 24 h, com o evento 'reparo' `teto:<nome>`. A guarda nunca
-// passa por aqui: só o que é conforto (aprendizado, versão, painel,
+// passa por aqui: só o que é conforto (aprendizado, versão,
 // previsão, coletor, otimizações do roteamento). tetos.json é lido uma vez
 // por hook e gravado uma vez, no fechar, só se mudou.
 
 export const ARQ_TETOS = 'tetos.json';
-export const PARTES = Object.freeze(['aprendizado', 'versao', 'painel', 'previsao', 'coletor', 'roteamento-otimizacoes', 'economia']);
+export const PARTES = Object.freeze(['aprendizado', 'versao', 'previsao', 'coletor', 'roteamento-otimizacoes', 'economia']);
 const JANELA = 10;
 const ESTOUROS = 3;
 const DESLIGA_MS = 86_400_000;

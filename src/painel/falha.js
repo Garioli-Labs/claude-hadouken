@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { caminhoDoAmbiente, ehObjeto } from '../base.js';
+import { caminhoDoAmbiente, ehObjeto, instante } from '../base.js';
 import { lerJson } from '../estado.js';
 import { MOTIVOS_PAINEL } from '../hooks/linha-estado.js';
 
@@ -9,6 +9,15 @@ import { MOTIVOS_PAINEL } from '../hooks/linha-estado.js';
 // carrega em toda sessão, e o instalador (vsix, zlib) fica de fora. Só motivo
 // da lista fixa; qualquer outra coisa é null. Nunca lança.
 
+export const TENTATIVA_MS = 3_600_000;
+
+// Uma instalação foi tentada na última hora, dê certo ou não. Fica aqui para o
+// início da sessão perguntar antes de carregar o instalador.
+export function tentouHaPouco(dir, agoraMs) {
+  const r = lerJson(path.join(dir, 'painel', 'tentativa.json'), 4096);
+  const em = r.ok && ehObjeto(r.valor) ? instante(r.valor.em, agoraMs) : null;
+  return em !== null && agoraMs - em < TENTATIVA_MS;
+}
 
 export function falhaPendente(opcoes) {
   try {

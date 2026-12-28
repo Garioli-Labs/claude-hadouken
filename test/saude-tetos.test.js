@@ -32,7 +32,7 @@ async function execucoes(d, agoraMs, duracoes, nome = 'previsao') {
 }
 
 test('nomes fixos: nome fora da lista é erro de programação', async () => {
-  assert.deepEqual(PARTES, ['aprendizado', 'versao', 'painel', 'previsao', 'coletor', 'roteamento-otimizacoes', 'economia']);
+  assert.deepEqual(PARTES, ['aprendizado', 'versao', 'previsao', 'coletor', 'roteamento-otimizacoes', 'economia']);
   const tetos = abrirTetos(novoDir(), AGORA, { config: CONFIG });
   await assert.rejects(() => tetos.rodar('inventada', () => 1), /parte desconhecida/);
 });
@@ -96,8 +96,8 @@ test('fn assíncrona é medida até resolver', async () => {
   const d = novoDir();
   const r = relogioFalso();
   const tetos = abrirTetos(d, AGORA, { relogio: r.relogio, config: CONFIG });
-  for (let i = 0; i < 3; i++) await tetos.rodar('painel', async () => { await null; r.passar(100); return 1; });
-  assert.deepEqual(tetos.desligadas().map((x) => x.nome), ['painel']);
+  for (let i = 0; i < 3; i++) await tetos.rodar('coletor', async () => { await null; r.passar(100); return 1; });
+  assert.deepEqual(tetos.desligadas().map((x) => x.nome), ['coletor']);
 });
 
 test('execuções rápidas não gravam tetos.json (o prompt comum não cria arquivo)', async () => {

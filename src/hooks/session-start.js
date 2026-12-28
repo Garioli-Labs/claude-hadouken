@@ -59,8 +59,8 @@ async function dispararPainel(dir, agoraMs, raizEmUso) {
   try {
     const raiz = caminhoDoAmbiente(raizEmUso);
     if (raiz === null) return;
-    // Caminho rápido do dia a dia: versão já instalada. Duas leituras de JSON
-    // pequenas, com o estado.js que este hook já carregou, e nada do
+    // Caminho rápido do dia a dia: versão já instalada, ou tentada há menos de
+    // uma hora (PC sem VS Code). Leituras de JSON pequenas, com o estado.js que este hook já carregou, e nada do
     // instalador (vsix, zlib) entra no processo.
     const { lerJson } = await import('../estado.js');
     const plugin = lerJson(path.join(raiz, '.claude-plugin', 'plugin.json'), 64 * 1024);
@@ -68,6 +68,7 @@ async function dispararPainel(dir, agoraMs, raizEmUso) {
     const versaoDe = (r) => (r.ok && r.valor !== null && typeof r.valor === 'object' && typeof r.valor.versao === 'string' ? r.valor.versao : null);
     const atual = plugin.ok && plugin.valor !== null && typeof plugin.valor === 'object' && typeof plugin.valor.version === 'string' ? plugin.valor.version : null;
     if (atual !== null && versaoDe(instalado) === atual) return;
+    if ((await import('../painel/falha.js')).tentouHaPouco(dir, agoraMs)) return;
     const { marcarTentativa, precisaInstalar, versaoDoPlugin } = await import('../painel/instalar-painel.js');
     const versao = versaoDoPlugin(raiz);
     if (versao === null || !precisaInstalar({ dir, versao, agoraMs })) return;
@@ -193,9 +194,7 @@ const OPCIONAIS = [
     const aviso = (await import('../config/afrouxada.js')).avisoAfrouxadas(dir);
     if (typeof aviso === 'string') aoUsuario.push(aviso);
   },
-  // O teto que desligou o aprendizado ou o coletor neste hook avisa já; o do
-  // painel, que roda depois da saída, fica no evento 'reparo' e no
-  // /hadouken:saude.
+  // O teto que desligou uma parte neste hook avisa já.
   async function partesDesligadas({ saude, aoUsuario }) {
     aoUsuario.push(...await saude.avisosDoTeto());
   },
@@ -294,7 +293,9 @@ rodarHook(async (entrada) => {
   for (const opcional of OPCIONAIS) await tentar(() => opcional(ctx));
   emitirPartes('SessionStart', aoUsuario, aoClaude);
   await tentar(async () => (await import('../idioma.js')).guardarIdiomaDoSistema(dir));
-  if (shims.ok && comPainel) await tetos.rodar('painel', () => dispararPainel(dir, agoraMs, raizEmUso));
+  // Fora do teto de tempo: roda no máximo uma vez por hora, até a versão entrar,
+  // e a pausa de 24 h atrasava a atualização da extensão.
+  if (shims.ok && comPainel) await dispararPainel(dir, agoraMs, raizEmUso);
   tetos.fechar();
   await saude.depois();
   // O passo registra os próprios erros; um import que falha só pula o passo.

@@ -5,17 +5,21 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  absolutoCompleto, apagar, DATA_MAX_MS, ehObjeto, esperar, instante, numeroFinito, RENOMEAR_ESPERA_MS, RENOMEAR_TENTATIVAS, renomearDeNovo, varrerTmpVelhos,
+  absolutoCompleto, apagar, DATA_MAX_MS, ehObjeto, esperar, numeroFinito, RENOMEAR_ESPERA_MS, RENOMEAR_TENTATIVAS, renomearDeNovo, varrerTmpVelhos,
 } from '../base.js';
 import { caminhoAceito } from '../configuracao.js';
 import { gravarJsonAtomico, lerJson } from '../estado.js';
 import { ID_EXTENSAO, montarVsix, versaoValida } from './vsix.js';
+import { tentouHaPouco } from './falha.js';
 import { perfisInstalados } from './perfis.js';
+import { esperarVez } from './vez.js';
 
 // Instalador do painel no VS Code (spec E4 e E8/S27, Task 4). O SessionStart
 // dispara `cli.js painel instalar` em segundo plano, destacado, quando a
 // versão instalada da extensão não é a do plugin (precisaInstalar), e o
 // comando:
+// 0. espera a vez (vez.js): se outra instalação acabou de pôr esta versão,
+//    responde ok sem repetir;
 // 1. marca a tentativa (<dirDados>/painel/tentativa.json), que segura novos
 //    disparos por 1 h, dê certo ou não;
 // 2. monta o .vsix (vsix.js) com a versão do plugin.json e os dois arquivos
@@ -41,7 +45,6 @@ import { perfisInstalados } from './perfis.js';
 export const DIR_PAINEL = 'painel';
 export const ARQ_INSTALADO = 'instalado.json';
 export const ARQ_TENTATIVA = 'tentativa.json';
-export const TENTATIVA_MS = 3_600_000;
 export const PRAZO_INSTALAR_MS = 120_000;
 
 const MAX_REGISTRO_BYTES = 4096;
@@ -169,6 +172,15 @@ export function versaoDoPlugin(raizPlugin) {
   }
 }
 
+const campoDe = (pasta, arquivo, campo) => {
+  const r = lerJson(path.join(pasta, arquivo), MAX_REGISTRO_BYTES);
+  return r.ok && ehObjeto(r.valor) ? r.valor[campo] : undefined;
+};
+
+// A instalação que acabou de soltar a vez pôs esta versão, e sem falha.
+const acabouDeInstalar = (pasta, versao) => versao !== null
+  && campoDe(pasta, ARQ_INSTALADO, 'versao') === versao && campoDe(pasta, ARQ_TENTATIVA, 'motivo') === undefined;
+
 // A extensão precisa ser instalada: instalado.json não tem esta `versao` e não
 // houve tentativa (tentativa.json) há menos de TENTATIVA_MS. Arquivo ausente
 // ou estragado conta como sem registro. Argumento inválido: false (não
@@ -179,14 +191,8 @@ export function precisaInstalar(opcoes) {
     const { dir, versao, agoraMs } = opcoes;
     if (!dirValido(dir) || !versaoValida(versao) || !agoraValido(agoraMs)) return false;
     const pasta = path.join(dir, DIR_PAINEL);
-    const instalado = lerJson(path.join(pasta, ARQ_INSTALADO), MAX_REGISTRO_BYTES);
-    if (instalado.ok && ehObjeto(instalado.valor) && instalado.valor.versao === versao) return false;
-    const tentativa = lerJson(path.join(pasta, ARQ_TENTATIVA), MAX_REGISTRO_BYTES);
-    if (tentativa.ok && ehObjeto(tentativa.valor)) {
-      const em = instante(tentativa.valor.em, agoraMs);
-      if (em !== null && agoraMs - em < TENTATIVA_MS) return false;
-    }
-    return true;
+    if (campoDe(pasta, ARQ_INSTALADO, 'versao') === versao) return false;
+    return !tentouHaPouco(dir, agoraMs);
   } catch {
     return false;
   }
@@ -312,18 +318,24 @@ function rodar(executar, exe, args, opcoes) {
 
 // Instala a extensão do painel (os passos no topo do arquivo). Motivos:
 // 'sem-pasta', 'argumentos', 'escrita', 'plugin-invalido', 'fonte-ausente', 'extensao-invalida',
-// 'sem-vscode', 'caminho-inseguro', 'tempo' e 'erro'; sucesso é
+// 'sem-vscode', 'caminho-inseguro', 'tempo', 'ocupado' e 'erro'; sucesso é
 // { ok: true, motivo: 'ok' }. `achar`, `executar`, `plataforma`, `pathEnv` e
 // `existe` existem para os testes. Nunca rejeita.
 export async function instalarPainel(opcoes) {
   let registrar = () => {};
+  let vez = null;
   try {
     const {
       dir, raizPlugin, agoraMs = Date.now(), achar = acharCode, executar = executarPadrao,
-      plataforma = process.platform, pathEnv = process.env.PATH, existe, systemRoot = process.env.SystemRoot, casa, apps, perfis,
+      plataforma = process.platform, pathEnv = process.env.PATH, existe, systemRoot = process.env.SystemRoot, casa, apps, perfis, espera,
     } = ehObjeto(opcoes) ? opcoes : {};
     if (!dirValido(dir)) return falha('sem-pasta');
     if (!agoraValido(agoraMs) || typeof achar !== 'function' || typeof executar !== 'function') return falha('argumentos');
+    const pasta = path.join(dir, DIR_PAINEL);
+    const versao = versaoDoPlugin(raizPlugin);
+    vez = await esperarVez(pasta, espera);
+    if (vez === null) return falha('ocupado');
+    if (vez.esperou && acabouDeInstalar(pasta, versao)) return { ok: true, motivo: 'ok' };
     if (!marcarTentativa({ dir, agoraMs }).ok) return falha('escrita');
     // Daqui em diante, toda falha fica em tentativa.json com o motivo.
     registrar = (motivo) => registrarFalha(dir, agoraMs, motivo);
@@ -331,7 +343,6 @@ export async function instalarPainel(opcoes) {
       registrar(motivo);
       return falha(motivo);
     };
-    const versao = versaoDoPlugin(raizPlugin);
     if (versao === null) return falhou('plugin-invalido');
     const packageJson = lerFonte(path.join(raizPlugin, 'vscode', 'package.json'));
     const extensionCjs = lerFonte(path.join(raizPlugin, 'vscode', 'extension.cjs'));
@@ -339,7 +350,6 @@ export async function instalarPainel(opcoes) {
     if (ex.motivo !== undefined) return falhou(ex.motivo);
     const bytes = packageJson === null || extensionCjs === null ? null : montarVsix({ versao, packageJson, extensionCjs, extras: ex.extras });
     if (bytes === null) return falhou('extensao-invalida');
-    const pasta = path.join(dir, DIR_PAINEL);
     const vsix = path.join(pasta, `${ID_EXTENSAO}-${versao}.vsix`);
     if (!gravarBytes(vsix, bytes)) return falhou('escrita');
     varrerTmpVelhos(pasta, (nome) => TMP_VSIX.test(nome));
@@ -366,5 +376,7 @@ export async function instalarPainel(opcoes) {
   } catch {
     registrar('erro');
     return falha('erro');
+  } finally {
+    vez?.soltar();
   }
 }

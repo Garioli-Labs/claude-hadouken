@@ -50,7 +50,7 @@ export const LINHA_MODO_NORMAL = 'hadouken: o modo leve terminou.';
 
 // Spec §6.F: o aviso único ao usuário quando o teto desliga uma parte.
 export const ROTULO_PARTE = Object.freeze({
-  aprendizado: 'o aprendizado', versao: 'a conferência de versões e conflitos', painel: 'a instalação do painel', previsao: 'a previsão de estouro',
+  aprendizado: 'o aprendizado', versao: 'a conferência de versões e conflitos', previsao: 'a previsão de estouro',
   coletor: 'o disparo do coletor de saúde', 'roteamento-otimizacoes': 'as sugestões do roteamento', economia: 'o resumo semanal de economia',
 });
 // "fica fora": a frase não depende do gênero do rótulo.

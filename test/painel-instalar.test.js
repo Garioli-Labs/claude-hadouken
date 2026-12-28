@@ -7,10 +7,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   acharCode, appsDoMac, ARQ_INSTALADO, ARQ_TENTATIVA, caminhoSeguro, DIR_PAINEL, instalarPainel, marcarTentativa, precisaInstalar,
-  PRAZO_INSTALAR_MS, TENTATIVA_MS, versaoDoPlugin,
+  PRAZO_INSTALAR_MS, versaoDoPlugin,
 } from '../src/painel/instalar-painel.js';
 import { montarVsix } from '../src/painel/vsix.js';
-import { falhaPendente } from '../src/painel/falha.js';
+import { falhaPendente, TENTATIVA_MS } from '../src/painel/falha.js';
+import { ARQ_VEZ } from '../src/painel/vez.js';
 import { linhaPainel, MOTIVOS_PAINEL } from '../src/hooks/linha-estado.js';
 import { painel, rodarCli, USO } from '../src/comandos.js';
 import { REGRA } from './regra-roteamento.js';
@@ -538,6 +539,55 @@ async function esperarArquivo(arq, ms) {
 // dispara `cli.js painel instalar` destacado (que, sem code no PATH, só monta o
 // .vsix e grava a tentativa); com HADOUKEN_SEM_PAINEL=1, nada. Em nenhum dos
 // dois entra linha nova no contexto (zero tokens).
+// v1.0.1: a instalação do início da sessão e a pedida logo depois.
+const opcoesDaVez = (dir, raizPlugin, executar, espera = { passoMs: 5 }) => ({ dir, raizPlugin, achar: () => '/usr/bin/code', executar, plataforma: 'linux', perfis: [], espera });
+
+test('instalarPainel: duas ao mesmo tempo instalam uma vez só, e as duas dizem ok', async () => {
+  const dir = novoTmp('hdk-vez-');
+  const raiz = raizFalsa();
+  let vezes = 0;
+  const executar = (_exe, _args, _o, fim) => { vezes++; setTimeout(() => fim(null), 60); };
+  const [a, b] = await Promise.all([1, 2].map(() => instalarPainel(opcoesDaVez(dir, raiz, executar))));
+  assert.deepEqual([a.ok, b.ok, vezes], [true, true, 1]);
+  assert.equal(fs.existsSync(arqPainel(dir, ARQ_VEZ)), false, 'a vez foi solta');
+});
+
+test('instalarPainel: se a primeira falhou, a que esperava tenta de verdade', async () => {
+  const dir = novoTmp('hdk-vez-');
+  const raiz = raizFalsa();
+  let vezes = 0;
+  const executar = (_exe, _args, _o, fim) => { const n = ++vezes; setTimeout(() => fim(n === 1 ? new Error('x') : null), 40); };
+  const [a, b] = await Promise.all([1, 2].map(() => instalarPainel(opcoesDaVez(dir, raiz, executar))));
+  assert.deepEqual([a.motivo, b.motivo, vezes], ['erro', 'ok', 2]);
+});
+
+test('instalarPainel: vez presa por processo vivo é ocupado; de processo morto não segura', async () => {
+  const dir = novoTmp('hdk-vez-');
+  const raiz = raizFalsa();
+  const executar = (_exe, _args, _o, fim) => fim(null);
+  fs.mkdirSync(path.join(dir, DIR_PAINEL));
+  fs.writeFileSync(arqPainel(dir, ARQ_VEZ), String(process.pid));
+  assert.equal((await instalarPainel(opcoesDaVez(dir, raiz, executar, { maxMs: 20, passoMs: 5 }))).motivo, 'ocupado');
+  assert.equal(fs.existsSync(arqPainel(dir, ARQ_TENTATIVA)), false, 'quem não teve a vez não marca tentativa');
+  const morto = spawnSync(process.execPath, ['-e', '']).pid;
+  fs.writeFileSync(arqPainel(dir, ARQ_VEZ), String(morto));
+  assert.equal((await instalarPainel(opcoesDaVez(dir, raiz, executar))).ok, true);
+});
+
+test('instalarPainel: um arquivo no lugar da pasta falha na hora, sem esperar a vez', async () => {
+  const dir = novoTmp('hdk-vez-');
+  fs.writeFileSync(path.join(dir, DIR_PAINEL), '');
+  const r = await instalarPainel(opcoesDaVez(dir, raizFalsa(), (_exe, _args, _o, fim) => fim(null), { maxMs: 60_000, passoMs: 5 }));
+  assert.equal(r.motivo, 'escrita');
+});
+
+test('SessionStart: a pausa de 24 h guardada pela 1.0.0 não segura mais a extensão', () => {
+  const home = novoTmp('hdk casa ç ');
+  fs.writeFileSync(path.join(home, 'tetos.json'), JSON.stringify({ v: 1, partes: { painel: { execucoes: [], desligadaAteMs: Date.now() + 20 * H } } }));
+  sessionStart(ambienteIsolado(home));
+  assert.ok(fs.existsSync(arqPainel(home, ARQ_TENTATIVA)));
+});
+
 test('SessionStart: dispara o instalador em segundo plano; com HADOUKEN_SEM_PAINEL=1 não dispara nada', { skip: MAC_COM_VSCODE && 'VS Code em /Applications' }, async () => {
   const versao = versaoDoPlugin(repo);
   const ligado = novoTmp('hdk casa ç ');
