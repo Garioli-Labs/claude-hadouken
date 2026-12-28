@@ -1,6 +1,7 @@
 import { effortValido, horaLocal, quandoLocal } from '../util.js';
 import { numeroFinito } from '../base.js';
 import { FRESCA_FABLE_MS, contarNaJanela } from './gatilhos.js';
+import { textosDaBarra } from '../textos-barra.js';
 
 // Textos da guarda (spec v0.4.0 §8, com D1 e D4 emendados). Modelos fixos,
 // preenchidos só com números validados aqui (Math.floor de porcentagem,
@@ -181,14 +182,14 @@ export const GUARDA_NAO_ALTERADA = 'hadouken: nada mudou. O config.json do hadou
 // Fable tem leitura oficial (uso-oficial.json, pelo /usage). Até 15 min, o
 // número; mais velha, "≥" com a idade (a semana só sobe até o reset); sem
 // leitura válida, ou lida antes do reset do Fable, "sem leitura oficial".
-function semanaFable(u, agoraMs) {
-  const SEM = 'sem leitura oficial';
+function semanaFable(u, agoraMs, t) {
+  const SEM = t.semLeituraFable;
   if (u === null || typeof u !== 'object') return SEM;
   if (!numeroFinito(u.pct) || u.pct < 0 || u.pct > 100 || !numeroFinito(u.idadeMs) || u.idadeMs < 0) return SEM;
   if (u.resetsAtMs !== null && !(numeroFinito(u.resetsAtMs) && u.resetsAtMs > agoraMs)) return SEM;
-  if (u.idadeMs <= FRESCA_FABLE_MS) return `semana Fable ${pct(u.pct)}%`;
+  if (u.idadeMs <= FRESCA_FABLE_MS) return `${t.semanaFable} ${pct(u.pct)}%`;
   const idade = u.idadeMs < H ? `${Math.floor(u.idadeMs / 60_000)} min` : `${Math.floor(u.idadeMs / H)} h`;
-  return `semana Fable ≥ ${pct(u.pct)}% (leitura de ${idade})`;
+  return `${t.semanaFable} ≥ ${pct(u.pct)}% ${t.leituraDe(idade)}`;
 }
 
 // Segmento da barra (§8.3). Vazio com a guarda armada e sessão fora do Fable.
@@ -196,28 +197,30 @@ function semanaFable(u, agoraMs) {
 // das travas que ela não cobre (a statusline só a passa com a cobertura
 // ativa); a barra mostra toda liberação (§6.5, R1). M4: erroRecente (evento
 // 'erro' de hook nos últimos 15 min, statusline.js) mostra "guarda com erro"
-// (§4.5), uma vez só; com a guarda desligada, só "guarda desligada".
-export function segmentoBarra(o, agoraMs) {
+// (§4.5), uma vez só; com a guarda desligada, só "guarda desligada". `textos`:
+// os da barra no idioma escolhido (textos-barra.js).
+export function segmentoBarra(o, agoraMs, textos = textosDaBarra('pt')) {
+  const t = textos.guarda;
   try {
-    if (!o.marcada) return 'sem guarda nesta sessão';
+    if (!o.marcada) return t.semGuarda;
     const partes = [];
     const valendo = o.status !== 'desligada' && o.status !== 'erro';
-    if (o.status === 'desligada') partes.push('guarda desligada');
-    else if (o.status === 'erro') partes.push('guarda com erro');
-    else if (o.status === 'sem-leitura') partes.push('guarda sem leitura');
-    else if (o.status === 'disparada') partes.push(`guarda: ${[...new Set(o.ativas.map((k) => ROTULO[k] ?? 'guarda'))].join(' + ')}`);
-    if (valendo && o.erroRecente === true) partes.push('guarda com erro');
+    if (o.status === 'desligada') partes.push(t.desligada);
+    else if (o.status === 'erro') partes.push(t.erro);
+    else if (o.status === 'sem-leitura') partes.push(t.semLeitura);
+    else if (o.status === 'disparada') partes.push(`${t.guarda}: ${[...new Set(o.ativas.map((k) => (k === 'ilegivel' ? t.ilegivel : ROTULO[k] ?? t.guarda)))].join(' + ')}`);
+    if (valendo && o.erroRecente === true) partes.push(t.erro);
     if (valendo && o.liberacao) {
-      partes.push(`liberada até ${quandoLocal(segundos(Date.parse(o.liberacao.ate)), agoraMs)}`);
-      if (!o.origemConhecida) partes.push('liberação sem origem');
+      partes.push(`${t.liberadaAte} ${quandoLocal(segundos(Date.parse(o.liberacao.ate)), agoraMs, textos.quando)}`);
+      if (!o.origemConhecida) partes.push(t.semOrigem);
     }
     if (o.fableSessao) {
       const horas = o.config.fableDespachosHoras;
       const n = contarNaJanela(o.despachosFable, horas, agoraMs).length;
-      partes.push(`Fable ${n}/${inteiro(o.config.fableDespachosMax)} em ${inteiro(horas)}h`, semanaFable(o.usoFable ?? null, agoraMs));
+      partes.push(t.despachos(n, inteiro(o.config.fableDespachosMax), inteiro(horas)), semanaFable(o.usoFable ?? null, agoraMs, t));
     }
     return partes.join(' · ');
   } catch {
-    return 'guarda com erro';
+    return t.erro;
   }
 }

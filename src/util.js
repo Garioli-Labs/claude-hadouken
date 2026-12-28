@@ -11,8 +11,8 @@ export { numeroFinito };
 // de sanear ao carregar, custo que a sessão não registrada não precisa
 // pagar. Sai também daqui para quem já importava de util.js.
 export { lerStdin } from './base.js';
+import { DIAS, QUANDO_PT } from './textos-barra.js';
 
-const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const SEM_VALOR = '—';
 const doisDigitos = (n) => String(n).padStart(2, '0');
 
@@ -82,18 +82,18 @@ const inicioDoDia = (ms) => {
 // "amanhã 13:31", "ontem 23:50" ou "qui 02/10 13:31". Nunca só o dia da
 // semana, que repete 7 dias à frente. A diferença de dias sai das meias-noites
 // locais, arredondada (o horário de verão muda um dia para 23 ou 25 h).
-// Entrada não finita vira —. Nunca lança.
-export function quandoLocal(epochS, agoraMs) {
+// Entrada não finita vira —. Nunca lança. `nomes`: as palavras do idioma da
+// barra (textos-barra.js); sem ele, português.
+export function quandoLocal(epochS, agoraMs, nomes = QUANDO_PT) {
   if (!numeroFinito(epochS) || !numeroFinito(agoraMs)) return SEM_VALOR;
   const ms = epochS * 1000;
   if (!numeroFinito(ms) || Math.abs(ms) > DATA_MAX_MS || Math.abs(agoraMs) > DATA_MAX_MS) return SEM_VALOR;
   const dias = Math.round((inicioDoDia(ms) - inicioDoDia(agoraMs)) / 86_400_000);
   const hora = horaLocal(epochS);
-  if (dias === 0) return `hoje ${hora}`;
-  if (dias === 1) return `amanhã ${hora}`;
-  if (dias === -1) return `ontem ${hora}`;
-  const d = new Date(ms);
-  return `${DIAS[d.getDay()]} ${doisDigitos(d.getDate())}/${doisDigitos(d.getMonth() + 1)} ${hora}`;
+  if (dias === 0) return `${nomes.hoje} ${hora}`;
+  if (dias === 1) return `${nomes.amanha} ${hora}`;
+  if (dias === -1) return `${nomes.ontem} ${hora}`;
+  return `${nomes.data(new Date(ms))} ${hora}`;
 }
 
 // Números do /consumo em markdown (spec v0.2.0 §6.2): milhar separado por

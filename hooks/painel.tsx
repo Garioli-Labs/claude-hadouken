@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderElement, RenderInput } from 'claude-code'
 
-import type { Aba, AgentePainel, DadosPainel, ItemPainel, PainelEstado, SubidaPainel, TokenDesfazer } from '../types'
+import type { Aba, AgentePainel, DadosPainel, ItemPainel, PainelEstado, SubidaPainel, TokenDesfazer, ValorItem } from '../types'
 import { abaAtual, abasDe, alvoDoEnter, APRENDIZADO, depoisDe, donoDo, keyDaBusca, linhasVisiveis, mudadosDe, naAba, passoDaTecla, todasAsLinhas } from './painel-grade'
 import type { Ida, Linha } from './painel-grade'
 
@@ -135,7 +135,10 @@ async function ler($: EngineInterface): Promise<boolean> {
   return (await lerPainel($, false)) !== null
 }
 
-const formatar = (i: ItemPainel, v: boolean | number): string => (typeof v === 'boolean' ? (v ? 'ligado' : 'desligado') : `${v}${i.unidade ? ` ${i.unidade}` : ''}`)
+const formatar = (i: ItemPainel, v: ValorItem): string => {
+  if (typeof v === 'boolean') return v ? 'ligado' : 'desligado'
+  return typeof v === 'string' ? (i.opcoes?.[v] ?? v) : `${v}${i.unidade ? ` ${i.unidade}` : ''}`
+}
 
 // Uma linha de texto por item: rótulo e valor, `(padrão: x)` quando difere,
 // faixa nos inteiros, aperto quando o aprendizado segura abaixo do valor
@@ -220,7 +223,7 @@ async function agir($: EngineInterface, linha: string, fazer: () => Promise<void
 }
 
 // Booleano (Enter) e inteiro (submit do campo): grava o valor pelo `gravar`.
-async function gravarItem($: EngineInterface, id: string, valor: boolean | number, superficie: string): Promise<void> {
+async function gravarItem($: EngineInterface, id: string, valor: ValorItem, superficie: string): Promise<void> {
   const { dados } = await read($, painel)
   const item = dados?.itens.find((i) => i.id === id)
   if (!dados || !item) return
@@ -235,6 +238,14 @@ const desfezAperto = (r: Resposta, id: string) => Array.isArray(r.afrouxou) && r
 async function alternar($: EngineInterface, id: string, superficie: string): Promise<void> {
   const item = (await read($, painel)).dados?.itens.find((i) => i.id === id)
   if (item && typeof item.valor === 'boolean') await gravarItem($, id, !item.valor, superficie)
+}
+
+// Lista curta de opções: cada Enter passa para a próxima, e a última volta à primeira.
+async function proximaOpcao($: EngineInterface, id: string, superficie: string): Promise<void> {
+  const item = (await read($, painel)).dados?.itens.find((i) => i.id === id)
+  const valores = Object.keys(item?.opcoes ?? {})
+  if (!item || valores.length === 0) return
+  await gravarItem($, id, valores[(valores.indexOf(String(item.valor)) + 1) % valores.length]!, superficie)
 }
 
 async function gravarInteiro($: EngineInterface, id: string, texto: string, superficie: string): Promise<void> {
@@ -503,6 +514,7 @@ function apertarLinha($: EngineInterface, l: Linha, superficie: string): Promise
   const { id, tipo } = l.item
   if (id === APRENDIZADO) return agir($, id, () => apertarAprendizado($, superficie), true)
   if (tipo === 'booleano') return agir($, id, () => alternar($, id, superficie))
+  if (tipo === 'opcao') return agir($, id, () => proximaOpcao($, id, superficie))
   return agir($, id, () => abrirCampo($, id, `campo:${id}`))
 }
 
@@ -527,7 +539,7 @@ type EventoPane = RenderInput<'Pane'>
 // `rotulo` é a mesma linha em texto corrido: o nome do botão para leitor de
 // tela, e o que o celular, o VS Code e um Claude Code antigo mostram.
 type Celulas = { nome: string; valor: string; extra: string; rotulo: string; mudou: boolean; apagado: boolean }
-const valorCurto = (i: ItemPainel, v: boolean | number): string => (typeof v === 'boolean' ? (v ? 'ligado' : 'desligado') : i.unidade === '%' ? `${v}%` : `${v}${i.unidade ? ` ${i.unidade}` : ''}`)
+const valorCurto = (i: ItemPainel, v: ValorItem): string => (typeof v === 'number' && i.unidade === '%' ? `${v}%` : formatar(i, v))
 
 const apertoDe = (i: ItemPainel): string => (i.aperto !== null && typeof i.valor === 'number' && i.aperto < i.valor ? `aprendizado segura em ${valorCurto(i, i.aperto)}` : '')
 
@@ -557,7 +569,7 @@ function celulas(l: Linha, p: PainelEstado): Celulas {
 // O rodapé da linha em foco: o id que o comando digitado aceita e a faixa.
 function detalhe(l: Linha | undefined): string {
   if (l === undefined) return ' '
-  if (l.tipo === 'item') return [l.item.id, l.item.tipo === 'inteiro' && l.item.min !== null && l.item.max !== null ? `de ${l.item.min} a ${valorCurto(l.item, l.item.max)}` : '', `padrão ${valorCurto(l.item, l.item.padrao)}`, apertoDe(l.item)].filter(Boolean).join(' · ')
+  if (l.tipo === 'item') return [l.item.id, l.item.tipo === 'inteiro' && l.item.min !== null && l.item.max !== null ? `de ${l.item.min} a ${valorCurto(l.item, l.item.max)}` : '', l.item.tipo === 'opcao' ? Object.values(l.item.opcoes ?? {}).join(', ') : '', `padrão ${valorCurto(l.item, l.item.padrao)}`, apertoDe(l.item)].filter(Boolean).join(' · ')
   if (l.tipo === 'agente') return `Enter abre modelo e effort (Tab passa de um ao outro) · padrão ${l.agente.padrao.model} · ${l.agente.padrao.effort}`
   if (l.tipo === 'subida') return 'modelo mais forte que o aprendizado aprovou · Enter abre a opção de remover'
   if (l.tipo === 'janela') return 'dias e horas em que você trabalha: o ritmo da semana conta só elas'

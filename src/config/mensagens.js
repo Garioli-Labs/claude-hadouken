@@ -38,8 +38,14 @@ export const JANELA_REMOVIDA = 'hadouken: janela removida: ritmo em 168 h.';
 export const RECUSADO_SUPERFICIE = 'hadouken: nada mudado. Afrouxar só vale no terminal, no Desktop ou no VS Code; daqui só dá para apertar.';
 export const AFROUXADO = 'Afrouxado: vale agora e desfaz o aperto do aprendizado neste item.';
 
-const valorTexto = (item, v) => (item.tipo === 'booleano' ? (v ? 'ligada' : 'desligada') : `${v} ${item.unidade}`);
-const faixaTexto = (item) => (item.tipo === 'booleano' ? 'liga/desliga' : `${item.min}–${item.max}`);
+function valorTexto(item, v) {
+  if (item.tipo === 'booleano') return v ? 'ligada' : 'desligada';
+  return item.tipo === 'opcao' ? item.opcoes[v] : `${v} ${item.unidade}`;
+}
+function faixaTexto(item) {
+  if (item.tipo === 'booleano') return 'liga/desliga';
+  return item.tipo === 'opcao' ? Object.keys(item.opcoes).join('/') : `${item.min}–${item.max}`;
+}
 
 export function recusado(erros) {
   return `hadouken: nada mudado. ${erros.map((e) => e.texto).join('; ')}.`;

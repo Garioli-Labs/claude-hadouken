@@ -1182,7 +1182,7 @@ test('P5: edição na pasta de dados é negada sempre, inclusive com .. e maiús
 // Segmento da guarda na barra (spec v0.4.0 §8.3 e §11): a statusline num
 // processo filho, como o Claude Code a roda.
 function rodarBarra(entrada, home) {
-  return spawnSync(process.execPath, [path.join(repo, 'src', 'statusline.js')], { input: JSON.stringify(entrada), env: ambiente(home), encoding: 'utf8', timeout: 15_000 });
+  return spawnSync(process.execPath, [path.join(repo, 'src', 'statusline.js')], { input: JSON.stringify(entrada), env: { ...ambiente(home), LC_ALL: 'pt_BR.UTF-8' }, encoding: 'utf8', timeout: 15_000 });
 }
 const barraDe = (id, u7, modelo = { id: 'claude-opus-5-5', display_name: 'Opus 5.5' }) => {
   const s = Math.floor(Date.now() / 1000);

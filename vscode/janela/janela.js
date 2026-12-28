@@ -227,6 +227,25 @@
     });
   }
 
+  function campoOpcao(i) {
+    const caixa = criar('div', { class: 'campo' });
+    const id = `campo-${i.id}`;
+    caixa.append(criar('label', { for: id }, i.rotulo));
+    const campo = criar('select', { id, 'aria-describedby': `dica-${i.id}` });
+    for (const [valor, nome] of Object.entries(i.opcoes)) campo.append(criar('option', { value: valor }, nome));
+    campo.value = atual(i);
+    campo.addEventListener('change', () => {
+      rascunho[i.id] = campo.value;
+      guardar();
+      atualizarSalvar();
+    });
+    caixa.append(campo);
+    caixa.append(criar('p', { id: `dica-${i.id}`, class: 'dica' }, `padrão ${i.opcoes[i.padrao]}`));
+    return caixa;
+  }
+
+  const CAMPOS = { inteiro: campoInteiro, booleano: switchDeRascunho, opcao: campoOpcao };
+
   function painelAprendizado(painel) {
     const i = item('aprendizado.ligado');
     if (i) {
@@ -292,7 +311,7 @@
       const painel = criar('div', { role: 'tabpanel', id: `painel-${grupo}`, 'aria-labelledby': `aba-${grupo}`, 'data-grupo': grupo, tabindex: '0' });
       if (grupo === 'aprendizado') painelAprendizado(painel);
       else {
-        for (const i of itens().filter((x) => x.grupo === grupo)) painel.append(i.tipo === 'inteiro' ? campoInteiro(i) : switchDeRascunho(i));
+        for (const i of itens().filter((x) => x.grupo === grupo)) painel.append(CAMPOS[i.tipo](i));
         if (grupo === 'roteamento') tabelaRoteamento(painel);
         if (grupo === 'saude') painel.prepend(criar('p', { class: 'dica' }, 'Aqui ficam só os ajustes: faixas de RAM e temperatura e o liga-desliga de cada peça. O estado do PC fica lá em cima, em "PC agora".'));
       }

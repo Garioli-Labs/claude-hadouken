@@ -24,7 +24,7 @@ function mtimeMs(arq) {
 
 // { barra, depois }: barra é o texto do segmento ou null; depois() dispara o
 // coletor, se for o caso. Nunca lança.
-export function saudeNaBarra(dir, agoraMs) {
+export function saudeNaBarra(dir, agoraMs, textos) {
   try {
     const config = configSaude(dir);
     if (!config.ligado) return NADA;
@@ -39,7 +39,7 @@ export function saudeNaBarra(dir, agoraMs) {
       && agoraMs >= j.em && agoraMs - j.em <= LEITURA_VALE_MS) {
       fora = medidasNaFaixa(j, config);
     }
-    const barra = montarBarra(fora, lerModo(dir, agoraMs).leve === true);
+    const barra = montarBarra(fora, lerModo(dir, agoraMs).leve === true, textos?.saude);
     const depois = !velha ? NADA.depois : async () => {
       try {
         const ler = await import('./ler.js');

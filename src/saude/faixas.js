@@ -1,4 +1,5 @@
 import { ehObjeto } from '../base.js';
+import { textosDaBarra } from '../textos-barra.js';
 
 // As faixas da saúde, o segmento da barra e o atalho dos hooks (spec v0.5.5
 // §6.B e §6.C). Folha sem import nenhum: a statusline a carrega a cada
@@ -57,24 +58,24 @@ export function medidasNaFaixa(l, c) {
 // Vermelho antes de amarelo; no mesmo nível, a ordem de TIPOS.
 export const porGravidade = (fora) => TIPOS.filter((t) => fora[t]).sort((a, b) => fora[b].nivel - fora[a].nivel);
 
-function barraTipo(tipo, valor) {
+function barraTipo(tipo, valor, t) {
   switch (tipo) {
     case 'ram': return `PC: RAM ${valor}%`;
     case 'gpu':
     case 'cpu': return `PC: ${tipo.toUpperCase()} ${valor}°C`;
-    case 'disco': return `PC: disco ${gbInteiro(valor)} GB`;
-    case 'bateria': return `PC: bateria ${valor}%`;
+    case 'disco': return `PC: ${t.disco} ${gbInteiro(valor)} GB`;
+    case 'bateria': return `PC: ${t.bateria} ${valor}%`;
     default: return null;
   }
 }
 
 // "PC: RAM 94%", "PC: GPU 89°C, leve", "leve" ou null. Vírgula, não '·': o
 // ponto do meio é glifo da barra (util.GLIFOS_BARRA).
-export function montarBarra(fora, leve) {
+export function montarBarra(fora, leve, t = textosDaBarra('pt').saude) {
   const tipo = porGravidade(fora)[0];
   const partes = [];
-  if (tipo !== undefined) partes.push(barraTipo(tipo, fora[tipo].valor));
-  if (leve) partes.push('leve');
+  if (tipo !== undefined) partes.push(barraTipo(tipo, fora[tipo].valor, t));
+  if (leve) partes.push(t.leve);
   const barra = partes.join(', ');
   return barra === '' ? null : barra.slice(0, BARRA_MAX);
 }

@@ -27,7 +27,7 @@ export function estadoPainel(o) { g().desenhos++; return { texto: '5h 55% · sem
 export async function talvezAtualizar(o) { g().leituras.push(o); return { feito: false, motivo: 'recente' }; }
 export async function ultimoEvento() { await g().portao; const em = g().ems.length > 0 ? g().ems.shift() : g().em; return em === null ? null : { tipo: 'leitura', urgencia: 'calma', em }; }
 export async function estadoVersao() { return { nova: g().nova, instalada: '0.5.4' }; }
-export async function lerConfiguracao() { return { versao: g().versaoCfg, itens: [{ id: 'painel.animarLogo', valor: g().animarLogo }, { id: 'barra.ctx.amarelo', valor: 70 }] }; }
+export async function lerConfiguracao() { return { versao: g().versaoCfg, itens: [{ id: 'painel.animarLogo', valor: g().animarLogo }, { id: 'barra.ctx.amarelo', valor: 70 }, { id: 'geral.idioma', valor: 'sistema' }] }; }
 export async function gravarConfiguracao(m, o) { g().gravacoes.push([m, o]); return g().respostaGravar; }
 export async function voltarAoPadrao(ids, o) { g().gravacoes.push([ids, o]); return g().respostaGravar; }
 export async function desfazer(t) { g().desfeitos.push(t); return { ok: true }; }
@@ -382,7 +382,8 @@ test('janela: mensagem fora da lista ou com forma errada não grava; chave desco
     const painel = await abrir(m);
     const ruins = [
       { tipo: 'xyz' }, null, 'salvar',
-      { tipo: 'salvar', mudancas: { 'barra.ctx.amarelo': 'x' }, versao: 'ausente' },
+      { tipo: 'salvar', mudancas: { 'barra.ctx.amarelo': '1x' }, versao: 'ausente' },
+      { tipo: 'salvar', mudancas: { 'geral.idioma': '<b>pt</b>' }, versao: 'ausente' },
       { tipo: 'salvar', mudancas: { 'barra.ctx.amarelo': 60 }, versao: '../x' },
       { tipo: 'salvar', mudancas: { 'a b': 1 }, versao: 'ausente' },
     ];
@@ -413,6 +414,8 @@ test('janela: salvar válido grava com a versão, guarda o desfazer na extensão
     assert.equal(globalThis.hdk.desfeitos.length, 1);
     await painel.receber({ tipo: 'voltarPadrao', ids: ['barra.ctx.amarelo'], versao: 'ausente' });
     assert.deepEqual(globalThis.hdk.gravacoes.at(-1), [['barra.ctx.amarelo'], { versao: 'ausente' }]);
+    await painel.receber({ tipo: 'salvar', mudancas: { 'geral.idioma': 'en' }, versao: 'ausente' });
+    assert.deepEqual(globalThis.hdk.gravacoes.at(-1), [{ 'geral.idioma': 'en' }, { versao: 'ausente' }]);
   } finally {
     m.fim();
   }

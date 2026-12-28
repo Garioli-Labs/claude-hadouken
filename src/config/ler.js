@@ -36,7 +36,14 @@ const CHAVE_APERTO = Object.freeze({ 'guarda.teto7d': 'teto7d', 'guarda.fable.te
 
 function valido(item, v) {
   if (item.tipo === 'booleano') return typeof v === 'boolean';
+  if (item.tipo === 'opcao') return typeof v === 'string' && Object.hasOwn(item.opcoes, v);
   return Number.isInteger(v) && v >= item.min && v <= item.max;
+}
+
+function textoDoErro(item) {
+  if (item.tipo === 'booleano') return `${item.rotulo} precisa ser ligado ou desligado`;
+  if (item.tipo === 'opcao') return `${item.rotulo} precisa ser ${Object.keys(item.opcoes).join(', ')}`;
+  return `${item.rotulo} fora da faixa ${item.min}–${item.max}`;
 }
 
 const formatar = (item, v) => (item.tipo === 'booleano' ? (v ? 'ligado' : 'desligado') : String(v));
@@ -94,14 +101,14 @@ export function lerConfiguracao(dir) {
     const aperto = lerAperto(dir);
     const itens = ITENS.map((i) => ({
       id: i.id, grupo: i.grupo, rotulo: i.rotulo, unidade: i.unidade, tipo: i.tipo,
-      min: i.min ?? null, max: i.max ?? null, padrao: i.padrao, valor: valores[i.id], frouxo: i.frouxo ?? null,
+      min: i.min ?? null, max: i.max ?? null, opcoes: i.opcoes ?? null, padrao: i.padrao, valor: valores[i.id], frouxo: i.frouxo ?? null,
       aperto: Object.hasOwn(CHAVE_APERTO, i.id) && Number.isInteger(aperto[CHAVE_APERTO[i.id]]) ? aperto[CHAVE_APERTO[i.id]] : null,
     }));
     return { itens, versao: a.versao, avisos: [...a.avisos, ...avisos] };
   } catch {
     const itens = ITENS.map((i) => ({
       id: i.id, grupo: i.grupo, rotulo: i.rotulo, unidade: i.unidade, tipo: i.tipo,
-      min: i.min ?? null, max: i.max ?? null, padrao: i.padrao, valor: i.padrao, frouxo: i.frouxo ?? null, aperto: null,
+      min: i.min ?? null, max: i.max ?? null, opcoes: i.opcoes ?? null, padrao: i.padrao, valor: i.padrao, frouxo: i.frouxo ?? null, aperto: null,
     }));
     return { itens, versao: 'ilegivel', avisos: ['config.json ilegível: usando os padrões'] };
   }
@@ -135,7 +142,7 @@ export function validar(mudancas, lido) {
       }
       const v = mudancas[id];
       if (!valido(item, v)) {
-        erros.push({ id, texto: item.tipo === 'booleano' ? `${item.rotulo} precisa ser ligado ou desligado` : `${item.rotulo} fora da faixa ${item.min}–${item.max}` });
+        erros.push({ id, texto: textoDoErro(item) });
         continue;
       }
       novos[id] = v;
@@ -181,6 +188,7 @@ export function barraDaConfig(dir) {
       sessao: v['barra.mostrar.sessao'],
       versao: v['barra.mostrar.versao'],
     },
+    idioma: v['geral.idioma'],
     // Ilegível não é "desligado": a barra apagaria o resumo de quem ligou.
     resumoLocal: a.versao === 'ilegivel' ? undefined : v['alertas.resumoLocal'],
   };

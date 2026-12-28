@@ -8,7 +8,7 @@ Pedido do dono do produto (27/12/2026): um painel ao lado do código que explica
 - Nome, fonte e "quando não vale" saem sempre da lista auditada em `skills/praticas/`, nunca do modelo.
 - Custo em tokens igual ou menor que o do card de hoje, medido antes de publicar.
 
-Fora desta versão: histórico por projeto, marcas na linha do código no editor, outros idiomas.
+Fora desta versão: histórico por projeto, marcas na linha do código no editor, outros idiomas e a tradução da janela de configuração, dos avisos fora da barra e das respostas dos comandos (ficam para a 1.1.0).
 
 ## 1. Como a lição chega ao painel
 

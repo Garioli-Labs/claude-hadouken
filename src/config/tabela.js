@@ -29,6 +29,9 @@ const booleano = (id, caminho, grupo, rotulo, padrao, frouxo = null) => Object.f
   id, caminho: Object.freeze(caminho), grupo, rotulo, unidade: '', tipo: 'booleano', padrao, frouxo,
 });
 
+// opcoes: { valor gravado: nome que a tela mostra }.
+const opcao = (item) => Object.freeze({ ...item, unidade: '', tipo: 'opcao', frouxo: null });
+
 export const ITENS = Object.freeze([
   booleano('guarda.ligada', ['guarda', 'ligada'], 'guarda', 'Guarda ligada', PADRAO_GUARDA.ligada, 'desligar'),
   booleano('guarda.interromper', ['guarda', 'interromper'], 'guarda', 'Parar o trabalho por cota', PADRAO_GUARDA.interromper, 'desligar'),
@@ -68,6 +71,11 @@ export const ITENS = Object.freeze([
   booleano('qualidade.cardsCurtos', ['qualidade', 'cardsCurtos'], 'qualidade', 'Cards de uma linha só', false),
   booleano('qualidade.catraca', ['qualidade', 'catraca'], 'qualidade', 'Avisar quando o código piora', true),
   booleano('qualidade.modelos', ['qualidade', 'modelos'], 'qualidade', 'Avisar agente em modelo antigo', true),
+  // v1.0.0: o idioma da barra e do Hadouken Ensina; 'sistema' segue o do computador.
+  opcao({
+    id: 'geral.idioma', caminho: ['geral', 'idioma'], grupo: 'painel', rotulo: 'Idioma da barra e do Hadouken Ensina',
+    opcoes: Object.freeze({ sistema: 'o do sistema', pt: 'português', en: 'inglês' }), padrao: 'sistema',
+  }),
   booleano('painel.avisarVersaoNova', ['painel', 'avisarVersaoNova'], 'painel', 'Avisar versão nova', true),
   booleano('painel.animarLogo', ['painel', 'animarLogo'], 'painel', 'Animar o logo', true),
   booleano('aprendizado.ligado', ['aprendizado', 'ligado'], 'aprendizado', 'Aprendizado ligado', true),

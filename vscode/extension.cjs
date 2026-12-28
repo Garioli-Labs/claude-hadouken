@@ -107,6 +107,7 @@ const chamar = (m, nome) => Promise.resolve().then(() => (typeof m[nome] === 'fu
 // conferida; o resto é ignorado.
 const TIPOS_MENSAGEM = new Set(['pronto', 'salvar', 'voltarPadrao', 'desfazer', 'atualizarUso', 'atualizarHadouken', 'ligarAprendizado', 'desligarAprendizado', 'ligarLeve', 'desligarLeve', 'conta']);
 const CHAVE_CONFIG = /^[a-zA-Z0-9.]{1,60}$/;
+const VALOR_OPCAO = /^[a-z]{1,20}$/;
 const VERSAO_CONFIG = /^([0-9a-f]{16}|ausente)$/;
 const MAX_CHAVES = 40;
 const DESFAZER_MS = 15_000;
@@ -120,7 +121,7 @@ function mensagemValida(msg) {
     if (!objetoSimples(m) || typeof msg.versao !== 'string' || !VERSAO_CONFIG.test(msg.versao)) return null;
     const chaves = Object.keys(m);
     if (chaves.length === 0 || chaves.length > MAX_CHAVES) return null;
-    if (!chaves.every((k) => CHAVE_CONFIG.test(k) && (Number.isSafeInteger(m[k]) || typeof m[k] === 'boolean'))) return null;
+    if (!chaves.every((k) => CHAVE_CONFIG.test(k) && (Number.isSafeInteger(m[k]) || typeof m[k] === 'boolean' || (typeof m[k] === 'string' && VALOR_OPCAO.test(m[k]))))) return null;
     return { tipo: 'salvar', mudancas: Object.fromEntries(chaves.map((k) => [k, m[k]])), versao: msg.versao };
   }
   if (msg.tipo === 'voltarPadrao') {
