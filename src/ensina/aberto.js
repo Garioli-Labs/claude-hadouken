@@ -79,15 +79,25 @@ const tamanho = (arquivo) => {
   try { return fs.statSync(arquivo).size; } catch { return 0; }
 };
 
-// O que dizer ao Claude neste pedido, ou null. `semMemoria`: a conversa começou
-// agora ou foi resumida, e pode não ter mais o aviso. O entrypoint sdk-* são
-// conversas sem pessoa olhando.
-export function avisoAoClaude({ dir, entrada, agoraMs, semMemoria = false, env = process.env }) {
-  const { session_id: sessao, transcript_path: transcript, cwd } = entrada;
-  if (!fs.existsSync(pastaDe(dir)) || !idValido(sessao) || typeof transcript !== 'string' || typeof cwd !== 'string') return null;
-  if (String(env.CLAUDE_CODE_ENTRYPOINT ?? '').startsWith('sdk')) return null;
+// A conversa do gancho, ou null quando o aviso não é para ela. O entrypoint sdk-*
+// são conversas sem pessoa olhando.
+function conversaDoGancho({ session_id: sessao, transcript_path: transcript, cwd }, env) {
+  const inteira = idValido(sessao) && typeof transcript === 'string' && typeof cwd === 'string';
+  return inteira && !String(env.CLAUDE_CODE_ENTRYPOINT ?? '').startsWith('sdk') ? { sessao, transcript, cwd } : null;
+}
+
+function sessaoGuardada(dir, sessao) {
   const lido = lerJson(arqSessao(dir, sessao), LIDO_MAX_BYTES);
-  const antes = lido.ok && lido.valor?.v === 1 ? lido.valor : null;
+  return lido.ok && lido.valor?.v === 1 ? lido.valor : null;
+}
+
+// O que dizer ao Claude neste pedido, ou null. `semMemoria`: a conversa começou
+// agora ou foi resumida, e pode não ter mais o aviso.
+export function avisoAoClaude({ dir, entrada, agoraMs, semMemoria = false, env = process.env }) {
+  const conversa = fs.existsSync(pastaDe(dir)) ? conversaDoGancho(entrada, env) : null;
+  if (conversa === null) return null;
+  const { sessao, transcript, cwd } = conversa;
+  const antes = sessaoGuardada(dir, sessao);
   const sabia = antes?.avisada === true && !semMemoria;
   const aberto = abertoPara(dir, cwd, agoraMs);
   if (aberto === sabia) return null;

@@ -59,6 +59,18 @@ function versaoDoPlugin(lerJson) {
   return plugin.ok ? plugin.valor?.version : undefined;
 }
 
+// v0.9.3: desligado, só apaga o resumo que tiver ficado, e só se for do
+// hadouken. Configuração que não deu para ler (undefined) não mexe em nada.
+async function resumirNoPc({ dir, resumoLocal, estado, agoraMs, lerJson }) {
+  if (resumoLocal === true) {
+    (await import('./resumo-local.js')).atualizarResumo({ dir, estado, agoraMs });
+    return;
+  }
+  if (resumoLocal !== false) return;
+  const { valor } = lerJson(`${dir}/resumo.json`, 16 * 1024);
+  if (valor?.v === 1 && valor.limites && Array.isArray(valor.avisos)) apagar(`${dir}/resumo.json`);
+}
+
 async function principal() {
   const texto = await lerStdin(PRAZO_STDIN_MS);
   let entrada = {};
@@ -113,14 +125,8 @@ async function principal() {
     saude = (await import('./saude/barra.js')).saudeNaBarra(dirDados(), agoraMs, textos);
   } catch { /* sem o segmento */ }
   process.stdout.write(formatarBarra({ entrada, cor, idioma, guarda, versao, marca, faixas, partes, sessao: entrada.session_id, casa: homedir(), saude: saude.barra, agoraMs, largura: Number(process.env.COLUMNS) }));
-  // v0.9.3: desligado, só apaga o resumo que tiver ficado, e só se for do
-  // hadouken. Configuração que não deu para ler (undefined) não mexe em nada.
   const dir = dirDados();
-  if (dir !== null && resumoLocal === true) (await import('./resumo-local.js')).atualizarResumo({ dir, estado, agoraMs });
-  else if (dir !== null && resumoLocal === false) {
-    const { valor } = lerJson(`${dir}/resumo.json`, 16 * 1024);
-    if (valor?.v === 1 && valor.limites && Array.isArray(valor.avisos)) apagar(`${dir}/resumo.json`);
-  }
+  if (dir !== null) await resumirNoPc({ dir, resumoLocal, estado, agoraMs, lerJson });
   if (dir !== null && semIdiomaGuardado(dir)) guardarIdiomaDoSistema(dir);
   await saude.depois();
 }

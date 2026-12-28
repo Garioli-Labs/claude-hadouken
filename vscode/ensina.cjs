@@ -52,6 +52,36 @@ function localizar(texto, licao) {
   return melhor;
 }
 
+const opcoesDe = (ctx) => ({ enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(ctx.extensionUri, 'janela')] });
+const criarMarca = (ctx) => vscode.window.createTextEditorDecorationType({ gutterIconPath: vscode.Uri.joinPath(ctx.extensionUri, 'janela', 'bola.svg'), gutterIconSize: 'contain' });
+
+// A bola do Hadouken ao lado do trecho, nos editores à vista.
+function marcarEditores(marca, licoes) {
+  for (const editor of vscode.window.visibleTextEditors) {
+    const alvo = minusculo(editor.document.uri.fsPath);
+    const texto = editor.document.getText();
+    editor.setDecorations(marca, licoes.filter((l) => minusculo(l.caminho) === alvo).flatMap((l) => {
+      const linha = localizar(texto, l);
+      return linha === -1 ? [] : [{ range: new vscode.Range(linha, 0, linha, 0), hoverMessage: `Hadouken Ensina: ${l.nome}` }];
+    }));
+  }
+}
+
+// Abre o arquivo com o trecho selecionado; trecho que já mudou, na linha onde
+// nasceu. Falso quando não há arquivo destas pastas para abrir.
+async function abrirNoTrecho(licao, pastas) {
+  const arquivo = licao === undefined ? null : arquivoDaPasta(licao.caminho, pastas);
+  if (arquivo === null) return false;
+  const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(arquivo));
+  const achada = localizar(doc.getText(), licao);
+  const de = achada === -1 ? Math.min((licao.linha ?? 1) - 1, doc.lineCount - 1) : achada;
+  const ate = achada === -1 ? de : achada + licao.depois.split('\n').length - 1;
+  await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.One, selection: new vscode.Range(de, 0, ate, doc.lineAt(ate).text.length) });
+  return true;
+}
+
+const mensagemDe = (e) => (e === null ? { tipo: 'sem-plugin' } : { tipo: 'licoes', idioma: e.idioma, licoes: e.licoes, escondidas: e.escondidas });
+
 function criarEnsina({ ctx, carregar, montarHtml }) {
   const janela = `${process.pid}-${crypto.randomBytes(4).toString('hex')}`;
   let painel = null;
@@ -64,58 +94,36 @@ function criarEnsina({ ctx, carregar, montarHtml }) {
   const pastas = () => (vscode.workspace.workspaceFolders ?? []).map((p) => p.uri.fsPath);
   const postar = (msg) => { Promise.resolve(painel?.webview.postMessage(msg)).catch(() => {}); };
 
-  // A bola do Hadouken ao lado do trecho, nos editores à vista.
-  const marcar = () => {
-    if (marca === null) return;
-    for (const editor of vscode.window.visibleTextEditors) {
-      const alvo = minusculo(editor.document.uri.fsPath);
-      const texto = editor.document.getText();
-      editor.setDecorations(marca, licoes.filter((l) => minusculo(l.caminho) === alvo).flatMap((l) => {
-        const linha = localizar(texto, l);
-        return linha === -1 ? [] : [{ range: new vscode.Range(linha, 0, linha, 0), hoverMessage: `Hadouken Ensina: ${l.nome}` }];
-      }));
-    }
+  const marcar = () => { if (marca !== null) marcarEditores(marca, licoes); };
+
+  const mostrar = (e) => {
+    const msg = mensagemDe(e);
+    const texto = JSON.stringify(msg);
+    if (texto === enviado) return;
+    enviado = texto;
+    licoes = e?.licoes ?? [];
+    postar(msg);
+    marcar();
   };
 
-  const atualizar = async () => {
-    if (painel === null || lendo) return;
+  const ler = async () => {
+    const m = await carregar(false);
+    const visivel = painel?.visible === true;
+    const e = typeof m?.ensinaEstado === 'function' ? await m.ensinaEstado({ pastas: pastas(), janela, visivel }) : null;
+    if (painel === null) await m?.ensinaFechar?.(janela); // fechou durante a leitura, que regravou o aviso
+    else if (visivel) mostrar(e);
+  };
+
+  // Uma leitura por vez; a que falhar fica para o próximo tique.
+  const atualizar = () => {
+    if (painel === null || lendo) return undefined;
     lendo = true;
-    try {
-      const m = await carregar(false);
-      const visivel = painel?.visible === true;
-      const e = typeof m?.ensinaEstado === 'function' ? await m.ensinaEstado({ pastas: pastas(), janela, visivel }) : null;
-      if (painel === null) {
-        await m?.ensinaFechar?.(janela); // fechou durante a leitura, que regravou o aviso
-        return;
-      }
-      if (!visivel) return;
-      const msg = e === null ? { tipo: 'sem-plugin' } : { tipo: 'licoes', idioma: e.idioma, licoes: e.licoes, escondidas: e.escondidas };
-      const texto = JSON.stringify(msg);
-      if (texto === enviado) return;
-      enviado = texto;
-      licoes = e?.licoes ?? [];
-      postar(msg);
-      marcar();
-    } catch {
-      // o próximo tique tenta de novo
-    } finally {
-      lendo = false;
-    }
+    return ler().catch(() => {}).finally(() => { lendo = false; });
   };
 
   const mostrarCodigo = async (chave) => {
-    const licao = licoes.find((l) => l.chave === chave);
-    const arquivo = licao === undefined ? null : arquivoDaPasta(licao.caminho, pastas());
-    if (arquivo === null) {
-      postar({ tipo: 'sem-arquivo' });
-      return;
-    }
-    const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(arquivo));
-    const achada = localizar(doc.getText(), licao);
-    const de = achada === -1 ? Math.min((licao.linha ?? 1) - 1, doc.lineCount - 1) : achada;
-    const ate = achada === -1 ? de : achada + licao.depois.split('\n').length - 1;
-    await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.One, selection: new vscode.Range(de, 0, ate, doc.lineAt(ate).text.length) });
-    marcar();
+    if (await abrirNoTrecho(licoes.find((l) => l.chave === chave), pastas())) marcar();
+    else postar({ tipo: 'sem-arquivo' });
   };
 
   const receber = async (msg) => {
@@ -132,20 +140,21 @@ function criarEnsina({ ctx, carregar, montarHtml }) {
     }
   };
 
+  const desmontar = () => {
+    painel = null;
+    licoes = [];
+    clearInterval(relogio);
+    marca?.dispose();
+    marca = null;
+    carregar(false).then((m) => m?.ensinaFechar?.(janela)).catch(() => {});
+  };
+
   const montar = (novo) => {
     painel = novo;
     enviado = '';
-    novo.webview.options = opcoes().webview;
-    marca = vscode.window.createTextEditorDecorationType({ gutterIconPath: vscode.Uri.joinPath(ctx.extensionUri, 'janela', 'bola.svg'), gutterIconSize: 'contain' });
-    novo.onDidDispose(() => {
-      if (painel !== novo) return;
-      painel = null;
-      licoes = [];
-      clearInterval(relogio);
-      marca?.dispose();
-      marca = null;
-      carregar(false).then((m) => m?.ensinaFechar?.(janela)).catch(() => {});
-    });
+    novo.webview.options = opcoesDe(ctx);
+    marca = criarMarca(ctx);
+    novo.onDidDispose(() => { if (painel === novo) desmontar(); });
     novo.onDidChangeViewState(() => atualizar());
     novo.webview.onDidReceiveMessage(receber);
     novo.webview.html = montarHtml(novo, { html: 'ensina.html', css: 'ensina.css', js: 'ensina.js' });
@@ -154,11 +163,9 @@ function criarEnsina({ ctx, carregar, montarHtml }) {
     atualizar();
   };
 
-  const opcoes = () => ({ webview: { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(ctx.extensionUri, 'janela')] } });
-
   const abrir = () => {
     if (painel !== null) painel.reveal();
-    else montar(vscode.window.createWebviewPanel(TIPO, 'Hadouken Ensina', vscode.ViewColumn.Beside, opcoes().webview));
+    else montar(vscode.window.createWebviewPanel(TIPO, 'Hadouken Ensina', vscode.ViewColumn.Beside, opcoesDe(ctx)));
   };
 
   const guardar = (descartavel) => ctx.subscriptions.push(descartavel);
