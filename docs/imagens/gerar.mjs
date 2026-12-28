@@ -65,7 +65,7 @@ const CORES = {
   vermelho: '#F85149',
   destaque: '#79C0FF',
 };
-const ANSI = { 31: CORES.vermelho, 32: CORES.verde, 33: CORES.amarelo, '38;5;27': '#005FFF', '38;5;39': '#00AFFF' };
+const ANSI = { 31: CORES.vermelho, 32: CORES.verde, 33: CORES.amarelo, '38;5;27': '#005FFF', '38;5;39': '#00AFFF', '38;5;160': '#D70000', '38;5;195': '#D7FFFF', '38;5;216': '#FFAF87', '38;5;255': '#EEEEEE' };
 
 const escapar = (t) => t
   .replace(/&/g, '&amp;')
@@ -74,16 +74,43 @@ const escapar = (t) => t
   .replace(/"/g, '&quot;');
 const largura = (t) => [...t].length;
 
-// Uma linha colorida da barra (texto com ANSI) em segmentos { texto, cor }.
+// Uma linha colorida da barra (texto com ANSI) em segmentos { texto, cor, fundo }.
 function deAnsi(linha) {
   const segs = [];
   let cor = CORES.texto;
+  let fundo;
   for (const parte of linha.split(/(\x1b\[[\d;]+m)/)) {
     const m = /^\x1b\[([\d;]+)m$/.exec(parte);
-    if (m) cor = ANSI[m[1]] ?? CORES.texto;
-    else if (parte !== '') segs.push({ texto: parte, cor });
+    if (m) {
+      const [frente, atras] = m[1].split(';48;5;');
+      cor = ANSI[frente] ?? CORES.texto;
+      fundo = atras && ANSI[`38;5;${atras}`];
+    } else if (parte !== '') segs.push({ texto: parte, cor, fundo });
   }
   return segs;
+}
+
+const deBarra = (texto) => texto.split('\n').map(deAnsi);
+
+// A figura é feita de meios blocos: no SVG viram retângulos, para não sobrar vão
+// entre as duas linhas.
+const BLOCO = /^[▀▄█]$/u;
+function blocos(segs, topo) {
+  let coluna = 0;
+  let saida = '';
+  const meio = ALTURA_LINHA / 2;
+  const ponto = (x, y, cor) => `<rect x="${x.toFixed(1)}" y="${y}" width="${LARGURA_CHAR.toFixed(1)}" height="${meio}" fill="${cor}" shape-rendering="crispEdges"/>`;
+  for (const { texto, cor, fundo } of segs) {
+    if (BLOCO.test(texto)) {
+      const x = MARGEM_X + coluna * LARGURA_CHAR;
+      const cima = texto === '▄' ? fundo : cor;
+      const baixo = texto === '▀' ? fundo : cor;
+      if (cima) saida += ponto(x, topo, cima);
+      if (baixo) saida += ponto(x, topo + meio, baixo);
+    }
+    coluna += largura(texto);
+  }
+  return saida === '' ? '' : `    ${saida}\n`;
 }
 
 const simples = (texto, cor = CORES.texto, negrito = false) => [{ texto, cor, negrito }];
@@ -96,8 +123,8 @@ function janela({ titulo, descricao, linhas }) {
   const h = ALTURA_TITULO + MARGEM_Y * 2 + linhas.length * ALTURA_LINHA;
   const corpo = linhas.map((segs, i) => {
     const y = ALTURA_TITULO + MARGEM_Y + (i + 1) * ALTURA_LINHA - 6;
-    const spans = segs.map((s) => `<tspan fill="${s.cor}"${s.negrito ? ' font-weight="700"' : ''}>${escapar(s.texto)}</tspan>`).join('');
-    return `    <text x="${MARGEM_X}" y="${y}" xml:space="preserve">${spans}</text>`;
+    const spans = segs.map((s) => `<tspan fill="${s.cor}"${s.negrito ? ' font-weight="700"' : ''}>${escapar(BLOCO.test(s.texto) ? ' ' : s.texto)}</tspan>`).join('');
+    return `${blocos(segs, y + 6 - ALTURA_LINHA)}    <text x="${MARGEM_X}" y="${y}" xml:space="preserve">${spans}</text>`;
   }).join('\n');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${escapar(descricao)}">
   <title>${escapar(descricao)}</title>
@@ -134,8 +161,8 @@ const barra = (entrada) => formatarBarra({ entrada, cor: true, agoraMs: AGORA_MS
 const calma = barra(sessao);
 gravar('barra-calma.svg', janela({
   titulo: 'barra de status do Claude Code',
-  descricao: 'Barra de status do claude-hadouken: projeto loja; Opus 5.5·high; 126 mil tokens de contexto restantes, e cache 92%, os dois em verde.',
-  linhas: [deAnsi(calma)],
+  descricao: 'Barra de status do claude-hadouken, em duas linhas: Opus 5.5 · Effort: high e projeto loja; embaixo, 126 mil tokens de contexto restantes, e Cache 92%, os dois em verde.',
+  linhas: deBarra(calma),
 }));
 
 // v0.7.0: com a caixa "id da sessão" marcada (desligada por padrão), o
@@ -144,14 +171,14 @@ const comSessao = formatarBarra({
   entrada: sessao,
   cor: true,
   agoraMs: AGORA_MS,
-  versao: '0.9.9',
+  versao: '0.9.10',
   sessao: '3f2a9c1e-7b4d-4e21-9a0c-5d6e7f8a9b01',
   partes: { modelo: true, ctx: true, cache: true, sessao: true, versao: true },
 });
 gravar('barra-sessao.svg', janela({
   titulo: 'barra de status com o id da sessão',
-  descricao: 'Barra de status do hadouken com as caixas "id da sessão" e "versão" marcadas: HADOUKEN 0.9.9; projeto loja; Opus 5.5·high; 126 mil tokens de contexto restantes; cache 92%; e, no fim, o id inteiro da sessão, sem rótulo.',
-  linhas: [deAnsi(comSessao)],
+  descricao: 'Barra de status do hadouken com as caixas "id da sessão" e "versão" marcadas, com as mãos do Ryu soltando a bola de energia à esquerda: HADOUKEN 0.9.10; Opus 5.5 · Effort: high; projeto loja; embaixo, 126 mil tokens de contexto restantes; Cache 92%; e, no fim, o id inteiro da sessão, sem rótulo.',
+  linhas: deBarra(comSessao),
 }));
 
 const comCache = (c, ctx = {}) => barra({ ...sessao, context_window: { ...sessao.context_window, ...ctx }, prompt_cache: { ...sessao.prompt_cache, ...c } });
@@ -159,18 +186,18 @@ const estados = [
   ['# de 30% a 16% livre: contexto acabando (amarelo)', comCache({}, { used_percentage: 76, total_input_tokens: 152_000 })],
   ['# 15% livre ou menos: o resumo automático está perto (vermelho)', comCache({}, { used_percentage: 88, total_input_tokens: 176_000 })],
   ['# cache perto de vencer (amarelo)', comCache({ expires_at: AGORA_MS / 1000 + 480 })],
-  ['# cache vencido: a próxima mensagem grava tudo de novo (amarelo)', comCache({ expires_at: AGORA_MS / 1000 - 60 })],
+  ['# Cache vencido: a próxima mensagem grava tudo de novo (amarelo)', comCache({ expires_at: AGORA_MS / 1000 - 60 })],
   ['# cache perdido no meio da sessão: acerto baixo (vermelho)', comCache({ hit_ratio: 0.31, misses: 2 })],
   ['# sessão nova, antes da primeira resposta: ainda sem dado', barra({ workspace: sessao.workspace, model: { display_name: 'Opus 5.5' }, effort: 'high' })],
 ];
 const linhasEstados = [];
 for (const [i, [nota, linha]] of estados.entries()) {
   if (i > 0) linhasEstados.push([]);
-  linhasEstados.push(comentario(nota), deAnsi(linha));
+  linhasEstados.push(comentario(nota), ...deBarra(linha));
 }
 gravar('barra-estados.svg', janela({
   titulo: 'a mesma barra em outras situações',
-  descricao: 'Seis estados da barra: ctx restam 48k em amarelo; ctx restam 24k em vermelho; cache 92%, vence em 8 min, em amarelo, perto de vencer; cache vencido, regrava 74k, em amarelo; cache 31% em vermelho, depois de perder o cache; e uma sessão sem dado ainda, só com o modelo.',
+  descricao: 'Seis estados da barra: Context 48k em amarelo; Context 24k em vermelho; Cache 92%, expires in 8 min, em amarelo, perto de vencer; Cache expired, rewrites 74k, em amarelo; Cache 31% em vermelho, depois de perder o cache; e uma sessão sem dado ainda, só com o modelo e o projeto.',
   linhas: linhasEstados,
 }));
 

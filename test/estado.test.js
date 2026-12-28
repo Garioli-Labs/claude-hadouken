@@ -810,13 +810,13 @@ test('effort: estado.json e a barra aceitam e recusam os mesmos valores', () => 
   for (const e of EFFORTS_VALIDOS) {
     for (const forma of [e, { level: e }]) {
       assert.equal(atualizarEstado(entrada({ effort: forma }), agora).estado.sessoes.s1.effort, e);
-      assert.ok(barra(forma).startsWith(`Opus 5.5·${e} `), barra(forma));
+      assert.ok(barra(forma).startsWith(`Opus 5.5 · Effort: ${e}\n`), barra(forma));
     }
   }
   for (const e of ['HIGH', 'ultra', { level: "'; rm -rf ~" }, '', 42, null]) {
     assert.equal(atualizarEstado(entrada({ effort: e }), agora).estado.sessoes.s1.effort, null);
-    assert.ok(barra(e).startsWith('Opus 5.5 '), barra(e));
-    assert.ok(!barra(e).startsWith('Opus 5.5·'));
+    assert.ok(barra(e).startsWith('Opus 5.5\n'), barra(e));
+    assert.ok(!barra(e).includes('Effort'));
   }
 });
 

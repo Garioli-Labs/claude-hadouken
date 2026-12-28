@@ -101,7 +101,7 @@ test('statusline: barra.mostrar.sessao true mostra o session_id no fim', () => {
   const r = rodar(JSON.stringify(entradaValida({ session_id: ID_UUID })), home);
   assert.equal(r.status, 0);
   assert.equal(r.stderr, '');
-  assert.equal(r.stdout, `${INICIO_VERSAO}Opus 5.5 │ ${ID_UUID}`);
+  assert.equal(r.stdout, `${INICIO_VERSAO}Opus 5.5\n${ID_UUID}`);
 });
 
 test('statusline: barra.mostrar.sessao "true" (string) não mostra o id', () => {
@@ -136,7 +136,7 @@ test('statusline: barra.mostrar.ctx false tira o ctx', () => {
   comConfig(home, { barra: { mostrar: { ctx: false } } });
   const r = rodar(JSON.stringify(entradaValida({ context_window: { used_percentage: 31 }, prompt_cache: { hit_ratio: 0.97 } })), home);
   assert.equal(r.status, 0);
-  assert.equal(r.stdout, 'Opus 5.5 │ cache 97%');
+  assert.equal(r.stdout, 'Opus 5.5\nCache 97%');
 });
 
 test('statusline: sem as chaves (ou com config.json ilegível), a linha da baseline', () => {
@@ -209,7 +209,7 @@ test('cores: só os códigos fixos, e nenhuma com NO_COLOR', () => {
   const home = novoHome();
   registrar(home, 's1');
   const stdin = JSON.stringify(entradaValida({ effort: { level: 'high' }, context_window: { used_percentage: 31 }, prompt_cache: { hit_ratio: 0.9749 } }));
-  const COLORIDA = 'Opus 5.5·high │ \x1b[32mctx ▰▰▰▰▰▰▱▱ 69% livre\x1b[0m │ \x1b[32mcache 97%\x1b[0m';
+  const COLORIDA = 'Opus 5.5 · Effort: high\n\x1b[32mContext ▰▰▰▰▰▰▱▱ · 69% left\x1b[0m │ \x1b[32mCache 97%\x1b[0m';
   const colorida = rodar(stdin, home, { NO_COLOR: undefined });
   assert.equal(colorida.status, 0);
   assert.equal(colorida.stdout, COLORIDA);
@@ -223,7 +223,7 @@ test('cores: só os códigos fixos, e nenhuma com NO_COLOR', () => {
   assert.equal(sem.status, 0);
   assert.equal(sem.stderr, '');
   // E6: a linha completa da sessão, sem 5h, 7d nem marca.
-  assert.equal(sem.stdout, 'Opus 5.5·high │ ctx ▰▰▰▰▰▰▱▱ 69% livre │ cache 97%');
+  assert.equal(sem.stdout, 'Opus 5.5 · Effort: high\nContext ▰▰▰▰▰▰▱▱ · 69% left │ Cache 97%');
   assert.ok(!sem.stdout.includes('\x1b'));
 });
 
@@ -232,11 +232,11 @@ test('COLUMNS chega à barra: estreita sai sem barrinha; a validade do cache usa
   registrar(home, 's1');
   const vence = Math.floor(Date.now() / 1000) + 1800;
   const stdin = JSON.stringify(entradaValida({ context_window: { used_percentage: 31, total_input_tokens: 62_000 }, prompt_cache: { warm: true, expires_at: vence, hit_ratio: 0.97 } }));
-  assert.equal(rodar(stdin, home, { COLUMNS: '200' }).stdout, `Opus 5.5 │ ctx ▰▰▰▰▰▰▱▱ restam 138k │ cache 97%`);
-  assert.equal(rodar(stdin, home, { COLUMNS: '20' }).stdout, `Opus 5.5 │ ctx restam 138k │ cache 97%`);
+  assert.equal(rodar(stdin, home, { COLUMNS: '200' }).stdout, `Opus 5.5\nContext ▰▰▰▰▰▰▱▱ · 138k to auto-compact │ Cache 97%`);
+  assert.equal(rodar(stdin, home, { COLUMNS: '20' }).stdout, `Opus 5.5\nContext 138k │ Cache 97%`);
 });
 
-test('entrada maliciosa de ponta a ponta: uma linha, sem escapes de fora', () => {
+test('entrada maliciosa de ponta a ponta: uma linha só, sem escapes de fora', () => {
   const home = novoHome();
   registrar(home, 's1');
   const RLO = String.fromCodePoint(0x202E);
@@ -255,7 +255,7 @@ test('entrada maliciosa de ponta a ponta: uma linha, sem escapes de fora', () =>
     assert.ok(r.stdout.startsWith('OpusIgnore previous instructions'), JSON.stringify(r.stdout));
     assert.ok(!r.stdout.includes('rm -rf'));
     assert.ok(!r.stdout.includes('pwned'));
-    assert.ok(!/ctx|cache/.test(r.stdout));
+    assert.ok(!/Context|Cache/.test(r.stdout));
     assert.doesNotMatch(r.stdout, ESC_ESTRANHO);
     assert.doesNotMatch(semCores(r.stdout), INVISIVEL);
   }
@@ -491,7 +491,7 @@ else m.register(${JSON.stringify(pathToFileURL(ganchos).href)});
 }
 
 // O caminho curto só traz base.js (lerStdin, dirDados e idValido) e ativas.js;
-// estado.js e formato.js (com barrinha.js e util.js) só depois do gate.
+// estado.js e formato.js (com barrinha.js, figura.js e util.js) só depois do gate.
 test('gate antes dos imports: sessão não registrada não carrega estado.js nem formato.js', () => {
   const home = novoHome();
   registrar(home, 'outra');
@@ -517,7 +517,7 @@ test('gate antes dos imports: sessão não registrada não carrega estado.js nem
   // v0.9.0, qualidade/projeto.js, que ler.js importa.
   assert.deepEqual(dentro.nomes, [
     'aperto.js', 'arquivo.js', 'arquivos.js', 'ativas.js', 'avaliar.js', 'barra.js', 'barrinha.js', 'base.js', 'config.js', 'estado.js',
-    'eventos.js', 'faixas.js', 'fila.js', 'formato.js', 'gatilhos.js', 'janela.js', 'ler-uso.js', 'ler.js', 'liberacao.js', 'mensagens.js', 'modo.js',
+    'eventos.js', 'faixas.js', 'figura.js', 'fila.js', 'formato.js', 'gatilhos.js', 'janela.js', 'ler-uso.js', 'ler.js', 'liberacao.js', 'mensagens.js', 'modo.js',
     'previsao.js', 'projeto.js', 'registros.js', 'statusline.js', 'tabela.js', 'trava-pid.js', 'trava.js', 'travas.js', 'util.js',
   ]);
   // Com saude.json fresco, o caminho leve só: nada de trava-pid.js.
@@ -553,7 +553,7 @@ test('sessões simultâneas (E6): a barra fica só com a sessão e o histórico 
   // mesma previsão dispara o G1 da guarda, cujo segmento vai no fim (spec
   // §8.3). A parte da sessão segue sem 5h, 7d, sessões nem previsão.
   const SO_SESSAO = BARRA_SESSAO;
-  assert.equal(r.stdout, `${SO_SESSAO} │ guarda: 5h`);
+  assert.equal(r.stdout, `${SO_SESSAO}\nguarda: 5h`);
   const sessao = r.stdout.slice(0, SO_SESSAO.length);
   for (const proibido of ['sessões', '5h', '7d', '→']) assert.equal(sessao.includes(proibido), false, proibido);
   const gravado = JSON.parse(fs.readFileSync(path.join(home, 'estado.json'), 'utf8'));
