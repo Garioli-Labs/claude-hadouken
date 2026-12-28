@@ -71,6 +71,27 @@ const MENSAGEM_MOTIVO = Object.freeze({
   'erro-interno': () => T('Erro interno do instalador.'),
 });
 
+// O que a skill pergunta antes de gravar, pronto e no idioma da pessoa (v1.0.2).
+// `faz` é um rótulo fixo: é por ele, e não pelo texto, que a skill escolhe o comando.
+const PERGUNTA = Object.freeze({
+  instalar: (arquivo) => T`Gravar a barra do hadouken em ${arquivo}? Só a chave statusLine muda, com backup. A barra aparece nas sessões abertas depois da instalação do plugin, inclusive nas que já estão abertas. As sessões abertas antes da instalação do plugin passam a rodar o novo comando na hora, mas não ganham a barra (nelas ela fica vazia até serem reabertas). Com a barra configurada, o Claude Code pode deixar de mostrar as dicas de teclado do rodapé. Se você usa CLAUDE_CONFIG_DIR e esse caminho não está na sua pasta de configuração, responda não: o Claude Code pode tirar essa variável do ambiente dos comandos que roda pelo Bash.`,
+  conflito: (arquivo) => T`As sessões abertas antes da instalação do plugin ficarão sem barra até serem reabertas; as demais passam a mostrar a do hadouken; a barra atual será substituída (há backup). Trocar a barra atual de ${arquivo} pela do hadouken? Se você usa CLAUDE_CONFIG_DIR e esse caminho não está na sua pasta de configuração, responda não: o Claude Code pode tirar essa variável do ambiente dos comandos que roda pelo Bash.`,
+  atualizar: (arquivo) => T`A barra do hadouken já está em ${arquivo}, sem atualização periódica. Acrescentar refreshInterval 60, para ela se redesenhar a cada minuto também com a sessão parada? Custo: um processo Node por minuto em cada terminal aberto (cerca de 135 ms cada). Só a chave statusLine muda, com backup.`,
+});
+const OPCOES = Object.freeze({
+  instalar: () => [{ rotulo: T('Sim, gravar'), faz: 'gravar' }, { rotulo: T('Não gravar'), faz: 'nada' }],
+  conflito: () => [{ rotulo: T('Manter a barra atual (recomendado)'), faz: 'nada' }, { rotulo: T('Substituir a barra atual'), faz: 'substituir' }],
+  atualizar: () => [{ rotulo: T('Sim, atualizar'), faz: 'gravar' }, { rotulo: T('Não atualizar'), faz: 'nada' }],
+});
+// Com HADOUKEN_HOME, a barra gravada aponta para essa pasta em todo projeto: a pergunta começa por aí.
+const avisoDaPasta = () => (origemDados() === 'HADOUKEN_HOME'
+  ? `${T`A barra vai apontar para ${dirDados()} porque a variável de ambiente HADOUKEN_HOME está definida nesta sessão; isso fica gravado e vale para todos os projetos, mesmo depois que a variável sair do ambiente. Se não foi você quem definiu HADOUKEN_HOME, responda não.`} ` : '');
+
+function perguntaDe(acao, arquivo) {
+  if (!Object.hasOwn(PERGUNTA, acao)) return {};
+  return { pergunta: `${avisoDaPasta()}${PERGUNTA[acao](arquivo)}`, opcoes: OPCOES[acao]() };
+}
+
 // A saída passa por jsonSeguro (util.js), a mesma regra do `consumo --json`:
 // tudo o que o JSON.stringify deixa cru e um terminal ou o modelo leriam
 // diferente (C1 e DEL, formato invisível, uso privado, não atribuídos,
@@ -121,7 +142,13 @@ function falhaSaida(motivo, arquivo = null, codigo = null, remover = false) {
     // de onde vem, como nas saídas ok, e a skill avisa quando vem de
     // HADOUKEN_HOME (M-A).
     const p = statusLineProposta();
-    if (p.ok) Object.assign(saida, pasta(), { manual: { statusLine: p.valor } });
+    if (p.ok) {
+      Object.assign(saida, pasta());
+      if (saida.origemPastaDados === 'HADOUKEN_HOME') {
+        saida.avisoManual = T`A chave manual aponta para ${dirDados()} porque a variável de ambiente HADOUKEN_HOME está definida nesta sessão; se você a acrescentar, isso fica gravado e vale para todos os projetos, mesmo depois que a variável sair do ambiente. Se não foi você quem definiu HADOUKEN_HOME, não a acrescente.`;
+      }
+      saida.manual = { statusLine: p.valor };
+    }
   } else if (m === 'caminho-inseguro' && !inseguroRemover) {
     // Com o marcador no lugar da pasta: o caminho recusado nunca entra no
     // manual. O `arquivo` (qual settings.json editar) fica, e pode levar a
@@ -149,7 +176,7 @@ function executar(args) {
   if (aplicar) return saidaDe(aplicarStatusline({ arquivo, substituir, agoraMs: Date.now() }), arquivo);
   const r = consultarStatusline({ arquivo });
   if (!r.ok) return falhaSaida(r.motivo, arquivo, r.codigo);
-  return { ok: true, acao: r.acao, arquivo, ...pasta(), atual: exibivel(r.atual), proposto: r.proposto, aviso: AVISO };
+  return { ok: true, acao: r.acao, arquivo, ...pasta(), atual: exibivel(r.atual), proposto: r.proposto, aviso: AVISO, ...perguntaDe(r.acao, arquivo) };
 }
 
 // Um ouvinte só, nunca acumulado: um EPIPE (quem lê fechou o pipe) vira

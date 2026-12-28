@@ -2,7 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { MARCA_CI, WORKFLOW, embutir } from './embutir.js';
+import { REGRA } from './aviso.js';
 import { lerCabeca } from './cabeca.js';
+import { ANONIMA, REGRAS } from './comparar.js';
 import { abrirGit } from './git.js';
 import { resolverExecutavel } from '../executavel.js';
 import { textos } from '../idioma-textos.js';
@@ -13,17 +15,34 @@ import { sanear } from '../util.js';
 // workflow que a pessoa editou (sem a marca) fica como está.
 const PRAZO_MS = 60_000;
 const T = textos('saude');
-// O medidor vai para a CI e fala português; a sessão traduz as linhas fixas dele.
+// O medidor vai para a CI e fala português; a sessão traduz as linhas dele.
+const porNome = new Map(Object.entries(REGRAS).map(([regra, { nome }]) => [nome, REGRA[regra]]));
+const NOMES = [...porNome.keys()].join('|');
+const medidaDe = (nome) => porNome.get(nome)().medida;
+const consertoDe = (nome) => porNome.get(nome)().conserto;
+const mudanca = (trecho) => trecho.replace(new RegExp(`^(${NOMES}) `, 'u'), (_, nome) => `${medidaDe(nome)} `);
 const DO_MEDIDOR = [
   [/^Base gravada: (\d+) arquivos medidos\.$/u, (n) => T`Base gravada: ${n} arquivos medidos.`],
   [/^Não piorou nestas medidas\.$/u, () => T('Não piorou nestas medidas.')],
   [/^O código piorou:$/u, () => T('O código piorou:')],
+  [/^- e mais (\d+)$/u, (n) => T`- e mais ${n}`],
+  [new RegExp(`^- (.*): (${NOMES}) acima do limite (\\d+) → (\\d+)(?: \\((.*), linha (\\d+): (\\d+)\\))?\\. Conserto: `, 'u'), (arquivo, nome, antes, agora, funcao, linha, valor) => (funcao === undefined
+    ? T`- ${arquivo}: ${medidaDe(nome)} acima do limite ${antes} → ${agora}. Conserto: ${consertoDe(nome)}.`
+    : T`- ${arquivo}: ${medidaDe(nome)} acima do limite ${antes} → ${agora} (${funcao === ANONIMA ? T('(anônima)') : funcao}, linha ${linha}: ${valor}). Conserto: ${consertoDe(nome)}.`)],
+  [new RegExp(`^- (${REGRAS.repeticao.nome}): (\\d+) → (\\d+)(?:, o maior em (.*:\\d+) e (.*:\\d+))?\\. Conserto: `, 'u'), (nome, antes, agora, a, b) => (a === undefined
+    ? T`- ${medidaDe(nome)}: ${antes} → ${agora}. Conserto: ${consertoDe(nome)}.`
+    : T`- ${medidaDe(nome)}: ${antes} → ${agora}, o maior em ${a} e ${b}. Conserto: ${consertoDe(nome)}.`)],
+  [new RegExp(`^- (.*): (${REGRAS.ciclos.nome})\\. Conserto: `, 'u'), (ciclo, nome) => T`- ${ciclo}: ${medidaDe(nome)}. Conserto: ${consertoDe(nome)}.`],
+  [/^Aviso: o projeto tinha (\d+) testes e agora tem (\d+)\.$/u, (antes, agora) => T`Aviso: o projeto tinha ${antes} testes e agora tem ${agora}.`],
+  [/^Melhorou: (.*)\. Para prender a melhora: /u, (itens) => T`Melhorou: ${itens.split('; ').map(mudanca).join('; ')}. Para prender a melhora: node .catraca/medir.mjs --gravar`],
+  [/^Sem \.catraca\/base\.json válido\. /u, () => T('Sem .catraca/base.json válido. Rode: node .catraca/medir.mjs --gravar')],
+  [/^Não achei o git, /u, () => T('Não achei o git, ou esta pasta não é um repositório git.')],
   [/^Para aceitar a piora de propósito: /u, () => T('Para aceitar a piora de propósito: node .catraca/medir.mjs --gravar, e explique no PR.')],
 ];
 function naTela(linha) {
   for (const [forma, dizer] of DO_MEDIDOR) {
     const m = forma.exec(linha);
-    if (m !== null) return dizer(m[1]);
+    if (m !== null) return dizer(...m.slice(1));
   }
   return linha;
 }
@@ -73,7 +92,7 @@ export function instalarCi(cwd) {
   if (!doUsuario) gravar(topo, alvos[2], WORKFLOW);
   const r = rodarMedidor(topo, tinhaBase ? [] : ['--gravar', '--do-commit']);
   if (r === null || r.error || (r.status !== 0 && !tinhaBase)) return T('hadouken: os arquivos foram gravados, mas a primeira medida falhou. Rode no terminal: node .catraca/medir.mjs --gravar');
-  const medida = (r.stdout ?? '').split('\n').map((l) => naTela(sanear(l, 300))).filter(Boolean).slice(0, 12);
+  const medida = (r.stdout ?? '').split('\n').map((l) => sanear(naTela(l), 300)).filter(Boolean).slice(0, 12);
   const feito = tinhaBase ? T('hadouken: catraca do PR atualizada.') : T('hadouken: catraca do PR pronta.');
   return [
     doUsuario ? `${feito} ${T('O workflow foi editado por você e ficou como estava.')}` : feito,

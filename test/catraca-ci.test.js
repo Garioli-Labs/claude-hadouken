@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { esquecerIdioma } from '../src/idioma-textos.js';
 import { MARCA_CI, WORKFLOW, embutir } from '../src/catraca/embutir.js';
 import { instalarCi } from '../src/catraca/instalar-ci.js';
 import { lerBase, medirProjeto } from '../src/catraca/ci.js';
@@ -249,4 +250,38 @@ test('o comando só vale digitado', () => {
   const r = spawnSync(process.execPath, [path.join(REPO, 'src/hooks/catraca-ci.js')], { input: JSON.stringify({ hook_event_name: 'UserPromptExpansion', command_name: 'hadouken:catraca-ci', cwd: p.topo }), encoding: 'utf8', env: { ...process.env, HADOUKEN_HOME: home, CLAUDE_CODE_ENTRYPOINT: 'sdk-cli' } });
   assert.match(JSON.parse(r.stdout).reason, /só vale digitado/);
   assert.ok(!fs.existsSync(path.join(p.topo, '.catraca')));
+});
+
+test('rodar de novo, em inglês: cada linha do medidor sai traduzida', (t) => {
+  const antes = process.env.HADOUKEN_IDIOMA;
+  t.after(() => { if (antes === undefined) delete process.env.HADOUKEN_IDIOMA; else process.env.HADOUKEN_IDIOMA = antes; esquecerIdioma(); });
+  process.env.HADOUKEN_IDIOMA = 'en';
+  esquecerIdioma();
+  const meio = (topo) => instalarCi(topo).split('\n').slice(1, -3);
+  const p = projeto({ 'src/a.js': ifs(30), 'src/x/m.js': 'export const m = 1;\n', 'src/y/n.js': 'export const n = 1;\n', 'test/a.test.js': "test('a', () => { assert.ok(1); });\ntest('b', () => { assert.ok(1); });\n" });
+  instalarCi(p.topo);
+  p.por({ 'src/a.js': ifs(60), 'src/x/m.js': "import { n } from '../y/n.js';\nexport const m = () => n;\n", 'src/y/n.js': "import { m } from '../x/m.js';\nexport const n = () => m;\n", 'test/a.test.js': "test.skip('a', () => { assert.ok(1); });\ntest('b', () => { f(); });\n" });
+  assert.deepEqual(meio(p.topo).sort(), [
+    '- src/a.js: complexity over the limit 11 → 41 (f, line 1: 61). Fix: Extract Function or Decompose Conditional.',
+    '- src/a.js: reading effort over the limit 10 → 40 (f, line 1: 60). Fix: Extract Function or Guard Clauses.',
+    '- src/x/m.js  src/y/n.js: dependency cycle. Fix: Move the shared part to a module that both use.',
+    '- test/a.test.js: skipped tests over the limit 0 → 1. Fix: Turn the test back on, or delete it and say why.',
+    '- test/a.test.js: tests without assertions over the limit 0 → 1. Fix: Write the assertion that would fail without the change.',
+    'The code got worse:',
+    'To accept it on purpose: node .catraca/medir.mjs --gravar, and explain it in the PR.',
+  ].sort());
+  p.por({ 'src/a.js': ifs(1), 'src/x/m.js': 'export const m = 1;\n', 'test/a.test.js': "test('a', () => { assert.ok(1); });\n" });
+  assert.deepEqual(meio(p.topo), [
+    'Nothing got worse on these measures.',
+    'Note: the project had 2 tests and now has 1.',
+    'Improved: complexity 11 → 0; reading effort 10 → 0. To lock the improvement in: node .catraca/medir.mjs --gravar',
+  ]);
+  fs.writeFileSync(path.join(p.topo, '.catraca/base.json'), '{');
+  assert.deepEqual(meio(p.topo), ['No valid .catraca/base.json. Run: node .catraca/medir.mjs --gravar']);
+
+  const blocos = (n2, v = 'q') => Array.from({ length: n2 }, (_, i) => `export const ${v}${i} = (z) => { const k = z + ${i}; return k * ${i} - z; };`).join('\n');
+  const r = projeto({ 'src/c.js': blocos(40), 'src/d.js': 'export const d = 1;\n' });
+  instalarCi(r.topo);
+  r.por({ 'src/d.js': blocos(40) });
+  assert.equal(meio(r.topo)[1], '- duplicated lines: 0 → 40, the largest in src/c.js:1 and src/d.js:1. Fix: Extract Function, if it is the same knowledge.');
 });

@@ -244,6 +244,15 @@ test('vscode/package.json: o manifesto do plano, sem dependências', () => {
     'comando.abrirJanela': 'Claude Hadouken: abrir a janela',
     'comando.abrirEnsina': 'Hadouken Ensina',
     'comando.conta': 'Claude Hadouken: conta desta janela',
+    'icone.0': 'hadouken: parado',
+    'icone.1': 'hadouken: carga',
+    'icone.2': 'hadouken: disparo',
+    'icone.3': 'hadouken: bola saindo',
+    'icone.4': 'hadouken: bola longe',
+    'icone.seg.cheio': 'hadouken: segmento cheio',
+    'icone.seg.meio': 'hadouken: segmento pela metade',
+    'icone.seg.vazio': 'hadouken: segmento vazio',
+    'icone.seta': 'hadouken: seta',
   });
 });
 

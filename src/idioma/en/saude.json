@@ -220,5 +220,15 @@
   "Semana": "Week",
   "hadouken: {0} estava corrompido; foi posto de lado (cópia .corrompido-<data> na pasta de dados) e o padrão seguro vale no lugar. /hadouken:saude mostra os detalhes.": "hadouken: {0} was corrupted; it was set aside (.corrompido-<date> copy in the data folder) and the safe default applies instead. /hadouken:saude shows the details.",
   "hadouken: {0} estavam corrompidos; foram postos de lado (cópia .corrompido-<data> na pasta de dados) e o padrão seguro vale no lugar. /hadouken:saude mostra os detalhes.": "hadouken: {0} were corrupted; they were set aside (.corrompido-<date> copies in the data folder) and the safe defaults apply instead. /hadouken:saude shows the details.",
-  "hadouken: config.json estava corrompido: a configuração voltou ao padrão (guarda e proteções ligadas). O arquivo antigo ficou na pasta de dados como config.json.corrompido-<data>, se quiser recuperar algum ajuste.": "hadouken: config.json was corrupted: settings are back to default (guard and protections on). The old file is in the data folder as config.json.corrompido-<date>, if you want to recover a setting."
+  "hadouken: config.json estava corrompido: a configuração voltou ao padrão (guarda e proteções ligadas). O arquivo antigo ficou na pasta de dados como config.json.corrompido-<data>, se quiser recuperar algum ajuste.": "hadouken: config.json was corrupted: settings are back to default (guard and protections on). The old file is in the data folder as config.json.corrompido-<date>, if you want to recover a setting.",
+  "- e mais {0}": "- and {0} more",
+  "- {0}: {1} acima do limite {2} → {3}. Conserto: {4}.": "- {0}: {1} over the limit {2} → {3}. Fix: {4}.",
+  "- {0}: {1} acima do limite {2} → {3} ({4}, linha {5}: {6}). Conserto: {7}.": "- {0}: {1} over the limit {2} → {3} ({4}, line {5}: {6}). Fix: {7}.",
+  "- {0}: {1} → {2}. Conserto: {3}.": "- {0}: {1} → {2}. Fix: {3}.",
+  "- {0}: {1} → {2}, o maior em {3} e {4}. Conserto: {5}.": "- {0}: {1} → {2}, the largest in {3} and {4}. Fix: {5}.",
+  "- {0}: {1}. Conserto: {2}.": "- {0}: {1}. Fix: {2}.",
+  "Aviso: o projeto tinha {0} testes e agora tem {1}.": "Note: the project had {0} tests and now has {1}.",
+  "Melhorou: {0}. Para prender a melhora: node .catraca/medir.mjs --gravar": "Improved: {0}. To lock the improvement in: node .catraca/medir.mjs --gravar",
+  "Sem .catraca/base.json válido. Rode: node .catraca/medir.mjs --gravar": "No valid .catraca/base.json. Run: node .catraca/medir.mjs --gravar",
+  "Não achei o git, ou esta pasta não é um repositório git.": "Git was not found, or this folder is not a git repository."
 }

@@ -218,6 +218,8 @@ test('instalar (CLI): mensagem no idioma, chaves e motivos iguais', (t) => {
   };
   fs.writeFileSync(arq, JSON.stringify({ statusLine: { type: 'command', command: 'x'.repeat(3000) } }));
   assert.deepEqual(sobra(prova([]).atual, 'statusLine'), []);
+  const perguntas = () => { const p = prova([]); return [p.pergunta, ...p.opcoes.map((o) => o.rotulo)]; };
+  for (const texto of perguntas()) assert.deepEqual(sobra(texto), []);
   assert.equal(prova(['--aplicar']).motivo, 'conflito');
   assert.equal(prova(['--remover']).motivo, 'outra-barra');
   assert.equal(prova(['--substituir']).motivo, 'uso');
@@ -226,6 +228,11 @@ test('instalar (CLI): mensagem no idioma, chaves e motivos iguais', (t) => {
   assert.equal(prova(['--remover']).acao, 'remover');
   assert.equal(prova(['--remover']).acao, 'nao-instalado');
   assert.equal(prova(['--aplicar']).acao, 'instalar');
+  fs.writeFileSync(arq, '{}');
+  for (const texto of perguntas()) assert.deepEqual(sobra(texto), []);
+  const novo = rodarInstalar(dir, 'en', []);
+  assert.match(novo.pergunta, /^The bar will point to .+ Save the hadouken status line to .+settings\.json\? /);
+  assert.deepEqual(novo.opcoes, [{ rotulo: 'Yes, save', faz: 'gravar' }, { rotulo: 'Do not save', faz: 'nada' }]);
   fs.writeFileSync(arq, '[');
   assert.equal(prova([]).motivo, 'settings-invalido');
   const en = rodarInstalar(dir, 'en', ['--aplicar']);
