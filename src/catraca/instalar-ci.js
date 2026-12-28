@@ -22,19 +22,19 @@ const medidaDe = (nome) => porNome.get(nome)().medida;
 const consertoDe = (nome) => porNome.get(nome)().conserto;
 const mudanca = (trecho) => trecho.replace(new RegExp(`^(${NOMES}) `, 'u'), (_, nome) => `${medidaDe(nome)} `);
 const DO_MEDIDOR = [
-  [/^Base gravada: (\d+) arquivos medidos\.$/u, (n) => T`Base gravada: ${n} arquivos medidos.`],
+  [/^Base gravada: (\d+) arquivos medidos\.$/u, ([n]) => T`Base gravada: ${n} arquivos medidos.`],
   [/^Não piorou nestas medidas\.$/u, () => T('Não piorou nestas medidas.')],
   [/^O código piorou:$/u, () => T('O código piorou:')],
-  [/^- e mais (\d+)$/u, (n) => T`- e mais ${n}`],
-  [new RegExp(`^- (.*): (${NOMES}) acima do limite (\\d+) → (\\d+)(?: \\((.*), linha (\\d+): (\\d+)\\))?\\. Conserto: `, 'u'), (arquivo, nome, antes, agora, funcao, linha, valor) => (funcao === undefined
+  [/^- e mais (\d+)$/u, ([n]) => T`- e mais ${n}`],
+  [new RegExp(`^- (.*): (${NOMES}) acima do limite (\\d+) → (\\d+)(?: \\((.*), linha (\\d+): (\\d+)\\))?\\. Conserto: `, 'u'), ([arquivo, nome, antes, agora, funcao, linha, valor]) => (funcao === undefined
     ? T`- ${arquivo}: ${medidaDe(nome)} acima do limite ${antes} → ${agora}. Conserto: ${consertoDe(nome)}.`
     : T`- ${arquivo}: ${medidaDe(nome)} acima do limite ${antes} → ${agora} (${funcao === ANONIMA ? T('(anônima)') : funcao}, linha ${linha}: ${valor}). Conserto: ${consertoDe(nome)}.`)],
-  [new RegExp(`^- (${REGRAS.repeticao.nome}): (\\d+) → (\\d+)(?:, o maior em (.*:\\d+) e (.*:\\d+))?\\. Conserto: `, 'u'), (nome, antes, agora, a, b) => (a === undefined
+  [new RegExp(`^- (${REGRAS.repeticao.nome}): (\\d+) → (\\d+)(?:, o maior em (.*:\\d+) e (.*:\\d+))?\\. Conserto: `, 'u'), ([nome, antes, agora, a, b]) => (a === undefined
     ? T`- ${medidaDe(nome)}: ${antes} → ${agora}. Conserto: ${consertoDe(nome)}.`
     : T`- ${medidaDe(nome)}: ${antes} → ${agora}, o maior em ${a} e ${b}. Conserto: ${consertoDe(nome)}.`)],
-  [new RegExp(`^- (.*): (${REGRAS.ciclos.nome})\\. Conserto: `, 'u'), (ciclo, nome) => T`- ${ciclo}: ${medidaDe(nome)}. Conserto: ${consertoDe(nome)}.`],
-  [/^Aviso: o projeto tinha (\d+) testes e agora tem (\d+)\.$/u, (antes, agora) => T`Aviso: o projeto tinha ${antes} testes e agora tem ${agora}.`],
-  [/^Melhorou: (.*)\. Para prender a melhora: /u, (itens) => T`Melhorou: ${itens.split('; ').map(mudanca).join('; ')}. Para prender a melhora: node .catraca/medir.mjs --gravar`],
+  [new RegExp(`^- (.*): (${REGRAS.ciclos.nome})\\. Conserto: `, 'u'), ([ciclo, nome]) => T`- ${ciclo}: ${medidaDe(nome)}. Conserto: ${consertoDe(nome)}.`],
+  [/^Aviso: o projeto tinha (\d+) testes e agora tem (\d+)\.$/u, ([antes, agora]) => T`Aviso: o projeto tinha ${antes} testes e agora tem ${agora}.`],
+  [/^Melhorou: (.*)\. Para prender a melhora: /u, ([itens]) => T`Melhorou: ${itens.split('; ').map(mudanca).join('; ')}. Para prender a melhora: node .catraca/medir.mjs --gravar`],
   [/^Sem \.catraca\/base\.json válido\. /u, () => T('Sem .catraca/base.json válido. Rode: node .catraca/medir.mjs --gravar')],
   [/^Não achei o git, /u, () => T('Não achei o git, ou esta pasta não é um repositório git.')],
   [/^Para aceitar a piora de propósito: /u, () => T('Para aceitar a piora de propósito: node .catraca/medir.mjs --gravar, e explique no PR.')],
@@ -42,7 +42,7 @@ const DO_MEDIDOR = [
 function naTela(linha) {
   for (const [forma, dizer] of DO_MEDIDOR) {
     const m = forma.exec(linha);
-    if (m !== null) return dizer(...m.slice(1));
+    if (m !== null) return dizer(m.slice(1));
   }
   return linha;
 }
