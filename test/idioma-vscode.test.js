@@ -320,13 +320,14 @@ test('Ensina: sem plugin ou com plugin antigo, o aviso sai no idioma com que a p
 
 // ----------------------------------------------------------------- manifesto
 
-test('títulos dos comandos: %chave% com inglês padrão e português no pt-br', () => {
+test('nome da extensão e títulos dos comandos: %chave% com inglês padrão e português no pt-br', () => {
   const pacote = JSON.parse(ler('package.json'));
   const en = JSON.parse(ler('package.nls.json'));
   const pt = JSON.parse(ler('package.nls.pt-br.json'));
   assert.deepEqual(Object.keys(pt).sort(), Object.keys(en).sort());
   const chaves = pacote.contributes.commands.map((c) => /^%(.+)%$/.exec(c.title)?.[1]);
-  assert.deepEqual([...chaves].sort(), Object.keys(en).sort());
+  const daExtensao = [pacote.displayName, pacote.description].map((v) => /^%(.+)%$/.exec(v)?.[1]);
+  assert.deepEqual([...chaves, ...daExtensao].sort(), Object.keys(en).sort());
   emIngles(Object.values(en));
   assert.deepEqual(chaves.map((k) => pt[k]), [
     'Claude Hadouken: atualizar uso agora', 'Claude Hadouken: abrir a janela', 'Hadouken Ensina', 'Claude Hadouken: conta desta janela',

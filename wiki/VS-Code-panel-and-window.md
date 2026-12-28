@@ -18,7 +18,7 @@ The account limits (5-hour session, week and Fable) are the same in every sessio
 
 - **Percentages are rounded down.** A window with no reliable reading shows as `—` (for example, `Fable —` before the first official reading); with none at all, the item says `Hadouken: sem leitura` (no reading).
 - **The colour follows the worst window:** no colour below 75 %, warning background (yellow) from 75 % to 89 % and error background (red) from 90 % on. These bands are the panel's own; the usage notices follow theirs (see [Usage notices](Warnings-and-alerts#usage-notices)).
-- **The logo sits at the start of the item**, in the status bar's text colour, so it shows in light and dark themes. Since v0.5.8 it loops non-stop, like a gif, and holds on the first frame with "reduce motion" on, with the animation off in the window's Painel tab, or while VS Code is not focused.
+- **The logo sits at the start of the item**, in the status bar's text colour, so it shows in light and dark themes. Since v0.5.8 it loops non-stop, like a gif, and holds on the first frame with "reduce motion" on, with the animation off in the window's Panel tab, or while VS Code is not focused.
 - **Click** the item to open the hadouken window. To read usage right away, run the `Claude Hadouken: atualizar uso agora` (update usage now) command or use the window's button; before v0.5.3, the click read directly. A manual read still respects the lock between windows, the RAM pause and the cost block (see [No tokens, little RAM](#no-tokens-little-ram)).
 
 ![Six states of the panel item in the VS Code status bar: 5h 42% · sem 59% · Fable 71%, no colour; 5h 78% · sem 59% · Fable 71%, yellow background; 5h 42% · sem 59% · Fable 92%, red background; 5h 42% · sem 59% · Fable —, before the first official reading; Hadouken: sem leitura; and Hadouken: abra uma sessão do Claude Code, when no session has started with the plugin on this machine](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/painel-estados.svg)
@@ -107,41 +107,41 @@ Since v0.5.9, each VS Code window can use its own Claude Code account. Run the `
 
 ## The hadouken window
 
-Click the hadouken logo in the VS Code status bar, or run the command `Claude Hadouken: abrir a janela`, to open the settings window. Everything hadouken lets you change is there, with no file to edit (the window is in Portuguese):
+Click the hadouken logo in the VS Code status bar, or run the command `Claude Hadouken: abrir a janela`, to open the settings window. Everything hadouken lets you change is there, with no file to edit (the window follows your [language](Status-bar#language)):
 
 | Tab | What it changes |
 |---|---|
-| Geral | The language of the [bar](Status-bar#language) and of [Hadouken Ensina](Hadouken-Ensina-en). |
-| Guarda | Turns the guard on and off, chooses between asking and blocking, and changes its ceilings (see [Usage guard](Usage-guard)). |
-| Barra | The colour bands for context and cache in the status bar. |
-| Alertas | How early the projection notices arrive. |
-| Aprendizado | Turns [local learning](Learning) on and off. |
-| Painel | The new-version notice and the logo animation. |
-| Roteamento | The [model and effort routing](Usage-guard#model-and-effort-routing) rules. |
-| Proteções | The four blocks you can turn off (see [Protections](Limits#protections)). |
-| Saúde | The [PC health](PC-health#bands) bands and the on/off switch of each piece. |
+| General | The [language](Status-bar#language) of everything hadouken shows. |
+| Guard | Turns the guard on and off, chooses between asking and blocking, and changes its ceilings (see [Usage guard](Usage-guard)). |
+| Status bar | The colour bands for context and cache in the status bar. |
+| Alerts | How early the projection notices arrive. |
+| Learning | Turns [local learning](Learning) on and off. |
+| Panel | The new-version notice and the logo animation. |
+| Routing | The [model and effort routing](Usage-guard#model-and-effort-routing) rules. |
+| Protections | The four blocks you can turn off (see [Protections](Limits#protections)). |
+| Health | The [PC health](PC-health#bands) bands and the on/off switch of each piece. |
 
-- **Salvar** (save) is enabled only when there is a valid change; when disabled, it says why. A number out of range is flagged when you leave the field.
-- **Desfazer** (undo): after saving, a bar offers undo for 15 seconds.
+- **Save** is enabled only when there is a valid change; when disabled, it says why. A number out of range is flagged when you leave the field.
+- **Undo**: after saving, a bar offers undo for 15 seconds.
 - **Loosening** the guard or turning a protection off shows, next to the field, what then applies.
 - **Changed elsewhere:** if the configuration changed while the window was open (through `/hadouken:limites` or another window), the new values are loaded and your draft stays.
-- **New version:** when a hadouken release comes out, VS Code tells you once, with an **Atualizar** button that opens a terminal with the update command. Turn it off in the Painel tab.
-- **Motion:** the logo animates on opening; with "reduce motion" in the system, or with the animation off in the Painel tab, it stays still.
+- **New version:** when a hadouken release comes out, VS Code tells you once, with an **Update** button that opens a terminal with the update command. Turn it off in the Panel tab.
+- **Motion:** the logo animates on opening; with "reduce motion" in the system, or with the animation off in the Panel tab, it stays still.
 
 ### Hadouken Ensina
 
-The **Abrir o Hadouken Ensina** button opens, next to the code, the panel that explains each change. See [Hadouken Ensina](Hadouken-Ensina-en).
+The **Open Hadouken Ensina** button opens, next to the code, the panel that explains each change. See [Hadouken Ensina](Hadouken-Ensina-en).
 
 ### PC now
 
-Since v0.5.5, right below the Uso section, the window shows the [PC health](PC-health) in a section titled "PC agora":
+Since v0.5.5, right below the Usage section, the window shows the [PC health](PC-health) in a section titled "This PC now":
 
 - one bar per measure: RAM, GPU, CPU and disk, plus the battery when there is one. The urgency colours are the same as the usage bars, and the urgency is also written out. A measure with no reading says it is not available on this PC;
-- the age of the reading, and a `LEVE` tag while light mode is on;
+- the age of the reading, and a `LIGHT` tag while light mode is on;
 - in the red RAM band, a box listing the apps whose closing frees the most memory. You are the one who closes them;
 - a button to turn light mode on for 4 h, or back off. It shows only when something is in alert or the mode is on;
 - at the end, a one-line summary of hooks, repairs, compatibility and conflicts. The details are in `/hadouken:saude`.
 
-In the VS Code status bar, the item gains a `PC: RAM 94%` or `PC: GPU 89°C` segment while that measure is in its band, and `leve` while light mode is on. The window only reads `saude.json`, so opening it never starts a collection.
+In the VS Code status bar, the item gains a `PC: RAM 94%` or `PC: GPU 89°C` segment while that measure is in its band, and `light` while light mode is on. The window only reads `saude.json`, so opening it never starts a collection.
 
 ---

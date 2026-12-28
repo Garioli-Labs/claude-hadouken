@@ -1,4 +1,6 @@
 {
+  "extensao.nome": "Claude Hadouken: usage panel",
+  "extensao.descricao": "Claude plan 5h, week and Fable usage in the status bar, without spending tokens.",
   "comando.atualizarUso": "Claude Hadouken: refresh usage now",
   "comando.abrirJanela": "Claude Hadouken: open the window",
   "comando.abrirEnsina": "Hadouken Ensina",

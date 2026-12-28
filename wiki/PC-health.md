@@ -22,7 +22,7 @@ Since v0.5.5, hadouken keeps an eye on the PC's RAM, temperatures, battery and d
 
 ## Bands
 
-All of them change in the window's Saúde tab or with [`/hadouken:limites`](Limits#the-hadoukenlimites-command).
+All of them change in the window's Health tab or with [`/hadouken:limites`](Limits#the-hadoukenlimites-command).
 
 | Measure | Default band | Item |
 |---|---|---|
@@ -42,7 +42,7 @@ When something is in alert, hadouken suggests light mode.
 
 - `/hadouken:saude leve` turns it on for 4 h. `/hadouken:saude normal` turns it off earlier.
 - While it is on, every session start and every prompt tell Claude that you turned the mode on and what weighs most on the PC: parallel subagents, Workflow and tests with high concurrency. Since v0.8.0, the mode does not ask for a smaller model or a lower effort: those do not weigh on your PC.
-- Light mode blocks nothing. The status bar shows `leve` while it lasts.
+- Light mode blocks nothing. The status bar shows `light` while it lasts.
 - In the VS Code window, the light-mode button does the same.
 
 ## The /hadouken:saude command

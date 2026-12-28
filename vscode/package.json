@@ -1,7 +1,7 @@
 {
   "name": "claude-hadouken-painel",
-  "displayName": "Claude Hadouken: painel de uso",
-  "description": "5h, semana e Fable do plano Claude na barra de status, sem gastar tokens.",
+  "displayName": "%extensao.nome%",
+  "description": "%extensao.descricao%",
   "publisher": "gariolilabs",
   "version": "0.0.0",
   "license": "MIT",
