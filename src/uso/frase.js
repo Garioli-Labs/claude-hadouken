@@ -85,14 +85,18 @@ export const fraseEsgota = (entrada) => previsao(entrada, DADO);
 // A mesma frase, no idioma da pessoa.
 export const fraseEsgotaNaTela = (entrada) => previsao(entrada, daTela());
 
+function entradaValida({ usado, resetsAtMs, janelaMs, agoraMs }) {
+  if (!numeroFinito(usado) || usado <= 0 || usado > 100) return false;
+  if (!numeroFinito(janelaMs) || janelaMs <= 0) return false;
+  return instanteValido(resetsAtMs) && instanteValido(agoraMs) && resetsAtMs > agoraMs;
+}
+
 function previsao(entrada, fala) {
   const { T, data } = fala;
   try {
     const { usado, resetsAtMs, janelaMs, agoraMs } = entrada;
     const trabalho = janelaMs === SETE_DIAS_MS ? (entrada.trabalho ?? null) : null;
-    if (!numeroFinito(usado) || usado <= 0 || usado > 100) return null;
-    if (!numeroFinito(janelaMs) || janelaMs <= 0) return null;
-    if (!instanteValido(resetsAtMs) || !instanteValido(agoraMs) || resetsAtMs <= agoraMs) return null;
+    if (!entradaValida(entrada)) return null;
     // Limite atingido vale mesmo nos primeiros 30 min: não é previsão.
     // "reinicia às 17:20" / "reinicia em 05/10 às 22:00".
     // O reinício no mesmo dia local de agora sai só com a hora.

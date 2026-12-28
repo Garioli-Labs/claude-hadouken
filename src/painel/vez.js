@@ -13,6 +13,9 @@ const VELHA_MS = 10 * 60_000;
 const NASCENDO_MS = 10_000;
 const ESPERA_MAX_MS = 150_000;
 const PASSO_MS = 250;
+// No Windows, criar a trava que outro acabou de apagar pode ser recusado por um instante.
+const RECUSAS_MAX = 4;
+const RECUSA_PASSAGEIRA = new Set(['EPERM', 'EACCES', 'EBUSY']);
 
 function processoVivo(pid) {
   try {
@@ -34,13 +37,33 @@ function abandonada(arquivo) {
   }
 }
 
-// Renomeia antes de apagar: de dois que acham a trava abandonada, só um consegue.
+// Um por vez no descarte, e a trava é julgada de novo lá dentro: entre o
+// primeiro julgamento e aqui, outro pode ter descartado a velha e criado a dele.
+// Renomeia antes de apagar porque, no Windows, o nome de um arquivo apagado
+// continua ocupado enquanto alguém o lê.
 function descartar(arquivo) {
-  const velha = `${arquivo}.${crypto.randomBytes(6).toString('hex')}.velha`;
+  const guarda = `${arquivo}.descarte`;
   try {
-    fs.renameSync(arquivo, velha);
-    fs.unlinkSync(velha);
-  } catch { /* outro descartou */ }
+    fs.writeFileSync(guarda, '', { flag: 'wx' });
+  } catch {
+    soltarGuardaVelha(guarda);
+    return;
+  }
+  try {
+    if (abandonada(arquivo)) {
+      const velha = `${arquivo}.${crypto.randomBytes(6).toString('hex')}.velha`;
+      fs.renameSync(arquivo, velha);
+      fs.unlinkSync(velha);
+    }
+  } catch { /* presa por outro programa: a próxima volta tenta de novo */ }
+  try { fs.unlinkSync(guarda); } catch { /* soltarGuardaVelha tira depois */ }
+}
+
+// O descarte leva milissegundos; a guarda que sobrou é de um processo morto no meio.
+function soltarGuardaVelha(guarda) {
+  try {
+    if (Date.now() - fs.lstatSync(guarda).mtimeMs > NASCENDO_MS) fs.unlinkSync(guarda);
+  } catch { /* o dono a tirou */ }
 }
 
 const soltarDe = (arquivo) => () => {
@@ -49,8 +72,8 @@ const soltarDe = (arquivo) => () => {
   } catch { /* a próxima instalação descarta a trava deste pid */ }
 };
 
-// 'ocupada' quando outro a tem; sem conseguir criar por outro motivo, segue sem
-// trava: a gravação seguinte diz o que há de errado com a pasta.
+// 'ocupada' quando outro a tem e 'recusada' quando o sistema não deixou criar;
+// por outro motivo, segue sem trava: a gravação seguinte diz o que há de errado com a pasta.
 function pegar(arquivo) {
   // À parte: com um arquivo no lugar da pasta, o mkdir também diz EEXIST.
   try { fs.mkdirSync(path.dirname(arquivo), { recursive: true }); } catch { return () => {}; }
@@ -58,7 +81,8 @@ function pegar(arquivo) {
     fs.writeFileSync(arquivo, String(process.pid), { flag: 'wx' });
     return soltarDe(arquivo);
   } catch (e) {
-    return e?.code === 'EEXIST' ? 'ocupada' : () => {};
+    if (e?.code === 'EEXIST') return 'ocupada';
+    return RECUSA_PASSAGEIRA.has(e?.code) ? 'recusada' : () => {};
   }
 }
 
@@ -67,14 +91,16 @@ export async function esperarVez(pasta, { maxMs = ESPERA_MAX_MS, passoMs = PASSO
   const arquivo = path.join(pasta, ARQ_VEZ);
   const fim = Date.now() + maxMs;
   let esperou = false;
+  let recusas = 0;
   for (;;) {
     const soltar = pegar(arquivo);
-    if (soltar !== 'ocupada') return { soltar, esperou };
-    if (abandonada(arquivo)) descartar(arquivo);
-    else {
-      if (Date.now() >= fim) return null;
-      esperou = true;
-      await new Promise((r) => { setTimeout(r, passoMs); });
+    if (typeof soltar === 'function') return { soltar, esperou };
+    if (soltar === 'recusada' && ++recusas >= RECUSAS_MAX) return { soltar: () => {}, esperou };
+    if (soltar === 'ocupada') {
+      if (abandonada(arquivo)) descartar(arquivo);
+      else esperou = true;
     }
+    if (Date.now() >= fim) return null;
+    await new Promise((r) => { setTimeout(r, passoMs); });
   }
 }

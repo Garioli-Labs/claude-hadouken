@@ -54,6 +54,14 @@ test('idiomaAtual: a escolha vence o sistema; nada guardado ou ilegível é port
   assert.equal(idiomaAtual(null), 'pt');
 });
 
+test('idiomaAtual: config.json com BOM (PowerShell 5.1) também vale', (t) => {
+  comIdioma(t, undefined);
+  const d = pasta(t);
+  fs.writeFileSync(path.join(d, 'idioma.json'), '{"v":1,"sistema":"pt"}');
+  fs.writeFileSync(path.join(d, 'config.json'), '\ufeff{"geral":{"idioma":"en"}}');
+  assert.equal(idiomaAtual(d), 'en');
+});
+
 test('descobrirIdioma: grava uma vez, e não cria a pasta de dados', (t) => {
   comIdioma(t, undefined);
   const d = pasta(t);

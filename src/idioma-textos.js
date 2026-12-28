@@ -22,7 +22,8 @@ const MAX_BYTES = 256 * 1024;
 function ler(arquivo) {
   try {
     if (fs.statSync(arquivo).size > MAX_BYTES) return null;
-    return JSON.parse(fs.readFileSync(arquivo, 'utf8'));
+    // O PowerShell 5.1 grava um BOM no começo, que o JSON.parse recusa.
+    return JSON.parse(fs.readFileSync(arquivo, 'utf8').replace(/^\ufeff/, ''));
   } catch {
     return null;
   }

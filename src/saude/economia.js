@@ -30,6 +30,14 @@ export function semanaIso(ms) {
   return `${ano}-W${String(semana).padStart(2, '0')}`;
 }
 
+function partesDaSemana({ guarda, trocas, rebaixamentos }) {
+  const partes = [];
+  if (guarda > 0) partes.push(guarda === 1 ? T('1 despacho perguntado ou negado pela guarda') : T`${guarda} despachos perguntados ou negados pela guarda`);
+  if (trocas > 0) partes.push(trocas === 1 ? T('1 troca de modelo segurada') : T`${trocas} trocas de modelo seguradas`);
+  if (rebaixamentos > 0) partes.push(rebaixamentos === 1 ? T('1 rebaixamento do roteamento') : T`${rebaixamentos} rebaixamentos do roteamento`);
+  return partes;
+}
+
 // opções: dir, agoraMs, respostasSubagente (do índice de transcripts; só o
 // /hadouken:saude passa, porque o SessionStart não lê o índice) →
 // { texto|null, contagens: { guarda, trocas, rebaixamentos }, tokensEstimados|null }.
@@ -48,11 +56,7 @@ export function resumoEconomia({ dir, agoraMs = Date.now(), respostasSubagente =
     const t = resumoRoteamento({ despachos, respostasSubagente }).custoEvitado?.tokens;
     if (Number.isSafeInteger(t) && t > 0) tokensEstimados = t;
   } catch { /* o que deu até aqui */ }
-  const partes = [];
-  const { guarda, trocas, rebaixamentos } = contagens;
-  if (guarda > 0) partes.push(guarda === 1 ? T('1 despacho perguntado ou negado pela guarda') : T`${guarda} despachos perguntados ou negados pela guarda`);
-  if (trocas > 0) partes.push(trocas === 1 ? T('1 troca de modelo segurada') : T`${trocas} trocas de modelo seguradas`);
-  if (rebaixamentos > 0) partes.push(rebaixamentos === 1 ? T('1 rebaixamento do roteamento') : T`${rebaixamentos} rebaixamentos do roteamento`);
+  const partes = partesDaSemana(contagens);
   if (partes.length === 0) return { texto: null, contagens, tokensEstimados: null };
   const tokens = tokensEstimados === null ? ''
     : tokensEstimados >= 1000 ? T`; ~${Math.round(tokensEstimados / 1000)} mil tokens poupados` : T`; ~${tokensEstimados} tokens poupados`;

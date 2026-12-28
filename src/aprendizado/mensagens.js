@@ -254,15 +254,20 @@ function textoSugestao(s) {
   return null;
 }
 
-export function status({ ligado, ap, aj, sug, eventos, vivo, agoraMs } = {}) {
-  if (ligado !== true) return DESLIGADO();
-  const l = [T('hadouken: aprendizado ligado.')];
+// Quanto já foi visto e, antes do piso, quando os ajustes começam.
+function linhaDosDados(ap, agoraMs) {
   const dias = Math.max(0, Math.floor((agoraMs - ap.desde) / DIA_MS));
   const noPiso = agoraMs - ap.desde >= PISO_MS && ap.sessoes >= PISO_SESSOES;
   const piso = noPiso ? '' : ` ${T`Ajustes e sugestões começam com ${Math.round(PISO_MS / DIA_MS)} dias e ${PISO_SESSOES} sessões.`}`;
   const emDias = dias === 1 ? T('1 dia') : T`${dias} dias`;
   const emSessoes = ap.sessoes === 1 ? T('1 sessão') : T`${ap.sessoes} sessões`;
-  l.push(`${T`Dados: ${emDias} e ${emSessoes}.`}${piso}`);
+  return `${T`Dados: ${emDias} e ${emSessoes}.`}${piso}`;
+}
+
+export function status({ ligado, ap, aj, sug, eventos, vivo, agoraMs } = {}) {
+  if (ligado !== true) return DESLIGADO();
+  const l = [T('hadouken: aprendizado ligado.')];
+  l.push(linhaDosDados(ap, agoraMs));
   l.push(vivo ? T`Collector: rodando em ${HOST}:${PORTA}.` : T('Collector: parado; sobe no próximo início de sessão.'));
   l.push(T('Ajustes em vigor:'));
   const mudados = Object.keys(ITENS).filter((item) => aj.vigentes[item] !== ITENS[item].padrao);
