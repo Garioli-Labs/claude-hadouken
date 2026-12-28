@@ -9,6 +9,9 @@ import { anexarEvento } from '../guarda/registros.js';
 import { registrarAfrouxada } from './afrouxada.js';
 import { lerConfiguracao, proprio, validar } from './ler.js';
 import { ITEM, ITENS } from './tabela.js';
+import { esquecerIdioma, textos } from '../idioma-textos.js';
+
+const T = textos('config');
 import { ARQ_CONFIG, CONFIG_MAX_BYTES, guardarBackupConfig, pegarTravaConfig } from './trava.js';
 
 // Gravar a configuração (spec v0.5.3 VS Code §2.1). A validação que vale é
@@ -162,6 +165,8 @@ function gravarOpsTravado(dir, ops, versao, agoraMs, afrouxou) {
   const novo = aplicar(bruto.json, ops);
   if (bruto.existe) guardarBackupConfig(dir, agoraMs);
   if (!gravarJsonAtomico(arquivo, novo).ok) return { ok: false, motivo: 'erro' };
+  // A resposta a esta gravação já sai no idioma que ela escolheu.
+  if (Object.hasOwn(ops, 'geral.idioma')) esquecerIdioma();
   soltarApertos(dir, afrouxou, agoraMs);
   const versaoDepois = lerConfiguracao(dir).versao;
   return { ok: true, versao: versaoDepois, desfazer: { antes, versaoDepois, ate: agoraMs + DESFAZER_MS }, afrouxou };
@@ -191,7 +196,7 @@ export function gravarConfiguracao(dir, mudancas, opcoes) {
 export function voltarAoPadrao(dir, ids, opcoes) {
   try {
     if (!opcoesValidas(dir, opcoes) || !Array.isArray(ids)) return { ok: false, motivo: 'erro' };
-    if (!ids.every(conhecido)) return { ok: false, motivo: 'invalido', erros: [{ id: null, texto: 'item desconhecido' }] };
+    if (!ids.every(conhecido)) return { ok: false, motivo: 'invalido', erros: [{ id: null, texto: T('item desconhecido') }] };
     const v = validar(Object.fromEntries(ids.map((id) => [id, ITEM[id].padrao])), lerConfiguracao(dir));
     if (!v.ok) return { ok: false, motivo: 'invalido', erros: v.erros };
     // Um alvo por id que afrouxou: um alvo genérico ('padrao-tudo') ficava na

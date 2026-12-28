@@ -1,3 +1,4 @@
+import './em-portugues.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -122,8 +123,8 @@ test('aviso ilegível, grande, link simbólico ou fora do formato: a linha fixa 
   for (const [nome, corpo] of Object.entries(casos)) {
     const d = novoDir();
     fs.writeFileSync(pendente(d), corpo());
-    assert.equal(avisoAfrouxadas(d), LINHA_ILEGIVEL, nome);
-    assert.equal(avisoAfrouxadas(d), LINHA_ILEGIVEL, `${nome}: em toda sessão até a remoção`);
+    assert.equal(avisoAfrouxadas(d), LINHA_ILEGIVEL(), nome);
+    assert.equal(avisoAfrouxadas(d), LINHA_ILEGIVEL(), `${nome}: em toda sessão até a remoção`);
     assert.equal(fs.existsSync(pendente(d)), true, `${nome}: a leitura não apaga`);
     assert.equal(marcarAfrouxadasVistas(d), true, nome);
     assert.equal(fs.existsSync(pendente(d)), false, `${nome}: apagado ao marcar como visto`);
@@ -136,7 +137,7 @@ test('aviso ilegível, grande, link simbólico ou fora do formato: a linha fixa 
     if (process.platform === 'win32' && e?.code === 'EPERM') return t.diagnostic('link simbólico não conferido: esta conta do Windows não pode criar um');
     throw e;
   }
-  assert.equal(avisoAfrouxadas(d), LINHA_ILEGIVEL, 'link simbólico');
+  assert.equal(avisoAfrouxadas(d), LINHA_ILEGIVEL(), 'link simbólico');
   assert.equal(fs.lstatSync(pendente(d)).isSymbolicLink(), true, 'a leitura não apaga');
   assert.equal(marcarAfrouxadasVistas(d), true);
   assert.equal(fs.existsSync(alvo), true, 'o alvo do link não é tocado');
@@ -155,13 +156,13 @@ test('pasta no caminho do aviso: linha fixa em toda sessão; marcar como visto t
   const cheia = novoDir();
   fs.mkdirSync(pendente(cheia));
   fs.writeFileSync(path.join(pendente(cheia), 'x'), 'conteudo');
-  for (let i = 0; i < 3; i++) assert.equal(avisoAfrouxadas(cheia), LINHA_ILEGIVEL, `sessão ${i}`);
+  for (let i = 0; i < 3; i++) assert.equal(avisoAfrouxadas(cheia), LINHA_ILEGIVEL(), `sessão ${i}`);
   assert.equal(marcarAfrouxadasVistas(cheia), false);
   assert.equal(fs.readFileSync(path.join(pendente(cheia), 'x'), 'utf8'), 'conteudo');
-  assert.equal(avisoAfrouxadas(cheia), LINHA_ILEGIVEL, 'segue em toda sessão enquanto a pasta existir');
+  assert.equal(avisoAfrouxadas(cheia), LINHA_ILEGIVEL(), 'segue em toda sessão enquanto a pasta existir');
   const vazia = novoDir();
   fs.mkdirSync(pendente(vazia));
-  assert.equal(avisoAfrouxadas(vazia), LINHA_ILEGIVEL);
+  assert.equal(avisoAfrouxadas(vazia), LINHA_ILEGIVEL());
   assert.equal(fs.existsSync(pendente(vazia)), true, 'a leitura não apaga');
   assert.equal(marcarAfrouxadasVistas(vazia), true);
   assert.equal(fs.existsSync(pendente(vazia)), false);
@@ -334,7 +335,7 @@ test('consumo do aviso ilegível visto: sai; se um aviso válido o substituiu an
   const d = novoDir();
   fs.writeFileSync(pendente(d), '{quebrado');
   const lido = lerAvisoAfrouxadas(d);
-  assert.equal(lido.linha, LINHA_ILEGIVEL);
+  assert.equal(lido.linha, LINHA_ILEGIVEL());
   assert.equal(lido.vistos, null);
   registrarAfrouxada(d, 'terminal', 'janela', T0);
   assert.equal(marcarAfrouxadasVistas(d, lido.vistos), false);

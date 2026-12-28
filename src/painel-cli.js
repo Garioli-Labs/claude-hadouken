@@ -5,6 +5,7 @@ import { lerAvisoAfrouxadas, marcarAfrouxadasVistas } from './config/afrouxada.j
 import { afrouxaOperacao, executarPedidoConfig, registrarAfrouxadas, SUPERFICIES_AFROUXAR } from './config/comando.js';
 import { validar } from './config/ler.js';
 import { ITEM, ITENS } from './config/tabela.js';
+import { idiomaAtual } from './idioma-textos.js';
 import { descreverJanela, gravarJanela, lerArgsJanela, lerJanela } from './janela.js';
 import { AGENTE_SUBIDA, lerConfigRoteamento, removerSubida } from './roteamento/config.js';
 import { lerModo } from './saude/modo.js';
@@ -87,6 +88,8 @@ async function ler(dados) {
   if (dados.visto === true && afrouxadas !== null) marcarAfrouxadasVistas(dir, vistos);
   return {
     ok: true,
+    // A janela tem os textos dela e não importa o JS do plugin: pede o idioma aqui.
+    idioma: idiomaAtual() === 'en' ? 'en' : 'pt',
     versao: lido.versao,
     itens,
     avisos: lido.avisos,

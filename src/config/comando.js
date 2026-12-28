@@ -8,6 +8,10 @@
 // aperta. Os ramos `agentes` e `janela` (R-C3, Fatia 3) gravam pela trava e
 // pela versão de trava.js, sem backup e sem token de desfazer.
 
+import { textos } from '../idioma-textos.js';
+
+const T = textos('config');
+
 const ID_APRENDIZADO = 'aprendizado.ligado';
 export const SUPERFICIES_AFROUXAR = Object.freeze(['terminal', 'desktop', 'vscode']);
 
@@ -65,7 +69,7 @@ export async function registrarAfrouxadas(dir, superficie, alvos, agoraMs) {
     for (const alvo of alvos) registrarAfrouxada(dir, superficie, alvo, agoraMs);
   } catch { /* sem registro; a config já foi gravada */ }
 }
-const DESCRICAO_APRENDIZADO = 'Aprendizado ligado: /hadouken:aprender ligar\\|desligar';
+const descricaoAprendizado = () => T('Aprendizado ligado: /hadouken:aprender ligar\\|desligar');
 
 // Os itens que /hadouken:limites mostra e restaura: os inteiros dos grupos dele.
 const ehLimite = (grupos) => (i) => i.tipo === 'inteiro' && grupos.includes(i.grupo);
@@ -77,7 +81,7 @@ async function itensDaTabela(dir, lido, comando, GRUPOS_LIMITES) {
   const ligado = ligadoExiste(dir);
   // `config padrao` não o restaura (R-C5): padrão null vira "—" na tabela e a
   // descrição aponta o comando que o muda.
-  return lido.itens.map((i) => (i.id === ID_APRENDIZADO ? { ...i, valor: ligado, aperto: null, padrao: null, rotulo: DESCRICAO_APRENDIZADO } : i));
+  return lido.itens.map((i) => (i.id === ID_APRENDIZADO ? { ...i, valor: ligado, aperto: null, padrao: null, rotulo: descricaoAprendizado() } : i));
 }
 
 function idsDoPadraoTudo(comando, ITENS, GRUPOS_LIMITES) {
@@ -91,10 +95,10 @@ async function linhasAgentesEJanela(dir, msg) {
   const lido = c.lerAgentes(dir);
   const linhas = paletaEfetiva(lido.agentes).map((e) => msg.linhaAgente(e, PALETA.find((p) => p.nome === e.nome), lido.agentes[e.nome]));
   const { janela, aviso } = j.lerJanela(dir);
-  let linhaJanela = 'Janela: sem janela, ritmo em 168 h.';
-  if (janela !== null) linhaJanela = `Janela: ${j.descreverJanela(janela)}.`;
-  else if (aviso !== null) linhaJanela = `Janela: ${aviso}.`;
-  return [msg.CABECALHO_AGENTES, ...linhas, ...c.resumirAvisos(lido.avisos), '', linhaJanela];
+  let linhaJanela = T('Janela: sem janela, ritmo em 168 h.');
+  if (janela !== null) linhaJanela = T`Janela: ${j.descreverJanela(janela)}.`;
+  else if (aviso !== null) linhaJanela = T`Janela: ${aviso}.`;
+  return [msg.CABECALHO_AGENTES(), ...linhas, ...c.resumirAvisos(lido.avisos), '', linhaJanela];
 }
 
 // /hadouken:config agentes …: a gramática, a paleta e os validadores da 0.6.0
@@ -102,14 +106,14 @@ async function linhasAgentesEJanela(dir, msg) {
 async function executarAgentes({ dir, args, agoraMs, superficie }, msg) {
   const [c, { PALETA, paletaEfetiva }, { versaoConfig }] = await Promise.all([import('../agentes/config.js'), import('../agentes/paleta.js'), import('./trava.js')]);
   const pedido = c.lerArgsAgentes(args);
-  if (pedido.acao === 'erro') return `hadouken: nada mudado. ${pedido.msg}`;
+  if (pedido.acao === 'erro') return T`hadouken: nada mudado. ${pedido.msg}`;
   const linhas = () => {
     const lido = c.lerAgentes(dir);
     return { lido, linhas: paletaEfetiva(lido.agentes).map((e) => msg.linhaAgente(e, PALETA.find((p) => p.nome === e.nome), lido.agentes[e.nome])) };
   };
   if (pedido.acao === 'mostrar') {
     const { lido, linhas: todas } = linhas();
-    return [msg.CABECALHO_AGENTES, ...todas, msg.SINTAXE_AGENTES, ...c.resumirAvisos(lido.avisos)].join('\n');
+    return [msg.CABECALHO_AGENTES(), ...todas, msg.SINTAXE_AGENTES(), ...c.resumirAvisos(lido.avisos)].join('\n');
   }
   // A versão antes da leitura do agente atual: se outro gravador entrar no
   // meio, a gravação recusa com `mudou` em vez de combinar com o que já era.
@@ -117,9 +121,9 @@ async function executarAgentes({ dir, args, agoraMs, superficie }, msg) {
   const atual = c.lerAgentes(dir).agentes[pedido.nome];
   const valor = pedido.acao === 'remover' ? null : c.combinarAgente(atual, pedido.valor);
   const afrouxa = await afrouxaOperacao(dir, { tipo: 'agente', nome: pedido.nome, valor });
-  if (!podeAfrouxar(superficie) && afrouxa) return msg.RECUSADO_SUPERFICIE;
+  if (!podeAfrouxar(superficie) && afrouxa) return msg.RECUSADO_SUPERFICIE();
   const r = c.gravarAgente(dir, pedido.nome, valor, { versao, agoraMs });
-  if (!r.ok) return r.motivo === 'mudou' ? msg.MUDOU : msg.AGENTES_NAO_GRAVADO;
+  if (!r.ok) return r.motivo === 'mudou' ? msg.MUDOU() : msg.AGENTES_NAO_GRAVADO();
   if (afrouxa && r.semEfeito !== true) await registrarAfrouxadas(dir, superficie, [`agente.${pedido.nome}`], agoraMs);
   const linha = linhas().linhas.find((l) => l.startsWith(`${pedido.nome}:`));
   return pedido.acao === 'remover' ? msg.agentePadrao(pedido.nome, linha) : msg.agenteGravado(linha);
@@ -129,18 +133,18 @@ async function executarAgentes({ dir, args, agoraMs, superficie }, msg) {
 async function executarJanela({ dir, args, agoraMs, superficie }, msg) {
   const [j, { versaoConfig }] = await Promise.all([import('../janela.js'), import('./trava.js')]);
   const pedido = j.lerArgsJanela(args);
-  if (pedido.acao === 'erro') return `hadouken: nada mudado. ${pedido.msg}`;
+  if (pedido.acao === 'erro') return T`hadouken: nada mudado. ${pedido.msg}`;
   if (pedido.acao === 'mostrar') {
     const { janela, aviso } = j.lerJanela(dir);
     if (janela !== null) return msg.janelaAtual(j.descreverJanela(janela));
-    return aviso === null ? msg.JANELA_SEM : `hadouken: ${aviso}.`;
+    return aviso === null ? msg.JANELA_SEM() : `hadouken: ${aviso}.`;
   }
   const afrouxa = await afrouxaOperacao(dir, { tipo: 'janela', remover: pedido.acao === 'remover' });
-  if (!podeAfrouxar(superficie) && afrouxa) return msg.RECUSADO_SUPERFICIE;
+  if (!podeAfrouxar(superficie) && afrouxa) return msg.RECUSADO_SUPERFICIE();
   const r = j.gravarJanela(dir, pedido.acao === 'remover' ? null : pedido.valor, { versao: versaoConfig(dir), agoraMs });
-  if (!r.ok) return r.motivo === 'mudou' ? msg.MUDOU : msg.JANELA_NAO_GRAVADA;
+  if (!r.ok) return r.motivo === 'mudou' ? msg.MUDOU() : msg.JANELA_NAO_GRAVADA();
   if (afrouxa && r.semEfeito !== true) await registrarAfrouxadas(dir, superficie, ['janela'], agoraMs);
-  if (pedido.acao === 'remover') return msg.JANELA_REMOVIDA;
+  if (pedido.acao === 'remover') return msg.JANELA_REMOVIDA();
   return msg.janelaGravada(j.descreverJanela(j.validarJanela(pedido.valor).janela));
 }
 
@@ -149,8 +153,8 @@ async function executarJanela({ dir, args, agoraMs, superficie }, msg) {
 async function executarModelos({ dir, args }, msg) {
   const [{ lerArgsModelos }, { marcarManter, resumo }] = await Promise.all([import('./pedido.js'), import('../modelos/registro.js')]);
   const pedido = lerArgsModelos(args);
-  if (pedido === null) return msg.MODELOS_INVALIDO;
-  if (pedido.familia !== null && !marcarManter(dir, pedido.familia, pedido.manter).ok) return msg.NAO_GRAVADO;
+  if (pedido === null) return msg.MODELOS_INVALIDO();
+  if (pedido.familia !== null && !marcarManter(dir, pedido.familia, pedido.manter).ok) return msg.naoGravado();
   return msg.modelos(resumo(dir));
 }
 
@@ -161,11 +165,11 @@ async function executarProjeto({ dir, args, agoraMs, cwd }, msg) {
     import('./pedido.js'), import('../qualidade/config.js'), import('./ler.js'), import('./trava.js'),
   ]);
   const pedido = lerArgsProjeto(args);
-  if (pedido === null) return msg.PROJETO_INVALIDO;
-  if (typeof cwd !== 'string') return msg.PROJETO_SEM_PASTA;
+  if (pedido === null) return msg.PROJETO_INVALIDO();
+  if (typeof cwd !== 'string') return msg.PROJETO_SEM_PASTA();
   if (pedido.recurso !== null) {
     const r = gravarNoProjeto(dir, { ...pedido, cwd }, { versao: versaoConfig(dir), agoraMs });
-    if (!r.ok) return r.motivo === 'mudou' ? msg.MUDOU : msg.NAO_GRAVADO;
+    if (!r.ok) return r.motivo === 'mudou' ? msg.MUDOU() : msg.naoGravado();
   }
   return msg.projeto(configQualidade(dir, cwd));
 }
@@ -185,9 +189,9 @@ export async function executarPedidoConfig({ dir, comando, args, agoraMs, superf
   ]);
   const argumento = typeof args === 'string' ? args : '';
   const pedido = config ? lerPedidoConfig(argumento) : lerPedidoLimites(argumento);
-  if (pedido.acao === 'invalido') return config ? msg.CONFIG_INVALIDO : msg.INVALIDO;
-  if (pedido.acao === 'usar-config') return msg.USAR_CONFIG;
-  if (pedido.acao === 'usar-aprender') return msg.USAR_APRENDER;
+  if (pedido.acao === 'invalido') return config ? msg.CONFIG_INVALIDO() : msg.INVALIDO();
+  if (pedido.acao === 'usar-config') return msg.USAR_CONFIG();
+  if (pedido.acao === 'usar-aprender') return msg.USAR_APRENDER();
   if (pedido.acao === 'agentes') return executarAgentes({ dir, args: pedido.args, agoraMs, superficie }, msg);
   if (pedido.acao === 'janela') return executarJanela({ dir, args: pedido.args, agoraMs, superficie }, msg);
   if (pedido.acao === 'modelos') return executarModelos({ dir, args: pedido.args }, msg);
@@ -202,15 +206,15 @@ export async function executarPedidoConfig({ dir, comando, args, agoraMs, superf
   const ids = pedido.acao === 'padrao-tudo' ? idsDoPadraoTudo(comando, ITENS, GRUPOS_LIMITES) : [pedido.id];
   const op = pedido.acao === 'gravar' ? { tipo: 'gravar', mudancas: { [pedido.id]: pedido.valor } } : { tipo: 'padrao', ids };
   const afrouxa = await afrouxaOperacao(dir, op);
-  if (!podeAfrouxar(superficie) && afrouxa) return msg.RECUSADO_SUPERFICIE;
+  if (!podeAfrouxar(superficie) && afrouxa) return msg.RECUSADO_SUPERFICIE();
   let r;
   if (pedido.acao === 'gravar') r = gravarConfiguracao(dir, op.mudancas, opcoes);
   else r = voltarAoPadrao(dir, ids, opcoes);
   if (!r.ok) {
     if (r.motivo === 'invalido') return msg.recusado(r.erros);
-    return r.motivo === 'mudou' ? msg.MUDOU : msg.NAO_GRAVADO;
+    return r.motivo === 'mudou' ? msg.MUDOU() : msg.naoGravado();
   }
-  if (pedido.acao === 'padrao-tudo') return config ? msg.CONFIG_PADRAO_TUDO : msg.PADRAO_LIMITES;
+  if (pedido.acao === 'padrao-tudo') return config ? msg.CONFIG_PADRAO_TUDO() : msg.PADRAO_LIMITES();
   const item = ITEM[pedido.id];
   if (pedido.acao === 'padrao') return msg.padrao(item);
   const antes = lido.itens.find((i) => i.id === pedido.id);

@@ -2,6 +2,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { gravarJsonAtomico, lerJson } from '../estado.js';
 import { lerTextoSemLink } from '../guarda/arquivo.js';
+import { textos } from '../idioma-textos.js';
+
+const T = textos('config');
 
 // O plano da conta (plano v0.5.6, decisão 3). A fonte é só o campo
 // organizationRateLimitTier do .claude.json do Claude Code: o arquivo de
@@ -69,7 +72,7 @@ export function atualizarPlano({ dir, agoraMs = Date.now(), arquivo, ler = lerTe
 // O texto do plano nos relatórios (Task 6). Só os rótulos da lista fixa;
 // qualquer outra coisa é "não identificado".
 export function textoPlano(plano) {
-  return Object.hasOwn(ROTULO_PLANO, plano) ? `${ROTULO_PLANO[plano]} (do Claude Code)` : 'não identificado (os relatórios mostram só tokens)';
+  return Object.hasOwn(ROTULO_PLANO, plano) ? T`${ROTULO_PLANO[plano]} (do Claude Code)` : T('não identificado (os relatórios mostram só tokens)');
 }
 
 // No Ultra sem leitura da janela de 5 h, ela não aparece (barra, dica, avisos).

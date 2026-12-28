@@ -5,6 +5,7 @@ import { lerAperto } from '../guarda/aperto.js';
 import { CAMPOS, guardaDaConfig } from '../guarda/config.js';
 import { roteamentoDaConfig } from '../roteamento/config.js';
 import { desligadoNoProjeto } from '../qualidade/config.js';
+import { textos } from '../idioma-textos.js';
 import { ITEM, ITENS, PARES } from './tabela.js';
 import { ARQ_CONFIG, CONFIG_MAX_BYTES, versaoConfig } from './trava.js';
 
@@ -14,6 +15,8 @@ import { ARQ_CONFIG, CONFIG_MAX_BYTES, versaoConfig } from './trava.js';
 // itens novos (barra, alertas, painel, aprendizado) são lidos aqui, com a
 // mesma regra: o que não passa usa o padrão e gera aviso de texto fixo.
 // Nunca lança.
+
+const T = textos('config');
 
 const HORA_MS = 3_600_000;
 const MIN_MS = 60_000;
@@ -41,12 +44,12 @@ function valido(item, v) {
 }
 
 function textoDoErro(item) {
-  if (item.tipo === 'booleano') return `${item.rotulo} precisa ser ligado ou desligado`;
-  if (item.tipo === 'opcao') return `${item.rotulo} precisa ser ${Object.keys(item.opcoes).join(', ')}`;
-  return `${item.rotulo} fora da faixa ${item.min}–${item.max}`;
+  if (item.tipo === 'booleano') return T`${item.rotulo} precisa ser ligado ou desligado`;
+  if (item.tipo === 'opcao') return T`${item.rotulo} precisa ser ${Object.keys(item.opcoes).join(', ')}`;
+  return T`${item.rotulo} fora da faixa ${item.min}–${item.max}`;
 }
 
-const formatar = (item, v) => (item.tipo === 'booleano' ? (v ? 'ligado' : 'desligado') : String(v));
+const formatar = (item, v) => (item.tipo === 'booleano' ? (v ? T('ligado') : T('desligado')) : String(v));
 
 // { id: valor } de todos os itens, a partir do JSON já lido (ou null).
 function valoresDe(json) {
@@ -65,7 +68,7 @@ function valoresDe(json) {
       else if (valido(item, v)) valores[item.id] = v;
       else {
         valores[item.id] = item.padrao;
-        avisos.push(`config.json: ${item.id} inválido, usando ${formatar(item, item.padrao)}`);
+        avisos.push(T`config.json: ${item.id} inválido, usando ${formatar(item, item.padrao)}`);
       }
     }
   }
@@ -78,7 +81,7 @@ function valoresDe(json) {
     if (estrito ? a < b : a <= b) continue;
     valores[menor] = ITEM[menor].padrao;
     valores[maior] = ITEM[maior].padrao;
-    avisos.push(`config.json: ${ITEM[maior].rotulo} precisa ser maior que ${ITEM[menor].rotulo}, usando os padrões`);
+    avisos.push(T`config.json: ${ITEM[maior].rotulo} precisa ser maior que ${ITEM[menor].rotulo}, usando os padrões`);
   }
   return { valores, avisos };
 }
@@ -90,7 +93,7 @@ function lerArquivo(dir) {
   const versao = versaoConfig(dir);
   if (versao === 'ausente') return { json: null, versao, avisos: [] };
   const lido = versao === 'ilegivel' ? { ok: false } : lerJson(path.join(dir, ARQ_CONFIG), CONFIG_MAX_BYTES);
-  if (!lido.ok) return { json: null, versao: 'ilegivel', avisos: ['config.json ilegível: usando os padrões'] };
+  if (!lido.ok) return { json: null, versao: 'ilegivel', avisos: [T('config.json ilegível: usando os padrões')] };
   return { json: lido.valor, versao, avisos: [] };
 }
 
@@ -110,7 +113,7 @@ export function lerConfiguracao(dir) {
       id: i.id, grupo: i.grupo, rotulo: i.rotulo, unidade: i.unidade, tipo: i.tipo,
       min: i.min ?? null, max: i.max ?? null, opcoes: i.opcoes ?? null, padrao: i.padrao, valor: i.padrao, frouxo: i.frouxo ?? null, aperto: null,
     }));
-    return { itens, versao: 'ilegivel', avisos: ['config.json ilegível: usando os padrões'] };
+    return { itens, versao: 'ilegivel', avisos: [T('config.json ilegível: usando os padrões')] };
   }
 }
 
@@ -130,14 +133,14 @@ export function validar(mudancas, lido) {
   const erros = [];
   const lista = [];
   try {
-    if (!ehObjeto(mudancas)) return { ok: false, erros: [{ id: null, texto: 'mudanças inválidas' }], afrouxa: [] };
+    if (!ehObjeto(mudancas)) return { ok: false, erros: [{ id: null, texto: T('mudanças inválidas') }], afrouxa: [] };
     const atual = new Map(lido.itens.map((l) => [l.id, l]));
     const novos = Object.fromEntries(lido.itens.map((l) => [l.id, l.valor]));
     for (const id of Object.keys(mudancas)) {
       if (id === '__proto__') continue;
       const item = doItem(id);
       if (item === null) {
-        erros.push({ id: null, texto: 'item desconhecido' });
+        erros.push({ id: null, texto: T('item desconhecido') });
         continue;
       }
       const v = mudancas[id];
@@ -153,10 +156,10 @@ export function validar(mudancas, lido) {
       const a = novos[menor];
       const b = novos[maior];
       if (estrito ? a < b : a <= b) continue;
-      erros.push({ id: maior, texto: estrito ? `${ITEM[maior].rotulo} precisa ser maior que ${ITEM[menor].rotulo}` : `${ITEM[maior].rotulo} precisa ser maior ou igual a ${ITEM[menor].rotulo}` });
+      erros.push({ id: maior, texto: estrito ? T`${ITEM[maior].rotulo} precisa ser maior que ${ITEM[menor].rotulo}` : T`${ITEM[maior].rotulo} precisa ser maior ou igual a ${ITEM[menor].rotulo}` });
     }
   } catch {
-    return { ok: false, erros: [{ id: null, texto: 'mudanças inválidas' }], afrouxa: [] };
+    return { ok: false, erros: [{ id: null, texto: T('mudanças inválidas') }], afrouxa: [] };
   }
   return { ok: erros.length === 0, erros, afrouxa: lista };
 }

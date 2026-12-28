@@ -1,3 +1,4 @@
+import './em-portugues.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -94,12 +95,12 @@ test('geral.idioma: lê, valida e recusa o que não está na lista', (t) => {
   assert.equal(lido(), 'en');
   fs.writeFileSync(path.join(d, 'config.json'), '{"geral":{"idioma":"fr"}}');
   assert.equal(lido(), 'sistema');
-  assert.equal(validar({ 'geral.idioma': 'fr' }, lerConfiguracao(d)).erros[0].texto, 'Idioma da barra e do Hadouken Ensina precisa ser sistema, pt, en');
+  assert.equal(validar({ 'geral.idioma': 'fr' }, lerConfiguracao(d)).erros[0].texto, 'Idioma do Hadouken precisa ser sistema, pt, en');
 });
 
 test('geral.idioma pelo comando digitado', () => {
   assert.deepEqual(lerPedidoConfig('geral.idioma pt'), { acao: 'gravar', id: 'geral.idioma', valor: 'pt' });
   for (const ruim of ['fr', '1', 'liga', 'constructor']) assert.equal(lerPedidoConfig(`geral.idioma ${ruim}`).acao, 'invalido', ruim);
-  assert.equal(mensagens.gravado(ITEM['geral.idioma'], 'pt', false), 'hadouken: Idioma da barra e do Hadouken Ensina agora é português.');
+  assert.equal(mensagens.gravado(ITEM['geral.idioma'], 'pt', false), 'hadouken: Idioma do Hadouken agora é português.');
   assert.match(mensagens.tabela([{ ...ITEM['geral.idioma'], valor: 'en', aperto: null }], [], 'config'), /\| inglês \| o do sistema \| sistema\/pt\/en \| — \|/);
 });
