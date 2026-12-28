@@ -22,6 +22,10 @@ const PACOTE_MEDIDO = 2_349_663;
 // para não gastar a folga do código: os dicionários (108 335 bytes medidos) e
 // os pares pt/en que moram na janela do terminal e na do VS Code (~40 000).
 const SEGUNDO_IDIOMA = 160_000;
+// v1.0.3: pronto/barra.js repete, num arquivo só, módulos que já contam em
+// src/ (204 336 bytes medidos). Conta própria pelo mesmo motivo; o que se
+// paga em disco volta em tempo a cada atualização da barra.
+const BARRA_PRONTA = 225_000;
 const TETO_PACOTE = Math.round(PACOTE_MEDIDO * 1.25) + SEGUNDO_IDIOMA;
 // .github e os *.test.* fora de test/ entraram na v0.9.0: são de
 // desenvolvimento, como test/ (o teste do painel só mora em hooks/ porque o
@@ -50,10 +54,15 @@ const arquivos = arquivosDoGit();
 test('peso: o pacote fica abaixo de 1,25× o medido no começo da v0.5.5, mais o segundo idioma', { skip: arquivos === null ? 'sem git' : false }, () => {
   let total = 0;
   for (const a of arquivos) {
-    if (!contaNoPeso(a)) continue;
+    if (!contaNoPeso(a) || a === 'pronto/barra.js') continue;
     try { total += fs.statSync(path.join(repo, a)).size; } catch { /* apagado e ainda não commitado */ }
   }
   assert.ok(total <= TETO_PACOTE, `pacote com ${total} bytes; teto ${TETO_PACOTE}`);
+});
+
+test('peso: a barra unida fica no limite dela', () => {
+  const { size } = fs.statSync(path.join(repo, 'pronto', 'barra.js'));
+  assert.ok(size <= BARRA_PRONTA, `pronto/barra.js com ${size} bytes; teto ${BARRA_PRONTA}`);
 });
 
 test('peso: os hooks quentes carregam no máximo o medido + 4 módulos sem aviso', () => {
