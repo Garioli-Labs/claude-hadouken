@@ -9,18 +9,23 @@ import { MAX_SESSOES as MAX_SESSOES_ATIVAS } from './estado.js';
 import { calcularRitmo } from './ritmo.js';
 import { avancarUteis, minutosUteis } from './janela.js';
 import { decimal, horaLocal, quandoLocal, janelaValida, numeroFinito, TOLERANCIA_JANELA_S } from './util.js';
+import { textos } from './idioma-textos.js';
+
+const T = textos('guarda');
 
 // Spec v0.4.0 §10, item 1: sem leitura fresca nem piso, a linha diz desde
 // quando não há leitura e o último modo conhecido; sem leitura nenhuma, esta.
 export const LINHA_SEM_LEITURA_NUNCA = 'Consumo ainda sem leitura nesta máquina.';
 // Rótulos dos modos de 7d nas linhas ao usuário.
-const NOME_MODO = Object.freeze({ __proto__: null, normal: 'normal', economico: 'econômico', folga: 'folga', 'so-leitura': 'só leitura' });
+const NOME_MODO = Object.freeze({
+  __proto__: null, normal: () => T('normal'), economico: () => T('econômico'), folga: () => T('folga'), 'so-leitura': () => T('só leitura'),
+});
+const semLeituraNunca = () => T('Consumo ainda sem leitura nesta máquina.');
 
 const DIA_MS = 24 * 3600_000;
 const ORDEM_5H = ['ok', 'atencao', 'serializar', 'fechar'];
 const RESTRITIVAS_5H = new Set(['atencao', 'serializar', 'fechar']);
 const RESTRITIVAS_7D = new Set(['economico', 'so-leitura']);
-const SUSPENSAS = 'restrições anteriores suspensas';
 // Aviso de projeção (spec v0.2.0 §12, avisos ao Claude): faixas da distância
 // até o estouro previsto (previsao.js), da mais rasa para a mais funda, com o
 // limite de cada uma. Cada faixa dispara uma vez por janela e sessão.
@@ -28,7 +33,6 @@ const FAIXAS_PROJECAO = Object.freeze({
   five_hour: Object.freeze([['60', 60 * 60_000], ['30', 30 * 60_000]]),
   seven_day: Object.freeze([['24h', DIA_MS]]),
 });
-const ROTULO_PROJECAO = Object.freeze({ five_hour: '5h', seven_day: '7d' });
 
 function mesmaJanela(guardada, resetsAt) {
   return Boolean(guardada)
@@ -100,16 +104,16 @@ export function faixa7d({ usado, resetsAt, agoraMs, trabalho = null, trabalhoPro
 // faixa de 7d; null, as 168 h. Nunca lança.
 export function linhaSemLeitura(ultima, agoraMs, trabalho = null) {
   try {
-    if (!ehObjeto(ultima) || !numeroFinito(ultima.desdeMs) || !numeroFinito(agoraMs)) return LINHA_SEM_LEITURA_NUNCA;
+    if (!ehObjeto(ultima) || !numeroFinito(ultima.desdeMs) || !numeroFinito(agoraMs)) return semLeituraNunca();
     const desdeMs = ultima.desdeMs;
     const f7 = janelaValida(ultima.seven_day);
     const faixa = f7 !== null && f7.resets_at * 1000 > agoraMs
       ? faixa7d({ usado: f7.used_percentage, resetsAt: f7.resets_at, agoraMs: desdeMs, trabalho }).faixa
       : 'normal';
     const quando = quandoLocal(desdeMs / 1000, agoraMs);
-    return `Consumo sem leitura nova desde ${quando}; último modo conhecido (${NOME_MODO[faixa] ?? 'normal'}).`;
+    return T`Consumo sem leitura nova desde ${quando}; último modo conhecido (${(NOME_MODO[faixa] ?? NOME_MODO.normal)()}).`;
   } catch {
-    return LINHA_SEM_LEITURA_NUNCA;
+    return semLeituraNunca();
   }
 }
 
@@ -142,7 +146,7 @@ const idade = (ms) => (numeroFinito(ms) ? `${Math.max(1, Math.floor(ms / HORA_MS
 function em(j, extra = null) {
   const partes = [];
   const lida = j.piso === true ? idade(j.idadeMs) : null;
-  if (lida !== null) partes.push(`leitura de ${lida}`);
+  if (lida !== null) partes.push(T`leitura de ${lida}`);
   if (extra !== null) partes.push(extra);
   const valor = j.piso === true ? `≥ ${pct(j.used_percentage)}` : pct(j.used_percentage);
   return partes.length === 0 ? valor : `${valor} (${partes.join('; ')})`;
@@ -175,40 +179,39 @@ export function parteRitmo(f7, ritmoH, agoraMs, trabalho = null) {
     acabaMs = ritmoH > 0 ? Math.round(avancarUteis(trabalho, agoraMs, (resta / ritmoH) * 60)) : Infinity;
   }
   const fim = acabaMs < resetMs
-    ? `nesse ritmo acaba ${quandoLocal(acabaMs / 1000, agoraMs)}`
-    : 'nesse ritmo não acaba antes do reset';
-  return `; ritmo ${decimal(ritmoH, 1)} pt/h, sustentável ${decimal(sustentavel, 1)} pt/h; ${fim}`;
+    ? T`nesse ritmo acaba ${quandoLocal(acabaMs / 1000, agoraMs)}`
+    : T('nesse ritmo não acaba antes do reset');
+  return T`; ritmo ${decimal(ritmoH, 1)} pt/h, sustentável ${decimal(sustentavel, 1)} pt/h; ${fim}`;
 }
 
 function linha5h(faixa, anterior, f5, agoraMs) {
   const min = minutosAte(f5.resets_at, agoraMs);
-  const reset = min === null ? null : `reset em ${min} min`;
+  const reset = min === null ? null : T`reset em ${min} min`;
   const perto = min !== null && min < RESET_PERTO_MIN && (faixa === 'atencao' || faixa === 'serializar');
   const subiu = anterior === null || ORDEM_5H.indexOf(faixa) > ORDEM_5H.indexOf(anterior);
   if (!subiu) {
-    if (perto) return `5h voltou a ${em(f5, reset)}: sem mudança de ritmo.`;
+    if (perto) return T`5h voltou a ${em(f5, reset)}: sem mudança de ritmo.`;
     switch (faixa) {
-      case 'atencao': return `5h voltou a ${em(f5, reset)}: faixa atenção.`;
-      case 'serializar': return `5h voltou a ${em(f5, reset)}: ainda uso alto; para poupar, peça uma tarefa por vez.`;
-      default: return `5h voltou a ${em(f5)}: faixa normal.`;
+      case 'atencao': return T`5h voltou a ${em(f5, reset)}: faixa atenção.`;
+      case 'serializar': return T`5h voltou a ${em(f5, reset)}: ainda uso alto; para poupar, peça uma tarefa por vez.`;
+      default: return T`5h voltou a ${em(f5)}: faixa normal.`;
     }
   }
-  if (perto) return `5h em ${em(f5, reset)}: sem mudança de ritmo.`;
+  if (perto) return T`5h em ${em(f5, reset)}: sem mudança de ritmo.`;
   switch (faixa) {
-    case 'atencao': return `5h em ${em(f5, reset)}: atenção ao ritmo.`;
-    case 'serializar': return `5h em ${em(f5, reset)}: uso alto; para poupar, peça uma tarefa por vez.`;
-    case 'fechar': return `5h em ${em(f5)}: perto do limite, bom momento para fechar a tarefa em curso; reset às ${horaLocal(f5.resets_at)} (opções em /rate-limit-options). Se agendar a volta, marque ${horaLocal(f5.resets_at + VOLTA_S)}.`;
+    case 'atencao': return T`5h em ${em(f5, reset)}: atenção ao ritmo.`;
+    case 'serializar': return T`5h em ${em(f5, reset)}: uso alto; para poupar, peça uma tarefa por vez.`;
+    case 'fechar': return T`5h em ${em(f5)}: perto do limite, bom momento para fechar a tarefa em curso; reset às ${horaLocal(f5.resets_at)} (opções em /rate-limit-options). Se agendar a volta, marque ${horaLocal(f5.resets_at + VOLTA_S)}.`;
     default: return null;
   }
 }
 
 function linha7d(faixa, f7, esperado, agoraMs, ritmoH, trabalho) {
-  const base = `7d ${em(f7)} vs ${pct(esperado)} esperado`;
   switch (faixa) {
-    case 'economico': return `${base} → modo econômico: semana adiantada; o Claude segue no mesmo modelo e effort, só você decide poupar${parteRitmo(f7, ritmoH, agoraMs, trabalho)}.`;
-    case 'folga': return `${base} → modo folga: sobra cota na semana; dá para pedir modelo maior, mais effort ou uma review extra.`;
-    case 'so-leitura': return `7d em ${em(f7)} com reset ${quandoLocal(f7.resets_at, agoraMs)}: quase no limite; para poupar, deixe só leitura até o reset.`;
-    default: return `${base} → modo normal.`;
+    case 'economico': return T`7d ${em(f7)} vs ${pct(esperado)} esperado → modo econômico: semana adiantada; o Claude segue no mesmo modelo e effort, só você decide poupar${parteRitmo(f7, ritmoH, agoraMs, trabalho)}.`;
+    case 'folga': return T`7d ${em(f7)} vs ${pct(esperado)} esperado → modo folga: sobra cota na semana; dá para pedir modelo maior, mais effort ou uma review extra.`;
+    case 'so-leitura': return T`7d em ${em(f7)} com reset ${quandoLocal(f7.resets_at, agoraMs)}: quase no limite; para poupar, deixe só leitura até o reset.`;
+    default: return T`7d ${em(f7)} vs ${pct(esperado)} esperado → modo normal.`;
   }
 }
 
@@ -240,11 +243,10 @@ function tabelaProjecao(limiares, janela) {
 // semana). v0.8.0: todo texto deste arquivo é para o usuário, nunca para o
 // Claude (systemMessage): informa e sugere, não dá ordem de trabalho.
 function linhaProjecao(janela, quandoMs, resetsAt, sessoes, agoraMs) {
-  const n = Number.isInteger(sessoes) && sessoes >= 2 && sessoes <= MAX_SESSOES_ATIVAS ? ` (${sessoes} sessões ativas)` : '';
-  const tempos = janela === 'five_hour'
-    ? `às ${horaLocal(quandoMs / 1000)}, antes do reset das ${horaLocal(resetsAt)}`
-    : `${quandoLocal(quandoMs / 1000, agoraMs)}, antes do reset ${quandoLocal(resetsAt, agoraMs)}`;
-  return `hadouken: no ritmo atual${n}, ${ROTULO_PROJECAO[janela]} chega a 100% ${tempos}. Para durar mais, peça menos trabalho em paralelo.`;
+  const n = Number.isInteger(sessoes) && sessoes >= 2 && sessoes <= MAX_SESSOES_ATIVAS ? T` (${sessoes} sessões ativas)` : '';
+  return janela === 'five_hour'
+    ? T`hadouken: no ritmo atual${n}, 5h chega a 100% às ${horaLocal(quandoMs / 1000)}, antes do reset das ${horaLocal(resetsAt)}. Para durar mais, peça menos trabalho em paralelo.`
+    : T`hadouken: no ritmo atual${n}, 7d chega a 100% ${quandoLocal(quandoMs / 1000, agoraMs)}, antes do reset ${quandoLocal(resetsAt, agoraMs)}. Para durar mais, peça menos trabalho em paralelo.`;
 }
 
 // Aviso de projeção da sessão (spec v0.2.0 §12, avisos ao Claude).
@@ -325,7 +327,7 @@ function avaliar({ limites, leituras, ultima, anteriores, sessionId, agoraMs, pr
     const mesma = mesmaJanela(guardada, f5.resets_at);
     const anterior = mesma ? guardada.faixa : null;
     if (!mesma && guardada && RESTRITIVAS_5H.has(guardada.faixa) && faixa === 'ok') {
-      linhas.push(`5h: janela nova em ${em(f5)}, faixa normal — ${SUSPENSAS}.`);
+      linhas.push(T`5h: janela nova em ${em(f5)}, faixa normal — restrições anteriores suspensas.`);
     } else if (anterior !== faixa && !(anterior === null && faixa === 'ok')) {
       const l = linha5h(faixa, anterior, f5, agoraMs);
       if (l) linhas.push(l);
@@ -344,7 +346,7 @@ function avaliar({ limites, leituras, ultima, anteriores, sessionId, agoraMs, pr
     const mesma = mesmaJanela(guardada, f7.resets_at);
     const anterior = mesma ? guardada.faixa : null;
     if (!mesma && guardada && RESTRITIVAS_7D.has(guardada.faixa) && faixa === 'normal') {
-      linhas.push(`7d: janela nova, ${em(f7)} vs ${pct(esperado)} esperado → modo normal — ${SUSPENSAS}.`);
+      linhas.push(T`7d: janela nova, ${em(f7)} vs ${pct(esperado)} esperado → modo normal — restrições anteriores suspensas.`);
     } else if (anterior !== faixa && !(anterior === null && faixa === 'normal')) {
       linhas.push(linha7d(faixa, f7, esperado, agoraMs, ritmo7dH, trabalhoProjecao));
     }

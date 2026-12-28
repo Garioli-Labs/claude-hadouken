@@ -1,7 +1,8 @@
 import { effortValido, horaLocal, quandoLocal } from '../util.js';
 import { numeroFinito } from '../base.js';
 import { FRESCA_FABLE_MS, contarNaJanela } from './gatilhos.js';
-import { textosDaBarra } from '../textos-barra.js';
+import { QUANDO_PT, textosDaBarra } from '../textos-barra.js';
+import { textos } from '../idioma-textos.js';
 
 // Textos da guarda (spec v0.4.0 §8, com D1 e D4 emendados). Modelos fixos,
 // preenchidos só com números validados aqui (Math.floor de porcentagem,
@@ -10,43 +11,54 @@ import { textosDaBarra } from '../textos-barra.js';
 // texto: o perfil do despacho chega como rótulo ('fable', 'outro') e o effort
 // passa de novo por effortValido (a lista única de util.js). O modelo da
 // sessão que avaliar.js tira do estado.json nunca entra aqui.
+// Idioma: passa por T o que aparece na tela; o que vai só ao Claude
+// (additionalContext) fica em português, menos textoAgendaTrava: ela relê o
+// quandoLocal no idioma da pessoa e sai traduzida.
 
+const T = textos('guarda');
 const H = 3_600_000;
 const ROTULO = Object.freeze({ five_hour: '5h', seven_day: '7d', fable: 'Fable', 'fable-despachos': 'Fable', ilegivel: 'ilegível' });
-const ROTULO_TRAVA = Object.freeze({ five_hour: 'de 5h', seven_day: 'de 7d', fable: 'do Fable', 'fable-despachos': 'dos despachos Fable' });
+const TRAVA_DESDE = Object.freeze({
+  __proto__: null,
+  five_hour: (q) => T`trava de 5h desde ${q}`,
+  seven_day: (q) => T`trava de 7d desde ${q}`,
+  fable: (q) => T`trava do Fable desde ${q}`,
+  'fable-despachos': (q) => T`trava dos despachos Fable desde ${q}`,
+});
+const daGuardaDesde = (q) => T`trava da guarda desde ${q}`;
 const pct = (n) => (numeroFinito(n) ? String(Math.floor(n)) : '—');
 const inteiro = (n) => (Number.isInteger(n) && n >= 0 ? String(n) : '—');
 const segundos = (ms) => (numeroFinito(ms) ? ms / 1000 : NaN);
 
 function teto(janela, d) {
-  if (d.fresca) return `${janela} em ${pct(d.usado)}%, teto ${inteiro(d.teto)}%`;
+  if (d.fresca) return T`${janela} em ${pct(d.usado)}%, teto ${inteiro(d.teto)}%`;
   const horas = numeroFinito(d.idadeMs) ? Math.max(1, Math.floor(d.idadeMs / H)) : 1;
-  return `${janela} ≥ ${pct(d.usado)}% (leitura de ${horas} h)`;
+  return T`${janela} ≥ ${pct(d.usado)}% (leitura de ${horas} h)`;
 }
 
 // Um motivo em texto. Sem os dados do disparo de agora (a trava veio do
 // guarda.json com outro gatilho, §4.1), o texto genérico da trava.
 export function textoMotivo(mo, agoraMs) {
   try {
-    if (mo.trava === 'ilegivel') return 'estado da guarda ilegível';
+    if (mo.trava === 'ilegivel') return T('estado da guarda ilegível');
     const d = mo.dados;
     if (d) {
       switch (mo.gatilho) {
-        case 'G1': return `5h chega a 100% às ${horaLocal(segundos(d.quandoMs))}, antes do reset das ${horaLocal(mo.resets_at)}`;
-        case 'G2': return `7d chega a 100% ${quandoLocal(segundos(d.quandoMs), agoraMs)}, antes do reset ${quandoLocal(mo.resets_at, agoraMs)}`;
+        case 'G1': return T`5h chega a 100% às ${horaLocal(segundos(d.quandoMs))}, antes do reset das ${horaLocal(mo.resets_at)}`;
+        case 'G2': return T`7d chega a 100% ${quandoLocal(segundos(d.quandoMs), agoraMs)}, antes do reset ${quandoLocal(mo.resets_at, agoraMs)}`;
         case 'G3': return teto('5h', d);
         case 'G4': return teto('7d', d);
-        case 'G6': return `limite do Fable atingido ${quandoLocal(segundos(d.atMs), agoraMs)}`;
+        case 'G6': return T`limite do Fable atingido ${quandoLocal(segundos(d.atMs), agoraMs)}`;
         case 'G7': return numeroFinito(d.pct)
-          ? `Fable em ${pct(d.pct)}% da semana: todo despacho Fable pede liberação`
-          : `${inteiro(d.n)} despachos Fable em ${inteiro(d.horas)} h, teto ${inteiro(d.max)}`;
+          ? T`Fable em ${pct(d.pct)}% da semana: todo despacho Fable pede liberação`
+          : T`${inteiro(d.n)} despachos Fable em ${inteiro(d.horas)} h, teto ${inteiro(d.max)}`;
         default: break;
       }
     }
     const desde = Date.parse(mo.desde);
-    return `trava ${ROTULO_TRAVA[mo.trava] ?? 'da guarda'} desde ${quandoLocal(segundos(desde), agoraMs)}`;
+    return (TRAVA_DESDE[mo.trava] ?? daGuardaDesde)(quandoLocal(segundos(desde), agoraMs));
   } catch {
-    return 'guarda ativa';
+    return T('guarda ativa');
   }
 }
 
@@ -55,30 +67,32 @@ export const textoMotivos = (motivos, agoraMs) => motivos.map((mo) => textoMotiv
 // G6 só sai com o escopo fable (§5.2): o comando sugerido já o traz.
 export const sufixoLiberar = (ativas) => (ativas.includes('fable') ? ' fable' : '');
 
-export const p1Claude = (motivos, agoraMs) => `hadouken: guarda ativa: ${textoMotivos(motivos, agoraMs)}. Despacho de subagente bloqueado. Pare e pergunte ao usuário se ele libera; só ele libera, digitando /hadouken:liberar. Não mude o plano dele por conta própria, não repita o despacho e não mexa nos arquivos do hadouken.`;
-export const p1Usuario = (motivos, ativas, agoraMs) => `hadouken parou o turno: ${textoMotivos(motivos, agoraMs)}. Para seguir, digite /hadouken:liberar${sufixoLiberar(ativas)}.`;
-export const p1Subagente = (motivos, agoraMs) => `hadouken: guarda ativa: ${textoMotivos(motivos, agoraMs)}. Novo despacho bloqueado. Termine sua tarefa sem abrir subagentes e relate o bloqueio.`;
+export const p1Claude = (motivos, agoraMs) => T`hadouken: guarda ativa: ${textoMotivos(motivos, agoraMs)}. Despacho de subagente bloqueado. Pare e pergunte ao usuário se ele libera; só ele libera, digitando /hadouken:liberar. Não mude o plano dele por conta própria, não repita o despacho e não mexa nos arquivos do hadouken.`;
+export const p1Usuario = (motivos, ativas, agoraMs) => T`hadouken parou o turno: ${textoMotivos(motivos, agoraMs)}. Para seguir, digite /hadouken:liberar${sufixoLiberar(ativas)}.`;
+export const p1Subagente = (motivos, agoraMs) => T`hadouken: guarda ativa: ${textoMotivos(motivos, agoraMs)}. Novo despacho bloqueado. Termine sua tarefa sem abrir subagentes e relate o bloqueio.`;
 
 // G5 (D1 emendado): só o rótulo 'fable' e o effort validado; nunca o nome
 // do modelo pedido.
 export function caroMotivo(perfil) {
   const effort = effortValido(perfil?.effort) ?? '—';
-  return perfil?.modelo === 'fable' ? `despacho caro: Fable com effort ${effort}` : `despacho caro: effort ${effort}`;
+  return perfil?.modelo === 'fable' ? T`despacho caro: Fable com effort ${effort}` : T`despacho caro: effort ${effort}`;
 }
-export const caroClaude = (perfil) => `hadouken: ${caroMotivo(perfil)}. Despacho bloqueado. Pare e pergunte ao usuário se ele libera ou prefere um modelo ou effort mais barato; só ele libera, digitando /hadouken:liberar caro. Não repita o despacho e não mexa nos arquivos do hadouken.`;
-export const caroUsuario = (perfil) => `hadouken parou o turno: ${caroMotivo(perfil)}. Para seguir, digite /hadouken:liberar caro.`;
+export const caroClaude = (perfil) => T`hadouken: ${caroMotivo(perfil)}. Despacho bloqueado. Pare e pergunte ao usuário se ele libera ou prefere um modelo ou effort mais barato; só ele libera, digitando /hadouken:liberar caro. Não repita o despacho e não mexa nos arquivos do hadouken.`;
+export const caroUsuario = (perfil) => T`hadouken parou o turno: ${caroMotivo(perfil)}. Para seguir, digite /hadouken:liberar caro.`;
 // guarda.perguntar (v0.5.4): o texto do pedido de aprovação, que o Claude
 // Code mostra ao usuário junto do Sim/Não. Recusar mantém a trava.
-const RODAPE_PERGUNTA = 'Aprove para seguir agora, ou recuse e mantenha a trava. Para nunca perguntar, desligue "Perguntar em vez de bloquear" na aba Guarda.';
-export const p1Perguntar = (motivos, agoraMs) => `hadouken: ${textoMotivos(motivos, agoraMs)}. Este despacho de subagente pode gastar mais. ${RODAPE_PERGUNTA}`;
-export const caroPerguntar = (perfil) => `hadouken: ${caroMotivo(perfil)}. ${RODAPE_PERGUNTA}`;
-export const p3Perguntar = (motivos, agoraMs) => `hadouken: ${textoMotivos(motivos, agoraMs)}. Trocar para o Fable gasta mais. ${RODAPE_PERGUNTA}`;
+const rodape = () => T('Aprove para seguir agora, ou recuse e mantenha a trava. Para nunca perguntar, desligue "Perguntar em vez de bloquear" na aba Guarda.');
+export const p1Perguntar = (motivos, agoraMs) => T`hadouken: ${textoMotivos(motivos, agoraMs)}. Este despacho de subagente pode gastar mais. ${rodape()}`;
+export const caroPerguntar = (perfil) => `hadouken: ${caroMotivo(perfil)}. ${rodape()}`;
+export const p3Perguntar = (motivos, agoraMs) => T`hadouken: ${textoMotivos(motivos, agoraMs)}. Trocar para o Fable gasta mais. ${rodape()}`;
 // P2 com perguntar: o prompt digitado passa; o Claude repassa o aviso.
 export const p2Aviso = (motivos, agoraMs) => `hadouken: guarda ativa (${textoMotivos(motivos, agoraMs)}) e esta sessão está no Fable. O usuário decidiu seguir com ela; /model sonnet gasta menos.`;
-export const caroSubagente = (perfil) => `hadouken: ${caroMotivo(perfil)}. Despacho bloqueado. Termine sua tarefa sem abrir esse subagente e relate o bloqueio.`;
+export const caroSubagente = (perfil) => T`hadouken: ${caroMotivo(perfil)}. Despacho bloqueado. Termine sua tarefa sem abrir esse subagente e relate o bloqueio.`;
 
-export const p2Usuario = (motivos, ativas, agoraMs) => `hadouken: guarda ativa: ${textoMotivos(motivos, agoraMs)}. Esta sessão está no Fable. Troque com /model ou libere com /hadouken:liberar${sufixoLiberar(ativas)}.`;
-export const p3Usuario = (motivos, ativas, agoraMs) => `hadouken: guarda ativa: ${textoMotivos(motivos, agoraMs)}. Troca para o Fable bloqueada; libere com /hadouken:liberar${sufixoLiberar(ativas)}.`;
+export const p2Usuario = (motivos, ativas, agoraMs) => T`hadouken: guarda ativa: ${textoMotivos(motivos, agoraMs)}. Esta sessão está no Fable. Troque com /model ou libere com /hadouken:liberar${sufixoLiberar(ativas)}.`;
+export const p3Usuario = (motivos, ativas, agoraMs) => T`hadouken: guarda ativa: ${textoMotivos(motivos, agoraMs)}. Troca para o Fable bloqueada; libere com /hadouken:liberar${sufixoLiberar(ativas)}.`;
+// As frases exportadas abaixo ficam em português: os ganchos as leem como
+// string no nome do export, e T não pode rodar na carga.
 export const P4_TEXTO = 'hadouken: bloqueado: sessões claude filhas ficam fechadas com a guarda ativa.';
 export const P5_TEXTO = 'hadouken: bloqueado: arquivos do hadouken só o usuário edita.';
 
@@ -132,42 +146,52 @@ export const AGENDA_LIBERAR_TEXTO = 'hadouken: bloqueado: uma tarefa agendada, u
 // ativa e sem liberação. Uma linha de contexto, não um deny: diz até quando
 // esperar. O teto de 1 h é o do esquema do ScheduleWakeup (delaySeconds até
 // 3600). Sem resets_at válido, sem horário. null com trava de outro tipo.
-const JANELA_AGENDA = Object.freeze({ seven_day: '7 dias', five_hour: '5 horas' });
-const QUANDO_COM_HORA = /^(hoje|amanhã|\S+ \d\d\/\d\d) (\d\d:\d\d)$/u;
+const JANELA_AGENDA = Object.freeze({ __proto__: null, seven_day: () => T('7 dias'), five_hour: () => T('5 horas') });
+// Lê de volta o quandoLocal nos dois idiomas (textos-barra.js); "ontem" fica fora.
+const QUANDO_COM_HORA = /^(hoje|amanhã|today|tomorrow|\S+ \d\d\/\d\d|[A-Z][a-z]{2} [A-Z][a-z]{2} \d{1,2}) (\d\d:\d\d)$/u;
 export function textoAgendaTrava(motivo, ferramenta, agoraMs) {
   const janela = JANELA_AGENDA[motivo?.trava];
   if (janela === undefined) return null;
   const m = QUANDO_COM_HORA.exec(quandoLocal(motivo.resets_at, agoraMs));
-  const ate = m ? `até o reset de ${m[1]} às ${m[2]}` : 'até a janela voltar a ter folga';
-  const fim = ferramenta === 'CronCreate'
-    ? `Prefira um ScheduleWakeup ${m ? 'depois desse horário' : 'mais tarde'} a um intervalo fixo: cada disparo antes ${m ? 'dele' : 'da folga'} gasta cota sem destravar nada.`
-    : `Agende a próxima volta para ${m ? 'depois desse horário' : 'mais tarde'} (um ScheduleWakeup espera no máximo 1 h; repita a espera).`;
-  return `hadouken: a guarda está travada (janela de ${janela}) ${ate}; acordar antes disso não destrava nada. ${fim}`;
+  const ate = m ? T`até o reset de ${m[1]} às ${m[2]}` : T('até a janela voltar a ter folga');
+  const [comHora, semHora] = ferramenta === 'CronCreate'
+    ? [() => T('Prefira um ScheduleWakeup depois desse horário a um intervalo fixo: cada disparo antes dele gasta cota sem destravar nada.'),
+      () => T('Prefira um ScheduleWakeup mais tarde a um intervalo fixo: cada disparo antes da folga gasta cota sem destravar nada.')]
+    : [() => T('Agende a próxima volta para depois desse horário (um ScheduleWakeup espera no máximo 1 h; repita a espera).'),
+      () => T('Agende a próxima volta para mais tarde (um ScheduleWakeup espera no máximo 1 h; repita a espera).')];
+  return T`hadouken: a guarda está travada (janela de ${janela()}) ${ate}; acordar antes disso não destrava nada. ${(m ? comHora : semHora)()}`;
 }
 
 // Prazo da liberação (§6.2 e D4): a hora e, com base de 7d, o ponto de 7d
 // em que ela acaba antes.
-function prazo(lib, agoraMs) {
-  const q = quandoLocal(segundos(Date.parse(lib.ate)), agoraMs);
+function prazo(lib, agoraMs, nomes) {
+  const q = quandoLocal(segundos(Date.parse(lib.ate)), agoraMs, nomes);
   return numeroFinito(lib.base7d) ? { q, pontos: `7d ${pct(lib.base7d + lib.tetoPontos7d)}%` } : { q, pontos: null };
 }
 // Os escopos extras. Ao usuário, o aviso de créditos do Fable (§6.2); ao
 // Claude, só o fato.
-function extras(lib, comAviso) {
+function extrasUsuario(lib) {
+  const fable = lib.solta.includes('fable');
+  const caro = lib.solta.includes('despacho-caro');
+  if (fable && caro) return T(', com Fable (pode consumir créditos de uso) e despacho caro');
+  if (fable) return T(', com Fable (pode consumir créditos de uso)');
+  return caro ? T(', com despacho caro') : '';
+}
+function extrasClaude(lib) {
   const e = [];
-  if (lib.solta.includes('fable')) e.push(comAviso ? 'Fable (pode consumir créditos de uso)' : 'Fable');
+  if (lib.solta.includes('fable')) e.push('Fable');
   if (lib.solta.includes('despacho-caro')) e.push('despacho caro');
   return e.length ? `, com ${e.join(' e ')}` : '';
 }
 export function liberado(lib, agoraMs) {
   const { q, pontos } = prazo(lib, agoraMs);
-  return `hadouken: liberado até ${q}${pontos ? ` (ou até ${pontos})` : ''}${extras(lib, true)}.`;
+  return T`hadouken: liberado até ${q}${pontos ? T` (ou até ${pontos})` : ''}${extrasUsuario(lib)}.`;
 }
 export function posLiberacao(lib, agoraMs) {
-  const { q, pontos } = prazo(lib, agoraMs);
-  return `hadouken: o usuário liberou a guarda até ${q}${pontos ? ` ou até ${pontos}` : ''}${extras(lib, false)}.`;
+  const { q, pontos } = prazo(lib, agoraMs, QUANDO_PT);
+  return `hadouken: o usuário liberou a guarda até ${q}${pontos ? ` ou até ${pontos}` : ''}${extrasClaude(lib)}.`;
 }
-export const recusadoArgs = (maxH) => `hadouken: nada liberado. Use /hadouken:liberar [Nh | janela | noite] [fable] [caro], com N de 1 a ${inteiro(maxH)}.`;
+export const recusadoArgs = (maxH) => T`hadouken: nada liberado. Use /hadouken:liberar [Nh | janela | noite] [fable] [caro], com N de 1 a ${inteiro(maxH)}.`;
 export const RECUSADO_ENTRYPOINT = 'hadouken: nada liberado. A liberação só vale digitada pelo usuário numa sessão interativa.';
 // C1 da revisão final da parte 1: a expansão que não vem do comando digitado
 // (command_source ou expansion_type fora da lista fechada de liberar.js).

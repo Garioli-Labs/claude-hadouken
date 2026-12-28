@@ -329,7 +329,7 @@ test('config agentes com a trava ocupada → MUDOU, nada gravado', () => {
   const antes = fs.readFileSync(arqConfig(home), 'utf8');
   fs.writeFileSync(path.join(home, 'config.json.lock'), '');
   const reason = bloqueio(comando('busca opus', home));
-  assert.equal(reason, msg.MUDOU);
+  assert.equal(reason, msg.MUDOU());
   assert.equal(fs.readFileSync(arqConfig(home), 'utf8'), antes);
 });
 
@@ -347,7 +347,7 @@ test('config sem argumento lista a tabela, os 10 agentes e a janela', () => {
   const home = novoHome({ agentes: { revisor: { model: 'opus' } }, janela: { dias: ['seg', 'ter', 'qua', 'qui', 'sex'], inicio: '09:00', fim: '21:00' } });
   const linhas = bloqueio(rodarScript('config.js', expansao('config', ''), home)).split('\n');
   assert.ok(linhas.some((l) => l.includes('guarda.teto5h')), 'a tabela de itens segue');
-  const i = linhas.indexOf(msg.CABECALHO_AGENTES);
+  const i = linhas.indexOf(msg.CABECALHO_AGENTES());
   assert.ok(i >= 0, 'sem o cabeçalho dos agentes');
   assert.deepEqual(linhas.slice(i + 1, i + 11).map((l) => l.split(':')[0]), NOMES);
   assert.ok(linhas.slice(i + 1, i + 11).includes('revisor: sonnet·high → opus·high'));
@@ -366,7 +366,7 @@ test('config agentes <desconhecido>: o nome digitado não volta no texto do hook
 test('o uso do config: argumento inválido devolve CONFIG_INVALIDO citando agentes e janela', async () => {
   const { executarPedidoConfig } = await import('../src/config/comando.js');
   const texto = await executarPedidoConfig({ dir: novoHome(), comando: 'config', args: 'nada-valido', agoraMs: Date.now() });
-  assert.equal(texto, msg.CONFIG_INVALIDO);
+  assert.equal(texto, msg.CONFIG_INVALIDO());
   assert.match(texto, /agentes …/);
   assert.match(texto, /janela …/);
   assert.equal(texto.includes('nada-valido'), false);

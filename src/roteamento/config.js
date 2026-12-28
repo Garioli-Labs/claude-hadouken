@@ -3,12 +3,14 @@ import { ehObjeto } from '../base.js';
 import { lerJson } from '../estado.js';
 import { gravarConfigTravado } from '../config/trava.js';
 import { ARQ_CONFIG } from '../guarda/config.js';
+import { textos } from '../idioma-textos.js';
 
 // Chave `roteamento` do config.json (spec roteamento §6.3 e §9), no mesmo
 // jeito de guardaDaConfig: só propriedade própria, só booleano; o que não
 // passa usa o padrão e gera aviso de texto fixo com o nome vindo desta
 // tabela. Nunca lança. v0.8.0 (decisão do mantenedor, 2026-12-18): N1 e N2
 // avisam por padrão; negar é opção de quem liga.
+const T = textos('guarda');
 const CONFIG_MAX_BYTES = 64 * 1024;
 export const PADRAO_ROTEAMENTO = Object.freeze({
   negarN1: false, negarN2: false, avisos: true, sugerirSessao: true,
@@ -26,21 +28,21 @@ export function roteamentoDaConfig(valor) {
   try {
     const r = proprio(valor, 'roteamento');
     if (r === undefined) return { config, avisos };
-    if (!ehObjeto(r)) return { config, avisos: ['config.json: roteamento inválido, usando os padrões'] };
+    if (!ehObjeto(r)) return { config, avisos: [T('config.json: roteamento inválido, usando os padrões')] };
     for (const k of ['negarN1', 'negarN2', 'avisos', 'sugerirSessao']) {
       const v = proprio(r, k);
       if (v === undefined) continue;
       if (typeof v === 'boolean') config[k] = v;
-      else avisos.push(`config.json: roteamento.${k} inválido, usando ${PADRAO_ROTEAMENTO[k]}`);
+      else avisos.push(T`config.json: roteamento.${k} inválido, usando ${PADRAO_ROTEAMENTO[k]}`);
     }
     const o = proprio(r, 'otimizacoes');
-    if (o !== undefined && !ehObjeto(o)) avisos.push('config.json: roteamento.otimizacoes inválido, usando os padrões');
+    if (o !== undefined && !ehObjeto(o)) avisos.push(T('config.json: roteamento.otimizacoes inválido, usando os padrões'));
     else if (o !== undefined) {
       for (const k of Object.keys(PADRAO_ROTEAMENTO.otimizacoes)) {
         const v = proprio(o, k);
         if (v === undefined) continue;
         if (typeof v === 'boolean') config.otimizacoes[k] = v;
-        else avisos.push(`config.json: roteamento.otimizacoes.${k} inválido, usando true`);
+        else avisos.push(T`config.json: roteamento.otimizacoes.${k} inválido, usando true`);
       }
     }
     // As subidas aprovadas (gravarSubida): só agente de nome conhecido e
@@ -53,7 +55,7 @@ export function roteamentoDaConfig(valor) {
     }
     return { config, avisos };
   } catch {
-    return { config: copia(), avisos: ['config.json: roteamento inválido, usando os padrões'] };
+    return { config: copia(), avisos: [T('config.json: roteamento inválido, usando os padrões')] };
   }
 }
 
@@ -111,7 +113,7 @@ export function lerConfigRoteamento(dir) {
   try {
     if (typeof dir !== 'string') return { config: copia(), avisos: [] };
     const lido = lerJson(path.join(dir, ARQ_CONFIG), CONFIG_MAX_BYTES);
-    if (!lido.ok) return lido.motivo === 'ausente' ? { config: copia(), avisos: [] } : { config: copia(), avisos: ['config.json ilegível: roteamento com os padrões'] };
+    if (!lido.ok) return lido.motivo === 'ausente' ? { config: copia(), avisos: [] } : { config: copia(), avisos: [T('config.json ilegível: roteamento com os padrões')] };
     return roteamentoDaConfig(lido.valor);
   } catch {
     return { config: copia(), avisos: [] };

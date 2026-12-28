@@ -1,3 +1,4 @@
+import './em-portugues.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { faixa5h, faixa7d, avaliarAlertas, ALERTAS_VAZIO, linhaSemLeitura, LINHA_SEM_LEITURA_NUNCA, parteRitmo } from '../src/alerta.js';

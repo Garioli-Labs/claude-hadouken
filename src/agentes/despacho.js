@@ -1,5 +1,6 @@
 import { PALETA, REMOVIDOS } from './paleta.js';
 import { ausente, MODELS, EFFORTS } from './config.js';
+import { textos } from '../idioma-textos.js';
 
 // Decisão da paleta sobre um despacho (spec v0.6.0 §4 Fatia 3 e 4). Pura:
 // recebe o que o hook leu e devolve a ação. Nunca lança; na dúvida, passa.
@@ -8,6 +9,7 @@ import { ausente, MODELS, EFFORTS } from './config.js';
 //   { acao: 'injetar', updatedInput }  (o tool_input inteiro + model/effort da config)
 // Ordem (spec §4 Fatia 4): remoção, `ativo`, injeção; `fork`, Workflow e outro
 // plugin passam. `agentes` é a chave `agentes` já validada (lerAgentes).
+const T = textos('guarda');
 const FERRAMENTAS = new Set(['Agent', 'Task']);
 const PREFIXO = 'hadouken:';
 const POR_NOME = new Map(PALETA.map((p) => [p.nome, p]));
@@ -29,10 +31,13 @@ export function avaliarPaleta({ toolName, toolInput, agentes = {} } = {}) {
     const tipo = toolInput !== null && typeof toolInput === 'object' ? toolInput.subagent_type : undefined;
     if (typeof tipo !== 'string' || !tipo.startsWith(PREFIXO)) return passa;
     const nome = tipo.slice(PREFIXO.length);
-    if (Object.hasOwn(REMOVIDOS, nome)) return { acao: 'negar', razao: `hadouken:${nome} saiu na 0.6.0; use hadouken:${REMOVIDOS[nome]}` };
+    if (Object.hasOwn(REMOVIDOS, nome)) return { acao: 'negar', razao: T`hadouken:${nome} saiu na 0.6.0; use hadouken:${REMOVIDOS[nome]}` };
     if (POR_NOME.has(nome) && inativo(agentes, nome)) {
       const substituto = substitutoAtivo(agentes, nome);
-      return { acao: 'negar', razao: `hadouken:${nome} está desligado na config; ${substituto === null ? 'faça direto' : `use hadouken:${substituto}`}` };
+      const razao = substituto === null
+        ? T`hadouken:${nome} está desligado na config; faça direto`
+        : T`hadouken:${nome} está desligado na config; use hadouken:${substituto}`;
+      return { acao: 'negar', razao };
     }
     // Injeção: só o campo ausente, e só com valor da lista fechada (MODELS,
     // EFFORTS), mesmo com `agentes` não validado. O campo explícito
