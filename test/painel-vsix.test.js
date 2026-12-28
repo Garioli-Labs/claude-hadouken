@@ -215,15 +215,22 @@ test('vscode/package.json: o manifesto do plano, sem dependências', () => {
     // Os ícones (v0.5.4) são conferidos no teste da fonte, mais abaixo.
     contributes: {
       commands: [
-        { command: 'claudeHadouken.atualizarUso', title: 'Claude Hadouken: atualizar uso agora' },
-        { command: 'claudeHadouken.abrirJanela', title: 'Claude Hadouken: abrir a janela' },
-        { command: 'claudeHadouken.abrirEnsina', title: 'Hadouken Ensina' },
-        { command: 'claudeHadouken.conta', title: 'Claude Hadouken: conta desta janela' },
+        { command: 'claudeHadouken.atualizarUso', title: '%comando.atualizarUso%' },
+        { command: 'claudeHadouken.abrirJanela', title: '%comando.abrirJanela%' },
+        { command: 'claudeHadouken.abrirEnsina', title: '%comando.abrirEnsina%' },
+        { command: 'claudeHadouken.conta', title: '%comando.conta%' },
       ],
       icons: p.contributes.icons,
     },
   });
   assert.doesNotMatch(PACOTE, /\r/);
+  // Em português, os títulos de sempre (v1.0.1: os dois idiomas em package.nls).
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(repo, 'vscode', 'package.nls.pt-br.json'), 'utf8')), {
+    'comando.atualizarUso': 'Claude Hadouken: atualizar uso agora',
+    'comando.abrirJanela': 'Claude Hadouken: abrir a janela',
+    'comando.abrirEnsina': 'Hadouken Ensina',
+    'comando.conta': 'Claude Hadouken: conta desta janela',
+  });
 });
 
 test('vscode/extension.cjs: sintaxe válida e só require de vscode, de módulos node: e do painel de ensino', () => {

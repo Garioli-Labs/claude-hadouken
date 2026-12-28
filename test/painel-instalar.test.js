@@ -14,7 +14,7 @@ import { montarVsix } from '../src/painel/vsix.js';
 import { falhaPendente, TENTATIVA_MS } from '../src/painel/falha.js';
 import { ARQ_VEZ } from '../src/painel/vez.js';
 import { linhaPainel, MOTIVOS_PAINEL } from '../src/hooks/linha-estado.js';
-import { painel, rodarCli, USO } from '../src/comandos.js';
+import { painel, rodarCli, uso as linhaUso } from '../src/comandos.js';
 import { REGRA } from './regra-roteamento.js';
 
 // Instalador do painel no VS Code (spec E4 e E8/S27, Task 4). Nenhum teste
@@ -445,11 +445,11 @@ function capturar() {
 }
 
 test('CLI painel: sem subcomando ou com outro, a linha de uso fixa e código 1, nada ecoado', async () => {
-  assert.match(USO, /\| painel instalar$/);
+  assert.match(linhaUso(), /\| painel instalar$/);
   for (const argv of [['painel'], ['painel', 'desinstalar'], ['painel', '$(rm -rf ~)'], ['painel', 'INSTALAR'], ['painel', '--instalar']]) {
     const c = capturar();
     await rodarCli(argv, c);
-    assert.deepEqual(c.saidas, [`${USO}\n`], String(argv));
+    assert.deepEqual(c.saidas, [`${linhaUso()}\n`], String(argv));
     assert.deepEqual(c.codigos, [1], String(argv));
   }
 });
@@ -506,7 +506,7 @@ test('filho: cli.js painel instalar sem code no PATH monta o .vsix na pasta de d
   assert.equal(fs.existsSync(arqPainel(home, ARQ_INSTALADO)), false);
   const uso = spawnSync(process.execPath, [path.join(repo, 'src', 'cli.js'), 'painel'], { env: ambienteIsolado(home), encoding: 'utf8', timeout: 30_000, windowsHide: true });
   assert.equal(uso.status, 1);
-  assert.equal(uso.stdout, `${USO}\n`);
+  assert.equal(uso.stdout, `${linhaUso()}\n`);
 });
 
 // ------------------------------------------------------------ SessionStart

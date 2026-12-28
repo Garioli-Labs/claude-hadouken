@@ -257,6 +257,10 @@ function extrasDoPainel(raizPlugin) {
   const extras = [{ nome: 'extension/icones/hadouken.woff', dados: woff }];
   const ensina = lerBytes(path.join(raizPlugin, 'vscode', 'ensina.cjs'));
   if (ensina !== null) extras.push({ nome: 'extension/ensina.cjs', dados: ensina });
+  for (const n of ['package.nls.json', 'package.nls.pt-br.json']) {
+    const dados = lerBytes(path.join(raizPlugin, 'vscode', n));
+    if (dados !== null) extras.push({ nome: `extension/${n}`, dados });
+  }
   const pasta = path.join(raizPlugin, 'vscode', 'janela');
   let nomes = [];
   try {

@@ -203,7 +203,7 @@ function manifesto(versao, nome, descricao) {
 // têm de ser os da identidade), fonte que não é texto ou zip acima do teto:
 // null. `extras` (v0.5.4): [{ nome, dados: Buffer }] da janela e da fonte de
 // ícones, só com os nomes de NOME_EXTRA; qualquer outro, null. Nunca lança.
-const NOME_EXTRA = /^extension\/(janela\/[a-z-]{1,20}\.(html|css|js|svg)|janela\/pixel\.woff2|janela\/OFL\.txt|icones\/hadouken\.woff|ensina\.cjs)$/;
+const NOME_EXTRA = /^extension\/(janela\/[a-z-]{1,20}\.(html|css|js|svg)|janela\/pixel\.woff2|janela\/OFL\.txt|icones\/hadouken\.woff|ensina\.cjs|package\.nls(\.pt-br)?\.json)$/;
 export function montarVsix(opcoes) {
   try {
     if (!ehObjeto(opcoes)) return null;
