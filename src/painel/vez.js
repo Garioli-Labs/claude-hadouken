@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { RENOMEAR_TRANSITORIOS } from '../base.js';
 
 // Uma instalação da extensão por vez (v1.0.1). O início da sessão dispara uma em
 // segundo plano; outra, pedida logo depois, trocava o .vsix que o VS Code ainda
@@ -15,7 +16,6 @@ const ESPERA_MAX_MS = 150_000;
 const PASSO_MS = 250;
 // No Windows, criar a trava que outro acabou de apagar pode ser recusado por um instante.
 const RECUSAS_MAX = 4;
-const RECUSA_PASSAGEIRA = new Set(['EPERM', 'EACCES', 'EBUSY']);
 
 function processoVivo(pid) {
   try {
@@ -82,7 +82,7 @@ function pegar(arquivo) {
     return soltarDe(arquivo);
   } catch (e) {
     if (e?.code === 'EEXIST') return 'ocupada';
-    return RECUSA_PASSAGEIRA.has(e?.code) ? 'recusada' : () => {};
+    return RENOMEAR_TRANSITORIOS.has(e?.code) ? 'recusada' : () => {};
   }
 }
 

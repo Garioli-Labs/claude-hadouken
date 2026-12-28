@@ -242,7 +242,7 @@ export function varrerTmpVelhos(pasta, ehTmp) {
 // para os outros.
 export const RENOMEAR_TENTATIVAS = 3;
 export const RENOMEAR_ESPERA_MS = 20;
-const RENOMEAR_TRANSITORIOS = new Set(['EPERM', 'EACCES', 'EBUSY']);
+export const RENOMEAR_TRANSITORIOS = new Set(['EPERM', 'EACCES', 'EBUSY']);
 
 // O rename que falhou com `e` na tentativa `tentativa` (contada a partir de 1)
 // merece outra: erro passageiro e tentativas ainda abaixo de
