@@ -156,7 +156,7 @@ function avisos({ guarda, saude, marca, sessao, partes: caixas }, t) {
 }
 
 // A linha de cima: a versão do hadouken e o projeto.
-function abertura({ versao, casa, partes: caixas }, entrada, ligado, t) {
+function abertura({ versao, casa, partes: caixas }, entrada, ligado) {
   // Só no formato N.N.N; qualquer outra coisa some.
   const comVersao = marcada(caixas, 'versao') && typeof versao === 'string' && VERSAO.test(versao);
   const marcaVersao = comVersao ? `${ligado ? SIMBOLO_COR : SIMBOLO} HADOUKEN ${versao}` : null;
@@ -185,7 +185,7 @@ export function formatarBarra(opcoes) {
     const nome = nomeLimpo(ehObjeto(e.model) ? e.model.display_name : undefined, MAX_MODELO) || SEM_VALOR;
     // A mesma lista que estado.js usa ao gravar a sessão (util.EFFORTS_VALIDOS).
     const effort = effortValido(e.effort);
-    const { marcaVersao, projeto } = abertura(dados, e, ligado, t);
+    const { marcaVersao, projeto } = abertura(dados, e, ligado);
     const cache = marcada(caixas, 'cache') ? segmentoCache(e.prompt_cache, faixasCache(faixas), agoraMs, t) : null;
     const fim = [cache && pinta(cache.texto, cache.cor, ligado), ...avisos(dados, t)];
     // v0.7.0 B4: sem a caixa do modelo, o effort vai junto.

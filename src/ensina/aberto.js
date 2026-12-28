@@ -63,7 +63,7 @@ const ASSENTA_MS = 3_000;
 let lidas = { pasta: null, mudou: 0, conversas: [] };
 function conversasGuardadas(dir) {
   const pasta = pastaDe(dir);
-  let mudou = 0;
+  let mudou;
   try { mudou = fs.statSync(pasta).mtimeMs; } catch { return []; }
   if (lidas.pasta !== pasta || lidas.mudou !== mudou || Math.abs(Date.now() - mudou) < ASSENTA_MS) lidas = { pasta, mudou, conversas: lerDaPasta(pasta, 's-') };
   return lidas.conversas;
