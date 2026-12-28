@@ -1,9 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { gravarJsonAtomico, lerJson } from '../estado.js';
 import { idValido } from '../base.js';
-import { ARQ_CODIGOS } from '../praticas/catalogo.js';
+import { codigosPorTema } from '../praticas/catalogo.js';
 
 // Quem está com o painel Hadouken Ensina aberto, e o que cada conversa já sabe
 // disso (v1.0.0). Na pasta ensina/, dentro da pasta de dados:
@@ -67,9 +66,13 @@ export function limparVelhos(dir, agoraMs) {
   }
 }
 
-export const ABRIU = `O painel Hadouken Ensina está aberto ao lado do código. Enquanto estiver, cada prática que mudou o código rende uma linha logo depois da mudança, no lugar do card do fim da entrega:
-Ensina: <código> | <arquivo> | <por quê neste caso, em até duas frases, para quem está aprendendo>
-Os códigos estão em ${fileURLToPath(ARQ_CODIGOS)}; o painel mostra o nome, a fonte e o trecho mudado. Mudança sem prática a ensinar segue sem linha.`;
+// A lista de códigos vai junto: num arquivo do plugin, fora da pasta do projeto,
+// a leitura pediria permissão a cada sessão.
+export const abriu = () => `O painel Hadouken Ensina está aberto ao lado do código. Enquanto estiver, cada prática que mudou o código rende uma linha, no lugar do card do fim da entrega:
+Ensina: <código> | <arquivo:linha> | <por quê neste caso, em até duas frases, para quem está aprendendo>
+Escreva a linha logo depois da mudança. Antes de encerrar a resposta, reveja todas as mudanças dela, da primeira à última, e escreva as linhas que faltaram. No máximo três por resposta: as que mais ensinam.
+O painel mostra o nome, a fonte e o trecho mudado. Vale também para a mudança que o usuário pediu; a que não tem prática a ensinar segue sem linha. Códigos:
+${codigosPorTema()}`;
 export const FECHOU = 'O painel Hadouken Ensina foi fechado: a linha "Ensina:" para, e o card do fim da entrega volta.';
 
 const tamanho = (arquivo) => {
@@ -91,5 +94,5 @@ export function avisoAoClaude({ dir, entrada, agoraMs, semMemoria = false, env =
   if (!aberto && antes === null) return null;
   const desde = antes?.transcript === transcript && Number.isSafeInteger(antes.desde) ? antes.desde : tamanho(transcript);
   gravarJsonAtomico(arqSessao(dir, sessao), { v: 1, em: agoraMs, avisada: aberto, transcript, cwd, desde });
-  return aberto ? ABRIU : FECHOU;
+  return aberto ? abriu() : FECHOU;
 }

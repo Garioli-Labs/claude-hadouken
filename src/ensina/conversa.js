@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { linhasEnsina, trechoDaEdicao } from './linha.js';
+import { deslocar, linhasEnsina, mudancasDaEdicao, trechoCitado } from './linha.js';
 
 // Acompanha o registro de uma conversa e tira dele as lições (v1.0.0). Só texto
 // do assistente na conversa principal vira lição. O formato do registro é
@@ -43,10 +43,7 @@ const instante = (o) => {
   return Number.isFinite(ms) ? ms : null;
 };
 
-function edicaoDe(o) {
-  const trecho = trechoDaEdicao(o.toolUseResult);
-  return trecho === null ? null : { ...trecho, em: instante(o), ferramenta: blocos(o)[0]?.tool_use_id };
-}
+const edicoesDe = (o) => mudancasDaEdicao(o?.toolUseResult).map((t) => ({ ...t, em: instante(o) }));
 
 export class Conversa {
   constructor({ sessao, transcript, cwd, desde }) {
@@ -88,12 +85,18 @@ export class Conversa {
 
   guardarEdicao(o) {
     if (o?.type !== 'user' || o.isSidechain === true) return;
-    const edicao = edicaoDe(o);
-    if (edicao === null) return;
-    edicao.mensagem = this.mensagemDe.get(edicao.ferramenta);
-    this.edicoes = [...this.edicoes, edicao].slice(-EDICOES_MAX);
+    const mensagem = this.mensagemDe.get(blocos(o)[0]?.tool_use_id);
+    const novas = edicoesDe(o).map((e) => ({ ...e, mensagem }));
+    if (novas.length === 0) return;
+    const antes = this.edicoes.map((e) => (e.arquivo === novas[0].arquivo ? deslocar(e, novas) : e));
+    this.edicoes = [...antes, ...novas].slice(-EDICOES_MAX);
     // A linha pode vir na mesma mensagem da edição, antes de ela terminar.
-    for (const l of this.licoes) if (edicao.mensagem !== undefined && l.mensagem === edicao.mensagem && mesmoArquivo(edicao.arquivo, l.arquivo)) l.edicao = edicao;
+    if (mensagem === undefined) return;
+    for (const l of this.licoes) if (l.mensagem === mensagem) l.edicao = this.edicaoDe(l, (e) => e.mensagem === mensagem) ?? l.edicao;
+  }
+
+  edicaoDe(licao, vale = () => true) {
+    return trechoCitado(this.edicoes.filter((e) => vale(e) && mesmoArquivo(e.arquivo, licao.arquivo)), licao.perto);
   }
 
   assistente(o) {
@@ -107,7 +110,7 @@ export class Conversa {
   }
 
   ensinar(licao) {
-    licao.edicao = this.edicoes.findLast((e) => mesmoArquivo(e.arquivo, licao.arquivo)) ?? this.edicaoDeAgente(licao);
+    licao.edicao = this.edicaoDe(licao) ?? this.edicaoDeAgente(licao);
     this.licoes = [...this.licoes, licao].slice(-LICOES_MAX);
   }
 
@@ -119,9 +122,9 @@ export class Conversa {
         .map((arquivo) => ({ arquivo, ...fs.statSync(arquivo) }))
         .sort((a, b) => b.mtimeMs - a.mtimeMs).slice(0, AGENTES_MAX);
       const achadas = recentes.flatMap(({ arquivo, size }) => lerTrecho(arquivo, Math.max(0, size - FIM_DO_AGENTE), Math.min(size, FIM_DO_AGENTE)).toString('utf8').split('\n')
-        .filter((l) => l.includes('"structuredPatch"')).map(objeto).map((o) => (o === null ? null : edicaoDe(o)))
-        .filter((e) => e !== null && mesmoArquivo(e.arquivo, licao.arquivo) && (licao.em === null || e.em === null || e.em <= licao.em)));
-      return achadas.sort((a, b) => (a.em ?? 0) - (b.em ?? 0)).at(-1) ?? null;
+        .filter((l) => l.includes('"structuredPatch"')).map(objeto).flatMap(edicoesDe)
+        .filter((e) => mesmoArquivo(e.arquivo, licao.arquivo) && (licao.em === null || e.em === null || e.em <= licao.em)));
+      return trechoCitado(achadas.sort((a, b) => (a.em ?? 0) - (b.em ?? 0)), licao.perto);
     } catch {
       return null;
     }

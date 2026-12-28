@@ -6,12 +6,13 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { estadoEnsina, fecharEnsina, marcarSabida } from '../src/ensina/api.js';
-import { ABRIU, FECHOU, avisarAberto, avisarFechado, avisoAoClaude, conversasDe, dentroDe } from '../src/ensina/aberto.js';
+import { FECHOU, abriu, avisarAberto, avisarFechado, avisoAoClaude, conversasDe, dentroDe } from '../src/ensina/aberto.js';
 import { Conversa } from '../src/ensina/conversa.js';
-import { PORQUE_MAX, linhasEnsina, trechoDaEdicao } from '../src/ensina/linha.js';
-import { ARQ_CODIGOS, TEMAS, lerCatalogo } from '../src/praticas/catalogo.js';
+import { PORQUE_MAX, linhasEnsina, mudancasDaEdicao, trechoCitado } from '../src/ensina/linha.js';
+import { TEMAS, lerCatalogo } from '../src/praticas/catalogo.js';
 
 const AGORA = Date.now();
+const ABRIU = abriu();
 
 function cenario(t) {
   const raiz = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'hdk-ensina-')));
@@ -40,8 +41,9 @@ test('catálogo: todo título tem código único, com inglês e lista completos'
   const titulos = TEMAS.flatMap((x) => fs.readFileSync(new URL(`../skills/praticas/${x}.md`, import.meta.url), 'utf8').match(/^### .+$/gm)).filter((l) => !l.startsWith('### Tabela'));
   assert.equal(pt.size, titulos.length, 'título sem código, ou código repetido');
   assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(new URL('../src/praticas/catalogo-en.json', import.meta.url), 'utf8'))).sort(), [...pt.keys()].sort());
-  const listados = fs.readFileSync(ARQ_CODIGOS, 'utf8').split(/\r?\n/).filter((l) => l.startsWith('- ')).flatMap((l) => l.replace(/^- \w+: /, '').split(', '));
+  const listados = abriu().split('\n').slice(-TEMAS.length).flatMap((l) => l.replace(/^\w+: /, '').split(', '));
   assert.deepEqual(listados.sort(), [...pt.keys()].sort());
+  assert.ok(abriu().length <= 3_200, `aviso de ${abriu().length} caracteres`);
   for (const [id, p] of pt) {
     assert.ok(p.nome && p.fonte, id);
     assert.ok(en.get(id).nome, id);
@@ -51,17 +53,30 @@ test('catálogo: todo título tem código único, com inglês e lista completos'
 });
 
 test('linha: aceita decoração, tira o número da linha e recusa o que não é linha', () => {
-  const certo = [{ id: 'tempo-limite', arquivo: 'src/api.js', porque: 'Porque sim.' }];
-  for (const l of ['Ensina: tempo-limite | src/api.js | Porque sim.', '- **Ensina:** `tempo-limite` | `src/api.js:12-14` | Porque sim.', '> Ensina: tempo-limite | src/api.js | Porque sim.\r\n']) assert.deepEqual(linhasEnsina(l), certo, l);
+  const certo = [{ id: 'tempo-limite', arquivo: 'src/api.js', perto: null, porque: 'Porque sim.' }];
+  for (const l of ['Ensina: tempo-limite | src/api.js | Porque sim.', '- **Ensina:** `tempo-limite` | `src/api.js:12-14` | Porque sim.', '> Ensina: tempo-limite | src/api.js | Porque sim.\r\n']) assert.deepEqual(linhasEnsina(l), l.includes(':12') ? [{ ...certo[0], perto: 12 }] : certo, l);
   for (const l of ['Ele escreve Ensina: a-b | c | d', 'Ensina: só isso', 'Ensina: tempo-limite |  | x', 'Ensina: tempo-limite | a.js |  ', 'Ensina: Tempo | a | b']) assert.deepEqual(linhasEnsina(l), [], l);
   assert.equal(linhasEnsina(`Ensina: tempo-limite | a.js | ${'x'.repeat(900)}`)[0].porque.length, PORQUE_MAX);
 });
 
+const trecho = (resultado, perto = null) => trechoCitado(mudancasDaEdicao(resultado), perto);
+
 test('trecho: linha da mudança, os dois lados, arquivo novo e tetos', () => {
-  assert.deepEqual(trechoDaEdicao(edicao('C:/p/a.js', { linhas: [' 1', ' 2', ' 3', '-velho', '+novo', ' 4', '\\ No newline at end of file'] }).toolUseResult), { arquivo: 'C:/p/a.js', linha: 10, inicio: 8, antes: '2\n3\nvelho\n4', depois: '2\n3\nnovo\n4' });
-  assert.deepEqual(trechoDaEdicao({ filePath: '/a', type: 'create', content: 'x\ny', structuredPatch: [] }), { arquivo: '/a', linha: 1, inicio: 1, antes: null, depois: 'x\ny' });
-  assert.equal(trechoDaEdicao({ filePath: '/a', type: 'create', content: 'z\n'.repeat(90), structuredPatch: [] }).depois.split('\n').length, 12);
-  for (const r of [null, 'erro', {}, { filePath: '/a' }, { filePath: '/a', structuredPatch: [{}] }]) assert.equal(trechoDaEdicao(r), null);
+  assert.deepEqual(trecho(edicao('C:/p/a.js', { linhas: [' 1', ' 2', ' 3', '-velho', '+novo', ' 4', '\\ No newline at end of file'] }).toolUseResult), { arquivo: 'C:/p/a.js', linha: 10, inicio: 8, antes: '2\n3\nvelho', depois: '2\n3\nnovo' });
+  assert.deepEqual(trecho({ filePath: '/a', type: 'create', content: 'x\ny', structuredPatch: [] }), { arquivo: '/a', linha: 1, inicio: 1, antes: null, depois: 'x\ny' });
+  for (const r of [null, 'erro', {}, { filePath: '/a' }, { filePath: '/a', structuredPatch: [{}] }]) assert.equal(trecho(r), null);
+});
+
+test('trecho: num bloco grande, cada mudança é uma, e o recorte segue a linha citada', () => {
+  const linhas = ['-a', '+b', ' 1', ' 2', ' 3', '+c', ' 1', ' 2', ' 3', ' 4', '-d', '+e'];
+  const r = edicao('/a', { linhas }).toolUseResult;
+  assert.equal(trecho(r, 7).depois, 'b\n1\n2\n3\nc', 'até três iguais no meio, a mesma mudança');
+  assert.deepEqual([trecho(r, 16).linha, trecho(r, 16).antes, trecho(r, 16).depois], [16, '3\n4\nd', '3\n4\ne']);
+  const novo = { filePath: '/a', type: 'create', content: Array.from({ length: 90 }, (_, i) => `l${i + 1}`).join('\n') };
+  const meio = trecho(novo, 50);
+  assert.deepEqual([meio.linha, meio.inicio, meio.depois.split('\n').length, meio.depois.split('\n')[0]], [50, 48, 12, 'l48']);
+  assert.equal(trecho(novo, 90).depois.split('\n').at(-1), 'l90');
+  assert.equal(trecho(novo).inicio, 1);
 });
 
 test('conversa: junta a linha com a última edição daquele arquivo', (t) => {
@@ -70,6 +85,34 @@ test('conversa: junta a linha com a última edição daquele arquivo', (t) => {
   const conversa = c.conversa();
   conversa.ler();
   assert.deepEqual(conversa.licoes.map((l) => [l.id, l.edicao.depois]), [['tempo-limite', 'certa']]);
+});
+
+test('conversa: com várias mudanças no arquivo, o número escolhe a mais próxima', (t) => {
+  const c = cenario(t);
+  const arquivo = path.join(c.pasta, 'src', 'api.js');
+  const bloco = (newStart, linha) => ({ oldStart: newStart, oldLines: 1, newStart, newLines: 1, lines: [linha] });
+  c.escrever(
+    { ...edicao(arquivo), toolUseResult: { filePath: arquivo, structuredPatch: [bloco(5, '+um'), bloco(40, '+dois')] } },
+    { ...edicao(arquivo), toolUseResult: { filePath: arquivo, structuredPatch: [bloco(90, '+tres')] } },
+    ...['src/api.js:6', 'src/api.js:44', 'src/api.js', 'src/api.js:900'].map((onde) => fala(`Ensina: guarda | ${onde} | x`)),
+  );
+  const conversa = c.conversa();
+  conversa.ler();
+  assert.deepEqual(conversa.licoes.map((l) => l.edicao.depois), ['um', 'dois', 'tres', 'tres']);
+});
+
+test('conversa: edição mais acima empurra a que foi feita antes', (t) => {
+  const c = cenario(t);
+  const arquivo = path.join(c.pasta, 'src', 'api.js');
+  const com = (oldStart, newStart, linhas) => ({ ...edicao(arquivo), toolUseResult: { filePath: arquivo, structuredPatch: [{ oldStart, newStart, lines: linhas }] } });
+  c.escrever(
+    com(20, 20, [' x', '-velha', '+de baixo']),
+    com(1, 1, ['-a', '+b', ...Array.from({ length: 9 }, () => '+nova'), ' fim']),
+    fala('Ensina: guarda | src/api.js:30 | x\nEnsina: guarda | src/api.js:9 | x'),
+  );
+  const conversa = c.conversa();
+  conversa.ler();
+  assert.deepEqual(conversa.licoes.map((l) => [l.edicao.linha, l.edicao.depois.split('\n').at(-1)]), [[30, 'de baixo'], [1, 'nova']]);
 });
 
 test('conversa: linha escrita na mesma mensagem, antes de a edição terminar', (t) => {

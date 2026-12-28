@@ -35,11 +35,12 @@ A auditoria de 27/12 derrubou "dentro do VS Code": a doc não tem campo que diga
 ### A linha que o Claude escreve
 
 ```
-Ensina: <código> | <arquivo> | <por quê neste caso>
+Ensina: <código> | <arquivo:linha> | <por quê neste caso>
 ```
 
 - Uma linha, logo depois da mudança, só quando uma prática mudou o código. Substitui o card do fim.
-- Cada prática tem um código fixo ao lado do título, nos `.md`. A lista vai em `skills/praticas/codigos.md`, lida só com o painel aberto. Código publicado não muda nem sai: "Já sei essa" depende dele.
+- O número só escolhe entre várias mudanças do mesmo arquivo; o que o painel mostra vem da edição. Sem número, vale a mudança mais recente.
+- Cada prática tem um código fixo ao lado do título, nos `.md`. A lista (cerca de 2.500 caracteres) vai no próprio aviso, só com o painel aberto. Num arquivo do plugin, fora da pasta do projeto, a leitura pedia permissão: foi o que aconteceu no primeiro teste com um Claude de verdade. Código publicado não muda nem sai: "Já sei essa" depende dele.
 
 ### Do registro ao cartão
 
@@ -50,7 +51,7 @@ Ensina: <código> | <arquivo> | <por quê neste caso>
 
 ## 2. Catálogo
 
-`src/praticas/catalogo.js` lê os `.md` e devolve `{ id, nome, naoVale, fonte }`; `naoVale` é opcional. O texto em inglês fica em `src/praticas/catalogo-en.json`, por `id`. A citação não é traduzida: as páginas são da edição que foi lida. Um teste exige que os dois lados e `codigos.md` tenham os mesmos `id`.
+`src/praticas/catalogo.js` lê os `.md` e devolve `{ id, nome, naoVale, fonte }`; `naoVale` é opcional. O texto em inglês fica em `src/praticas/catalogo-en.json`, por `id`. A citação não é traduzida: as páginas são da edição que foi lida. Um teste exige que os dois lados e a lista do aviso tenham os mesmos `id`.
 
 ## 3. Painel
 

@@ -6,7 +6,6 @@ import fs from 'node:fs';
 
 const PASTA = new URL('../../skills/praticas/', import.meta.url);
 export const TEMAS = Object.freeze(['testes', 'codigo', 'desenho', 'entrega', 'agentes']);
-export const ARQ_CODIGOS = new URL('codigos.md', PASTA);
 
 const TITULO = /^(.+) `([a-z0-9-]+)`$/;
 const frase = (texto) => {
@@ -24,6 +23,9 @@ function pratica(bloco) {
 }
 
 const doTema = (tema) => fs.readFileSync(new URL(`${tema}.md`, PASTA), 'utf8').split(/^### /m).slice(1).map(pratica).filter((p) => p !== null);
+
+// Os códigos por tema, uma linha cada, para o aviso ao Claude.
+export const codigosPorTema = () => TEMAS.map((t) => `${t}: ${doTema(t).map((p) => p.id).join(', ')}`).join('\n');
 
 // Map de id → { id, nome, naoVale, fonte }. A citação fica na língua da edição lida.
 export function lerCatalogo(idioma) {
