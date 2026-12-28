@@ -1,3 +1,4 @@
+import './em-portugues.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DECORRIDO_MIN_MS, momentoFalado, fraseEsgota } from '../src/uso/frase.js';

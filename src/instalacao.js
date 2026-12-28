@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ehObjeto } from './base.js';
 import { lerJson } from './estado.js';
+import { textos } from './idioma-textos.js';
 import { SUGERIDAS } from './instalar/itens.js';
 
 // v0.5.7: o hadouken igual em qualquer PC (Windows, Linux, macOS). O plugin,
@@ -14,6 +15,8 @@ import { SUGERIDAS } from './instalar/itens.js';
 // compactação) puxava os atalhos e a extensão para trás. Só lê arquivos
 // locais; o registro entra só como caminho e versão conferidos, nunca como
 // texto para o Claude. Nunca lança.
+
+const T = textos('consumo');
 
 const VERSAO = /^\d{1,6}\.\d{1,6}\.\d{1,6}$/;
 const REGISTRO_MAX = 1024 * 1024;
@@ -148,22 +151,22 @@ export function conferirInstalacao({ dir, raiz, dirConfig = dirConfigPadrao() } 
 // difere, cada item com o conserto. Nunca lança.
 export function textoInstalacao(c) {
   try {
-    if (!ehObjeto(c)) return 'não deu para conferir agora';
+    if (!ehObjeto(c)) return T('não deu para conferir agora');
     const alvo = c.registrada ?? c.sessao;
-    if (alvo === null) return 'não deu para conferir agora';
+    if (alvo === null) return T('não deu para conferir agora');
     const itens = [];
     if (c.registrada !== null && c.sessao !== null && c.sessao !== c.registrada) {
-      itens.push(`esta sessão abriu com a ${c.sessao} e a instalada é a ${c.registrada}: feche com /exit e volte com claude -c`);
+      itens.push(T`esta sessão abriu com a ${c.sessao} e a instalada é a ${c.registrada}: feche com /exit e volte com claude -c`);
     }
-    if (c.extensao === null) itens.push(`extensão do VS Code não instalada: rode ${COMANDO_PAINEL}`);
-    else if (c.extensao !== alvo) itens.push(`extensão do VS Code na ${c.extensao}: rode ${COMANDO_PAINEL}`);
-    if (c.atalhos.some((v) => v !== alvo)) itens.push(`atalhos em ${c.atalhos.join(', ')}: a próxima sessão acerta`);
-    for (const r of c.restos) itens.push(`plugin antigo instalado: remova com claude plugin uninstall ${r}`);
-    const base = itens.length > 0 ? itens.join('; ') : `em dia (plugin, extensão do VS Code e atalhos na ${alvo})`;
+    if (c.extensao === null) itens.push(T`extensão do VS Code não instalada: rode ${COMANDO_PAINEL}`);
+    else if (c.extensao !== alvo) itens.push(T`extensão do VS Code na ${c.extensao}: rode ${COMANDO_PAINEL}`);
+    if (c.atalhos.some((v) => v !== alvo)) itens.push(T`atalhos em ${c.atalhos.join(', ')}: a próxima sessão acerta`);
+    for (const r of c.restos) itens.push(T`plugin antigo instalado: remova com claude plugin uninstall ${r}`);
+    const base = itens.length > 0 ? itens.join('; ') : T`em dia (plugin, extensão do VS Code e atalhos na ${alvo})`;
     const faltam = Array.isArray(c.faltam) ? c.faltam : [];
-    return faltam.length > 0 ? `${base}; sugeridas não instaladas: ${faltam.join(', ')}` : base;
+    return faltam.length > 0 ? T`${base}; sugeridas não instaladas: ${faltam.join(', ')}` : base;
   } catch {
-    return 'não deu para conferir agora';
+    return T('não deu para conferir agora');
   }
 }
 
@@ -171,5 +174,5 @@ export function textoInstalacao(c) {
 // conferidas e texto fixo. null quando não há o que dizer.
 export function linhaSessaoAntiga(sessao, registradaV) {
   if (typeof sessao !== 'string' || typeof registradaV !== 'string' || !VERSAO.test(sessao) || !VERSAO.test(registradaV) || sessao === registradaV) return null;
-  return `hadouken: esta sessão abriu com o plugin ${sessao} e o instalado é o ${registradaV}. Para usar o novo: /exit e claude -c.`;
+  return T`hadouken: esta sessão abriu com o plugin ${sessao} e o instalado é o ${registradaV}. Para usar o novo: /exit e claude -c.`;
 }
