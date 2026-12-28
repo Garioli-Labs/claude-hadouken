@@ -26,7 +26,7 @@ const PRAZO_STDIN_MS = 250;
 // transição (§5.3, "quem avaliar primeiro"). Sem a marca, a sessão roda hooks
 // antigos: "sem guarda nesta sessão". Qualquer falha dá '' (a barra da v0.3.0
 // segue igual).
-async function segmentoDaGuarda(dir, entrada, agoraMs) {
+async function segmentoDaGuarda(dir, entrada, agoraMs, textos) {
   try {
     if (dir === null) return '';
     const [{ avaliarGuarda }, reg, { segmentoBarra }] = await Promise.all([
@@ -46,7 +46,7 @@ async function segmentoDaGuarda(dir, entrada, agoraMs) {
       marcada: reg.sessaoMarcada(dir, entrada.session_id), status: g.status, ativas: g.ativas, liberacao,
       origemConhecida: sinais.origemConhecida, erroRecente: sinais.erroRecente,
       fableSessao: /fable/i.test(nomeModelo), despachosFable: g.despachosFable, config: g.config, usoFable: g.usoFable,
-    }, agoraMs);
+    }, agoraMs, textos);
   } catch {
     return '';
   }
@@ -57,6 +57,18 @@ async function segmentoDaGuarda(dir, entrada, agoraMs) {
 function versaoDoPlugin(lerJson) {
   const plugin = lerJson(fileURLToPath(new URL('../.claude-plugin/plugin.json', import.meta.url)), 64 * 1024);
   return plugin.ok ? plugin.valor?.version : undefined;
+}
+
+// v0.9.3: desligado, só apaga o resumo que tiver ficado, e só se for do
+// hadouken. Configuração que não deu para ler (undefined) não mexe em nada.
+async function resumirNoPc({ dir, resumoLocal, estado, agoraMs, lerJson }) {
+  if (resumoLocal === true) {
+    (await import('./resumo-local.js')).atualizarResumo({ dir, estado, agoraMs });
+    return;
+  }
+  if (resumoLocal !== false) return;
+  const { valor } = lerJson(`${dir}/resumo.json`, 16 * 1024);
+  if (valor?.v === 1 && valor.limites && Array.isArray(valor.avisos)) apagar(`${dir}/resumo.json`);
 }
 
 async function principal() {
@@ -84,8 +96,6 @@ async function principal() {
   // limitesValidos, preverEstouro e sessoesAtivas saíram daqui: a barra não os
   // mostra mais, e cada redesenho economiza essa conta.
   const { estado } = atualizarEstado(entrada, agoraMs);
-  // A guarda lê a janela de 7 dias do estado.json recém-gravado, não da barra.
-  const guarda = await segmentoDaGuarda(dirDados(), entrada, agoraMs);
   // Spec roteamento §7: a marca da sugestão em curso; uma falha só a tira.
   let marca = null;
   try {
@@ -98,25 +108,26 @@ async function principal() {
   let faixas;
   let partes;
   let resumoLocal;
+  let escolha;
   try {
-    ({ faixas, partes, resumoLocal } = (await import('./config/ler.js')).barraDaConfig(dirDados()));
+    ({ faixas, partes, resumoLocal, idioma: escolha } = (await import('./config/ler.js')).barraDaConfig(dirDados()));
   } catch { /* faixas e partes de sempre */ }
+  const [{ guardarIdiomaDoSistema, idiomaEfetivo, semIdiomaGuardado }, { textosDaBarra }] = await Promise.all([import('./idioma.js'), import('./textos-barra.js')]);
+  const idioma = idiomaEfetivo(dirDados(), escolha);
+  const textos = textosDaBarra(idioma);
+  // A guarda lê a janela de 7 dias do estado.json recém-gravado, não da barra.
+  const guarda = await segmentoDaGuarda(dirDados(), entrada, agoraMs, textos);
   const versao = partes?.versao === true ? versaoDoPlugin(lerJson) : undefined;
   // v0.5.5 §6.B e §6.C: o segmento da saúde do PC, só de saude.json; com a
   // leitura velha, o coletor é disparado depois da escrita da barra.
   let saude = { barra: null, depois: async () => {} };
   try {
-    saude = (await import('./saude/barra.js')).saudeNaBarra(dirDados(), agoraMs);
+    saude = (await import('./saude/barra.js')).saudeNaBarra(dirDados(), agoraMs, textos);
   } catch { /* sem o segmento */ }
-  process.stdout.write(formatarBarra({ entrada, cor, guarda, versao, marca, faixas, partes, sessao: entrada.session_id, casa: homedir(), saude: saude.barra, agoraMs, largura: Number(process.env.COLUMNS) }));
-  // v0.9.3: desligado, só apaga o resumo que tiver ficado, e só se for do
-  // hadouken. Configuração que não deu para ler (undefined) não mexe em nada.
+  process.stdout.write(formatarBarra({ entrada, cor, idioma, guarda, versao, marca, faixas, partes, sessao: entrada.session_id, casa: homedir(), saude: saude.barra, agoraMs, largura: Number(process.env.COLUMNS) }));
   const dir = dirDados();
-  if (dir !== null && resumoLocal === true) (await import('./resumo-local.js')).atualizarResumo({ dir, estado, agoraMs });
-  else if (dir !== null && resumoLocal === false) {
-    const { valor } = lerJson(`${dir}/resumo.json`, 16 * 1024);
-    if (valor?.v === 1 && valor.limites && Array.isArray(valor.avisos)) apagar(`${dir}/resumo.json`);
-  }
+  if (dir !== null) await resumirNoPc({ dir, resumoLocal, estado, agoraMs, lerJson });
+  if (dir !== null && semIdiomaGuardado(dir)) guardarIdiomaDoSistema(dir);
   await saude.depois();
 }
 

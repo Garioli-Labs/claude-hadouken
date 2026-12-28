@@ -35,6 +35,7 @@ function gravarOuPadrao(item, valor) {
     if (valor === 'liga' || valor === 'desliga') return { acao: 'gravar', id: item.id, valor: valor === 'liga' };
     return { ...INVALIDO };
   }
+  if (item.tipo === 'opcao') return Object.hasOwn(item.opcoes, valor) ? { acao: 'gravar', id: item.id, valor } : { ...INVALIDO };
   return /^\d{1,4}$/.test(valor) ? { acao: 'gravar', id: item.id, valor: Number(valor) } : { ...INVALIDO };
 }
 

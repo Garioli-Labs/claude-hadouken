@@ -29,7 +29,7 @@ Como: entradas reais do arquivo de exemplo, saída copiada do código.
 Por quê: sem eles, a mudança poderia alterar um valor sem ninguém ver.
 ```
 
-São no máximo dois por entrega. Se um agente fez o trabalho, o card diz qual.
+São no máximo dois por entrega. Se um agente fez o trabalho, o card diz qual. Com o [Hadouken Ensina](Hadouken-Ensina) aberto, a explicação vai para o painel, no lugar do card.
 
 ## A catraca
 

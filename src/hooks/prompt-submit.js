@@ -124,6 +124,13 @@ async function avisosDaCatraca({ entrada, dir, agoraMs }) {
   return (await import('../catraca/sessao.js')).conferirCatraca({ dir, cwd: entrada.cwd, agoraMs });
 }
 
+// v1.0.0: o painel Hadouken Ensina abriu ou fechou desde o último pedido
+// (ensina/aberto.js). Quem nunca abriu o painel paga um stat.
+async function avisoDoEnsina({ entrada, dir, agoraMs }) {
+  if (!existsSync(join(dir, 'ensina')) || (await import('../config/ler.js')).configQualidade(dir, entrada.cwd).cards === 'desligado') return null;
+  return (await import('../ensina/aberto.js')).avisoAoClaude({ dir, entrada, agoraMs });
+}
+
 rodarHook(async (entrada) => {
   if (entrada === null || !Object.hasOwn(entrada, 'session_id')) return;
   const sessionId = entrada.session_id;
@@ -154,7 +161,8 @@ rodarHook(async (entrada) => {
   const doTeto = await saude.avisosDoTeto();
   const compactacoes = await tentar(() => avisoDeCompactacoes(ctx));
   const catraca = (await tentar(() => avisosDaCatraca(ctx))) ?? [];
-  const aoClaude = [p2.linha, linhaRoteamento, saude.claude].filter(textoCheio);
+  const ensina = await tentar(() => avisoDoEnsina(ctx));
+  const aoClaude = [p2.linha, linhaRoteamento, saude.claude, ensina].filter(textoCheio);
   const aoUsuario = [...linhas, saude.usuario, ...doTeto, compactacoes, ...catraca].filter(textoCheio);
   emitirPartes('UserPromptSubmit', aoUsuario, aoClaude);
   tetos.fechar();

@@ -1,5 +1,6 @@
 import { barrinha } from './barrinha.js';
 import { ehObjeto, idValido } from './base.js';
+import { textosDaBarra } from './textos-barra.js';
 import { effortValido, GLIFOS_BARRA, numeroFinito, regexOu, sanear } from './util.js';
 
 // Barra de status em duas linhas (v0.9.10): em cima, onde você está (versão,
@@ -96,33 +97,33 @@ function tokensRestantes(janela, usado) {
 
 // Contagem regressiva: a barrinha esvazia e o número desce até o resumo. A cor
 // segue o uso, nas faixas do config.json. Sem espaço (`completo` false), só o número.
-function segmentoCtx(janela, faixas, completo) {
+function segmentoCtx(janela, faixas, completo, t) {
   const usado = ehObjeto(janela) ? janela.used_percentage : undefined;
   if (!noIntervalo(usado, 0, 100)) return null;
   const restam = tokensRestantes(janela, usado);
-  const texto = restam === null ? `${100 - Math.floor(usado)}% left` : `${restam}${completo ? ' to auto-compact' : ''}`;
-  return { texto: `Context ${completo ? `${barrinha(100 - usado)} · ` : ''}${texto}`, cor: corCtx(Math.floor(usado), faixas) };
+  const texto = restam === null ? `${100 - Math.floor(usado)}% ${t.livre}` : `${restam}${completo ? ` ${t.ateCompactar}` : ''}`;
+  return { texto: `${t.contexto} ${completo ? `${barrinha(100 - usado)} · ` : ''}${texto}`, cor: corCtx(Math.floor(usado), faixas) };
 }
 
 // O acerto passa de 90% em quase toda resposta, então sozinho não orienta: o
 // que custa caro é deixar o cache vencer. Mostra até quando ele vale; vencido,
 // quanto a próxima mensagem regrava; e o acerto só abaixo da faixa verde ou
 // quando o Claude Code não manda a validade.
-function segmentoCache(c, faixas, agoraMs) {
+function segmentoCache(c, faixas, agoraMs, t) {
   if (!ehObjeto(c)) return null;
   const restaS = numeroFinito(agoraMs) && numeroFinito(c.expires_at) && c.expires_at > 0 ? c.expires_at - agoraMs / 1000 : Infinity;
   if (restaS <= 0) {
     const regrava = emMil(c.recache_tokens_if_cold);
-    return { texto: `Cache expired${regrava ? ` · rewrites ${regrava}` : ''}`, cor: 'amarelo' };
+    return { texto: `${t.cache} ${t.vencido}${regrava ? ` · ${t.regrava} ${regrava}` : ''}`, cor: 'amarelo' };
   }
   const acerto = noIntervalo(c.hit_ratio, 0, 1) ? Math.floor(emPontos(c.hit_ratio)) : null;
   // O vencimento só aparece quando falta pouco: no resto do tempo é ruído.
-  const vence = restaS <= (c.ttl === '5m' ? VENCENDO_CURTO_S : VENCENDO_S) ? `expires in ${Math.ceil(restaS / 60)} min` : null;
+  const vence = restaS <= (c.ttl === '5m' ? VENCENDO_CURTO_S : VENCENDO_S) ? t.venceEm(Math.ceil(restaS / 60)) : null;
   const texto = [acerto === null ? null : `${acerto}%`, vence].filter(Boolean).join(' · ');
   if (texto === '') return null;
   // `misses` 0: acerto baixo é só o começo da sessão, sem cor de alerta.
   const cor = acerto === null || c.misses === 0 ? 'verde' : corCache(acerto, faixas);
-  return { texto: `Cache ${texto}`, cor: cor === 'verde' && vence ? 'amarelo' : cor };
+  return { texto: `${t.cache} ${texto}`, cor: cor === 'verde' && vence ? 'amarelo' : cor };
 }
 
 // As marcas que roteamento/fila.js põe na barra (test/roteamento-fila.test.js
@@ -131,7 +132,7 @@ export const MARCAS_VALIDAS = Object.freeze(['↑ effort high']);
 
 // O fim da linha: guarda, saúde, marca do roteamento e id da sessão, só quando
 // há o que dizer.
-function avisos({ guarda, saude, marca, sessao, partes: caixas }) {
+function avisos({ guarda, saude, marca, sessao, partes: caixas }, t) {
   const partes = [];
   // Spec v0.4.0 §8.3: o segmento da guarda (mensagens.segmentoBarra), no
   // fim e só quando há algo a dizer. Texto do código, saneado mesmo assim (S3).
@@ -146,7 +147,7 @@ function avisos({ guarda, saude, marca, sessao, partes: caixas }) {
 
   // Spec roteamento §7: a marca da sugestão em curso (roteamento/fila.js),
   // sem cor e só da lista fixa.
-  if (MARCAS_VALIDAS.includes(marca)) partes.push(marca);
+  if (MARCAS_VALIDAS.includes(marca)) partes.push(t.marcas[marca]);
 
   // v0.7.0 R-B3: o id da sessão (só com a caixa marcada e no formato de
   // idValido), sem rótulo, sem cor e inteiro, no fim.
@@ -161,15 +162,15 @@ function abertura({ versao, casa, partes: caixas }, entrada, ligado) {
   const marcaVersao = comVersao ? `${ligado ? SIMBOLO_COR : SIMBOLO} HADOUKEN ${versao}` : null;
   const { nome, daPasta } = marcada(caixas, 'projeto') ? nomeDoProjeto(entrada, casa) : { nome: '' };
   // Na pasta do próprio hadouken, o nome já está no começo da barra.
-  const projeto = comVersao && daPasta && /hadouken/i.test(nome) ? null : nome;
-  return { marcaVersao, projeto };
+  const repetido = comVersao && daPasta && /hadouken/i.test(nome);
+  return { marcaVersao, projeto: nome === '' || repetido ? null : nome };
 }
 
 // Monta as duas linhas. `cor` liga as cores só se for exatamente true. Campo
 // ausente ou fora do schema tira o segmento (o modelo vira "—"). `largura` são as
 // colunas do terminal: se não couber, saem o projeto (linha de cima) e a
 // barrinha (linha de baixo); número e aviso nunca são cortados. `casa` é a pasta
-// do usuário. As
+// do usuário; `idioma`, 'pt' ou 'en' (sem ele, inglês). As
 // opções antigas `limites`, `previsao` e `sessoesAtivas` seguem aceitas, sem
 // uso. Nunca lança: uma falha interna devolve '' (spec 6.4). Spec §8.3:
 // `guarda` (texto de segmentoBarra) vai no fim, saneado; vazio não muda nada.
@@ -179,24 +180,27 @@ export function formatarBarra(opcoes) {
     const { entrada, cor, faixas, partes: caixas, agoraMs, largura } = dados;
     const e = ehObjeto(entrada) ? entrada : {};
     const ligado = cor === true;
+    const t = textosDaBarra(dados.idioma);
 
     const nome = nomeLimpo(ehObjeto(e.model) ? e.model.display_name : undefined, MAX_MODELO) || SEM_VALOR;
     // A mesma lista que estado.js usa ao gravar a sessão (util.EFFORTS_VALIDOS).
     const effort = effortValido(e.effort);
     const { marcaVersao, projeto } = abertura(dados, e, ligado);
-    const cache = marcada(caixas, 'cache') ? segmentoCache(e.prompt_cache, faixasCache(faixas), agoraMs) : null;
-    const fim = [cache && pinta(cache.texto, cache.cor, ligado), ...avisos(dados)];
+    const cache = marcada(caixas, 'cache') ? segmentoCache(e.prompt_cache, faixasCache(faixas), agoraMs, t) : null;
+    const fim = [cache && pinta(cache.texto, cache.cor, ligado), ...avisos(dados, t)];
     // v0.7.0 B4: sem a caixa do modelo, o effort vai junto.
-    const modelo = marcada(caixas, 'modelo') ? [nome, effort && `Effort: ${effort}`].filter(Boolean).join(' · ') : null;
+    const modelo = marcada(caixas, 'modelo') ? [nome, effort && `${t.esforco}: ${t.esforcos[effort]}`].filter(Boolean).join(' · ') : null;
 
     const cabe = (texto) => !(numeroFinito(largura) && largura > 0) || colunas(texto) <= largura - FOLGA_COLUNAS;
     const junta = (segmentos) => segmentos.filter(Boolean).join(SEPARADOR);
     // Num terminal estreito, a linha que não couber perde o projeto (a de cima)
-    // ou a barrinha e o "to auto-compact" (a de baixo).
+    // ou a barrinha e o "até auto-compactar" (a de baixo).
     const cheiaOuCurta = (monta) => (cabe(monta(true)) ? monta(true) : monta(false));
-    const onde = cheiaOuCurta((tudo) => junta([marcaVersao, modelo, tudo && projeto]));
+    // Antes de perder o projeto, a de cima perde só o rótulo dele.
+    const comRotulo = junta([marcaVersao, modelo, projeto && `${t.projeto}: ${projeto}`]);
+    const onde = cabe(comRotulo) ? comRotulo : cheiaOuCurta((tudo) => junta([marcaVersao, modelo, tudo && projeto]));
     const como = cheiaOuCurta((tudo) => {
-      const ctx = marcada(caixas, 'ctx') ? segmentoCtx(e.context_window, faixasCtx(faixas), tudo) : null;
+      const ctx = marcada(caixas, 'ctx') ? segmentoCtx(e.context_window, faixasCtx(faixas), tudo, t) : null;
       return junta([ctx && pinta(ctx.texto, ctx.cor, ligado), ...fim]);
     });
     return [onde, como].filter(Boolean).join('\n');

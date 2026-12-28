@@ -4,16 +4,20 @@
 // As abas da tela (hooks/painel-grade.ts); os grupos do config.json são outros e não mudam.
 export type Aba = 'cota' | 'barra' | 'avisos' | 'qualidade' | 'modelos' | 'protecao' | 'saude'
 
+export type ValorItem = boolean | number | string
+
 export type ItemPainel = {
   id: string
   grupo: string
   rotulo: string
   unidade: string | null
-  tipo: 'booleano' | 'inteiro'
+  tipo: 'booleano' | 'inteiro' | 'opcao'
   min: number | null
   max: number | null
-  padrao: boolean | number
-  valor: boolean | number
+  // Só no tipo 'opcao': valor gravado → nome que a tela mostra.
+  opcoes?: Record<string, string> | null
+  padrao: ValorItem
+  valor: ValorItem
   aperto: number | null
 }
 
@@ -47,7 +51,7 @@ export type DadosPainel = {
 }
 
 // O token que gravar/padrao devolvem e desfazer devolve ao CLI (D9: só itens).
-export type TokenDesfazer = { antes: Record<string, boolean | number | null>; versaoDepois: string; ate: number }
+export type TokenDesfazer = { antes: Record<string, ValorItem | null>; versaoDepois: string; ate: number }
 
 export type PainelEstado = {
   aba: Aba

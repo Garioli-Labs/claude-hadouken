@@ -20,7 +20,7 @@ Your request and your CLAUDE.md outrank the catalogue.
 
 ### The cards
 
-When a practice changes the work, or there is a design decision, Claude closes the delivery with a card: the practice and its source, what was done, how, and why. There are at most two per delivery. If an agent did the work, the card says which one.
+When a practice changes the work, or there is a design decision, Claude closes the delivery with a card: the practice and its source, what was done, how, and why. There are at most two per delivery. If an agent did the work, the card says which one. With [Hadouken Ensina](Hadouken-Ensina-en) open, the explanation goes to the panel instead of a card.
 
 ## The ratchet
 

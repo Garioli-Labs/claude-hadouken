@@ -21,7 +21,7 @@ const datar = (p, ms) => fs.utimesSync(p, ms / 1000, ms / 1000);
 // Ambiente do filho: HADOUKEN_HOME aponta para uma pasta temporária e NO_COLOR
 // vem ligado; um valor undefined em `extra` tira a variável.
 function ambiente(home, extra = {}) {
-  const env = { ...process.env, HADOUKEN_HOME: home, NO_COLOR: '1', ...extra };
+  const env = { ...process.env, HADOUKEN_HOME: home, NO_COLOR: '1', LC_ALL: 'en_US.UTF-8', ...extra };
   for (const [k, v] of Object.entries(env)) if (v === undefined) delete env[k];
   return env;
 }
@@ -35,6 +35,8 @@ const novoHome = () => {
   homes.push(h);
   return h;
 };
+// O idioma já guardado: sem ele, a primeira barra grava o desta máquina.
+const emIngles = (home) => fs.writeFileSync(path.join(home, 'idioma.json'), '{"v":1,"sistema":"en"}');
 after(() => { for (const h of homes) fs.rmSync(h, { recursive: true, force: true }); });
 
 // registrarSessao usa dirDados(), que lê HADOUKEN_HOME na hora da chamada.
@@ -207,6 +209,7 @@ test('renovação: a barra renova registro de mais de 1 h e deixa o recente', ()
 
 test('cores: só os códigos fixos, e nenhuma com NO_COLOR', () => {
   const home = novoHome();
+  emIngles(home);
   registrar(home, 's1');
   const stdin = JSON.stringify(entradaValida({ effort: { level: 'high' }, context_window: { used_percentage: 31 }, prompt_cache: { hit_ratio: 0.9749 } }));
   const COLORIDA = 'Opus 5.5 · Effort: high\n\x1b[32mContext ▰▰▰▰▰▰▱▱ · 69% left\x1b[0m │ \x1b[32mCache 97%\x1b[0m';
@@ -229,6 +232,7 @@ test('cores: só os códigos fixos, e nenhuma com NO_COLOR', () => {
 
 test('COLUMNS chega à barra: estreita sai sem barrinha; a validade do cache usa o relógio', () => {
   const home = novoHome();
+  emIngles(home);
   registrar(home, 's1');
   const vence = Math.floor(Date.now() / 1000) + 1800;
   const stdin = JSON.stringify(entradaValida({ context_window: { used_percentage: 31, total_input_tokens: 62_000 }, prompt_cache: { warm: true, expires_at: vence, hit_ratio: 0.97 } }));
@@ -426,6 +430,7 @@ function arvore(raiz) {
 function homePovoado() {
   const home = novoHome();
   registrar(home, 'outra');
+  emIngles(home);
   fs.writeFileSync(path.join(home, 'estado.json'), '{"versao":1}');
   fs.mkdirSync(path.join(home, 'bin'));
   fs.writeFileSync(path.join(home, 'bin', 'statusline.mjs'), 'await import("file:///x/src/statusline.js");\n');
@@ -514,11 +519,12 @@ test('gate antes dos imports: sessão não registrada não carrega estado.js nem
   // carrega também o ler.js da saúde (e trava-pid.js), depois da barra
   // escrita; com saude.json fresco, não (teste abaixo). Desde a Fatia 3 da
   // v0.7.0, config/trava.js, que janela.js importa para gravarJanela. Desde a
-  // v0.9.0, qualidade/projeto.js, que ler.js importa.
+  // v0.9.0, qualidade/projeto.js, que ler.js importa. Desde a v1.0.0, os textos
+  // por idioma (idioma.js e textos-barra.js).
   assert.deepEqual(dentro.nomes, [
     'aperto.js', 'arquivo.js', 'arquivos.js', 'ativas.js', 'avaliar.js', 'barra.js', 'barrinha.js', 'base.js', 'config.js', 'estado.js',
-    'eventos.js', 'faixas.js', 'fila.js', 'formato.js', 'gatilhos.js', 'janela.js', 'ler-uso.js', 'ler.js', 'liberacao.js', 'mensagens.js', 'modo.js',
-    'previsao.js', 'projeto.js', 'registros.js', 'statusline.js', 'tabela.js', 'trava-pid.js', 'trava.js', 'travas.js', 'util.js',
+    'eventos.js', 'faixas.js', 'fila.js', 'formato.js', 'gatilhos.js', 'idioma.js', 'janela.js', 'ler-uso.js', 'ler.js', 'liberacao.js', 'mensagens.js', 'modo.js',
+    'previsao.js', 'projeto.js', 'registros.js', 'statusline.js', 'tabela.js', 'textos-barra.js', 'trava-pid.js', 'trava.js', 'travas.js', 'util.js',
   ]);
   // Com saude.json fresco, o caminho leve só: nada de trava-pid.js.
   fs.writeFileSync(path.join(home, 'saude.json'), JSON.stringify({ versao: 1, em: Date.now(), ram: { usadaPct: 50 } }));
@@ -553,7 +559,7 @@ test('sessões simultâneas (E6): a barra fica só com a sessão e o histórico 
   // mesma previsão dispara o G1 da guarda, cujo segmento vai no fim (spec
   // §8.3). A parte da sessão segue sem 5h, 7d, sessões nem previsão.
   const SO_SESSAO = BARRA_SESSAO;
-  assert.equal(r.stdout, `${SO_SESSAO}\nguarda: 5h`);
+  assert.equal(r.stdout, `${SO_SESSAO}\nguard: 5h`);
   const sessao = r.stdout.slice(0, SO_SESSAO.length);
   for (const proibido of ['sessões', '5h', '7d', '→']) assert.equal(sessao.includes(proibido), false, proibido);
   const gravado = JSON.parse(fs.readFileSync(path.join(home, 'estado.json'), 'utf8'));

@@ -11,10 +11,12 @@
   const $ = (id) => document.getElementById(id);
 
   const GRUPOS = [
-    ['guarda', 'Guarda'], ['barra', 'Barra'], ['alertas', 'Alertas'], ['qualidade', 'Qualidade'],
+    ['geral', 'Geral'], ['guarda', 'Guarda'], ['barra', 'Barra'], ['alertas', 'Alertas'], ['qualidade', 'Qualidade'],
     ['aprendizado', 'Aprendizado'], ['painel', 'Painel'], ['roteamento', 'Roteamento'],
     ['protecoes', 'Proteções'], ['saude', 'Saúde'],
   ];
+  // O plugin anterior à 1.0.0 não manda item da aba Geral: sem ela, nada de aba vazia.
+  const gruposDaqui = () => GRUPOS.filter(([g]) => g !== 'geral' || itens().some((x) => x.grupo === g));
   // Emenda 3 (§12.2): o que se perde ao desligar cada proteção, na linha
   // abaixo do switch. Sem diálogo: a mudança tem Desfazer e o aviso de afrouxar.
   const CONSEQUENCIA = {
@@ -227,6 +229,25 @@
     });
   }
 
+  function campoOpcao(i) {
+    const caixa = criar('div', { class: 'campo' });
+    const id = `campo-${i.id}`;
+    caixa.append(criar('label', { for: id }, i.rotulo));
+    const campo = criar('select', { id, 'aria-describedby': `dica-${i.id}` });
+    for (const [valor, nome] of Object.entries(i.opcoes)) campo.append(criar('option', { value: valor }, nome));
+    campo.value = atual(i);
+    campo.addEventListener('change', () => {
+      rascunho[i.id] = campo.value;
+      guardar();
+      atualizarSalvar();
+    });
+    caixa.append(campo);
+    caixa.append(criar('p', { id: `dica-${i.id}`, class: 'dica' }, `padrão ${i.opcoes[i.padrao]}`));
+    return caixa;
+  }
+
+  const CAMPOS = { inteiro: campoInteiro, booleano: switchDeRascunho, opcao: campoOpcao };
+
   function painelAprendizado(painel) {
     const i = item('aprendizado.ligado');
     if (i) {
@@ -282,7 +303,7 @@
     const paineis = $('paineis');
     abas.replaceChildren();
     paineis.replaceChildren();
-    for (const [grupo, nome] of GRUPOS) {
+    for (const [grupo, nome] of gruposDaqui()) {
       const botao = criar('button', {
         type: 'button', role: 'tab', id: `aba-${grupo}`, 'aria-controls': `painel-${grupo}`,
         'aria-selected': 'false', tabindex: '-1', 'data-grupo': grupo,
@@ -292,7 +313,7 @@
       const painel = criar('div', { role: 'tabpanel', id: `painel-${grupo}`, 'aria-labelledby': `aba-${grupo}`, 'data-grupo': grupo, tabindex: '0' });
       if (grupo === 'aprendizado') painelAprendizado(painel);
       else {
-        for (const i of itens().filter((x) => x.grupo === grupo)) painel.append(i.tipo === 'inteiro' ? campoInteiro(i) : switchDeRascunho(i));
+        for (const i of itens().filter((x) => x.grupo === grupo && Object.hasOwn(CAMPOS, x.tipo))) painel.append(CAMPOS[i.tipo](i));
         if (grupo === 'roteamento') tabelaRoteamento(painel);
         if (grupo === 'saude') painel.prepend(criar('p', { class: 'dica' }, 'Aqui ficam só os ajustes: faixas de RAM e temperatura e o liga-desliga de cada peça. O estado do PC fica lá em cima, em "PC agora".'));
       }
@@ -307,7 +328,7 @@
   }
 
   $('abas').addEventListener('keydown', (ev) => {
-    const ordem = GRUPOS.map(([g]) => g);
+    const ordem = gruposDaqui().map(([g]) => g);
     const k = ordem.indexOf(aba);
     let nova = null;
     if (ev.key === 'ArrowRight') nova = ordem[(k + 1) % ordem.length];
@@ -511,6 +532,7 @@
   });
   $('atualizar-uso').addEventListener('click', () => vscode.postMessage({ tipo: 'atualizarUso' }));
   $('atualizar-hadouken').addEventListener('click', () => vscode.postMessage({ tipo: 'atualizarHadouken' }));
+  $('abrir-ensina').addEventListener('click', () => vscode.postMessage({ tipo: 'abrirEnsina' }));
   $('trocar-conta').addEventListener('click', () => vscode.postMessage({ tipo: 'conta' }));
 
   vscode.postMessage({ tipo: 'pronto' });

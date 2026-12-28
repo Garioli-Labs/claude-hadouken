@@ -38,6 +38,7 @@ import { registrarSessao } from '../ativas.js';
 //    o passo de aprendizado (passo.js). Desligado, nada disso é carregado; só
 //    um otel/coletor.pid que sobrou de um desligar cuja parada falhou (Task
 //    10) carrega passo.js, para uma parada por melhor esforço.
+// 8. depois da saída, guarda o idioma do computador para a barra (idioma.js).
 // session_id ausente ou inválido, ou sem diretório de dados: nenhum registro,
 // nenhuma linha, nenhuma escrita. O mesmo dentro de um subagente
 // (dentroDeSubagente, spec v0.4.0 §10, item 3).
@@ -292,6 +293,7 @@ rodarHook(async (entrada) => {
   const ctx = { ...sessao, aoUsuario, aoClaude, tetos, saude, instalacao, raizSessao, raizEmUso, painelPendente: falhaDoPainel !== null };
   for (const opcional of OPCIONAIS) await tentar(() => opcional(ctx));
   emitirPartes('SessionStart', aoUsuario, aoClaude);
+  await tentar(async () => (await import('../idioma.js')).guardarIdiomaDoSistema(dir));
   if (shims.ok && comPainel) await tetos.rodar('painel', () => dispararPainel(dir, agoraMs, raizEmUso));
   tetos.fechar();
   await saude.depois();

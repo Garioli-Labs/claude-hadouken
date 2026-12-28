@@ -24,6 +24,7 @@ const SECOES: readonly Secao[] = [
   { aba: 'cota', titulo: 'Semana', prefixos: ['guarda.teto7d', 'guarda.horizonte7dH'] },
   { aba: 'cota', titulo: 'Fable', prefixos: ['guarda.fable.', 'guarda.fableDespachos.'] },
   { aba: 'cota', titulo: 'Liberação e outros', prefixos: ['guarda.'] },
+  { aba: 'barra', titulo: 'Idioma', prefixos: ['geral.idioma'] },
   { aba: 'barra', titulo: 'Mostrar na barra', prefixos: ['barra.'], tira: 'Barra: mostrar ' },
   { aba: 'barra', titulo: 'Cores', prefixos: ['barra.ctx.', 'barra.cache.'] },
   { aba: 'barra', titulo: 'Painel do VS Code', prefixos: ['painel.'] },

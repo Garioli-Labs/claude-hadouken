@@ -109,6 +109,7 @@ Clique no logo do hadouken na barra de status do VS Code, ou rode o comando `Cla
 
 | Aba | O que muda |
 |---|---|
+| Geral | O idioma da [barra](Barra-de-status#idioma) e do [Hadouken Ensina](Hadouken-Ensina). |
 | Guarda | Liga e desliga a guarda, escolhe entre perguntar e bloquear e muda os tetos (veja [Guarda de consumo](Guarda-de-consumo)). |
 | Barra | As faixas de cor do contexto e do cache na barra de status. |
 | Alertas | Com quanta antecedência os avisos de projeção chegam. |
@@ -124,6 +125,10 @@ Clique no logo do hadouken na barra de status do VS Code, ou rode o comando `Cla
 - **Mudou em outro lugar:** se a configuração mudou enquanto a janela estava aberta (pelo `/hadouken:limites`, por outra janela), os valores novos são carregados e o seu rascunho fica.
 - **Versão nova:** quando sai uma versão do hadouken, o VS Code avisa uma vez, com o botão **Atualizar**, que abre um terminal com o comando de atualização. Desligue na aba Painel.
 - **Movimento:** o logo anima ao abrir; com "reduzir movimento" no sistema, ou com a animação desligada na aba Painel, ele fica parado.
+
+### Hadouken Ensina
+
+O botão **Abrir o Hadouken Ensina** abre, ao lado do código, o painel que explica cada mudança. Veja [Hadouken Ensina](Hadouken-Ensina).
 
 ### PC agora
 

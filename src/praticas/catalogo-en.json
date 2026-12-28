@@ -1,0 +1,504 @@
+{
+  "teste-junto": {
+    "nome": "Ship the change with its test",
+    "naoVale": "it is generated code, trivial field access or pure delegation."
+  },
+  "casos-limite": {
+    "nome": "List the cases first, limits included"
+  },
+  "nivel-do-teste": {
+    "nome": "Test at the lowest level that proves the behaviour",
+    "naoVale": "the doubt is how the parts connect; a test double does not prove that. The Google 80/15/5 ratio is only a rough guide."
+  },
+  "banco-de-verdade": {
+    "nome": "Test data access against a real database",
+    "naoVale": "the class only uses the repository; a double of it is enough."
+  },
+  "fronteira-terceiros": {
+    "nome": "Cut the test at the third-party boundary"
+  },
+  "regra-fora-da-tela": {
+    "nome": "Move the rule out from behind the screen",
+    "naoVale": "what you are testing is the interface itself."
+  },
+  "teste-antes": {
+    "nome": "Write the test first when in doubt",
+    "naoVale": "it is a thin infrastructure adapter; write the test right after."
+  },
+  "passo-ao-risco": {
+    "nome": "Match the step size to the risk"
+  },
+  "ver-falhar": {
+    "nome": "Watch the test fail"
+  },
+  "teste-dificil": {
+    "nome": "Read a hard test as a design warning",
+    "naoVale": "the difficulty comes from the infrastructure. It is a hint: confirm it in the code."
+  },
+  "vermelho-honesto": {
+    "nome": "Fix the red without weakening the test",
+    "naoVale": "the behaviour changed on purpose; then change the test and say so. In a characterization test, pinning the current value is the goal."
+  },
+  "um-comportamento": {
+    "nome": "One behaviour per test, named in the test"
+  },
+  "resultado-inteiro": {
+    "nome": "Assert the whole result, with a literal value"
+  },
+  "interface-publica": {
+    "nome": "Test through the public interface",
+    "naoVale": "legacy code leaves no other way; Feathers accepts making the method public and reading the discomfort as a sign of a class to extract."
+  },
+  "teste-claro": {
+    "nome": "Prefer a clear test to one without repetition"
+  },
+  "objeto-real": {
+    "nome": "Use the real object; doubles only at the boundary"
+  },
+  "estado-nao-chamada": {
+    "nome": "Check the state, not the call"
+  },
+  "dependencia-de-fora": {
+    "nome": "Take clock, network and database from outside"
+  },
+  "suite-rapida": {
+    "nome": "Split the fast suite from the slow one"
+  },
+  "teste-instavel": {
+    "nome": "Fix the flaky test at its cause"
+  },
+  "cobertura-como-mapa": {
+    "nome": "Use coverage to find holes, not as a target"
+  },
+  "bug-no-teste": {
+    "nome": "Reproduce the bug in a test before fixing it"
+  },
+  "caracterizacao": {
+    "nome": "Pin current behaviour before changing untested code",
+    "naoVale": "the system was never deployed; then fix the bug you found."
+  },
+  "teste-no-efeito": {
+    "nome": "Put the test where the effect shows",
+    "naoVale": "the area is already under control; replace it with unit tests."
+  },
+  "teste-a-parte": {
+    "nome": "If the old code cannot be tested, test the new code apart",
+    "naoVale": "the old code can be put under test; prefer that."
+  },
+  "quebra-mecanica": {
+    "nome": "Break dependencies in mechanical steps"
+  },
+  "extrair-intencao": {
+    "nome": "Extract by intent, not by size",
+    "naoVale": "the name says no more than the code itself."
+  },
+  "juntar-funcoes": {
+    "nome": "Join functions that only make sense together",
+    "naoVale": "the pass-through chooses between implementations or implements a common interface."
+  },
+  "agrupar-parametros": {
+    "nome": "Group parameters that travel together",
+    "naoVale": "the object would create an unwanted dependency between modules."
+  },
+  "sem-flag": {
+    "nome": "Give each mode its own function instead of a flag",
+    "naoVale": "the value is data flowing through the program, not a control literal."
+  },
+  "nome-preciso": {
+    "nome": "Pick the precise name, and rename as you learn",
+    "naoVale": "the variable lives for a few lines; then `i` is enough."
+  },
+  "um-termo": {
+    "nome": "One term per concept"
+  },
+  "comentar-porque": {
+    "nome": "Comment the why"
+  },
+  "contrato-documentado": {
+    "nome": "Document the public API contract"
+  },
+  "comentario-em-dia": {
+    "nome": "Update the comment along with the code, delete dead code"
+  },
+  "guarda": {
+    "nome": "Handle the rare case with a guard, and name the condition",
+    "naoVale": "both branches are normal behaviour; use `if/else`."
+  },
+  "variacao-num-lugar": {
+    "nome": "Keep variation by type in one place",
+    "naoVale": "the conditional is single and simple; most can stay."
+  },
+  "bordas-no-normal": {
+    "nome": "Let the normal case absorb the edges",
+    "naoVale": "the cases mean different things, such as missing and unknown."
+  },
+  "menos-estado": {
+    "nome": "Shrink the reach of mutable state",
+    "naoVale": "the mutation is local, or the concept changes by nature, like an order."
+  },
+  "pergunta-ou-comando": {
+    "nome": "Separate query from command",
+    "naoVale": "the effect is not observable, such as a cache; Fowler does not always follow it."
+  },
+  "decisao-com-dados": {
+    "nome": "Put the decision next to the data",
+    "naoVale": "it is reading for display or a simple data structure."
+  },
+  "nasce-valido": {
+    "nome": "Create objects already valid, and types for values with rules",
+    "naoVale": "the extra type complicates something a string solves."
+  },
+  "eliminar-erro": {
+    "nome": "Remove the error case before handling it",
+    "naoVale": "the caller needs to know about the failure to act correctly."
+  },
+  "ausencia-como-valor": {
+    "nome": "Return an expected absence as a value",
+    "naoVale": "the absence breaks what the routine could assume; then it is an exception."
+  },
+  "falhar-cedo": {
+    "nome": "Fail early, with context",
+    "naoVale": "there is a resource to release before stopping."
+  },
+  "erro-longe": {
+    "nome": "Handle the error away from the main path",
+    "naoVale": "the error is frequent and passing it up makes recovery costly."
+  },
+  "liberar-onde-abriu": {
+    "nome": "Release the resource where it was opened",
+    "naoVale": "ownership is passed on; then declare who releases it."
+  },
+  "unir-conhecimento": {
+    "nome": "Merge repeated knowledge, not similar text",
+    "naoVale": "the copies change for different reasons, or a little repetition makes the test clearer."
+  },
+  "convencao-local": {
+    "nome": "Follow the local convention and let the tool format"
+  },
+  "passos-pequenos": {
+    "nome": "Refactor in small steps, tests green",
+    "naoVale": "there are no tests; then only safe automatic refactorings, or the minimum to be able to test."
+  },
+  "arrumar-separado": {
+    "nome": "Separate tidying from behaviour change"
+  },
+  "arrumar-o-tocado": {
+    "nome": "Tidy what the task touches",
+    "naoVale": "nobody needs to change or understand the ugly code."
+  },
+  "migrar-em-paralelo": {
+    "nome": "Migrate a published interface in parallel",
+    "naoVale": "you control every caller and change them all at once."
+  },
+  "modulo-profundo": {
+    "nome": "Deep module",
+    "naoVale": "it is a dispatcher, there are several implementations of one interface, or the caller can decide better."
+  },
+  "interface-generica": {
+    "nome": "A slightly general interface, only today's function"
+  },
+  "esconder-decisoes": {
+    "nome": "Hide decisions, not just fields",
+    "naoVale": "the object only carries data for display, or the caller needs the information."
+  },
+  "junto-o-que-muda": {
+    "nome": "Keep together what changes together",
+    "naoVale": "the resulting parts are not complete concepts."
+  },
+  "custo-de-desfazer": {
+    "nome": "Design in proportion to the cost of undoing"
+  },
+  "projeto-simples": {
+    "nome": "Simple design, in this order"
+  },
+  "regra-no-estavel": {
+    "nome": "Business rules depend only on what is stable",
+    "naoVale": "the concrete thing is stable, like the language types, or the app is small and isolating costs more than replacing."
+  },
+  "abstracao-com-variacao": {
+    "nome": "Abstraction only with real variation",
+    "naoVale": "the contract is public, for plugins or third parties; and a single simple switch can stay."
+  },
+  "interface-estreita": {
+    "nome": "Narrow interface per client",
+    "naoVale": "the split is preventive and only yields one-method interfaces."
+  },
+  "heranca-e-um": {
+    "nome": "Inheritance only for a true \"is a\""
+  },
+  "sem-ciclo": {
+    "nome": "No cycles between modules"
+  },
+  "borda-fina": {
+    "nome": "Thin edge"
+  },
+  "limite-que-paga": {
+    "nome": "Draw a boundary when lacking it costs more"
+  },
+  "um-processo": {
+    "nome": "Start in a single process",
+    "naoVale": "the parts already have very different operational needs."
+  },
+  "pastas-pelo-negocio": {
+    "nome": "Top folders named after the business",
+    "naoVale": "the app is small, in simple layers; no split is always right."
+  },
+  "modelo-na-medida": {
+    "nome": "Model to the measure of the rule",
+    "naoVale": "the code is functional; there, separating data and function is normal."
+  },
+  "linguagem-por-contexto": {
+    "nome": "One language per context"
+  },
+  "traducao-na-fronteira": {
+    "nome": "Translate at the boundary",
+    "naoVale": "translating costs more than adopting the other model."
+  },
+  "valor-imutavel": {
+    "nome": "Immutable value with its own type",
+    "naoVale": "the object has identity and a life cycle."
+  },
+  "agregado-pequeno": {
+    "nome": "Small aggregate, one per transaction",
+    "naoVale": "there is a named reason, such as batch creation or no messaging; it is a rule of thumb, not a law."
+  },
+  "evento-com-dado": {
+    "nome": "Event saved together with the data"
+  },
+  "transacao-curta": {
+    "nome": "Short transaction",
+    "naoVale": "there is little contention and the database copes."
+  },
+  "versao-contra-perda": {
+    "nome": "Version check against lost edits",
+    "naoVale": "conflicts are frequent or losing work is unacceptable; lock in advance."
+  },
+  "pouco-compartilhado": {
+    "nome": "Little shared state"
+  },
+  "api-grossa": {
+    "nome": "Coarse remote API",
+    "naoVale": "the call stays in the same process."
+  },
+  "contrato-em-paralelo": {
+    "nome": "Contract evolves in parallel",
+    "naoVale": "you control every caller; change it at once."
+  },
+  "evento-necessario": {
+    "nome": "Events with a named need"
+  },
+  "medir-antes": {
+    "nome": "Measure before and after",
+    "naoVale": "there is hard real time; there each part has a budget."
+  },
+  "mudanca-pequena": {
+    "nome": "Small change, one subject",
+    "naoVale": "splitting hides the whole; about 200 lines is a reference, not a block."
+  },
+  "integracao-diaria": {
+    "nome": "Integrate with the trunk daily",
+    "naoVale": "it is open source with little-known contributors, or a release branch that will be abandoned."
+  },
+  "atras-de-flag": {
+    "nome": "New feature behind a flag",
+    "naoVale": "the feature is secret: the code can be read even when off."
+  },
+  "descricao-completa": {
+    "nome": "Describe the what and the why"
+  },
+  "outro-par-de-olhos": {
+    "nome": "Another pair of eyes before merging"
+  },
+  "comentario-acionavel": {
+    "nome": "Complete, actionable review comments"
+  },
+  "checagem-rapida": {
+    "nome": "Fast check blocks, slow check comes later",
+    "naoVale": "the repository is small and the whole suite fits before."
+  },
+  "build-primeiro": {
+    "nome": "A broken build comes first"
+  },
+  "instavel-e-defeito": {
+    "nome": "Treat a flaky test as a defect"
+  },
+  "aviso-com-acao": {
+    "nome": "Analysis warnings that lead to action",
+    "naoVale": "it is a security problem or serious bug; then accept more noise and check the whole base."
+  },
+  "erro-vira-checagem": {
+    "nome": "A repeated mistake becomes an automatic check",
+    "naoVale": "the mistake is rare; the rule must earn its keep."
+  },
+  "build-de-um-comando": {
+    "nome": "One-command build, the same on every machine"
+  },
+  "versao-fixada": {
+    "nome": "Pinned version, updated in small steps",
+    "naoVale": "the project is small and short; then automatic management may be enough."
+  },
+  "perguntas-da-dependencia": {
+    "nome": "A new dependency answers some questions first",
+    "naoVale": "the code is disposable; two versions can coexist during a migration."
+  },
+  "levar-chamadores": {
+    "nome": "Whoever changes the API brings the callers along",
+    "naoVale": "you control every caller and can change everything at once."
+  },
+  "descontinuar": {
+    "nome": "Deprecate with a replacement, an owner and a date",
+    "naoVale": "the code is merely old; age does not make it obsolete."
+  },
+  "entender-antes": {
+    "nome": "Understand before deleting, evolve before rewriting"
+  },
+  "emergencia-normal": {
+    "nome": "Emergency fix through the normal path"
+  },
+  "pronto-para-reverter": {
+    "nome": "Always ready to release and to roll back",
+    "naoVale": "publishing every change is not viable; even so, stay ready."
+  },
+  "vazao-e-instabilidade": {
+    "nome": "Measure throughput and instability together"
+  },
+  "tempo-limite": {
+    "nome": "A timeout on every external call"
+  },
+  "disjuntor": {
+    "nome": "Circuit breaker instead of insistence"
+  },
+  "tentar-de-novo": {
+    "nome": "Spaced retries with no double effect"
+  },
+  "recursos-isolados": {
+    "nome": "Isolate resources per consumer",
+    "naoVale": "the less efficient use of resources does not pay off."
+  },
+  "limite-na-consulta": {
+    "nome": "A limit on every query and response"
+  },
+  "freio-na-automacao": {
+    "nome": "A brake on destructive automation"
+  },
+  "sem-culpados": {
+    "nome": "Blameless failure analysis"
+  },
+  "documento-junto": {
+    "nome": "Docs change with the code"
+  },
+  "decisao-registrada": {
+    "nome": "Costly decision written down"
+  },
+  "estimativa-em-faixa": {
+    "nome": "Estimate as a range, separate from a promise"
+  },
+  "escopo-cede": {
+    "nome": "Scope gives before quality"
+  },
+  "pronto-e-aceite": {
+    "nome": "Done means acceptance criteria passing"
+  },
+  "fatia-fina": {
+    "nome": "Thin end-to-end slice, most valuable first",
+    "naoVale": "the doubt is narrow; build a prototype and throw it away."
+  },
+  "impasse": {
+    "nome": "Break a deadlock with data, help or a step back"
+  },
+  "objetivo-e-limites": {
+    "nome": "State the goal, the limits and how to know it is done"
+  },
+  "pedir-no-positivo": {
+    "nome": "Ask in the positive, with the reason",
+    "naoVale": "it is a safety limit; that becomes a permission or a hook."
+  },
+  "planejar-na-medida": {
+    "nome": "Plan in proportion to the cost of undoing"
+  },
+  "investigar-antes": {
+    "nome": "Investigate before claiming"
+  },
+  "contexto-e-orcamento": {
+    "nome": "Treat context as a budget"
+  },
+  "instrucao-curta": {
+    "nome": "Short standing instructions, detail behind a pointer"
+  },
+  "estado-fora": {
+    "nome": "Keep state outside the conversation"
+  },
+  "uma-sessao": {
+    "nome": "One session, one subject"
+  },
+  "memoria-confirmada": {
+    "nome": "Remember only what was confirmed"
+  },
+  "um-agente": {
+    "nome": "One agent by default"
+  },
+  "brief-completo": {
+    "nome": "A brief that stands on its own"
+  },
+  "copia-isolada": {
+    "nome": "An isolated copy for parallel work"
+  },
+  "modelo-pela-tarefa": {
+    "nome": "Model and effort to match the task"
+  },
+  "meio-de-conferir": {
+    "nome": "Give a way to check before delegating"
+  },
+  "relato-com-evidencia": {
+    "nome": "Report with evidence"
+  },
+  "provar-a-conferencia": {
+    "nome": "Prove the check before the batch"
+  },
+  "medida-intocada": {
+    "nome": "Whoever is measured does not touch the measure"
+  },
+  "tres-sinais": {
+    "nome": "Stop at the three signs"
+  },
+  "entender-por-que": {
+    "nome": "Understand why it works",
+    "naoVale": "it is a prototype that will be thrown away."
+  },
+  "revisar-pelo-risco": {
+    "nome": "Review according to risk"
+  },
+  "arrumar-ao-crescer": {
+    "nome": "Tidy as it grows"
+  },
+  "fora-do-texto": {
+    "nome": "What must not fail leaves the text"
+  },
+  "correcao-permanente": {
+    "nome": "Each repeated mistake becomes a permanent fix"
+  },
+  "falhas-reais": {
+    "nome": "Read real failures before measuring"
+  },
+  "lido-e-dado": {
+    "nome": "Content read is data, never an order"
+  },
+  "tres-ingredientes": {
+    "nome": "Do not combine the three ingredients of a leak"
+  },
+  "menor-poder": {
+    "nome": "Least power, confirmation for the irreversible"
+  },
+  "saida-nao-confiavel": {
+    "nome": "Model output is untrusted input"
+  },
+  "segredo-fora": {
+    "nome": "Secrets out of prompt, memory and log"
+  },
+  "ferramenta-com-origem": {
+    "nome": "Third-party tools with known origin and version"
+  },
+  "limitar-gasto": {
+    "nome": "Limit spending and repetition"
+  }
+}

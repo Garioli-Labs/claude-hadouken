@@ -182,6 +182,13 @@ test('session-start registra, sincroniza shims e mostra o estado ao usuário', (
   for (const shim of ['statusline.mjs', 'cli.mjs', 'painel.mjs']) assert.ok(fs.lstatSync(path.join(home, 'bin', shim)).isFile(), shim);
 });
 
+test('session-start guarda o idioma do computador para a barra', () => {
+  const home = novoHome();
+  rodar('session-start.js', inicio(), home);
+  const esperado = /^pt\b/.test(Intl.DateTimeFormat().resolvedOptions().locale) ? 'pt' : 'en';
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(home, 'idioma.json'), 'utf8')), { v: 1, sistema: esperado });
+});
+
 test('session-start registra em toda origem (startup, resume, clear, compact, fork)', () => {
   for (const source of ['startup', 'resume', 'clear', 'compact', 'fork', undefined, INSTRUCAO]) {
     const home = novoHome();
@@ -539,7 +546,7 @@ test('prompt-submit: sessão não registrada não carrega estado.js nem alerta.j
     'alerta.js', 'alertas-gravados.js', 'aperto.js', 'arquivo.js', 'arquivos.js', 'ativas.js', 'avaliar.js', 'base.js', 'cabeca.js',
     'comum.js', 'config.js', 'estado.js', 'eventos.js', 'faixas.js', 'gatilhos.js', 'hook.js', 'janela.js', 'ler-uso.js', 'ler.js', 'liberacao.js', 'mensagens.js',
     'modo.js', 'previsao.js', 'projeto.js', 'prompt-submit.js', 'prompt.js', 'registros.js', 'ritmo.js', 'sessao.js', 'tabela.js', 'tetos.js',
-    'trava-pid.js', 'trava.js', 'travas.js', 'util.js',
+    'textos-barra.js', 'trava-pid.js', 'trava.js', 'travas.js', 'util.js',
   ]);
 });
 

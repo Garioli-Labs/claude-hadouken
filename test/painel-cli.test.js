@@ -47,7 +47,7 @@ test('ler sem config.json: ids iguais aos de ITENS e versao ausente', () => {
   assert.deepEqual(saida.itens.map((i) => i.id), ITENS.map((i) => i.id));
   assert.deepEqual(saida.avisos, []);
   const sessao = saida.itens.find((i) => i.id === 'barra.mostrar.sessao');
-  assert.deepEqual(Object.keys(sessao).sort(), ['aperto', 'grupo', 'id', 'max', 'min', 'padrao', 'rotulo', 'tipo', 'unidade', 'valor']);
+  assert.deepEqual(Object.keys(sessao).sort(), ['aperto', 'grupo', 'id', 'max', 'min', 'opcoes', 'padrao', 'rotulo', 'tipo', 'unidade', 'valor']);
   assert.equal(sessao.valor, false);
 });
 

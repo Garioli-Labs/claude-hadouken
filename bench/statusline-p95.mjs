@@ -146,7 +146,7 @@ try {
   // the session line only; since v0.4.0 it ends with the guard segment, which
   // the fixture's 7d forecast (from estado.json) sets to "guarda: 7d" (G2);
   // since v0.9.10 the bar has two lines: model and project, then the session.
-  const LINHA_BARRA = `Opus 5.5 \u00b7 Effort: high \u2502 proj x\nContext \u25b0\u25b0\u25b0\u25b0\u25b0\u25b0\u25b1\u25b1 \u00b7 138k to auto-compact \u2502 Cache 97% \u2502 guarda: 7d`;
+  const LINHA_BARRA = `Opus 5.5 \u00b7 Effort: high \u2502 Project: proj x\nContext \u25b0\u25b0\u25b0\u25b0\u25b0\u25b0\u25b1\u25b1 \u00b7 138k to auto-compact \u2502 Cache 97% \u2502 guard: 7d`;
   const CORES_FIXAS = /\x1b\[(?:3[123]|0)m/g;
   let barra = '';
   const barraCerta = (nome) => (out) => {
@@ -171,6 +171,9 @@ try {
   // The PC health collector stays off: a real reading (a nearly full disk, a
   // hot GPU) would add a "PC:" segment and change LINHA_BARRA. The statusline
   // still pays for the check that would fire it.
+  // The bar's language is stored up front: detecting this machine's would change
+  // LINHA_BARRA after the first round.
+  fs.writeFileSync(path.join(home, 'idioma.json'), JSON.stringify({ v: 1, sistema: 'en' }));
   const env = { ...process.env, HADOUKEN_HOME: home, HADOUKEN_SAUDE_DISPARAR: '0' };
   function rodar(c) {
     const t0 = process.hrtime.bigint();

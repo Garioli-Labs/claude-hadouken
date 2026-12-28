@@ -167,6 +167,27 @@ test('press em booleano chama gravar com o valor invertido e mostra gravado', as
   await ui.unmount()
 })
 
+test('Enter numa lista de opções grava a próxima, e a última volta à primeira', async ($, on) => {
+  const opcoes = { sistema: 'o do sistema', pt: 'português', en: 'inglês' }
+  let valor = 'pt'
+  const v = stubs(on, {
+    cli: (argv) => {
+      if (comando(argv) !== 'gravar') return lerCom([{ ...ITEM_SESSAO, id: 'geral.idioma', grupo: 'geral', rotulo: 'Idioma', tipo: 'opcao', opcoes, padrao: 'sistema', valor }])
+      valor = corpo(argv).mudancas['geral.idioma']
+      return { ok: true, versao: 'v1', desfazer: { antes: {}, versaoDepois: 'v1', ate: 1 }, afrouxou: [] }
+    },
+  })
+  const ui = await abrir($)
+  const linha = async () => (await ui.find({ key: 'linha:geral.idioma' }))?.props.label
+  expect(await linha()).toBe('Idioma: português (padrão: o do sistema)')
+  await ui.press({ key: 'linha:geral.idioma' })
+  expect(await linha()).toBe('Idioma: inglês (padrão: o do sistema)')
+  await ui.press({ key: 'linha:geral.idioma' })
+  expect(await linha()).toBe('Idioma: o do sistema')
+  expect(v.argv.filter((a) => comando(a) === 'gravar').map((a) => corpo(a).mudancas)).toEqual([{ 'geral.idioma': 'en' }, { 'geral.idioma': 'sistema' }])
+  await ui.unmount()
+})
+
 for (const modo of ['rejeita', 'código 1', 'stdout que não é JSON'] as const) {
   test(`RF3/T3: process.run ${modo} → não gravado e valor relido do arquivo`, async ($, on) => {
     let gravou = false

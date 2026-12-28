@@ -71,7 +71,7 @@ async function ler(dados) {
   const lido = await lerConfiguracao();
   const dir = dirDados();
   if (lido === null || dir === null) return { ...ERRO };
-  const itens = lido.itens.map(({ id, grupo, rotulo, unidade, tipo, min, max, padrao, valor, aperto }) => ({ id, grupo, rotulo, unidade, tipo, min, max, padrao, valor, aperto }));
+  const itens = lido.itens.map(({ id, grupo, rotulo, unidade, tipo, min, max, opcoes, padrao, valor, aperto }) => ({ id, grupo, rotulo, unidade, tipo, min, max, opcoes, padrao, valor, aperto }));
   const subir = lerConfigRoteamento(dir).config.subir;
   const agentes = paletaEfetiva(lerAgentes(dir).agentes).map((a) => {
     const p = PALETA.find((x) => x.nome === a.nome);

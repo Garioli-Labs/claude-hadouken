@@ -7,7 +7,7 @@
   <circle cx="50" cy="17" r="5" fill="#484F58"/>
   <text x="398" y="22" text-anchor="middle" font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="12" fill="#8B949E">barra de status com o id da sessão</text>
   <g font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="14">
-    <text x="20" y="65" xml:space="preserve"><tspan fill="#005FAF">≡</tspan><tspan fill="#005FD7">≡</tspan><tspan fill="#0087FF">≡</tspan><tspan fill="#00AFFF">◉</tspan><tspan fill="#E6EDF3"> HADOUKEN 0.9.10 │ Opus 5.5 · Effort: high │ loja</tspan></text>
+    <text x="20" y="65" xml:space="preserve"><tspan fill="#005FAF">≡</tspan><tspan fill="#005FD7">≡</tspan><tspan fill="#0087FF">≡</tspan><tspan fill="#00AFFF">◉</tspan><tspan fill="#E6EDF3"> HADOUKEN 0.9.10 │ Opus 5.5 · Effort: high │ Project: loja</tspan></text>
     <text x="20" y="86" xml:space="preserve"><tspan fill="#3FB950">Context ▰▰▰▰▰▱▱▱ · 126k to auto-compact</tspan><tspan fill="#E6EDF3"> │ </tspan><tspan fill="#3FB950">Cache 92%</tspan><tspan fill="#E6EDF3"> │ 3f2a9c1e-7b4d-4e21-9a0c-5d6e7f8a9b01</tspan></text>
   </g>
 </svg>

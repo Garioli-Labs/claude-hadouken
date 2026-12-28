@@ -133,8 +133,8 @@ button.carregando { background: repeating-linear-gradient(90deg, var(--destaque)
 
 .campo { margin-bottom: 16px; }
 .campo label { display: block; font-weight: 600; }
-.campo input[type=number] {
-  width: 7em;
+.campo input[type=number] { width: 7em; }
+.campo input[type=number], .campo select {
   margin: 4px 0;
   padding: 6px;
   font: inherit;
