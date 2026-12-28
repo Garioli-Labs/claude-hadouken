@@ -74,6 +74,11 @@ const SAIDA_JSON = argumentos.includes('--json');
 const posicionais = argumentos.filter((a) => a !== '--json');
 const RUNS = Number.parseInt(posicionais[0] ?? '100', 10);
 const WARMUPS = 5;
+
+// The scenarios check the Portuguese texts, on an English computer too (CI).
+// The hooks inherit it with process.env.
+process.env.HADOUKEN_IDIOMA = 'pt';
+
 if (!Number.isInteger(RUNS) || RUNS < 1 || posicionais.length > 1) {
   console.error('usage: node bench/hooks-p95.mjs [runs] [--json]');
   process.exit(2);
