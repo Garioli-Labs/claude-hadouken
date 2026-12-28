@@ -7,7 +7,7 @@
   <circle cx="50" cy="17" r="5" fill="#484F58"/>
   <text x="234.5" y="22" text-anchor="middle" font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="12" fill="#8B949E">barra de status do Claude Code</text>
   <g font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="14">
-    <text x="20" y="65" xml:space="preserve"><tspan fill="#E6EDF3">Opus 5.5 · Effort: high │ loja</tspan></text>
+    <text x="20" y="65" xml:space="preserve"><tspan fill="#E6EDF3">Opus 5.5 · Effort: high │ Project: loja</tspan></text>
     <text x="20" y="86" xml:space="preserve"><tspan fill="#3FB950">Context ▰▰▰▰▰▱▱▱ · 126k to auto-compact</tspan><tspan fill="#E6EDF3"> │ </tspan><tspan fill="#3FB950">Cache 92%</tspan></text>
   </g>
 </svg>

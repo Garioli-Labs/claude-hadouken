@@ -16,6 +16,7 @@
 - [REA](REA)
 - [Qualidade do código](Qualidade-do-codigo)
 - [Boas práticas](Boas-praticas)
+- [Hadouken Ensina](Hadouken-Ensina)
 - [Problemas comuns](Problemas-comuns)
 
 **English**
@@ -34,4 +35,5 @@
 - [REA](REA-en)
 - [Code quality](Code-quality)
 - [Best practices](Best-practices)
+- [Hadouken Ensina](Hadouken-Ensina-en)
 - [Troubleshooting](Troubleshooting)

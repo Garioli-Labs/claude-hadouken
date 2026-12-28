@@ -111,6 +111,7 @@ Click the hadouken logo in the VS Code status bar, or run the command `Claude Ha
 
 | Tab | What it changes |
 |---|---|
+| Geral | The language of the [bar](Status-bar#language) and of [Hadouken Ensina](Hadouken-Ensina-en). |
 | Guarda | Turns the guard on and off, chooses between asking and blocking, and changes its ceilings (see [Usage guard](Usage-guard)). |
 | Barra | The colour bands for context and cache in the status bar. |
 | Alertas | How early the projection notices arrive. |
@@ -126,6 +127,10 @@ Click the hadouken logo in the VS Code status bar, or run the command `Claude Ha
 - **Changed elsewhere:** if the configuration changed while the window was open (through `/hadouken:limites` or another window), the new values are loaded and your draft stays.
 - **New version:** when a hadouken release comes out, VS Code tells you once, with an **Atualizar** button that opens a terminal with the update command. Turn it off in the Painel tab.
 - **Motion:** the logo animates on opening; with "reduce motion" in the system, or with the animation off in the Painel tab, it stays still.
+
+### Hadouken Ensina
+
+The **Abrir o Hadouken Ensina** button opens, next to the code, the panel that explains each change. See [Hadouken Ensina](Hadouken-Ensina-en).
 
 ### PC now
 

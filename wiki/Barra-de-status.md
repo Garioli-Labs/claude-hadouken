@@ -7,13 +7,22 @@
 A barra mostra só o que é **desta sessão**, em duas linhas: a de cima diz **onde você está**; a de baixo, **como está a sessão**. Os pedaços são separados por `│`:
 
 ```text
-Opus 5.5 · Effort: high │ loja
+Opus 5.5 · Effort: high │ Project: loja
 Context ▰▰▰▰▰▱▱▱ · 126k to auto-compact │ Cache 92%
 ```
 
+Com o sistema em português, os textos vêm em português (veja [Idioma](#idioma)):
+
+```text
+Opus 5.5 · Esforço: alto │ Projeto: loja
+Contexto ▰▰▰▰▰▱▱▱ · 126k até auto-compactar │ Cache 92%
+```
+
+Os exemplos desta página estão em inglês.
+
 | # | Segmento | O que quer dizer | De onde vem o número | Cor | O que fazer |
 |---|---|---|---|---|---|
-| 0 | `loja` | O **projeto**: o nome da pasta onde a sessão foi aberta. Se ela foi aberta na sua pasta de usuário, aparece o nome da sessão (o do `/rename` ou o título automático). | O Claude Code manda para a barra. | Sem cor. | Com várias janelas abertas, confira se esta é a certa. |
+| 0 | `Project: loja` | O **projeto**: o nome da pasta onde a sessão foi aberta. Se ela foi aberta na sua pasta de usuário, aparece o nome da sessão (o do `/rename` ou o título automático). | O Claude Code manda para a barra. | Sem cor. | Com várias janelas abertas, confira se esta é a certa. |
 | 1 | `Opus 5.5 · Effort: high` | Modelo e nível de effort **desta sessão**. | O Claude Code manda para a barra a cada atualização. | Sem cor. | Confira antes de uma tarefa grande: é o modelo e o effort que você queria? |
 | 2 | `Context ▰▰▰▰▰▱▱▱ · 126k to auto-compact` | Contagem regressiva: faltam **126 mil** tokens para o resumo automático (auto-compact). | Conta do hadouken com o percentual e os tokens que o Claude Code manda. | Verde com mais de 30 % livre, amarelo de 30 % a 16 %, vermelho com 15 % ou menos. | Amarelo ou vermelho e vai mudar de assunto? Uma sessão nova (ou `/compact`) começa mais leve. |
 | 3 | `Cache 92%` | **92 %** do que foi enviado nesta sessão veio do cache, que custa bem menos. Quando falta pouco para ele vencer, aparece também em quantos minutos. | O Claude Code manda para a barra. | Verde; amarelo quando falta pouco ou já venceu. | Vai continuar o assunto? Responda antes de vencer. Venceu e o assunto mudou? Abra uma sessão nova. |
@@ -68,6 +77,16 @@ Seis caixas escolhem o que a barra mostra: `barra.mostrar.projeto`, `modelo`, `c
 Ligada, a barra ganha o `session_id` inteiro, sem rótulo e sem cor, no fim da linha de baixo, depois da guarda, da saúde e da marca do roteamento. Com a versão ligada, a barra começa por `≡≡≡◉ HADOUKEN N.N.N` (o `≡≡≡◉`, em azul, é a bola de energia do hadouken), e o nome da pasta some se já tiver "hadouken", para não repetir. O id serve para achar a sessão pelo `claude -r` ou nos arquivos do projeto. Sem id válido no que o Claude Code manda, o segmento some. A guarda, a saúde e a marca do roteamento não têm caixa: seguem os interruptores que já têm.
 
 ![Barra com o id da sessão e a versão ligados: HADOUKEN 0.9.10; Opus 5.5 · Effort: high; projeto loja; Context 126k; Cache 92%; o id inteiro da sessão](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-sessao.svg)
+
+### Idioma
+
+A barra e o [Hadouken Ensina](Hadouken-Ensina) saem em português ou em inglês. Por padrão vale o idioma do sistema: português se ele estiver em português, inglês em qualquer outro. Para escolher, use a aba Geral do painel ou da janela do VS Code, ou digite:
+
+| Para | Digite |
+|---|---|
+| Português sempre | `/hadouken:config geral.idioma pt` |
+| Inglês sempre | `/hadouken:config geral.idioma en` |
+| Seguir o sistema | `/hadouken:config geral.idioma padrao` |
 
 ### A barra em outras situações
 

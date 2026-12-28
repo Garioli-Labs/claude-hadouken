@@ -183,7 +183,7 @@ O plugin completo tem quatro subprojetos, cada um com spec, plano e revisão pr�
 
 | Subprojeto | O que faz | Status |
 |---|---|---|
-| **A. Leitor de consumo** | Barra, painel no VS Code, avisos, guarda e relatório. | **v0.9.10** (este) |
+| **A. Leitor de consumo** | Barra, painel no VS Code, avisos, guarda e relatório. | **v1.0.0** (este) |
 | B. Roteador | Lançador dinâmico de sessão, agente principal fixo, agentes por modelo × effort, regras injetadas e checagem de divergência com as regras do projeto. | Planejado |
 | C. Planejador | Planejamento de sessão e de semana a partir do plano do projeto e do custo medido por tarefa. | Planejado |
 | D. Guardas do GitHub | Guardas de pushes e de CI em mudança só de documentação, e sugestões de melhoria. | Planejado |
@@ -214,8 +214,8 @@ O plugin completo tem quatro subprojetos, cada um com spec, plano e revisão pr�
 - **v0.9.7** = correções no painel do `/hadouken:config`: Enter logo depois de uma seta vale para a linha certa, setas rápidas não perdem passos, remover uma subida pede confirmação e o horário de trabalho aparece inteiro.
 - **v0.9.8** = a barra de baixo mostra o que ajuda a decidir: os tokens do contexto junto do percentual e até que horas o cache vale (ou quanto custa quando venceu). A versão do hadouken sai da barra por padrão, e a linha encolhe em terminal estreito (veja [Barra de status](Barra-de-status)).
 - **v0.9.9** = na barra, o contexto vira contagem regressiva até o resumo automático (`restam 126k`), entram o nome do projeto e, sempre, o acerto do cache; a hora de vencimento deu lugar a um aviso em minutos, só quando falta pouco. Com a versão ligada, ela começa pela bola de energia do hadouken.
-- **v0.9.10** (esta) = a barra passa a ter duas linhas: em cima, onde você está (modelo e projeto); embaixo, como está a sessão (contexto e cache). Os textos ficam em inglês, como `52k to auto-compact`. E a sessão aberta na sua pasta de usuário mostra o nome dela, em vez do nome da pasta (veja [Barra de status](Barra-de-status)).
-- **v1.0** = A + B + C + D.
+- **v0.9.10** = a barra passa a ter duas linhas: em cima, onde você está (modelo e projeto); embaixo, como está a sessão (contexto e cache). Os textos ficam em inglês, como `52k to auto-compact`. E a sessão aberta na sua pasta de usuário mostra o nome dela, em vez do nome da pasta (veja [Barra de status](Barra-de-status)).
+- **v1.0.0** (esta) = o [Hadouken Ensina](Hadouken-Ensina), um painel no VS Code que explica, ao lado do código, por que cada mudança foi feita e em que livro ou autor ela se apoia. E a barra em português ou inglês, no idioma do sistema (veja [Idioma](Barra-de-status#idioma)). A janela de configuração, os avisos e as respostas dos comandos continuam em português.
 
 ### Notas de quebra da 0.8.0
 
