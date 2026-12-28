@@ -11,6 +11,20 @@ NODE_MIN=20.0.0
 CLAUDE_MIN=2.1.251
 ID=hadouken@claude-hadouken
 
+# O idioma do sistema, como o Node o lê (src/idioma.js); HADOUKEN_IDIOMA vence.
+idioma() {
+  case "${HADOUKEN_IDIOMA:-}" in pt|en) echo "$HADOUKEN_IDIOMA"; return ;; esac
+  case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in
+    [Pp][Tt]|[Pp][Tt][_.@-]*) echo pt ;;
+    *) echo en ;;
+  esac
+}
+
+# t "português" "inglês": a linha no idioma da pessoa.
+t() {
+  if [ "$IDIOMA" = pt ]; then printf '%s\n' "$1"; else printf '%s\n' "$2"; fi
+}
+
 aviso() {
   printf 'hadouken: %s\n' "$1" >&2
 }
@@ -86,6 +100,7 @@ pasta_plugin() {
 main() {
   set -u
   SIM=0
+  IDIOMA=$(idioma)
   local sem_extras=0 a
   REPASSE=()
   for a in "$@"; do
@@ -93,7 +108,7 @@ main() {
       --sim) SIM=1; REPASSE+=("$a") ;;
       --sem-extras) sem_extras=1; REPASSE+=("$a") ;;
       --substituir-barra|--com-aprendizado|--sem-aprender) REPASSE+=("$a") ;;
-      *) aviso "opção desconhecida; as opções são --sim, --sem-extras, --sem-aprender e --substituir-barra"; return 2 ;;
+      *) aviso "$(t "opção desconhecida; as opções são --sim, --sem-extras, --sem-aprender e --substituir-barra" "unknown option; the options are --sim (yes to all), --sem-extras (no extras), --sem-aprender (no learning) and --substituir-barra (replace the status line)")"; return 2 ;;
     esac
   done
 
@@ -113,48 +128,48 @@ main() {
 
   # 2 e 3. Pergunta uma vez e instala o que falta.
   if [ "$falta_node$falta_git" != 00 ] || [ "$claude_acao" != ok ]; then
-    echo "Falta para o hadouken:"
-    [ "$falta_node" = 1 ] && echo "  - Node 20 ou mais novo"
+    t "Falta para o hadouken:" "Missing for hadouken:"
+    [ "$falta_node" = 1 ] && t "  - Node 20 ou mais novo" "  - Node 20 or newer"
     [ "$falta_git" = 1 ] && echo "  - git"
     [ "$claude_acao" = instalar ] && echo "  - Claude Code"
-    [ "$claude_acao" = atualizar ] && echo "  - Claude Code $CLAUDE_MIN ou mais novo (claude update)"
+    [ "$claude_acao" = atualizar ] && t "  - Claude Code $CLAUDE_MIN ou mais novo (claude update)" "  - Claude Code $CLAUDE_MIN or newer (claude update)"
     if [ "$falta_node$falta_git" != 00 ] && [ "$tem_brew" = 0 ]; then
-      aviso "instale o Node 20+ (https://nodejs.org/) e o git pelo gerenciador do seu sistema e rode o comando de novo"
+      aviso "$(t "instale o Node 20+ (https://nodejs.org/) e o git pelo gerenciador do seu sistema e rode o comando de novo" "install Node 20+ (https://nodejs.org/) and git with your system package manager and run the command again")"
       return 1
     fi
-    if ! pergunta "Instalar agora? [s/N] " n; then
-      aviso "nada instalado. Node: https://nodejs.org/ ; Claude Code: curl -fsSL https://claude.ai/install.sh | bash"
+    if ! pergunta "$(t "Instalar agora? [s/N]" "Install now? [y/N]") " n; then
+      aviso "$(t "nada instalado. Node: https://nodejs.org/ ; Claude Code: curl -fsSL https://claude.ai/install.sh | bash" "nothing installed. Node: https://nodejs.org/ ; Claude Code: curl -fsSL https://claude.ai/install.sh | bash")"
       return 1
     fi
     if [ "$falta_node" = 1 ]; then
-      brew install node || { aviso "brew install node falhou; rode-o e depois o comando de novo"; return 1; }
+      brew install node || { aviso "$(t "brew install node falhou; rode-o e depois o comando de novo" "brew install node failed; run it, then run the command again")"; return 1; }
     fi
     if [ "$falta_git" = 1 ]; then
-      brew install git || { aviso "brew install git falhou; rode-o e depois o comando de novo"; return 1; }
+      brew install git || { aviso "$(t "brew install git falhou; rode-o e depois o comando de novo" "brew install git failed; run it, then run the command again")"; return 1; }
     fi
     if [ "$claude_acao" = instalar ]; then
-      curl -fsSL https://claude.ai/install.sh | bash || { aviso "o instalador do Claude Code falhou; rode curl -fsSL https://claude.ai/install.sh | bash"; return 1; }
+      curl -fsSL https://claude.ai/install.sh | bash || { aviso "$(t "o instalador do Claude Code falhou; rode curl -fsSL https://claude.ai/install.sh | bash" "the Claude Code installer failed; run curl -fsSL https://claude.ai/install.sh | bash")"; return 1; }
     elif [ "$claude_acao" = atualizar ]; then
-      claude update || { aviso "claude update falhou; rode-o e depois o comando de novo"; return 1; }
+      claude update || { aviso "$(t "claude update falhou; rode-o e depois o comando de novo" "claude update failed; run it, then run the command again")"; return 1; }
     fi
     hash -r
-    node_ok || { aviso "o Node 20+ não ficou disponível; abra um terminal novo e rode o comando de novo"; return 1; }
-    [ "$(claude_estado)" = ok ] || { aviso "o Claude Code $CLAUDE_MIN+ não ficou disponível; abra um terminal novo e rode o comando de novo"; return 1; }
+    node_ok || { aviso "$(t "o Node 20+ não ficou disponível; abra um terminal novo e rode o comando de novo" "Node 20+ is still not available; open a new terminal and run the command again")"; return 1; }
+    [ "$(claude_estado)" = ok ] || { aviso "$(t "o Claude Code $CLAUDE_MIN+ não ficou disponível; abra um terminal novo e rode o comando de novo" "Claude Code $CLAUDE_MIN+ is still not available; open a new terminal and run the command again")"; return 1; }
   fi
 
   # Extras de pacote (Python e gh); o pip e o setup.sh ficam no instalar-tudo.
   if [ "$sem_extras" = 0 ]; then
-    echo "Extras: Python 3 (~100 MiB), Playwright com Chromium, axe-core e lighthouse da yu-ux (~150 MiB) e o gh."
-    if pergunta "Instalar também os extras? [S/n] " s; then
+    t "Extras: Python 3 (~100 MiB), Playwright com Chromium, axe-core e lighthouse da yu-ux (~150 MiB) e o gh." "Extras: Python 3 (~100 MiB), Playwright with Chromium, axe-core and lighthouse for yu-ux (~150 MiB) and gh."
+    if pergunta "$(t "Instalar também os extras? [S/n]" "Install the extras too? [Y/n]") " s; then
       local pacotes=""
       python3 --version >/dev/null 2>&1 || pacotes="python"
       command -v gh >/dev/null 2>&1 || pacotes="$pacotes gh"
       if [ -n "$pacotes" ]; then
         if [ "$tem_brew" = 1 ]; then
           # shellcheck disable=SC2086
-          brew install $pacotes || aviso "brew install$pacotes falhou; os outros extras seguem"
+          brew install $pacotes || aviso "$(t "brew install$pacotes falhou; os outros extras seguem" "brew install$pacotes failed; the other extras go on")"
         else
-          echo "Para os extras, instale pelo gerenciador do seu sistema:$pacotes (python3 com pip)."
+          t "Para os extras, instale pelo gerenciador do seu sistema:$pacotes (python3 com pip)." "For the extras, install with your system package manager:$pacotes (python3 with pip)."
         fi
       fi
     else
@@ -163,7 +178,7 @@ main() {
   fi
 
   # 4. O plugin principal.
-  CLAUDE=$(command -v claude) || { aviso "claude não encontrado no PATH"; return 1; }
+  CLAUDE=$(command -v claude) || { aviso "$(t "claude não encontrado no PATH" "claude not found in PATH")"; return 1; }
   "$CLAUDE" plugin marketplace add Garioli-Labs/claude-hadouken >/dev/null 2>&1 || true
   "$CLAUDE" plugin marketplace update claude-hadouken >/dev/null 2>&1 || true
   local raiz
@@ -173,16 +188,16 @@ main() {
   # 5. A pasta do plugin e o resto em Node.
   raiz=$(pasta_plugin)
   if [ -z "$raiz" ] || [ ! -f "$raiz/src/instalar-tudo.js" ]; then
-    aviso "o plugin não instalou; rode claude plugin install $ID"
+    aviso "$(t "o plugin não instalou; rode claude plugin install $ID" "the plugin did not install; run claude plugin install $ID")"
     return 1
   fi
   local codigo
   HADOUKEN_CLAUDE="$CLAUDE" node "$raiz/src/instalar-tudo.js" ${REPASSE[@]+"${REPASSE[@]}"}
   codigo=$?
   if command -v gh >/dev/null 2>&1 && ! gh auth status >/dev/null 2>&1; then
-    echo "Próximo passo, para a seção do GitHub no relatório: gh auth login"
+    t "Próximo passo, para a seção do GitHub no relatório: gh auth login" "Next step, for the GitHub section of the report: gh auth login"
   fi
-  echo "Os limites de 5 h e 7 dias aparecem nos planos Pro e Max."
+  t "Os limites de 5 h e 7 dias aparecem nos planos Pro e Max." "The 5 h and 7-day limits show up on the Pro and Max plans."
   return "$codigo"
 }
 

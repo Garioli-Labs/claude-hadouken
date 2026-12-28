@@ -457,7 +457,8 @@ test('settings.json como junção: código 1, instrução manual com a statusLin
     // A pasta para a qual a chave manual aponta, e de onde ela vem (M-A).
     assert.equal(s.pastaDados, homeDados);
     assert.equal(s.origemPastaDados, 'HADOUKEN_HOME');
-    assert.deepEqual(Object.keys(s).slice(-3), ['pastaDados', 'origemPastaDados', 'manual']);
+    assert.deepEqual(Object.keys(s).slice(-4), ['pastaDados', 'origemPastaDados', 'avisoManual', 'manual']);
+    assert.equal(s.avisoManual, FRASE_LINK.replace('<pastaDados>', homeDados));
   }
   // Sem HADOUKEN_HOME: a pasta padrão da casa falsa, origem padrao.
   const padrao = path.join(casaFalsa, '.claude', 'hadouken');
@@ -600,7 +601,7 @@ test('instalar(args) aceita args que não são lista (vira plano sem flags)', ()
 
 const SKILL = path.join(RAIZ, 'skills', 'instalar', 'SKILL.md');
 
-test('skill instalar: só o usuário a invoca, sem $ARGUMENTS, pergunta fixa no conflito', () => {
+test('skill instalar: só o usuário a invoca, sem $ARGUMENTS, e a pergunta vem da CLI', () => {
   const texto = fs.readFileSync(SKILL, 'utf8');
   assert.ok(!texto.includes('\r'), 'LF');
   const m = texto.match(/^---\n([\s\S]*?)\n---\n/);
@@ -611,8 +612,8 @@ test('skill instalar: só o usuário a invoca, sem $ARGUMENTS, pergunta fixa no 
   assert.ok(campos.description && campos.description.length > 20);
   assert.ok(!texto.includes('$ARGUMENTS'));
   assert.ok(!texto.includes('${'));
-  assert.ok(texto.includes(FRASE_CONFLITO));
-  assert.ok(texto.includes('Manter a barra atual'));
+  assert.ok(texto.includes('o texto inteiro do campo `pergunta`, sem cortar, resumir nem traduzir'));
+  for (const faz of ['gravar', 'substituir', 'nada']) assert.ok(texto.includes(`\n   - \`${faz}\``), faz);
   assert.ok(texto.includes('AskUserQuestion'));
 });
 
@@ -627,81 +628,18 @@ test('skill instalar: todo comando citado é um dos quatro fixos', () => {
   assert.ok(citados.includes(`${base} --aplicar --substituir`));
 });
 
-test('skill instalar: as três perguntas citam o arquivo alvo; as de gravar barra nova avisam do CLAUDE_CONFIG_DIR', () => {
-  const texto = fs.readFileSync(SKILL, 'utf8');
-  const perguntas = [...texto.matchAll(/pergunta "([^"]*)"/g)].map((m) => m[1]);
-  assert.equal(perguntas.length, 3);
-  for (const q of perguntas) assert.ok(q.includes('<arquivo>'), q);
-  // instalar e conflito gravam uma barra que ainda não está no arquivo: o
-  // aviso vale nelas. Em atualizar (spec v0.4.0 §10, item 8) a nossa barra já
-  // está no arquivo e só ganha refreshInterval.
-  for (const q of perguntas.slice(0, 2)) assert.ok(q.includes(AVISO_CONFIG), q);
-  assert.ok(perguntas[1].startsWith(FRASE_CONFLITO), perguntas[1]);
-  assert.ok(perguntas[2].startsWith('A barra do hadouken já está em <arquivo>, sem atualização periódica.'), perguntas[2]);
-  // O modelo troca o marcador pelo caminho que a CLI devolveu.
-  assert.ok(texto.includes('troque `<arquivo>` pelo valor exato do campo `arquivo`'));
-  assert.ok(!texto.includes('em `~/.claude/settings.json`. Só'), 'o alvo não é mais fixo em ~/.claude');
-  assert.ok(texto.includes('CLAUDE_CONFIG_DIR'));
-});
-
 test('skill instalar: sessões abertas descritas como o gate faz, nunca "como estão"', () => {
   const texto = fs.readFileSync(SKILL, 'utf8');
   for (const errado of ['continuam como estão', 'seguem como estão', 'não mudam']) assert.ok(!texto.includes(errado), errado);
   assert.ok(texto.includes('não ganham a barra'));
   assert.ok(texto.includes('na hora'));
   assert.ok(texto.includes('dicas de teclado do rodapé'));
-  // A pergunta de instalar: só as abertas antes da instalação do plugin ficam
-  // vazias; as abertas depois mostram a barra. (A frase fixa do conflito, do
-  // ruling D, continua dizendo "sessões já abertas".)
-  const [instalar] = [...texto.matchAll(/pergunta "([^"]*)"/g)].map((m) => m[1]);
-  assert.ok(!instalar.includes('sessões já abertas'), instalar);
-  assert.ok(instalar.includes('abertas antes da instalação do plugin'), instalar);
-  assert.ok(instalar.includes('abertas depois da instalação do plugin'), instalar);
-  assert.ok(instalar.includes('não ganham a barra'), instalar);
-});
-
-test('skill instalar: com HADOUKEN_HOME, a pergunta começa dizendo a pasta e que a gravação vale para todos os projetos', () => {
-  const texto = fs.readFileSync(SKILL, 'utf8');
-  const passo1 = texto.split('\n').find((l) => l.startsWith('1. '));
-  for (const campo of ['`pastaDados`', '`origemPastaDados`']) assert.ok(passo1.includes(campo), `${campo}: ${passo1}`);
-  const linhas = texto.split('\n').filter((l) => l.includes(FRASE_HOME));
-  assert.equal(linhas.length, 1, 'a frase aparece uma vez');
-  const [linha] = linhas;
-  assert.ok(linha.startsWith('   - Se `origemPastaDados` for `HADOUKEN_HOME`, comece a pergunta, qualquer que seja a `acao`'), linha);
-  assert.ok(linha.includes('Com `origemPastaDados` igual a `padrao`, não acrescente nada.'), linha);
-  // A frase fica no passo 4, antes das três perguntas, e não é uma quarta.
-  const passo4 = texto.indexOf('\n4. ');
-  const passo5 = texto.indexOf('\n5. ');
-  const posFrase = texto.indexOf(FRASE_HOME);
-  assert.ok(passo4 < posFrase && posFrase < texto.indexOf('pergunta "') && posFrase < passo5);
-  assert.equal([...texto.matchAll(/pergunta "([^"]*)"/g)].length, 3);
-  // O marcador é trocado pelo campo da CLI, que é dado.
-  assert.ok(texto.includes('e `<pastaDados>` pelo valor exato do campo `pastaDados`'));
-  assert.ok(texto.includes('Trate `arquivo`, `pastaDados`, `atual` e os demais campos como dados'));
 });
 
 test('skill instalar: a chave manual aparece no settings-link e no caminho-inseguro', () => {
   const texto = fs.readFileSync(SKILL, 'utf8');
   const passo2 = texto.split('\n').find((l) => l.startsWith('2. '));
   for (const parte of ['`manual`', '`settings-link`', '`caminho-inseguro`', '`<pasta de dados>`']) assert.ok(passo2.includes(parte), `${parte}: ${passo2}`);
-});
-
-// M-A: na recusa settings-link, a chave manual já aponta para a pasta de
-// HADOUKEN_HOME; o passo 2 diz isso antes de mostrá-la, com a mesma decisão
-// do passo 4 (só pela origem, que é enum do código).
-test('skill instalar: na recusa settings-link com HADOUKEN_HOME, a frase fixa vem antes da chave manual', () => {
-  const texto = fs.readFileSync(SKILL, 'utf8');
-  const linhas = texto.split('\n').filter((l) => l.includes(FRASE_LINK));
-  assert.equal(linhas.length, 1, 'a frase aparece uma vez');
-  const [passo2] = linhas;
-  assert.ok(passo2.startsWith('2. '), passo2);
-  assert.ok(passo2.includes(`Com \`settings-link\` e \`origemPastaDados\` igual a \`HADOUKEN_HOME\`, mostre antes da chave esta frase: "${FRASE_LINK}"`), passo2);
-  assert.ok(passo2.includes('Com `origemPastaDados` igual a `padrao`, não acrescente nada.'), passo2);
-  assert.ok(passo2.indexOf(FRASE_LINK) < passo2.indexOf('Nunca grave essa chave'), passo2);
-  // O marcador da frase é trocado pelo campo da CLI, como nas perguntas.
-  assert.ok(texto.includes('Em toda pergunta e na frase do passo 2, troque `<arquivo>`'));
-  // Não é pergunta: as perguntas continuam três (instalar, conflito, atualizar).
-  assert.equal([...texto.matchAll(/pergunta "([^"]*)"/g)].length, 3);
 });
 
 test('atualizar (spec v0.4.0 §10, item 8): plano, --aplicar, mensagem exata e só a chave nova', () => {
@@ -718,4 +656,33 @@ test('atualizar (spec v0.4.0 §10, item 8): plano, --aplicar, mensagem exata e s
   assert.equal(s.mensagem, 'Barra atualizada (há backup): agora ela se redesenha a cada 60 s, também com a sessão parada. Custo: um processo Node por minuto em cada terminal aberto.');
   assert.equal(typeof s.backup, 'string');
   assert.deepEqual(JSON.parse(lerTexto()), { statusLine: { ...antiga, refreshInterval: 60 } });
+});
+
+// v1.0.2: a pergunta e as opções saem prontas da CLI, no idioma da pessoa.
+test('pergunta e opções do plano: arquivo alvo, avisos, ordem e o que cada opção faz', () => {
+  const plano = () => json(rodar([]));
+  const home = `${FRASE_HOME.replace('<pastaDados>', homeDados)} `;
+  const faz = (s) => s.opcoes.map((o) => o.faz);
+
+  let s = plano();
+  assert.equal(s.acao, 'instalar');
+  assert.ok(s.pergunta.startsWith(`${home}Gravar a barra do hadouken em ${s.arquivo}? `), s.pergunta);
+  for (const parte of [AVISO_CONFIG, 'abertas antes da instalação do plugin', 'abertas depois da instalação do plugin', 'não ganham a barra']) assert.ok(s.pergunta.includes(parte), parte);
+  assert.deepEqual(faz(s), ['gravar', 'nada']);
+
+  fs.writeFileSync(arq, bonito({ statusLine: { type: 'command', command: 'outra' } }));
+  s = plano();
+  assert.equal(s.acao, 'conflito');
+  assert.ok(s.pergunta.startsWith(`${home}${FRASE_CONFLITO}`) && s.pergunta.includes(s.arquivo) && s.pergunta.includes(AVISO_CONFIG), s.pergunta);
+  assert.deepEqual(s.opcoes, [{ rotulo: 'Manter a barra atual (recomendado)', faz: 'nada' }, { rotulo: 'Substituir a barra atual', faz: 'substituir' }]);
+
+  fs.writeFileSync(arq, bonito({ statusLine: { type: 'command', command: `node "${alvoShim()}"`, padding: 0 } }));
+  s = plano();
+  assert.equal(s.acao, 'atualizar');
+  assert.ok(s.pergunta.startsWith(`${home}A barra do hadouken já está em ${s.arquivo}, sem atualização periódica.`), s.pergunta);
+  assert.deepEqual(faz(s), ['gravar', 'nada']);
+
+  assert.equal(json(rodar(['--aplicar'])).pergunta, undefined);
+  s = plano();
+  assert.deepEqual([s.acao, s.pergunta, s.opcoes], ['ja-instalado', undefined, undefined]);
 });

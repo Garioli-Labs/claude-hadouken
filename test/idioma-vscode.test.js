@@ -327,8 +327,10 @@ test('nome da extensão e títulos dos comandos: %chave% com inglês padrão e p
   assert.deepEqual(Object.keys(pt).sort(), Object.keys(en).sort());
   const chaves = pacote.contributes.commands.map((c) => /^%(.+)%$/.exec(c.title)?.[1]);
   const daExtensao = [pacote.displayName, pacote.description].map((v) => /^%(.+)%$/.exec(v)?.[1]);
-  assert.deepEqual([...chaves, ...daExtensao].sort(), Object.keys(en).sort());
+  const icones = Object.values(pacote.contributes.icons).map((i) => /^%(.+)%$/.exec(i.description)?.[1]);
+  assert.deepEqual([...chaves, ...daExtensao, ...icones].sort(), Object.keys(en).sort());
   emIngles(Object.values(en));
+  for (const k of icones) assert.notEqual(en[k], pt[k], k);
   assert.deepEqual(chaves.map((k) => pt[k]), [
     'Claude Hadouken: atualizar uso agora', 'Claude Hadouken: abrir a janela', 'Hadouken Ensina', 'Claude Hadouken: conta desta janela',
   ]);

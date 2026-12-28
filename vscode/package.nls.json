@@ -4,5 +4,14 @@
   "comando.atualizarUso": "Claude Hadouken: refresh usage now",
   "comando.abrirJanela": "Claude Hadouken: open the window",
   "comando.abrirEnsina": "Hadouken Ensina",
-  "comando.conta": "Claude Hadouken: this window’s account"
+  "comando.conta": "Claude Hadouken: this window’s account",
+  "icone.0": "hadouken: idle",
+  "icone.1": "hadouken: charging",
+  "icone.2": "hadouken: release",
+  "icone.3": "hadouken: ball leaving",
+  "icone.4": "hadouken: ball far away",
+  "icone.seg.cheio": "hadouken: full segment",
+  "icone.seg.meio": "hadouken: half segment",
+  "icone.seg.vazio": "hadouken: empty segment",
+  "icone.seta": "hadouken: arrow"
 }

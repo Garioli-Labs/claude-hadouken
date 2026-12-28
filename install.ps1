@@ -21,6 +21,10 @@
     '--substituir-barra' = '--substituir-barra'; '-substituirbarra' = '--substituir-barra'
   }
 
+  # O idioma do sistema, como o Node o le (src/idioma.js); HADOUKEN_IDIOMA vence.
+  $EmPortugues = if (@('pt', 'en') -ccontains $env:HADOUKEN_IDIOMA) { $env:HADOUKEN_IDIOMA -ceq 'pt' } else { [Globalization.CultureInfo]::CurrentCulture.TwoLetterISOLanguageName -eq 'pt' }
+  function Hadouken-T([string]$pt, [string]$en) { if ($EmPortugues) { return $pt } else { return $en } }
+
   function Hadouken-Parar([string]$texto) {
     Write-Host "hadouken: $texto" -ForegroundColor Red
     throw 'HADOUKEN_PAROU'
@@ -92,43 +96,43 @@
 
     # 2 e 3. Pergunta uma vez e instala o que falta.
     if ($faltaGit -or $faltaNode -or $claudeAcao -ne 'ok') {
-      Write-Host 'Falta para o hadouken:'
-      if ($faltaGit) { Write-Host '  - git (Git for Windows, que traz o Git Bash)' }
-      if ($faltaNode) { Write-Host '  - Node 20 ou mais novo' }
+      Write-Host (Hadouken-T 'Falta para o hadouken:' 'Missing for hadouken:')
+      if ($faltaGit) { Write-Host (Hadouken-T '  - git (Git for Windows, que traz o Git Bash)' '  - git (Git for Windows, which includes Git Bash)') }
+      if ($faltaNode) { Write-Host (Hadouken-T '  - Node 20 ou mais novo' '  - Node 20 or newer') }
       if ($claudeAcao -eq 'instalar') { Write-Host '  - Claude Code' }
-      if ($claudeAcao -eq 'atualizar') { Write-Host "  - Claude Code $ClaudeMin ou mais novo (claude update)" }
+      if ($claudeAcao -eq 'atualizar') { Write-Host (Hadouken-T "  - Claude Code $ClaudeMin ou mais novo (claude update)" "  - Claude Code $ClaudeMin or newer (claude update)") }
       if (($faltaGit -or $faltaNode) -and -not $winget) {
-        Hadouken-Parar 'sem winget: instale o Git (https://git-scm.com/) e o Node 20+ (https://nodejs.org/) e rode o comando de novo'
+        Hadouken-Parar (Hadouken-T 'sem winget: instale o Git (https://git-scm.com/) e o Node 20+ (https://nodejs.org/) e rode o comando de novo' 'no winget: install Git (https://git-scm.com/) and Node 20+ (https://nodejs.org/) and run the command again')
       }
-      if (-not (Hadouken-Pergunta 'Instalar agora? [s/N]' $false)) {
-        Hadouken-Parar 'nada instalado. Node: https://nodejs.org/ ; Claude Code: irm https://claude.ai/install.ps1 | iex'
+      if (-not (Hadouken-Pergunta (Hadouken-T 'Instalar agora? [s/N]' 'Install now? [y/N]') $false)) {
+        Hadouken-Parar (Hadouken-T 'nada instalado. Node: https://nodejs.org/ ; Claude Code: irm https://claude.ai/install.ps1 | iex' 'nothing installed. Node: https://nodejs.org/ ; Claude Code: irm https://claude.ai/install.ps1 | iex')
       }
-      if ($faltaGit -and -not (Hadouken-Winget 'Git.Git')) { Hadouken-Parar 'winget install Git.Git falhou; rode-o e depois o comando de novo' }
-      if ($faltaNode -and -not (Hadouken-Winget 'OpenJS.NodeJS.LTS')) { Hadouken-Parar 'winget install OpenJS.NodeJS.LTS falhou; rode-o e depois o comando de novo' }
+      if ($faltaGit -and -not (Hadouken-Winget 'Git.Git')) { Hadouken-Parar (Hadouken-T 'winget install Git.Git falhou; rode-o e depois o comando de novo' 'winget install Git.Git failed; run it, then run the command again') }
+      if ($faltaNode -and -not (Hadouken-Winget 'OpenJS.NodeJS.LTS')) { Hadouken-Parar (Hadouken-T 'winget install OpenJS.NodeJS.LTS falhou; rode-o e depois o comando de novo' 'winget install OpenJS.NodeJS.LTS failed; run it, then run the command again') }
       if ($claudeAcao -eq 'instalar') {
         & powershell.exe -NoProfile -ExecutionPolicy Bypass -Command 'irm https://claude.ai/install.ps1 | iex' | Out-Host
-        if ($LASTEXITCODE -ne 0) { Hadouken-Parar 'o instalador do Claude Code falhou; rode irm https://claude.ai/install.ps1 | iex' }
+        if ($LASTEXITCODE -ne 0) { Hadouken-Parar (Hadouken-T 'o instalador do Claude Code falhou; rode irm https://claude.ai/install.ps1 | iex' 'the Claude Code installer failed; run irm https://claude.ai/install.ps1 | iex') }
       } elseif ($claudeAcao -eq 'atualizar') {
         & (Hadouken-Exe @('claude.exe', 'claude.cmd')) update | Out-Host
-        if ($LASTEXITCODE -ne 0) { Hadouken-Parar 'claude update falhou; rode-o e depois o comando de novo' }
+        if ($LASTEXITCODE -ne 0) { Hadouken-Parar (Hadouken-T 'claude update falhou; rode-o e depois o comando de novo' 'claude update failed; run it, then run the command again') }
       }
       if ($faltaGit -or $faltaNode -or $claudeAcao -eq 'instalar') { Hadouken-AtualizarPath }
       $vNode = Hadouken-Versao (Hadouken-Exe @('node.exe'))
-      if (($null -eq $vNode) -or ($vNode -lt $NodeMin)) { Hadouken-Parar 'o Node 20+ nao ficou disponivel; abra um PowerShell novo e rode o comando de novo' }
+      if (($null -eq $vNode) -or ($vNode -lt $NodeMin)) { Hadouken-Parar (Hadouken-T 'o Node 20+ nao ficou disponivel; abra um PowerShell novo e rode o comando de novo' 'Node 20+ is still not available; open a new PowerShell and run the command again') }
       $vClaude = Hadouken-Versao (Hadouken-Exe @('claude.exe', 'claude.cmd'))
-      if (($null -eq $vClaude) -or ($vClaude -lt $ClaudeMin)) { Hadouken-Parar "o Claude Code $ClaudeMin+ nao ficou disponivel; abra um PowerShell novo e rode o comando de novo" }
+      if (($null -eq $vClaude) -or ($vClaude -lt $ClaudeMin)) { Hadouken-Parar (Hadouken-T "o Claude Code $ClaudeMin+ nao ficou disponivel; abra um PowerShell novo e rode o comando de novo" "Claude Code $ClaudeMin+ is still not available; open a new PowerShell and run the command again") }
     }
 
     # Extras de pacote (Python e gh); o pip e o setup.sh ficam no instalar-tudo.
     if ($Repasse -notcontains '--sem-extras') {
-      Write-Host 'Extras: Python 3 (~100 MiB), Playwright com Chromium, axe-core e lighthouse da yu-ux (~150 MiB) e o gh.'
-      if (Hadouken-Pergunta 'Instalar tambem os extras? [S/n]' $true) {
+      Write-Host (Hadouken-T 'Extras: Python 3 (~100 MiB), Playwright com Chromium, axe-core e lighthouse da yu-ux (~150 MiB) e o gh.' 'Extras: Python 3 (~100 MiB), Playwright with Chromium, axe-core and lighthouse for yu-ux (~150 MiB) and gh.')
+      if (Hadouken-Pergunta (Hadouken-T 'Instalar tambem os extras? [S/n]' 'Install the extras too? [Y/n]') $true) {
         $mudou = $false
         if (-not (Hadouken-Exe @('python.exe', 'py.exe'))) {
-          if ($winget) { if (Hadouken-Winget 'Python.Python.3.12') { $mudou = $true } else { Write-Host 'hadouken: winget install Python.Python.3.12 falhou; os outros extras seguem' } }
+          if ($winget) { if (Hadouken-Winget 'Python.Python.3.12') { $mudou = $true } else { Write-Host (Hadouken-T 'hadouken: winget install Python.Python.3.12 falhou; os outros extras seguem' 'hadouken: winget install Python.Python.3.12 failed; the other extras go on') } }
         }
         if (-not (Hadouken-Exe @('gh.exe'))) {
-          if ($winget) { if (Hadouken-Winget 'GitHub.cli') { $mudou = $true } else { Write-Host 'hadouken: winget install GitHub.cli falhou; os outros extras seguem' } }
+          if ($winget) { if (Hadouken-Winget 'GitHub.cli') { $mudou = $true } else { Write-Host (Hadouken-T 'hadouken: winget install GitHub.cli falhou; os outros extras seguem' 'hadouken: winget install GitHub.cli failed; the other extras go on') } }
         }
         if ($mudou) { Hadouken-AtualizarPath }
       } else {
@@ -145,7 +149,7 @@
     # 5. A pasta do plugin e o resto em Node.
     $raiz = Hadouken-PastaPlugin
     $tudo = if ($raiz) { Join-Path $raiz 'src\instalar-tudo.js' } else { $null }
-    if (-not $tudo -or -not (Test-Path -LiteralPath $tudo)) { Hadouken-Parar "o plugin nao instalou; rode claude plugin install $ID" }
+    if (-not $tudo -or -not (Test-Path -LiteralPath $tudo)) { Hadouken-Parar (Hadouken-T "o plugin nao instalou; rode claude plugin install $ID" "the plugin did not install; run claude plugin install $ID") }
     $env:HADOUKEN_CLAUDE = $Claude
     try {
       $node = Hadouken-Exe @('node.exe')
@@ -155,8 +159,8 @@
       Remove-Item Env:HADOUKEN_CLAUDE -ErrorAction SilentlyContinue
     }
     $gh = Hadouken-Exe @('gh.exe')
-    if ($gh) { & $gh auth status *> $null; if ($LASTEXITCODE -ne 0) { Write-Host 'Proximo passo, para a secao do GitHub no relatorio: gh auth login' } }
-    Write-Host 'Os limites de 5 h e 7 dias aparecem nos planos Pro e Max.'
+    if ($gh) { & $gh auth status *> $null; if ($LASTEXITCODE -ne 0) { Write-Host (Hadouken-T 'Proximo passo, para a secao do GitHub no relatorio: gh auth login' 'Next step, for the GitHub section of the report: gh auth login') } }
+    Write-Host (Hadouken-T 'Os limites de 5 h e 7 dias aparecem nos planos Pro e Max.' 'The 5 h and 7-day limits show up on the Pro and Max plans.')
     return $codigo
   }
 
@@ -166,7 +170,7 @@
   foreach ($a in @($args) + @("$env:HADOUKEN_INSTALAR" -split '\s+' | Where-Object { $_ })) {
     $k = "$a".ToLower()
     if (-not $Opcoes.ContainsKey($k)) {
-      Write-Host 'hadouken: opcao desconhecida; as opcoes sao --sim, --sem-extras, --sem-aprender e --substituir-barra' -ForegroundColor Red
+      Write-Host (Hadouken-T 'hadouken: opcao desconhecida; as opcoes sao --sim, --sem-extras, --sem-aprender e --substituir-barra' 'hadouken: unknown option; the options are --sim (yes to all), --sem-extras (no extras), --sem-aprender (no learning) and --substituir-barra (replace the status line)') -ForegroundColor Red
       $codigo = 2
       break
     }
@@ -176,7 +180,7 @@
     try {
       $codigo = Hadouken-Principal
     } catch {
-      if ("$_" -ne 'HADOUKEN_PAROU') { Write-Host "hadouken: erro inesperado: $_" -ForegroundColor Red }
+      if ("$_" -ne 'HADOUKEN_PAROU') { Write-Host (Hadouken-T "hadouken: erro inesperado: $_" "hadouken: unexpected error: $_") -ForegroundColor Red }
       $codigo = 1
     }
   }

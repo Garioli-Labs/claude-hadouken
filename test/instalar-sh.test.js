@@ -39,7 +39,7 @@ function montar({ claude = true, versaoClaude, node = true } = {}) {
   fs.mkdirSync(path.dirname(stub), { recursive: true });
   const saida = path.join(casa, 'stub.json');
   fs.writeFileSync(stub, "const fs = require('node:fs');\nfs.writeFileSync(process.env.STUB_SAIDA, JSON.stringify({ argv: process.argv.slice(2), claude: process.env.HADOUKEN_CLAUDE || null }));\n");
-  const env = { PATH: `${bin}:/usr/bin:/bin`, HOME: casa, FALSO_ESTADO: estado, STUB_SAIDA: saida, LANG: 'C.UTF-8' };
+  const env = { PATH: `${bin}:/usr/bin:/bin`, HOME: casa, FALSO_ESTADO: estado, STUB_SAIDA: saida, LANG: 'pt_BR.UTF-8' };
   const lerEstado = () => JSON.parse(fs.readFileSync(estado, 'utf8'));
   const lerStub = () => (fs.existsSync(saida) ? JSON.parse(fs.readFileSync(saida, 'utf8')) : null);
   const lerLog = () => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8') : '');
@@ -144,4 +144,27 @@ test('install.sh: pela entrada (bash -s), com um claude que come a entrada, roda
   });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.deepEqual(m.lerStub().argv, ['--sim', '--sem-extras']);
+});
+
+test('install.sh: no idioma do sistema, pela mesma ordem do Node; HADOUKEN_IDIOMA vence', { skip: pulaWin }, () => {
+  const m = montar();
+  const dito = (extra) => rodar({ env: { ...m.env, LANG: '', ...extra } }, ['--xyz']).stderr;
+  for (const env of [{ LANG: 'pt_BR.UTF-8' }, { LANG: 'pt' }, { LC_ALL: 'pt_PT', LANG: 'en_US' }, { LANG: 'C', HADOUKEN_IDIOMA: 'pt' }]) assert.match(dito(env), /^hadouken: opção desconhecida; /m, JSON.stringify(env));
+  for (const env of [{}, { LANG: 'C.UTF-8' }, { LANG: 'ptx' }, { LC_ALL: 'en_US.UTF-8', LANG: 'pt_BR' }, { LANG: 'pt_BR', HADOUKEN_IDIOMA: 'en' }]) assert.match(dito(env), /^hadouken: unknown option; /m, JSON.stringify(env));
+});
+
+test('install.sh: em inglês, uma instalação inteira sem português', { skip: pulaWin }, () => {
+  const m = montar();
+  const r = rodar({ env: { ...m.env, LANG: 'en_US.UTF-8' } }, ['--sim']);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^Extras: Python 3 \(~100 MiB\), Playwright with Chromium/m);
+  assert.match(r.stdout, /^The 5 h and 7-day limits show up on the Pro and Max plans\.$/m);
+});
+
+// Os dois scripts: todo texto fixo na tela passa pela função dos dois idiomas.
+test('install.sh e install.ps1: nenhum texto na tela só em português', () => {
+  const sh = fs.readFileSync(SCRIPT, 'utf8').split('\n').filter((l) => /(aviso|echo|pergunta) "/.test(l.replace(/^\s*#.*/, '')) && !/\bt "/.test(l));
+  assert.deepEqual(sh.map((l) => l.trim()), ['case "${HADOUKEN_IDIOMA:-}" in pt|en) echo "$HADOUKEN_IDIOMA"; return ;; esac', '[ "$falta_git" = 1 ] && echo "  - git"', '[ "$claude_acao" = instalar ] && echo "  - Claude Code"']);
+  const ps1 = fs.readFileSync(path.join(repo, 'install.ps1'), 'utf8').split(/\r?\n/).filter((l) => /(Write-Host|Hadouken-Parar|Hadouken-Pergunta) ['"]/.test(l));
+  assert.deepEqual(ps1.map((l) => l.trim()), ['Write-Host "hadouken: $texto" -ForegroundColor Red', "if ($claudeAcao -eq 'instalar') { Write-Host '  - Claude Code' }"]);
 });

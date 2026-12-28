@@ -37,7 +37,7 @@ function montar({ claude = true, versaoClaude } = {}) {
   fs.writeFileSync(stub, "const fs = require('node:fs');\nfs.writeFileSync(process.env.STUB_SAIDA, JSON.stringify({ argv: process.argv.slice(2), claude: process.env.HADOUKEN_CLAUDE || null }));\n");
   const Path = [bin, path.dirname(process.execPath), path.join(SISTEMA, 'System32'), SISTEMA, path.join(SISTEMA, 'System32', 'WindowsPowerShell', 'v1.0')].join(';');
   // Sem PATHEXT, o PowerShell trata node.exe como documento (CantActivateDocumentInPipeline).
-  const env = { Path, PATHEXT: process.env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD', SystemRoot: SISTEMA, USERPROFILE: casa, LOCALAPPDATA: path.join(casa, 'local'), FALSO_ESTADO: estado, STUB_SAIDA: saida, TEMP: os.tmpdir(), TMP: os.tmpdir() };
+  const env = { Path, PATHEXT: process.env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD', SystemRoot: SISTEMA, USERPROFILE: casa, LOCALAPPDATA: path.join(casa, 'local'), FALSO_ESTADO: estado, STUB_SAIDA: saida, TEMP: os.tmpdir(), TMP: os.tmpdir(), HADOUKEN_IDIOMA: 'pt' };
   return {
     bin, env,
     lerEstado: () => JSON.parse(fs.readFileSync(estado, 'utf8')),
@@ -105,4 +105,17 @@ test('install.ps1: -SemAprender chega ao instalar-tudo como --sem-aprender', { s
   const r = ps(m.env, ['-File', SCRIPT, '--sim', '-SemExtras', '-SemAprender']);
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.deepEqual(m.lerStub().argv, ['--sim', '--sem-extras', '--sem-aprender']);
+});
+
+test('install.ps1: no idioma do sistema; HADOUKEN_IDIOMA vence', { skip: soWin }, () => {
+  const m = montar({ claude: false });
+  const dito = (idioma, args = []) => ps({ ...m.env, HADOUKEN_IDIOMA: idioma }, ['-File', SCRIPT, ...args]).stdout;
+  assert.match(dito('pt', ['--xyz']), /^hadouken: opcao desconhecida; /);
+  const en = dito('en');
+  assert.match(en, /^Missing for hadouken:\r?\n {2}- Claude Code\r?\nhadouken: nothing installed\. /);
+  // A cultura do processo, sem depender do idioma deste computador.
+  const cmd = (c) => `[Threading.Thread]::CurrentThread.CurrentCulture = '${c}'; & '${SCRIPT.replaceAll("'", "''")}' --xyz`;
+  const { HADOUKEN_IDIOMA: _, ...semEscolha } = m.env;
+  assert.match(ps(semEscolha, ['-Command', cmd('pt-BR')]).stdout, /opcao desconhecida/);
+  assert.match(ps(semEscolha, ['-Command', cmd('en-US')]).stdout, /unknown option/);
 });

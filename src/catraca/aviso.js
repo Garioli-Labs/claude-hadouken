@@ -12,7 +12,7 @@ const LINHAS_MAX = 2;
 const T = textos('saude');
 // Os nomes e consertos de REGRAS (comparar.js), repetidos aqui porque aquele
 // arquivo vai para a CI e não pode importar o dicionário. O teste confere.
-const REGRA = Object.freeze({
+export const REGRA = Object.freeze({
   complexidade: () => ({ medida: T('complexidade'), conserto: T('Extrair função ou Decompor condicional') }),
   cognitiva: () => ({ medida: T('esforço para ler'), conserto: T('Extrair função ou Cláusulas de guarda') }),
   linhas: () => ({ medida: T('linhas da função'), conserto: T('Extrair função') }),
