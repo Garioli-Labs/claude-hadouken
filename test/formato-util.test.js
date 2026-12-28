@@ -86,12 +86,14 @@ test('projeto: nome da pasta no fim da linha de cima, limpo, e some com a caixa 
   assert.equal(com({ project_dir: '/x/loja' }, { partes: { projeto: false } }), 'Opus 5.6 · Effort: high');
 });
 
-test('terminal estreito: cada linha corta o seu; a de cima perde o projeto', () => {
+test('terminal estreito: cada linha corta o seu; a de cima perde o rótulo e depois o projeto', () => {
   const dados = { workspace: { project_dir: `/x/${'p'.repeat(20)}` }, context_window: { used_percentage: 56 } };
   const cima = `Opus 5.6 · Effort: high │ Project: ${'p'.repeat(20)}`;
   const baixo = 'Context ▰▰▰▰▱▱▱▱ · 44% left';
   assert.equal(barra(dados, { largura: cima.length + 4 }), `${cima}\n${baixo}`);
-  assert.equal(barra(dados, { largura: cima.length + 3 }), `Opus 5.6 · Effort: high\n${baixo}`);
+  const curta = cima.replace('Project: ', '');
+  for (const largura of [cima.length + 3, curta.length + 4]) assert.equal(barra(dados, { largura }), `${curta}\n${baixo}`);
+  assert.equal(barra(dados, { largura: curta.length + 3 }), `Opus 5.6 · Effort: high\n${baixo}`);
 });
 
 // Relato de 27/12: sessão aberta na pasta do usuário mostrava o nome da pasta.
@@ -132,9 +134,9 @@ test('largura: o símbolo entra na conta e um emoji vale duas colunas', () => {
   const com = (nome, largura) => barra({ workspace: { project_dir: `/x/${nome}` } }, { ...op, largura });
   const cheia = '≡≡≡◉ HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high │ Project: loja';
   assert.equal(com('loja', cheia.length + 4), cheia);
-  assert.equal(com('loja', cheia.length + 3), '≡≡≡◉ HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high');
+  assert.equal(com('loja', cheia.length + 3), cheia.replace('Project: ', ''));
   assert.equal(com('📁aj', cheia.length + 4), cheia.replace('loja', '📁aj'));
-  assert.equal(com('📁aj', cheia.length + 3), '≡≡≡◉ HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high');
+  assert.equal(com('📁aj', cheia.length + 3), cheia.replace('Project: loja', '📁aj'));
 });
 
 test('cor do cache: verde, amarelo perto de vencer ou vencido, vermelho no acerto baixo', () => {

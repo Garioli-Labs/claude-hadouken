@@ -21,9 +21,9 @@ rodarHook(async (entrada) => {
   const dir = dirDados();
   const { configQualidade } = await import('../config/ler.js');
   const config = configQualidade(dir, entrada.cwd);
-  // v1.0.0: conversa nova ou resumida enquanto o painel Hadouken Ensina está aberto.
+  // v1.0.0: conversa que começa, volta ou é resumida enquanto o painel Hadouken Ensina está aberto.
   const ensina = await tentar(async () => (dir === null || config.cards === 'desligado' ? null
-    : (await import('../ensina/aberto.js')).avisoAoClaude({ dir, entrada, agoraMs: Date.now(), semMemoria: true })));
+    : (await import('../ensina/aberto.js')).avisoAoClaude({ dir, entrada, agoraMs: Date.now(), semMemoria: entrada.source === 'compact' || entrada.source === 'clear' })));
   const partes = [await indice(entrada, config), ensina].filter(textoCheio);
   if (partes.length > 0) emitirContexto('SessionStart', partes.join('\n'));
 }, undefined, undefined, undefined, { prazoMs: 4_000 });

@@ -26,7 +26,7 @@ O hadouken já lê esse registro no relatório de consumo. Se o formato mudar, o
 
 A auditoria de 27/12 derrubou "dentro do VS Code": a doc não tem campo que diga a superfície, e conversa retomada em outro lugar ficaria sem fonte. Vale isto:
 
-- Com o painel aberto, a extensão renova `ensina/<janela>.json` na pasta de dados, com as pastas abertas.
+- Com o painel aberto, a extensão renova `ensina/janelas/<janela>.json` na pasta de dados, com as pastas abertas.
 - No pedido seguinte de uma conversa daquela pasta (e no início ou depois de um resumo), o gancho diz ao Claude que o painel está aberto e como escrever a linha. Diz uma vez, e diz de novo quando o painel fecha.
 - O gancho guarda `transcript_path`, `cwd` e o tamanho do registro naquele instante. A extensão só lê essas conversas, dali em diante: nada de adivinhar o nome da pasta nem reler centenas de MB.
 - Painel fechado: card do fim, como sempre. Nada se perde nem custa token.

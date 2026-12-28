@@ -163,8 +163,7 @@ function abertura({ versao, casa, partes: caixas }, entrada, ligado, t) {
   const { nome, daPasta } = marcada(caixas, 'projeto') ? nomeDoProjeto(entrada, casa) : { nome: '' };
   // Na pasta do próprio hadouken, o nome já está no começo da barra.
   const repetido = comVersao && daPasta && /hadouken/i.test(nome);
-  const projeto = nome === '' || repetido ? null : `${t.projeto}: ${nome}`;
-  return { marcaVersao, projeto };
+  return { marcaVersao, projeto: nome === '' || repetido ? null : nome };
 }
 
 // Monta as duas linhas. `cor` liga as cores só se for exatamente true. Campo
@@ -197,7 +196,9 @@ export function formatarBarra(opcoes) {
     // Num terminal estreito, a linha que não couber perde o projeto (a de cima)
     // ou a barrinha e o "até auto-compactar" (a de baixo).
     const cheiaOuCurta = (monta) => (cabe(monta(true)) ? monta(true) : monta(false));
-    const onde = cheiaOuCurta((tudo) => junta([marcaVersao, modelo, tudo && projeto]));
+    // Antes de perder o projeto, a de cima perde só o rótulo dele.
+    const comRotulo = junta([marcaVersao, modelo, projeto && `${t.projeto}: ${projeto}`]);
+    const onde = cabe(comRotulo) ? comRotulo : cheiaOuCurta((tudo) => junta([marcaVersao, modelo, tudo && projeto]));
     const como = cheiaOuCurta((tudo) => {
       const ctx = marcada(caixas, 'ctx') ? segmentoCtx(e.context_window, faixasCtx(faixas), tudo, t) : null;
       return junta([ctx && pinta(ctx.texto, ctx.cor, ligado), ...fim]);

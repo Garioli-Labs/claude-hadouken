@@ -80,7 +80,9 @@ async function abrirNoTrecho(licao, pastas) {
   return true;
 }
 
-const mensagemDe = (e) => (e === null ? { tipo: 'sem-plugin' } : { tipo: 'licoes', idioma: e.idioma, licoes: e.licoes, escondidas: e.escondidas });
+// Sem o plugin, ou com um anterior ao painel (a extensão pode se atualizar antes).
+const semEstado = (m) => (m ? 'plugin-antigo' : 'sem-plugin');
+const mensagemDe = (e) => (typeof e === 'string' ? { tipo: e } : { tipo: 'licoes', idioma: e.idioma, licoes: e.licoes, escondidas: e.escondidas });
 
 function criarEnsina({ ctx, carregar, montarHtml }) {
   const janela = `${process.pid}-${crypto.randomBytes(4).toString('hex')}`;
@@ -109,7 +111,7 @@ function criarEnsina({ ctx, carregar, montarHtml }) {
   const ler = async () => {
     const m = await carregar(false);
     const visivel = painel?.visible === true;
-    const e = typeof m?.ensinaEstado === 'function' ? await m.ensinaEstado({ pastas: pastas(), janela, visivel }) : null;
+    const e = typeof m?.ensinaEstado === 'function' ? await m.ensinaEstado({ pastas: pastas(), janela, visivel }) : semEstado(m);
     if (painel === null) await m?.ensinaFechar?.(janela); // fechou durante a leitura, que regravou o aviso
     else if (visivel) mostrar(e);
   };

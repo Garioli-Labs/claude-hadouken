@@ -12,6 +12,7 @@
       ver: 'Ver no código', sei: 'Já sei essa', desfazer: 'Desfazer',
       vazio: 'Nada novo para ensinar agora. Quando uma prática mudar o seu código, ela aparece aqui.',
       semPlugin: 'Abra uma sessão do Claude Code nesta pasta para o painel começar.',
+      pluginAntigo: 'O painel precisa do Hadouken 1.0.0. Atualize o plugin e recarregue o VS Code.',
       sabida: 'Certo, não explico mais essa.', semArquivo: 'Não achei esse arquivo na pasta aberta.',
       agora: 'agora há pouco', nova: (nome) => `Nova lição: ${nome}`, todas: (n) => `Rever as que já sei (${n})`,
     },
@@ -20,6 +21,7 @@
       ver: 'Show in code', sei: 'I know this one', desfazer: 'Undo',
       vazio: 'Nothing new to teach right now. When a practice changes your code, it shows up here.',
       semPlugin: 'Open a Claude Code session in this folder to get started.',
+      pluginAntigo: 'This panel needs Hadouken 1.0.0. Update the plugin and reload VS Code.',
       sabida: 'Got it, I won’t explain that one again.', semArquivo: 'I couldn’t find that file in the open folder.',
       agora: 'just now', nova: (nome) => `New lesson: ${nome}`, todas: (n) => `Review the ones I know (${n})`,
     },
@@ -113,10 +115,10 @@
     const msg = e.data;
     if (msg?.tipo === 'licoes') receberLicoes(msg);
     else if (msg?.tipo === 'sem-arquivo') avisar(textos.semArquivo, false);
-    else if (msg?.tipo === 'sem-plugin') {
+    else if (msg?.tipo === 'sem-plugin' || msg?.tipo === 'plugin-antigo') {
       licoes = [];
       desenhar();
-      escrever('vazio', textos.semPlugin);
+      escrever('vazio', msg.tipo === 'sem-plugin' ? textos.semPlugin : textos.pluginAntigo);
     }
   });
 

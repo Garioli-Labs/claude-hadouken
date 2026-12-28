@@ -15,9 +15,11 @@ const ARQ_SABIDAS = 'ensina.json';
 const SABIDAS_MAX_BYTES = 64 * 1024;
 const LIMPAR_MS = 3_600_000;
 const CONVERSAS_MAX = 5;
+const RENOVAR_MS = 30_000; // o aviso de painel aberto vale 3 min (aberto.js)
 const RECENTE_MS = 12 * 3_600_000;
 let limpoEm = 0;
 const conversas = new Map();
+const renovado = new Map(); // janela → { em, pastas, dir }
 const catalogos = new Map();
 
 const catalogo = (idioma) => {
@@ -58,9 +60,17 @@ const emUso = (lista, agoraMs) => lista.map((c) => ({ ...c, mexida: mexidaEm(c.t
 
 const absoluto = (cwd, l) => l.edicao?.arquivo ?? path.resolve(cwd, l.arquivo);
 
+function renovarAberto(dir, { janela, pastas, agoraMs }) {
+  const antes = renovado.get(janela);
+  const mesmas = antes?.dir === dir && antes.pastas === pastas.join('\n');
+  if (mesmas && Math.abs(agoraMs - antes.em) < RENOVAR_MS) return;
+  avisarAberto(dir, { janela, pastas, agoraMs });
+  renovado.set(janela, { em: agoraMs, pastas: pastas.join('\n'), dir });
+}
+
 // As lições das conversas destas pastas, da mais nova para a mais velha.
 export function estadoEnsina({ pastas, janela, visivel, agoraMs = Date.now(), dir = dirDados() }) {
-  avisarAberto(dir, { janela, pastas, agoraMs });
+  renovarAberto(dir, { janela, pastas, agoraMs });
   const idioma = idiomaEfetivo(dir, barraDaConfig(dir).idioma);
   if (!visivel) return { idioma, licoes: null };
   if (agoraMs - limpoEm > LIMPAR_MS) {
@@ -69,7 +79,9 @@ export function estadoEnsina({ pastas, janela, visivel, agoraMs = Date.now(), di
   }
   const praticas = catalogo(idioma);
   const jaSabe = sabidas(dir);
-  const licoes = emUso(conversasDe(dir, pastas), agoraMs).map(acompanhar).flatMap((c) => c.licoes.filter((l) => praticas.has(l.id) && !jaSabe.has(l.id)).map((l) => {
+  const emCurso = emUso(conversasDe(dir, pastas), agoraMs);
+  for (const sessao of conversas.keys()) if (!emCurso.some((c) => c.sessao === sessao)) conversas.delete(sessao);
+  const licoes = emCurso.map(acompanhar).flatMap((c) => c.licoes.filter((l) => praticas.has(l.id) && !jaSabe.has(l.id) && (l.em ?? Infinity) >= c.desdeEm).map((l) => {
     const { nome, naoVale, fonte } = praticas.get(l.id);
     return {
       chave: l.chave, id: l.id, nome, naoVale, fonte, porque: l.porque, em: l.em,
@@ -80,4 +92,7 @@ export function estadoEnsina({ pastas, janela, visivel, agoraMs = Date.now(), di
   return { idioma, licoes: licoes.sort((a, b) => (b.em ?? 0) - (a.em ?? 0)), escondidas: jaSabe.size };
 }
 
-export const fecharEnsina = (janela, dir = dirDados()) => avisarFechado(dir, janela);
+export function fecharEnsina(janela, dir = dirDados()) {
+  renovado.delete(janela);
+  avisarFechado(dir, janela);
+}

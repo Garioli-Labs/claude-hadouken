@@ -38,5 +38,6 @@ Ensina: guarda | src/payment.js:15 | The cases worth zero leave first, so the pr
 - Only changes made with Claude's editing tools appear. A file changed by a terminal command gives a lesson, but without before and after.
 - Claude decides what to teach: it can miss a practice.
 - It covers conversations opened in a folder of this VS Code. Agent SDK conversations, with nobody watching, are left out.
+- **Show in code** does not open files in a network folder (`\\server\folder`), for safety. The lesson still appears.
 - With an [account for this window](VS-Code-panel-and-window#this-windows-account), the panel shows that account's conversations.
 - The language follows the [bar](Status-bar#language); the reason comes in the language Claude is writing in. The source line stays in Portuguese, because the page numbers are those of the editions that were read.

@@ -11,7 +11,8 @@ const LINHA_MAX = 2 * 1024 * 1024;
 const LICOES_MAX = 50;
 const EDICOES_MAX = 200;
 const AGENTES_MAX = 10;
-const FIM_DO_AGENTE = 1024 * 1024;
+const FIM_DO_AGENTE = 16 * 1024 * 1024;
+const GUARDADO_MAX = 8 * 1024 * 1024; // caracteres de edições na memória
 const QUEBRA = 10;
 
 const barras = (p) => {
@@ -34,6 +35,29 @@ function lerTrecho(arquivo, inicio, max) {
   }
 }
 
+// As linhas do registro que contêm `marca`, sem virar texto o resto dele.
+function linhasCom(buffer, marca) {
+  const linhas = [];
+  for (let i = buffer.indexOf(marca); i !== -1;) {
+    const de = buffer.lastIndexOf(QUEBRA, i) + 1;
+    const fim = buffer.indexOf(QUEBRA, i);
+    const ate = fim === -1 ? buffer.length : fim;
+    linhas.push(buffer.toString('utf8', de, ate));
+    i = buffer.indexOf(marca, ate);
+  }
+  return linhas;
+}
+
+const tamanhoDe = (e) => [...(e.velhas ?? []), ...e.novas].reduce((soma, l) => soma + l.length + 1, 0);
+// As mais novas que cabem no teto da memória; a última sempre fica.
+function queCabem(edicoes) {
+  let soma = 0;
+  return edicoes.slice(-EDICOES_MAX).reverse().filter((e, i) => {
+    soma += e.tamanho;
+    return i === 0 || soma <= GUARDADO_MAX;
+  }).reverse();
+}
+
 const objeto = (linha) => {
   try { return JSON.parse(linha); } catch { return null; }
 };
@@ -43,11 +67,11 @@ const instante = (o) => {
   return Number.isFinite(ms) ? ms : null;
 };
 
-const edicoesDe = (o) => mudancasDaEdicao(o?.toolUseResult).map((t) => ({ ...t, em: instante(o) }));
+const edicoesDe = (o) => mudancasDaEdicao(o?.toolUseResult).map((t) => ({ ...t, em: instante(o), tamanho: tamanhoDe(t) }));
 
 export class Conversa {
-  constructor({ sessao, transcript, cwd, desde }) {
-    Object.assign(this, { sessao, transcript, cwd, desde });
+  constructor({ sessao, transcript, cwd, desde, desdeEm = 0 }) {
+    Object.assign(this, { sessao, transcript, cwd, desde, desdeEm });
     this.recomecar(desde);
   }
 
@@ -57,6 +81,7 @@ export class Conversa {
     this.pulando = false;
     this.licoes = [];
     this.edicoes = [];
+    this.doAgente = new Map(); // arquivo do agente → { size, edicoes }
     this.mensagemDe = new Map(); // tool_use de edição → mensagem
   }
 
@@ -70,7 +95,7 @@ export class Conversa {
     let resto = Buffer.concat([this.sobra, lido]);
     for (let fim = resto.indexOf(QUEBRA); fim !== -1; fim = resto.indexOf(QUEBRA)) {
       if (this.pulando) this.pulando = false;
-      else this.linha(resto.subarray(0, fim).toString('utf8'));
+      else if (fim <= LINHA_MAX) this.linha(resto.subarray(0, fim).toString('utf8'));
       resto = resto.subarray(fim + 1);
     }
     if (resto.length > LINHA_MAX) this.pulando = true;
@@ -86,17 +111,18 @@ export class Conversa {
   guardarEdicao(o) {
     if (o?.type !== 'user' || o.isSidechain === true) return;
     const mensagem = this.mensagemDe.get(blocos(o)[0]?.tool_use_id);
-    const novas = edicoesDe(o).map((e) => ({ ...e, mensagem }));
+    const novas = edicoesDe(o);
     if (novas.length === 0) return;
     const antes = this.edicoes.map((e) => (e.arquivo === novas[0].arquivo ? deslocar(e, novas) : e));
-    this.edicoes = [...antes, ...novas].slice(-EDICOES_MAX);
-    // A linha pode vir na mesma mensagem da edição, antes de ela terminar.
+    this.edicoes = queCabem([...antes, ...novas]);
+    // A linha pode vir na mesma mensagem da edição, antes de ela terminar. A que
+    // já tinha trecho só o troca por outro mais perto do número que ela cita.
     if (mensagem === undefined) return;
-    for (const l of this.licoes) if (l.mensagem === mensagem) l.edicao = this.edicaoDe(l, (e) => e.mensagem === mensagem) ?? l.edicao;
+    for (const l of this.licoes) if (l.mensagem === mensagem && (l.edicao === null || l.perto !== null)) l.edicao = this.edicaoDe(l) ?? l.edicao;
   }
 
-  edicaoDe(licao, vale = () => true) {
-    return trechoCitado(this.edicoes.filter((e) => vale(e) && mesmoArquivo(e.arquivo, licao.arquivo)), licao.perto);
+  edicaoDe(licao) {
+    return trechoCitado(this.edicoes.filter((e) => mesmoArquivo(e.arquivo, licao.arquivo)), licao.perto);
   }
 
   assistente(o) {
@@ -114,6 +140,15 @@ export class Conversa {
     this.licoes = [...this.licoes, licao].slice(-LICOES_MAX);
   }
 
+  edicoesDoAgente({ arquivo, size }) {
+    const antes = this.doAgente.get(arquivo);
+    if (antes?.size === size) return antes.edicoes;
+    const fim = lerTrecho(arquivo, Math.max(0, size - FIM_DO_AGENTE), Math.min(size, FIM_DO_AGENTE));
+    const edicoes = queCabem(linhasCom(fim, '"structuredPatch"').map(objeto).flatMap(edicoesDe));
+    this.doAgente.set(arquivo, { size, edicoes });
+    return edicoes;
+  }
+
   // Os agentes da conversa gravam à parte, em <conversa>/subagents/.
   edicaoDeAgente(licao) {
     const pasta = path.join(this.transcript.replace(/\.jsonl$/, ''), 'subagents');
@@ -121,8 +156,7 @@ export class Conversa {
       const recentes = fs.readdirSync(pasta).filter((n) => n.endsWith('.jsonl')).map((n) => path.join(pasta, n))
         .map((arquivo) => ({ arquivo, ...fs.statSync(arquivo) }))
         .sort((a, b) => b.mtimeMs - a.mtimeMs).slice(0, AGENTES_MAX);
-      const achadas = recentes.flatMap(({ arquivo, size }) => lerTrecho(arquivo, Math.max(0, size - FIM_DO_AGENTE), Math.min(size, FIM_DO_AGENTE)).toString('utf8').split('\n')
-        .filter((l) => l.includes('"structuredPatch"')).map(objeto).flatMap(edicoesDe)
+      const achadas = recentes.flatMap((a) => this.edicoesDoAgente(a)
         .filter((e) => mesmoArquivo(e.arquivo, licao.arquivo) && (licao.em === null || e.em === null || e.em <= licao.em)));
       return trechoCitado(achadas.sort((a, b) => (a.em ?? 0) - (b.em ?? 0)), licao.perto);
     } catch {

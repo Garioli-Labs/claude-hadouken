@@ -38,5 +38,6 @@ Ensina: guarda | src/pagamento.js:15 | Os casos que valem zero saem logo, e o pr
 - Só aparecem mudanças feitas pelas ferramentas de edição do Claude. Arquivo mudado por um comando no terminal rende a lição, mas sem o antes e depois.
 - Quem decide o que ensinar é o Claude: ele pode deixar passar uma prática.
 - Vale para conversas abertas numa pasta deste VS Code. Conversas do Agent SDK, sem ninguém olhando, ficam de fora.
+- **Ver no código** não abre arquivo de pasta de rede (`\\servidor\pasta`), por segurança. A lição aparece igual.
 - Na [conta desta janela](Painel-e-janela-do-VS-Code#conta-desta-janela), o painel mostra as conversas dessa conta.
 - O idioma segue o da [barra](Barra-de-status#idioma); o porquê sai no idioma em que o Claude está escrevendo.

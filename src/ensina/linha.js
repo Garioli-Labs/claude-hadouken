@@ -6,13 +6,23 @@ const TRECHO_LINHAS = 12;
 const COLUNAS_MAX = 200;
 const ANTES_DA_MUDANCA = 2;
 const ARQUIVO_MAX = 300;
-const MUDANCAS_MAX = 40;
+const TEXTO_MAX = 2_000; // do que o Claude escreveu num campo, antes de limpar
 const JUNTAR = 3;
 
 // Lista, citação, negrito ou crase em volta da linha não atrapalham.
 const LINHA = /^[\s>*_`-]*Ensina:[\s*_`]*([a-z0-9-]{2,60})[\s`*]*\|([^|]+)\|(.+)$/;
 const COM_NUMERO = /^(.*?)(?::(\d{1,7})(?:-\d+)?)?$/;
-const semMarcacao = (t) => t.replace(/^[\s`*_]+|[\s`*_]+$/g, '');
+// Sem expressão regular no fim do texto: num campo de muitos espaços, ela custaria
+// o quadrado do tamanho.
+const MARCACAO = /[\s`*_]/;
+function semMarcacao(texto) {
+  const t = texto.trim().slice(0, TEXTO_MAX);
+  let de = 0;
+  let ate = t.length;
+  while (de < ate && MARCACAO.test(t[de])) de += 1;
+  while (ate > de && MARCACAO.test(t[ate - 1])) ate -= 1;
+  return t.slice(de, ate);
+}
 
 export function linhasEnsina(texto) {
   return texto.split(/\r?\n/).flatMap((l) => {
@@ -65,7 +75,7 @@ export function mudancasDaEdicao(resultado) {
     return [{ arquivo, linha: 1, inicio: 1, velhas: null, novas: resultado.content.split(/\r?\n/) }];
   }
   const blocos = Array.isArray(resultado.structuredPatch) ? resultado.structuredPatch : [];
-  return blocos.flatMap((b) => mudancasDoBloco(arquivo, b)).slice(0, MUDANCAS_MAX);
+  return blocos.flatMap((b) => mudancasDoBloco(arquivo, b));
 }
 
 // Uma mudança anterior do mesmo arquivo, onde ela está depois das novas: o que
@@ -79,11 +89,12 @@ const distancia = (m, linha) => Math.max(m.inicio - linha, linha - (m.inicio + m
 
 // O trecho de que a lição fala, ou null: a mudança mais perto do número que ela
 // cita, e a mais recente no empate ou sem número. Numa mudança maior que o teto,
-// o recorte do lado novo acompanha a linha citada.
+// o recorte dos dois lados acompanha a linha citada.
 export function trechoCitado(mudancas, perto) {
   const m = mudancas.reduce((melhor, x) => (melhor !== null && perto !== null && distancia(x, perto) > distancia(melhor, perto) ? melhor : x), null);
   if (m === null) return null;
   const alvo = perto === null ? m.linha : perto;
-  const de = Math.max(0, Math.min(alvo - m.inicio - ANTES_DA_MUDANCA, m.novas.length - TRECHO_LINHAS));
-  return { arquivo: m.arquivo, linha: de === 0 ? m.linha : m.inicio + de + ANTES_DA_MUDANCA, inicio: m.inicio + de, antes: m.velhas === null ? null : cortar(m.velhas), depois: cortar(m.novas, de) };
+  const recuo = (linhas) => Math.max(0, Math.min(alvo - m.inicio - ANTES_DA_MUDANCA, linhas.length - TRECHO_LINHAS));
+  const de = recuo(m.novas);
+  return { arquivo: m.arquivo, linha: de === 0 ? m.linha : m.inicio + de + ANTES_DA_MUDANCA, inicio: m.inicio + de, antes: m.velhas === null ? null : cortar(m.velhas, recuo(m.velhas)), depois: cortar(m.novas, de) };
 }

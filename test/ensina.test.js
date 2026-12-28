@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { estadoEnsina, fecharEnsina, marcarSabida } from '../src/ensina/api.js';
-import { FECHOU, abriu, avisarAberto, avisarFechado, avisoAoClaude, conversasDe, dentroDe } from '../src/ensina/aberto.js';
+import { FECHOU, abriu, avisarAberto, avisarFechado, avisoAoClaude, conversasDe, dentroDe, limparVelhos } from '../src/ensina/aberto.js';
 import { Conversa } from '../src/ensina/conversa.js';
 import { PORQUE_MAX, linhasEnsina, mudancasDaEdicao, trechoCitado } from '../src/ensina/linha.js';
 import { TEMAS, lerCatalogo } from '../src/praticas/catalogo.js';
@@ -115,11 +115,27 @@ test('conversa: edição mais acima empurra a que foi feita antes', (t) => {
   assert.deepEqual(conversa.licoes.map((l) => [l.edicao.linha, l.edicao.depois.split('\n').at(-1)]), [[30, 'de baixo'], [1, 'nova']]);
 });
 
+test('conversa: a lição escrita entre duas mudanças da mesma mensagem fica com a primeira', (t) => {
+  const c = cenario(t);
+  const arquivo = path.join(c.pasta, 'src', 'api.js');
+  const bloco = (linha, texto) => ({ structuredPatch: [{ oldStart: linha, newStart: linha, lines: [`+${texto}`] }], filePath: arquivo });
+  const daMensagem = (bloco1) => ({ type: 'assistant', uuid: `y${n += 1}`, message: { id: 'M', content: [bloco1] } });
+  c.escrever(
+    { ...edicao(arquivo), toolUseResult: bloco(12, 'primeira') },
+    daMensagem({ type: 'text', text: ['src/api.js', 'src/api.js:12', 'src/api.js:80'].map((onde) => `Ensina: guarda | ${onde} | x`).join('\n') }),
+    daMensagem({ type: 'tool_use', id: 'T2', name: 'Edit', input: {} }),
+    { ...edicao(arquivo, { id: 'T2' }), toolUseResult: bloco(80, 'segunda') },
+  );
+  const conversa = c.conversa();
+  conversa.ler();
+  assert.deepEqual(conversa.licoes.map((l) => l.edicao.depois), ['primeira', 'primeira', 'segunda']);
+});
+
 test('conversa: linha escrita na mesma mensagem, antes de a edição terminar', (t) => {
   const c = cenario(t);
   const arquivo = path.join(c.pasta, 'src', 'api.js');
   const chamada = { type: 'assistant', uuid: 'x', message: { id: 'M', content: [{ type: 'tool_use', id: 'T', name: 'Edit', input: {} }] } };
-  c.escrever(edicao(arquivo, { linhas: ['+antiga'] }), fala(LINHA, { message: { id: 'M', content: [{ type: 'text', text: LINHA }] } }), chamada);
+  c.escrever(fala(LINHA, { message: { id: 'M', content: [{ type: 'text', text: LINHA }] } }), chamada);
   const conversa = c.conversa();
   conversa.ler();
   c.escrever(edicao(arquivo, { id: 'T', linhas: ['+desta'] }));
@@ -221,7 +237,188 @@ test('estado: lição inteira no idioma escolhido, "já sei" esconde e desfazer 
   assert.equal(estado().licoes.length, 1);
   assert.equal(marcarSabida('nao-existe', true, c.dir), false);
   fecharEnsina('j1', c.dir);
-  assert.equal(fs.existsSync(path.join(c.dir, 'ensina', 'j-j1.json')), false);
+  assert.equal(fs.existsSync(path.join(c.dir, 'ensina', 'janelas', 'j1.json')), false);
+});
+
+test('conversa: edição abaixo, ou em outro arquivo, não empurra a de cima', (t) => {
+  const c = cenario(t);
+  const arquivo = path.join(c.pasta, 'src', 'api.js');
+  const com = (alvo, linha, linhas) => ({ ...edicao(alvo), toolUseResult: { filePath: alvo, structuredPatch: [{ oldStart: linha, newStart: linha, lines: linhas }] } });
+  c.escrever(com(arquivo, 20, [' x', '-velha', '+certa']), com(arquivo, 60, ['+a', '+b', '+c']), com(path.join(c.pasta, 'outro.js'), 1, ['+a', '+b', '+c']), fala('Ensina: guarda | src/api.js:21 | x'));
+  const conversa = c.conversa();
+  conversa.ler();
+  const { linha, inicio, depois } = conversa.licoes[0].edicao;
+  assert.deepEqual([linha, inicio, depois], [21, 20, 'x\ncerta']);
+});
+
+test('conversa: do agente, vale a edição mais recente daquele arquivo, anterior à lição', (t) => {
+  const c = cenario(t);
+  const pasta = path.join(c.transcript.replace(/\.jsonl$/, ''), 'subagents');
+  fs.mkdirSync(pasta, { recursive: true });
+  const arquivo = path.join(c.pasta, 'src', 'api.js');
+  const gravar = (nome, ...linhas) => fs.writeFileSync(path.join(pasta, nome), linhas.map((l) => `${JSON.stringify(l)}\n`).join(''));
+  const velha = edicao(arquivo, { linhas: ['+velha'] });
+  const nova = edicao(arquivo, { linhas: ['+nova'] });
+  const outro = edicao(path.join(c.pasta, 'b.js'), { linhas: ['+outro arquivo'] });
+  const licao = fala(LINHA);
+  gravar('agent-1.jsonl', nova, outro);
+  gravar('agent-2.jsonl', velha, edicao(arquivo, { linhas: ['+depois da lição'] }));
+  c.escrever(licao);
+  const conversa = c.conversa();
+  conversa.ler();
+  assert.equal(conversa.licoes[0].edicao.depois, 'nova');
+});
+
+test('conversa: guarda só as 50 lições mais novas', (t) => {
+  const c = cenario(t);
+  c.escrever(...Array.from({ length: 53 }, (_, i) => fala(`Ensina: guarda | a.js | motivo ${i}`)));
+  const conversa = c.conversa();
+  conversa.ler();
+  assert.deepEqual([conversa.licoes.length, conversa.licoes[0].porque], [50, 'motivo 3']);
+});
+
+test('janela com nome inválido não toca em arquivo fora da pasta', (t) => {
+  const c = cenario(t);
+  const alvo = path.join(c.dir, 'x.json');
+  fs.mkdirSync(path.join(c.dir, 'ensina', 'janelas', 'a'), { recursive: true });
+  fs.writeFileSync(alvo, '{}');
+  for (const janela of ['../../x', 'a/../../../x', 'A']) {
+    avisarFechado(c.dir, janela);
+    avisarAberto(c.dir, { janela, pastas: [c.pasta], agoraMs: AGORA });
+  }
+  assert.equal(fs.readFileSync(alvo, 'utf8'), '{}');
+  assert.deepEqual(fs.readdirSync(path.join(c.dir, 'ensina', 'janelas')), ['a']);
+});
+
+test('janela com duas pastas: a conversa em qualquer uma delas vale', (t) => {
+  const c = cenario(t);
+  avisarAberto(c.dir, { janela: 'j1', pastas: [`${c.pasta}-2`, c.pasta], agoraMs: AGORA });
+  assert.equal(avisoAoClaude({ dir: c.dir, entrada: c.entrada, agoraMs: AGORA, env: {} }), ABRIU);
+  assert.deepEqual(conversasDe(c.dir, [`${c.pasta}-2`, c.pasta]).map((x) => x.sessao), ['sessao-1']);
+  assert.deepEqual(conversasDe(c.dir, [`${c.pasta}-2`]), []);
+});
+
+test('arquivo estragado na pasta ensina é ignorado; velho de 7 dias é apagado', (t) => {
+  const c = cenario(t);
+  const pasta = path.join(c.dir, 'ensina');
+  const boa = { v: 1, em: AGORA, avisada: true, transcript: c.transcript, cwd: c.pasta, desde: 0 };
+  fs.mkdirSync(path.join(pasta, 'janelas'), { recursive: true });
+  const gravar = (nome, valor) => fs.writeFileSync(path.join(pasta, nome), typeof valor === 'string' ? valor : JSON.stringify(valor));
+  gravar('s-boa.json', boa);
+  gravar('s-velha.json', { ...boa, em: AGORA - 8 * 86_400_000 });
+  gravar('janelas/velha.json', { v: 1, em: AGORA - 8 * 86_400_000, pastas: [c.pasta] });
+  gravar('s-quebrada.json', '{');
+  gravar('s-nula.json', 'null');
+  gravar('s-futura.json', { ...boa, v: 2 });
+  gravar('s-sem-registro.json', { ...boa, transcript: 1 });
+  gravar('s-sem-pasta.json', { ...boa, cwd: null });
+  gravar('s-sem-comeco.json', { ...boa, desde: 'x' });
+  gravar('s-boa.json.tmp', boa);
+  assert.deepEqual(conversasDe(c.dir, [c.pasta]).map((x) => x.sessao).sort(), ['boa', 'velha']);
+  limparVelhos(c.dir, AGORA);
+  assert.deepEqual([...fs.readdirSync(pasta), ...fs.readdirSync(path.join(pasta, 'janelas'))].filter((x) => x.includes('velha')), []);
+  assert.ok(fs.existsSync(path.join(pasta, 's-boa.json')));
+});
+
+test('aviso ao Claude: entrada incompleta do gancho não avisa nem grava', (t) => {
+  const c = cenario(t);
+  avisarAberto(c.dir, { janela: 'j1', pastas: [c.pasta], agoraMs: AGORA });
+  for (const falta of [{ session_id: '../x' }, { transcript_path: undefined }, { cwd: undefined }]) assert.equal(avisoAoClaude({ dir: c.dir, entrada: { ...c.entrada, ...falta }, agoraMs: AGORA, env: {} }), null);
+  assert.deepEqual(fs.readdirSync(path.join(c.dir, 'ensina')), ['janelas']);
+});
+
+test('estado: a lição mais nova primeiro, entre conversas; parada há 12 h não volta', (t) => {
+  const c = cenario(t);
+  const marca = path.basename(path.dirname(c.dir));
+  const estado = () => estadoEnsina({ dir: c.dir, janela: 'j1', pastas: [c.pasta], visivel: true, agoraMs: Date.now() });
+  estado();
+  const conversa = (nome, ...falas) => {
+    const transcript = path.join(path.dirname(c.dir), `${nome}.jsonl`);
+    fs.writeFileSync(transcript, '');
+    avisoAoClaude({ dir: c.dir, entrada: { session_id: `${nome}-${marca}`, transcript_path: transcript, cwd: c.pasta }, agoraMs: Date.now(), env: {} });
+    fs.appendFileSync(transcript, falas.map((f) => `${JSON.stringify(f)}\n`).join(''));
+    return transcript;
+  };
+  const [um, dois, tres, quatro] = [1, 2, 3, 4].map((i) => fala(`Ensina: guarda | a.js | ${i}`));
+  conversa('a', um, quatro);
+  conversa('b', dois, tres);
+  const parada = conversa('c', fala('Ensina: guarda | a.js | parada'));
+  fs.utimesSync(parada, new Date(Date.now() - 13 * 3_600_000), new Date(Date.now() - 13 * 3_600_000));
+  assert.deepEqual(estado().licoes.map((l) => l.porque), ['4', '3', '2', '1']);
+  assert.deepEqual([estado().licoes[0].linha, estado().licoes[0].caminho], [null, path.join(c.pasta, 'a.js')], 'sem edição, só o nome do arquivo');
+  marcarSabida('guarda', true, c.dir);
+  marcarSabida('tempo-limite', true, c.dir);
+  assert.equal(estado().escondidas, 2);
+  marcarSabida(null, false, c.dir);
+  assert.deepEqual([estado().licoes.length, estado().escondidas], [4, 0]);
+});
+
+test('linha: campo com muitos espaços é limpo sem travar', () => {
+  const inicio = Date.now();
+  for (const enche of [' ', '_', '` ']) linhasEnsina(`Ensina: guarda | a.js${enche.repeat(100_000)}b | x${enche.repeat(100_000)}y`);
+  assert.ok(Date.now() - inicio < 1_000);
+});
+
+test('trecho: mudança grande corta os dois lados na mesma altura', () => {
+  const linhas = [...Array.from({ length: 40 }, (_, i) => `-velha${i + 1}`), ...Array.from({ length: 40 }, (_, i) => `+nova${i + 1}`)];
+  const { antes, depois } = trecho({ filePath: '/a', structuredPatch: [{ oldStart: 1, newStart: 1, lines: linhas }] }, 30);
+  assert.deepEqual([antes.split('\n')[0], depois.split('\n')[0]], ['velha28', 'nova28']);
+});
+
+test('conversa: troca em muitos lugares empurra pelo total, e linha gigante num tique só é pulada', (t) => {
+  const c = cenario(t);
+  const arquivo = path.join(c.pasta, 'src', 'api.js');
+  const com = (blocos) => ({ ...edicao(arquivo), toolUseResult: { filePath: arquivo, structuredPatch: blocos } });
+  c.escrever(
+    com([{ oldStart: 1_000, newStart: 1_000, lines: ['+alvo'] }]),
+    com(Array.from({ length: 60 }, (_, i) => ({ oldStart: 10 * i + 1, newStart: 11 * i + 1, lines: ['+uma'] }))),
+    fala('Ensina: guarda | src/api.js:1060 | x'),
+    fala(`${LINHA}\n${'x'.repeat(3 * 1024 * 1024)}`),
+  );
+  const conversa = c.conversa();
+  conversa.ler();
+  assert.deepEqual(conversa.licoes.map((l) => [l.edicao.linha, l.edicao.depois]), [[1_060, 'alvo']]);
+});
+
+test('conversa: arquivos enormes não ficam todos na memória', (t) => {
+  const c = cenario(t);
+  const criar = (i) => ({ ...edicao('/x'), toolUseResult: { filePath: path.join(c.pasta, `f${i}.js`), type: 'create', structuredPatch: [], content: `${'y'.repeat(99)}\n`.repeat(15_000) } });
+  const conversa = c.conversa();
+  for (let i = 0; i < 9; i += 1) { c.escrever(criar(i)); conversa.ler(); }
+  c.escrever(fala('Ensina: guarda | f8.js | x\nEnsina: guarda | f0.js | x'));
+  conversa.ler();
+  assert.deepEqual(conversa.licoes.map((l) => l.edicao !== null), [true, false]);
+  assert.ok(conversa.edicoes.length < 9);
+});
+
+test('conversa: edição de agente longe do fim do registro dele', (t) => {
+  const c = cenario(t);
+  const pasta = path.join(c.transcript.replace(/\.jsonl$/, ''), 'subagents');
+  fs.mkdirSync(pasta, { recursive: true });
+  fs.writeFileSync(path.join(pasta, 'agent-1.jsonl'), `${JSON.stringify(edicao(path.join(c.pasta, 'src', 'api.js'), { linhas: ['+do começo'] }))}\n${`${'z'.repeat(1023)}\n`.repeat(3 * 1024)}`);
+  c.escrever(fala(LINHA));
+  const conversa = c.conversa();
+  conversa.ler();
+  assert.equal(conversa.licoes[0].edicao?.depois, 'do começo');
+});
+
+test('aviso ao Claude: retomar ou mudar de pasta no meio não repete', (t) => {
+  const c = cenario(t);
+  avisarAberto(c.dir, { janela: 'j1', pastas: [c.pasta], agoraMs: Date.now() });
+  const avisa = (saida) => saida.includes('Ensina: <código>');
+  assert.ok(avisa(gancho('praticas-inicio', c, { ...INICIO, source: 'startup' })));
+  assert.ok(!avisa(gancho('praticas-inicio', c, { ...INICIO, source: 'resume' })));
+  assert.equal(avisoAoClaude({ dir: c.dir, entrada: { ...c.entrada, cwd: path.dirname(c.pasta) }, agoraMs: Date.now(), env: {} }), null);
+});
+
+test('estado: conversa copiada para outro registro não repete as lições antigas', (t) => {
+  const c = cenario(t);
+  const sessao = `copia-${path.basename(path.dirname(c.dir))}`;
+  avisoAoClaude({ dir: c.dir, entrada: { ...c.entrada, session_id: sessao }, agoraMs: AGORA, env: {} });
+  estadoEnsina({ dir: c.dir, janela: 'j1', pastas: [c.pasta], visivel: true, agoraMs: AGORA });
+  avisoAoClaude({ dir: c.dir, entrada: { ...c.entrada, session_id: sessao }, agoraMs: AGORA, env: {} });
+  c.escrever(fala('Ensina: guarda | a.js | antiga', { timestamp: new Date(AGORA - 60_000).toISOString() }), fala('Ensina: guarda | a.js | nova'));
+  assert.deepEqual(estadoEnsina({ dir: c.dir, janela: 'j1', pastas: [c.pasta], visivel: true, agoraMs: AGORA }).licoes.map((l) => l.porque), ['nova']);
 });
 
 function gancho(nome, c, entrada) {

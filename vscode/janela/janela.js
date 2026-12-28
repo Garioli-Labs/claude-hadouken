@@ -15,6 +15,8 @@
     ['aprendizado', 'Aprendizado'], ['painel', 'Painel'], ['roteamento', 'Roteamento'],
     ['protecoes', 'Proteções'], ['saude', 'Saúde'],
   ];
+  // O plugin anterior à 1.0.0 não manda item da aba Geral: sem ela, nada de aba vazia.
+  const gruposDaqui = () => GRUPOS.filter(([g]) => g !== 'geral' || itens().some((x) => x.grupo === g));
   // Emenda 3 (§12.2): o que se perde ao desligar cada proteção, na linha
   // abaixo do switch. Sem diálogo: a mudança tem Desfazer e o aviso de afrouxar.
   const CONSEQUENCIA = {
@@ -301,7 +303,7 @@
     const paineis = $('paineis');
     abas.replaceChildren();
     paineis.replaceChildren();
-    for (const [grupo, nome] of GRUPOS) {
+    for (const [grupo, nome] of gruposDaqui()) {
       const botao = criar('button', {
         type: 'button', role: 'tab', id: `aba-${grupo}`, 'aria-controls': `painel-${grupo}`,
         'aria-selected': 'false', tabindex: '-1', 'data-grupo': grupo,
@@ -326,7 +328,7 @@
   }
 
   $('abas').addEventListener('keydown', (ev) => {
-    const ordem = GRUPOS.map(([g]) => g);
+    const ordem = gruposDaqui().map(([g]) => g);
     const k = ordem.indexOf(aba);
     let nova = null;
     if (ev.key === 'ArrowRight') nova = ordem[(k + 1) % ordem.length];

@@ -12,7 +12,7 @@ const Module = requireDaqui('node:module');
 const { criar } = requireDaqui('./vscode-falso.cjs');
 const ARQ = requireDaqui.resolve('../vscode/ensina.cjs');
 
-function montar(t, { licoes = [], plugin = true } = {}) {
+function montar(t, { licoes = [], plugin = true, antigo = false } = {}) {
   const raiz = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'hdk-ep-')));
   const pasta = path.join(raiz, 'proj');
   fs.mkdirSync(pasta);
@@ -29,6 +29,7 @@ function montar(t, { licoes = [], plugin = true } = {}) {
     ensinaSabida: async (...a) => { chamadas.push(['saber', ...a]); return true; },
     ensinaFechar: async (j) => { chamadas.push(['fechar', j]); },
   };
+  if (antigo) delete m.ensinaEstado;
   const ctx = { subscriptions: [], extensionUri: api.Uri.file(raiz) };
   ensina.criarEnsina({ ctx, carregar: async () => (plugin ? m : null), montarHtml: (_, nomes) => nomes.html });
   t.after(() => {
@@ -71,6 +72,11 @@ test('escondido: segue avisando que está aberto, sem mandar nada à página', a
 test('sem o plugin carregado, diz o que fazer', async (t) => {
   const p = await montar(t, { plugin: false }).abrir();
   assert.deepEqual(p.enviadas, [{ tipo: 'sem-plugin' }]);
+});
+
+test('plugin anterior ao painel: a causa é a versão, não a falta de sessão', async (t) => {
+  const p = await montar(t, { antigo: true }).abrir();
+  assert.deepEqual(p.enviadas, [{ tipo: 'plugin-antigo' }]);
 });
 
 test('volta aberto depois de reabrir o VS Code', async (t) => {
