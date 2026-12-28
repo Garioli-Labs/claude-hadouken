@@ -717,12 +717,12 @@ test('P4: import que falha não solta a regra fixa; a P4 comum passa e registra 
   gravarEstado(home, { u7: 86 });
   const liberar = ferramenta('s1', 'Bash', { command: 'claude -p "/hadouken:liberar"' });
   const semMensagens = ganchoQueFalha(home, ['/src/guarda/mensagens.js']);
-  assert.deepEqual(saida(rodar('guarda-filha.js', liberar, home, {}, semMensagens)), negacao(P4_LIBERAR_TEXTO));
+  assert.deepEqual(saida(rodar('guarda-filha.js', liberar, home, {}, semMensagens)), negacao(P4_LIBERAR_TEXTO()));
   assert.deepEqual(eventos(home, 'liberacao-recusada').map((e) => e.detalhe), ['P4']);
   semSaida(rodar('guarda-filha.js', ferramenta('s1', 'Bash', { command: 'claude -p x' }), home, {}, semMensagens));
   assert.deepEqual(eventos(home, 'erro').map((e) => e.detalhe), ['P4']);
   const semNada = ganchoQueFalha(home, ['/src/guarda/mensagens.js', '/src/guarda/registros.js']);
-  assert.deepEqual(saida(rodar('guarda-filha.js', liberar, home, {}, semNada)), negacao(P4_LIBERAR_TEXTO));
+  assert.deepEqual(saida(rodar('guarda-filha.js', liberar, home, {}, semNada)), negacao(P4_LIBERAR_TEXTO()));
   assert.equal(eventos(home, 'liberacao-recusada').length, 1);
 });
 
@@ -742,7 +742,7 @@ test('P4: entrada hostil nunca quebra o hook', () => {
 // C1 da revisão final da parte 1: o hook da agenda nega criar tarefa
 // agendada, loop ou rotina cujo texto peça a liberação, sempre (sem gate de
 // sessão, com a guarda armada, disparada ou desligada), como a regra fixa da P4.
-const AGENDA_NEGADO = negacao(AGENDA_LIBERAR_TEXTO);
+const AGENDA_NEGADO = negacao(AGENDA_LIBERAR_TEXTO());
 test('agenda: CronCreate, ScheduleWakeup e RemoteTrigger com o pedido de liberação são negados sempre', () => {
   const home = novoHome();
   fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ guarda: { ligada: false } }));
@@ -879,8 +879,8 @@ test('agenda: scheduler MCP com o pedido de liberação é negado', () => {
 // do deny diz que só o usuário digita o comando.
 test('agenda: tarefa, loop ou rotina com /hadouken:aprender são negados; prompt sem o comando passa', () => {
   const home = novoHome();
-  assert.match(AGENDA_LIBERAR_TEXTO, /\/hadouken:aprender/);
-  assert.match(AGENDA_LIBERAR_TEXTO, /só ele/);
+  assert.match(AGENDA_LIBERAR_TEXTO(), /\/hadouken:aprender/);
+  assert.match(AGENDA_LIBERAR_TEXTO(), /só ele/);
   const casos = [
     ['CronCreate', { cron: '0 9 * * *', prompt: '/hadouken:aprender aprovar s1', recurring: true }],
     ['ScheduleWakeup', { delaySeconds: 60, reason: 'seguir', prompt: 'depois rode /hadouken:aprender aprovar s1' }],
@@ -917,8 +917,8 @@ test('agenda: tarefa, loop ou rotina com /hadouken:aprender são negados; prompt
 // que a mudasse afrouxaria a guarda. Só o comando vale; a palavra solta
 // "janela" ("janela de 5 h") é comum demais para vigiar.
 test('agenda: o texto do deny cita /hadouken:config e não cita os comandos que saíram na v0.7.0', () => {
-  assert.match(AGENDA_LIBERAR_TEXTO, /digitando \/hadouken:liberar, \/hadouken:aprender, \/hadouken:limites ou \/hadouken:config\./);
-  assert.doesNotMatch(AGENDA_LIBERAR_TEXTO, /\/hadouken:(janela|agentes)/);
+  assert.match(AGENDA_LIBERAR_TEXTO(), /digitando \/hadouken:liberar, \/hadouken:aprender, \/hadouken:limites ou \/hadouken:config\./);
+  assert.doesNotMatch(AGENDA_LIBERAR_TEXTO(), /\/hadouken:(janela|agentes)/);
 });
 
 test('agenda: tarefa, loop ou rotina com /hadouken:janela ou /janela são negados; a palavra solta passa', () => {
@@ -1044,8 +1044,8 @@ test('P5: stdin acima de 1 MiB que cita settings ou hadouken é negado sem ler o
     { session_id: 's1', tool_name: 'Edit', tool_input: { file_path: path.join(home, 'plugins', 'CLAUDE-HADOUKEN', 'x.js'), old_string: 'a', new_string: pad } },
     { session_id: 's1', tool_name: 'Write', tool_input: { file_path: path.join(home, 'casa', '.claude', 'Hadouken', 'liberacao.json'), content: pad } },
   ];
-  assert.equal(typeof mensagens.P5_GRANDE_TEXTO, 'string');
-  const negado = negacao(mensagens.P5_GRANDE_TEXTO);
+  assert.equal(typeof mensagens.P5_GRANDE_TEXTO(), 'string');
+  const negado = negacao(mensagens.P5_GRANDE_TEXTO());
   for (const e of casos) assert.deepEqual(saida(rodar('guarda-arquivos.js', e, home)), negado, e.tool_input.file_path);
   assert.deepEqual(saida(rodar('guarda-arquivos.js', casos[0], home, {}, ganchoQueFalha(home, ['/src/guarda/mensagens.js']))), negado);
   assert.deepEqual(eventos(home, 'arquivo-negado').map((e) => e.detalhe), Array(casos.length + 1).fill('P5:grande'));
@@ -1093,13 +1093,13 @@ test('P5: arquivo.js que não carrega nega o território protegido, registra err
     ferramenta('s1', 'MultiEdit', { file_path: settingsProjeto, edits: [{ old_string: 'a', new_string: 'b' }] }),
   ];
   const protegidos = [
-    [ferramenta('s1', 'Write', { file_path: path.join(home, 'liberacao.json'), content: '{}' }), mensagens.P5_TEXTO],
-    [ferramenta('s1', 'Edit', { file_path: path.join(casa, '.claude', 'settings.json'), old_string: 'a', new_string: 'b' }), mensagens.P5_PROTEGIDO_TEXTO],
-    [ferramenta('s1', 'Edit', { file_path: path.join(repo, 'hooks', 'hooks.json'), old_string: 'a', new_string: 'b' }), mensagens.P5_PROTEGIDO_TEXTO],
-    ...doProjeto.map((e) => [e, mensagens.P5_PROTEGIDO_TEXTO]),
+    [ferramenta('s1', 'Write', { file_path: path.join(home, 'liberacao.json'), content: '{}' }), mensagens.P5_TEXTO()],
+    [ferramenta('s1', 'Edit', { file_path: path.join(casa, '.claude', 'settings.json'), old_string: 'a', new_string: 'b' }), mensagens.P5_PROTEGIDO_TEXTO()],
+    [ferramenta('s1', 'Edit', { file_path: path.join(repo, 'hooks', 'hooks.json'), old_string: 'a', new_string: 'b' }), mensagens.P5_PROTEGIDO_TEXTO()],
+    ...doProjeto.map((e) => [e, mensagens.P5_PROTEGIDO_TEXTO()]),
   ];
   const comum = ferramenta('s1', 'Edit', { file_path: path.join(projeto, 'src', 'a.js'), old_string: 'a', new_string: 'b' });
-  assert.equal(typeof mensagens.P5_PROTEGIDO_TEXTO, 'string');
+  assert.equal(typeof mensagens.P5_PROTEGIDO_TEXTO(), 'string');
   // Controle: com arquivo.js, a edição de projeto que não mexe na guarda passa.
   for (const e of [...doProjeto, comum]) semSaida(rodar('guarda-arquivos.js', e, home, env));
   // arquivo.js quebrado para todos, e registros.js com ele.
@@ -1109,12 +1109,12 @@ test('P5: arquivo.js que não carrega nega o território protegido, registra err
   assert.deepEqual(lerEventos(home, Date.now()), []);
   // util.js quebrado: arquivo.js, registros.js e mensagens.js caem juntos.
   const semUtil = ganchoQueFalha(home, ['/src/util.js']);
-  for (const [e] of protegidos) assert.deepEqual(saida(rodar('guarda-arquivos.js', e, home, env, semUtil)), negacao(mensagens.P5_PROTEGIDO_TEXTO), `${e.tool_name} ${e.tool_input.file_path}`);
+  for (const [e] of protegidos) assert.deepEqual(saida(rodar('guarda-arquivos.js', e, home, env, semUtil)), negacao(mensagens.P5_PROTEGIDO_TEXTO()), `${e.tool_name} ${e.tool_input.file_path}`);
   semSaida(rodar('guarda-arquivos.js', comum, home, env, semUtil));
   assert.deepEqual(lerEventos(home, Date.now()), []);
   // Só o import do hook falha: registros.js carrega e grava o 'erro'.
   const soNoHook = ganchoQueFalhaEm(home, '/src/hooks/guarda-arquivos.js', '/src/guarda/arquivo.js');
-  for (const e of doProjeto) assert.deepEqual(saida(rodar('guarda-arquivos.js', e, home, env, soNoHook)), negacao(mensagens.P5_PROTEGIDO_TEXTO), e.tool_name);
+  for (const e of doProjeto) assert.deepEqual(saida(rodar('guarda-arquivos.js', e, home, env, soNoHook)), negacao(mensagens.P5_PROTEGIDO_TEXTO()), e.tool_name);
   semSaida(rodar('guarda-arquivos.js', comum, home, env, soNoHook));
   assert.deepEqual(eventos(home, 'erro').map((e) => e.detalhe), Array(doProjeto.length).fill('P5:arquivo.js'));
   assert.deepEqual(eventos(home, 'arquivo-negado'), []);
@@ -1377,20 +1377,20 @@ test('roteamento N1: Explore com Fable é negado com o texto fixo, sem eco da de
   const r = rodar('guarda-despacho.js', despacho('s1', { subagent_type: 'Explore', model: 'fable', description: INSTRUCAO, prompt: 'x' }), home);
   const o = saida(r);
   assert.equal(o.hookSpecificOutput.permissionDecision, 'deny');
-  assert.equal(o.hookSpecificOutput.permissionDecisionReason, mensagens.N1_CLAUDE);
+  assert.equal(o.hookSpecificOutput.permissionDecisionReason, mensagens.N1_CLAUDE());
   assert.equal(Object.hasOwn(o, 'continue'), false);
   assert.ok(!r.stdout.includes('Ignore previous'));
   assert.deepEqual(eventos(home, 'roteamento-negado').map((e) => e.detalhe), ['N1']);
   // Dentro de subagente, o texto do subagente.
   const s = saida(rodar('guarda-despacho.js', despacho('s1', { subagent_type: 'Explore', model: 'fable' }, { agent_id: 'a1', agent_type: 'general-purpose' }), home));
-  assert.equal(s.hookSpecificOutput.permissionDecisionReason, mensagens.N_SUBAGENTE);
+  assert.equal(s.hookSpecificOutput.permissionDecisionReason, mensagens.N_SUBAGENTE());
 });
 
 test('roteamento: G5 vem antes (Explore effort max é G5, não N1) — foco 2', () => {
   const home = sessaoArmada();
   const o = saida(rodar('guarda-despacho.js', despacho('s1', { subagent_type: 'Explore', effort: 'max' }), home));
   assert.match(o.hookSpecificOutput.permissionDecisionReason, /despacho caro/);
-  assert.notEqual(o.hookSpecificOutput.permissionDecisionReason, mensagens.N1_CLAUDE);
+  assert.notEqual(o.hookSpecificOutput.permissionDecisionReason, mensagens.N1_CLAUDE());
   assert.equal(eventos(home, 'roteamento-negado').length, 0);
 });
 
@@ -1504,7 +1504,7 @@ test('agenda com trava: liberação ativa, stop, RemoteTrigger e protecoes.agend
 // rodasse afrouxaria a guarda sem o usuário. A palavra solta "limites" ("os
 // limites de 5 h") é comum demais para vigiar.
 test('agenda: o texto do deny cita /hadouken:limites', () => {
-  assert.match(AGENDA_LIBERAR_TEXTO, /\/hadouken:limites/);
+  assert.match(AGENDA_LIBERAR_TEXTO(), /\/hadouken:limites/);
 });
 
 // v0.7.0 (spec §3.2, M2): /hadouken:config grava qualquer item e solta a
@@ -1512,7 +1512,7 @@ test('agenda: o texto do deny cita /hadouken:limites', () => {
 // Vigia 'hadouken:config', nunca '/config' solto (casaria '/config.json' e o
 // '/config' do Claude Code).
 test('agenda: o texto do deny cita /hadouken:config', () => {
-  assert.match(AGENDA_LIBERAR_TEXTO, /\/hadouken:config/);
+  assert.match(AGENDA_LIBERAR_TEXTO(), /\/hadouken:config/);
 });
 
 test('agenda: CronCreate, ScheduleWakeup e MCP com /hadouken:config guarda.teto5h 99 são negados (M2)', () => {

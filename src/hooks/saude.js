@@ -1,5 +1,6 @@
 import { rodarHook, emitirJson, falharAberto, digitado, entrypointSdk } from './comum.js';
 import { dirDados } from '../base.js';
+import { textos } from '../idioma-textos.js';
 
 // Hook UserPromptExpansion de /hadouken:saude (spec v0.5.5 §6.D). Sempre
 // bloqueia a expansão (decision:block), como /hadouken:limites: o texto vai
@@ -10,11 +11,12 @@ import { dirDados } from '../base.js';
 
 const COMANDO = 'hadouken:saude';
 const ARGS_MAX = 64;
-const USO = 'uso: /hadouken:saude [leve | normal]';
-const RECUSADO_ENTRYPOINT = 'hadouken: nada mudado. /hadouken:saude só vale digitado numa sessão normal, não em -p nem no SDK.';
-const RECUSADO_ORIGEM = 'hadouken: nada mudado. /hadouken:saude só vale digitado pelo usuário.';
-const NAO_GRAVADO = 'hadouken: nada mudado. O modo não pôde ser gravado.';
-const ERRO = 'hadouken: não deu para montar a saúde agora.';
+const T = textos('saude');
+const uso = () => T('uso: /hadouken:saude [leve | normal]');
+const recusadoEntrypoint = () => T('hadouken: nada mudado. /hadouken:saude só vale digitado numa sessão normal, não em -p nem no SDK.');
+const recusadoOrigem = () => T('hadouken: nada mudado. /hadouken:saude só vale digitado pelo usuário.');
+const naoGravado = () => T('hadouken: nada mudado. O modo não pôde ser gravado.');
+const erro = () => T('hadouken: não deu para montar a saúde agora.');
 
 const hhmm = (ms) => {
   const d = new Date(ms);
@@ -27,15 +29,15 @@ function pedido(entrada) {
 }
 
 async function decidir(entrada, dir, agoraMs, depois) {
-  if (entrypointSdk()) return RECUSADO_ENTRYPOINT;
-  if (!digitado(entrada)) return RECUSADO_ORIGEM;
+  if (entrypointSdk()) return recusadoEntrypoint();
+  if (!digitado(entrada)) return recusadoOrigem();
   const p = pedido(entrada);
-  if (p === null) return USO;
+  if (p === null) return uso();
   if (p !== '') {
     const { gravarModo } = await import('../saude/modo.js');
     const r = gravarModo(dir, p === 'leve', agoraMs);
-    if (!r.ok) return NAO_GRAVADO;
-    return p === 'leve' ? `hadouken: modo leve até ${hhmm(r.ateMs)}. O Claude passa a trabalhar em série; /hadouken:saude normal volta.` : 'hadouken: modo normal.';
+    if (!r.ok) return naoGravado();
+    return p === 'leve' ? T`hadouken: modo leve até ${hhmm(r.ateMs)}. O Claude passa a trabalhar em série; /hadouken:saude normal volta.` : T('hadouken: modo normal.');
   }
   const [{ relatorioSaude }, ler] = await Promise.all([import('../saude/relatorio.js'), import('../saude/ler.js')]);
   ler.talvezColetar(dir, agoraMs, {
@@ -49,7 +51,7 @@ rodarHook(async (entrada) => {
   if (entrada === null || entrada.command_name !== COMANDO) return;
   const dir = dirDados();
   const agoraMs = Date.now();
-  let reason = ERRO;
+  let reason = erro();
   const depois = { pedido: null };
   await falharAberto(dir, 'saude', agoraMs, async () => {
     if (dir === null) return;

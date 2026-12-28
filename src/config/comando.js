@@ -154,7 +154,7 @@ async function executarModelos({ dir, args }, msg) {
   const [{ lerArgsModelos }, { marcarManter, resumo }] = await Promise.all([import('./pedido.js'), import('../modelos/registro.js')]);
   const pedido = lerArgsModelos(args);
   if (pedido === null) return msg.MODELOS_INVALIDO();
-  if (pedido.familia !== null && !marcarManter(dir, pedido.familia, pedido.manter).ok) return msg.naoGravado();
+  if (pedido.familia !== null && !marcarManter(dir, pedido.familia, pedido.manter).ok) return msg.NAO_GRAVADO();
   return msg.modelos(resumo(dir));
 }
 
@@ -169,7 +169,7 @@ async function executarProjeto({ dir, args, agoraMs, cwd }, msg) {
   if (typeof cwd !== 'string') return msg.PROJETO_SEM_PASTA();
   if (pedido.recurso !== null) {
     const r = gravarNoProjeto(dir, { ...pedido, cwd }, { versao: versaoConfig(dir), agoraMs });
-    if (!r.ok) return r.motivo === 'mudou' ? msg.MUDOU() : msg.naoGravado();
+    if (!r.ok) return r.motivo === 'mudou' ? msg.MUDOU() : msg.NAO_GRAVADO();
   }
   return msg.projeto(configQualidade(dir, cwd));
 }
@@ -212,7 +212,7 @@ export async function executarPedidoConfig({ dir, comando, args, agoraMs, superf
   else r = voltarAoPadrao(dir, ids, opcoes);
   if (!r.ok) {
     if (r.motivo === 'invalido') return msg.recusado(r.erros);
-    return r.motivo === 'mudou' ? msg.MUDOU() : msg.naoGravado();
+    return r.motivo === 'mudou' ? msg.MUDOU() : msg.NAO_GRAVADO();
   }
   if (pedido.acao === 'padrao-tudo') return config ? msg.CONFIG_PADRAO_TUDO() : msg.PADRAO_LIMITES();
   const item = ITEM[pedido.id];

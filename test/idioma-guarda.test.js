@@ -75,6 +75,12 @@ test('prova: mensagens da guarda que a pessoa vê', (t) => {
   ]);
 });
 
+test('prova: as frases fixas dos bloqueios e do liberar', (t) => {
+  comIdioma(t, 'prova');
+  tudoMarcado(['P4_TEXTO', 'P5_TEXTO', 'N1_CLAUDE', 'N2_CLAUDE', 'N_SUBAGENTE', 'P5_PROTEGIDO_TEXTO', 'P5_GANCHOS_PERGUNTA', 'P5_SETTINGS_PROJETO_TEXTO', 'P5_GRANDE_TEXTO',
+    'CONFIG_BLOQUEADA_TEXTO', 'P4_LIBERAR_TEXTO', 'AGENDA_LIBERAR_TEXTO', 'RECUSADO_ENTRYPOINT', 'RECUSADO_ORIGEM', 'NAO_GRAVADO', 'GUARDA_DESLIGADA', 'GUARDA_LIGADA', 'GUARDA_NAO_ALTERADA'].map((n) => msg[n]()));
+});
+
 test('prova: avisos de config, paleta, causa do modelo e janela', (t) => {
   comIdioma(t, 'prova');
   const quebrado = pasta('{quebrado');
@@ -166,6 +172,19 @@ test('prova: os ganchos da guarda respondem com o texto marcado', () => {
   };
   const troca = rodar('guarda-modelo.js', { hook_event_name: 'PreModelSwitch', to_model: 'claude-fable-5-1' });
   const despacho = rodar('guarda-despacho.js', { hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_input: { subagent_type: 'general-purpose', prompt: 'x' } });
+  const filha = { hook_event_name: 'PreToolUse', tool_name: 'Bash' };
+  const settings = path.join(dir, 'settings.json');
+  const razoes = [
+    rodar('guarda-agenda.js', { hook_event_name: 'PreToolUse', tool_name: 'CronCreate', tool_input: { prompt: '/hadouken:liberar' } }),
+    rodar('guarda-filha.js', { ...filha, tool_input: { command: 'claude -p "/hadouken:liberar"' } }),
+    rodar('guarda-arquivos.js', { hook_event_name: 'PreToolUse', tool_name: 'Edit', tool_input: { file_path: settings, old_string: 'a', new_string: 'b' } }),
+    rodar('guarda-arquivos.js', { hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: { file_path: path.join(dir, 'liberacao.json'), content: '{}' } }),
+  ].map((o) => o.hookSpecificOutput.permissionDecisionReason);
+  // Comandos: o motivo da recusa é o que aparece na tela.
+  for (const [script, comando] of [['liberar.js', 'liberar'], ['config.js', 'config'], ['limites.js', 'limites'], ['saude.js', 'saude'], ['aprender.js', 'aprender']]) {
+    razoes.push(rodar(script, { hook_event_name: 'UserPromptExpansion', command_name: `hadouken:${comando}`, command_args: '', command_source: 'outra' }).reason);
+  }
+  tudoMarcado(razoes.map((r) => r.replace(/\/[\w:-]+|\bgit commit -F\b/g, '')));
   tudoMarcado([troca.hookSpecificOutput.permissionDecisionReason, despacho.hookSpecificOutput.permissionDecisionReason, despacho.stopReason]);
 });
 

@@ -350,11 +350,11 @@ test('config: CLAUDE_CODE_ENTRYPOINT=sdk-cli → CONFIG_RECUSADO_ENTRYPOINT (T2)
   const home = novoHome();
   const a = saida(rodar(scriptConfig, expansao('config', 'guarda.teto5h 80'), home, { CLAUDE_CODE_ENTRYPOINT: 'sdk-cli' }));
   assert.equal(a.decision, 'block');
-  assert.equal(a.reason, msg.CONFIG_RECUSADO_ENTRYPOINT);
+  assert.equal(a.reason, msg.CONFIG_RECUSADO_ENTRYPOINT());
   const b = saida(rodar(scriptConfig, expansao('config', 'guarda.teto5h 80', { command_source: 'skill_tool' }), home));
-  assert.equal(b.reason, msg.CONFIG_RECUSADO_ORIGEM);
+  assert.equal(b.reason, msg.CONFIG_RECUSADO_ORIGEM());
   const c = saida(rodar(scriptConfig, expansao('config', 'guarda.teto5h 80', { expansion_type: 'mcp_prompt' }), home));
-  assert.equal(c.reason, msg.CONFIG_RECUSADO_ORIGEM);
+  assert.equal(c.reason, msg.CONFIG_RECUSADO_ORIGEM());
   assert.ok(!fs.existsSync(arquivoConfig(home)));
 });
 
@@ -479,7 +479,7 @@ test('executar: gravação recusada pela validação, pela trava e por falha res
   // erro: config.json que não abre nunca é sobrescrito.
   const quebrado = novoHome();
   fs.writeFileSync(arquivoConfig(quebrado), '{ não é json');
-  assert.equal(await executarEm(quebrado, 'guarda.teto5h 90'), msg.NAO_GRAVADO);
+  assert.equal(await executarEm(quebrado, 'guarda.teto5h 90'), msg.NAO_GRAVADO());
   assert.equal(fs.readFileSync(arquivoConfig(quebrado), 'utf8'), '{ não é json');
 });
 
@@ -547,7 +547,7 @@ test('mensagens: textos fixos e a forma da tabela, linha a linha (mensagens.js:1
 
 test('a reserva do hook de config é o mesmo texto de NAO_GRAVADO (hooks/config.js:16)', () => {
   const t = fs.readFileSync(path.join(repo, 'src', 'hooks', 'config.js'), 'utf8');
-  assert.ok(t.includes(`const NAO_GRAVADO_RESERVA = '${msg.NAO_GRAVADO}';`));
+  assert.ok(t.includes(`const NAO_GRAVADO_RESERVA = '${msg.NAO_GRAVADO()}';`));
 });
 
 test('tabela: grupo e rótulo dos booleanos de guarda, barra e roteamento (tabela.js:34, 44-48, 55-56)', () => {
@@ -688,7 +688,7 @@ test('residuo: com CLAUDE_CODE_ENTRYPOINT=cli e a expansão digitada o hook do c
   pendenteValido(home);
   const s = saida(rodar(scriptConfig, expansao('config', 'guarda.teto5h 95'), home, { CLAUDE_CODE_ENTRYPOINT: 'cli', ...TZ }));
   assert.equal(s.decision, 'block');
-  assert.notEqual(s.reason, msg.CONFIG_RECUSADO_ENTRYPOINT);
+  assert.notEqual(s.reason, msg.CONFIG_RECUSADO_ENTRYPOINT());
   assert.equal(JSON.parse(fs.readFileSync(arquivoConfig(home), 'utf8')).guarda.teto5h, 95);
   // Consome o que leu; o afrouxamento desta própria ação (guarda.teto5h 95) fica para a próxima sessão.
   assert.ok(s.reason.startsWith(`${LINHA_PENDENTE}\n`));
@@ -730,11 +730,11 @@ test('consumo: /hadouken:limites, -p/SDK e origem que não é o comando digitado
   const l = saida(rodar(scriptLimites, expansao('limites', 'guarda.teto5h 70'), home));
   assert.doesNotMatch(l.reason, /afrouxada/);
   const sdk = saida(rodar(scriptConfig, expansao('config', ''), home, { CLAUDE_CODE_ENTRYPOINT: 'sdk-cli' }));
-  assert.equal(sdk.reason, msg.CONFIG_RECUSADO_ENTRYPOINT);
+  assert.equal(sdk.reason, msg.CONFIG_RECUSADO_ENTRYPOINT());
   const origem = saida(rodar(scriptConfig, expansao('config', '', { command_source: 'skill_tool' }), home));
-  assert.equal(origem.reason, msg.CONFIG_RECUSADO_ORIGEM);
+  assert.equal(origem.reason, msg.CONFIG_RECUSADO_ORIGEM());
   const mcp = saida(rodar(scriptConfig, expansao('config', '', { expansion_type: 'mcp_prompt' }), home));
-  assert.equal(mcp.reason, msg.CONFIG_RECUSADO_ORIGEM);
+  assert.equal(mcp.reason, msg.CONFIG_RECUSADO_ORIGEM());
   assert.equal(fs.readFileSync(arquivoAviso(home), 'utf8'), original);
 });
 

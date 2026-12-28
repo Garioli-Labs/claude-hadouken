@@ -135,15 +135,6 @@ test('voltar tudo ao padrão também responde já no idioma que vale depois', as
   assert.equal(await pedir(dir, 'padrao'), 'hadouken: tudo voltou ao padrão, menos o aprendizado (/hadouken:aprender) e o que você desligou só num projeto (/hadouken:config projeto).');
 });
 
-test('os cinco textos que os ganchos leem como constante têm a versão traduzida', (t) => {
-  noIdioma(t, 'pt', pasta(t));
-  assert.equal(msg.naoGravado(), msg.NAO_GRAVADO);
-  assert.equal(msg.recusadoEntrypoint(), msg.RECUSADO_ENTRYPOINT);
-  assert.equal(msg.recusadoOrigem(), msg.RECUSADO_ORIGEM);
-  assert.equal(msg.configRecusadoEntrypoint(), msg.CONFIG_RECUSADO_ENTRYPOINT);
-  assert.equal(msg.configRecusadoOrigem(), msg.CONFIG_RECUSADO_ORIGEM);
-});
-
 test('o painel-cli diz o idioma à janela: pt ou en, e prova vira pt', (t) => {
   const dir = pasta(t);
   noIdioma(t, 'pt', dir);

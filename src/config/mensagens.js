@@ -11,18 +11,11 @@ const uso = () => T('Use /hadouken:limites para ver a tabela, /hadouken:limites 
 
 const configUso = () => T('Use /hadouken:config para ver a tabela, /hadouken:config <item> <valor>, /hadouken:config <item> padrao, /hadouken:config padrao, /hadouken:config agentes … ou /hadouken:config janela ….');
 
-// Estes cinco os ganchos leem como constante (src/hooks/config.js e limites.js);
-// a função de cada um é a versão no idioma da pessoa.
-export const RECUSADO_ENTRYPOINT = 'hadouken: nada mudado. /hadouken:limites só vale digitado numa sessão normal, não em -p nem no SDK.';
-export const recusadoEntrypoint = () => T('hadouken: nada mudado. /hadouken:limites só vale digitado numa sessão normal, não em -p nem no SDK.');
-export const RECUSADO_ORIGEM = 'hadouken: nada mudado. /hadouken:limites só vale digitado pelo usuário.';
-export const recusadoOrigem = () => T('hadouken: nada mudado. /hadouken:limites só vale digitado pelo usuário.');
-export const NAO_GRAVADO = 'hadouken: nada mudado. A configuração não pôde ser gravada.';
-export const naoGravado = () => T('hadouken: nada mudado. A configuração não pôde ser gravada.');
-export const CONFIG_RECUSADO_ENTRYPOINT = 'hadouken: nada mudado. /hadouken:config só vale digitado numa sessão normal, não em -p nem no SDK.';
-export const configRecusadoEntrypoint = () => T('hadouken: nada mudado. /hadouken:config só vale digitado numa sessão normal, não em -p nem no SDK.');
-export const CONFIG_RECUSADO_ORIGEM = 'hadouken: nada mudado. /hadouken:config só vale digitado pelo usuário.';
-export const configRecusadoOrigem = () => T('hadouken: nada mudado. /hadouken:config só vale digitado pelo usuário.');
+export const RECUSADO_ENTRYPOINT = () => T('hadouken: nada mudado. /hadouken:limites só vale digitado numa sessão normal, não em -p nem no SDK.');
+export const RECUSADO_ORIGEM = () => T('hadouken: nada mudado. /hadouken:limites só vale digitado pelo usuário.');
+export const NAO_GRAVADO = () => T('hadouken: nada mudado. A configuração não pôde ser gravada.');
+export const CONFIG_RECUSADO_ENTRYPOINT = () => T('hadouken: nada mudado. /hadouken:config só vale digitado numa sessão normal, não em -p nem no SDK.');
+export const CONFIG_RECUSADO_ORIGEM = () => T('hadouken: nada mudado. /hadouken:config só vale digitado pelo usuário.');
 
 export const INVALIDO = () => `${T('hadouken: nada mudado.')} ${uso()}`;
 export const MUDOU = () => T('hadouken: nada mudado. O config.json mudou durante a gravação; rode o comando de novo.');

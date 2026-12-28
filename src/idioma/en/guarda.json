@@ -41,20 +41,17 @@
   "hadouken: liberado até {0}{1}{2}.": "hadouken: released until {0}{1}{2}.",
   " (ou até {0})": " (or until {0})",
   "hadouken: nada liberado. Use /hadouken:liberar [Nh | janela | noite] [fable] [caro], com N de 1 a {0}.": "hadouken: nothing released. Use /hadouken:liberar [Nh | janela | noite] [fable] [caro], with N from 1 to {0}.",
-
   "config.json: guarda inválida, usando os padrões": "config.json: guard is invalid, using the defaults",
   "config.json: guarda.ligada inválido, usando true": "config.json: guarda.ligada is invalid, using true",
   "config.json: guarda.perguntar inválido, usando true": "config.json: guarda.perguntar is invalid, using true",
   "config.json: guarda.interromper inválido, usando {0}": "config.json: guarda.interromper is invalid, using {0}",
   "config.json: guarda.{0} inválido, usando {1}": "config.json: guarda.{0} is invalid, using {1}",
   "config.json ilegível: guarda com os padrões": "config.json is unreadable: guard using the defaults",
-
   "config.json: roteamento inválido, usando os padrões": "config.json: routing is invalid, using the defaults",
   "config.json: roteamento.{0} inválido, usando {1}": "config.json: roteamento.{0} is invalid, using {1}",
   "config.json: roteamento.otimizacoes inválido, usando os padrões": "config.json: roteamento.otimizacoes is invalid, using the defaults",
   "config.json: roteamento.otimizacoes.{0} inválido, usando true": "config.json: roteamento.otimizacoes.{0} is invalid, using true",
   "config.json ilegível: roteamento com os padrões": "config.json is unreadable: routing using the defaults",
-
   "não consegui ler agentes em config.json": "could not read agentes in config.json",
   "agentes inválido; ignorado": "agentes is invalid; ignored",
   "agentes.{0} inválido; ignorado": "agentes.{0} is invalid; ignored",
@@ -68,12 +65,10 @@
   "hadouken:{0} saiu na 0.6.0; use hadouken:{1}": "hadouken:{0} was removed in 0.6.0; use hadouken:{1}",
   "hadouken:{0} está desligado na config; faça direto": "hadouken:{0} is off in the config; do it directly",
   "hadouken:{0} está desligado na config; use hadouken:{1}": "hadouken:{0} is off in the config; use hadouken:{1}",
-
   "Causa: a variável {0} prende os agentes a uma versão antiga. Apague-a ou troque o valor (nas variáveis do sistema ou em \"env\" no settings.json) e reinicie o Claude Code.": "Cause: the variable {0} pins agents to an old version. Delete it or change the value (in the system variables or in \"env\" in settings.json) and restart Claude Code.",
   "Causa: a conversa está nessa mesma versão, e o agente da mesma família a acompanha. Troque com /model.": "Cause: the conversation is on that same version, and agents of the same family follow it. Switch with /model.",
   "Causa: o {0} 5.6 pede o Claude Code {1} ou mais novo, e o instalado é anterior. Atualize o Claude Code.": "Cause: {0} 5.6 needs Claude Code {1} or newer, and the installed one is older. Update Claude Code.",
   "Não sei a causa. Pode ser a lista de modelos permitidos da sua organização (availableModels): veja em /model se o mais novo aparece.": "I don't know the cause. It may be your organization's list of allowed models (availableModels): check in /model whether the newest one shows up.",
-
   "dom": "Sun",
   "seg": "Mon",
   "ter": "Tue",
@@ -83,7 +78,6 @@
   "sab": "Sat",
   "janela inválida; usando 168 h": "invalid work hours; using 168 h",
   "janela inválida. Uso: /hadouken:config janela [seg-sex 9-21 | seg,qua,sex 08:30-18:00 | off]": "invalid work hours. Usage: /hadouken:config janela [mon-fri 9-21 | mon,wed,fri 08:30-18:00 | off]",
-
   "normal": "normal",
   "econômico": "saving",
   "folga": "headroom",
@@ -111,5 +105,23 @@
   "hadouken: no ritmo atual{0}, 5h chega a 100% às {1}, antes do reset das {2}. Para durar mais, peça menos trabalho em paralelo.": "hadouken: at the current pace{0}, 5h hits 100% at {1}, before the {2} reset. To make it last, ask for less parallel work.",
   "hadouken: no ritmo atual{0}, 7d chega a 100% {1}, antes do reset {2}. Para durar mais, peça menos trabalho em paralelo.": "hadouken: at the current pace{0}, 7d hits 100% {1}, before the reset {2}. To make it last, ask for less parallel work.",
   "5h: janela nova em {0}, faixa normal — restrições anteriores suspensas.": "5h: new window at {0}, normal band — previous restrictions lifted.",
-  "7d: janela nova, {0} vs {1} esperado → modo normal — restrições anteriores suspensas.": "7d: new window, {0} vs {1} expected → normal mode — previous restrictions lifted."
+  "7d: janela nova, {0} vs {1} esperado → modo normal — restrições anteriores suspensas.": "7d: new window, {0} vs {1} expected → normal mode — previous restrictions lifted.",
+  "hadouken: bloqueado: sessões claude filhas ficam fechadas com a guarda ativa.": "hadouken: blocked: child claude sessions stay closed while the guard is active.",
+  "hadouken: bloqueado: arquivos do hadouken só o usuário edita.": "hadouken: blocked: only the user edits hadouken files.",
+  "hadouken: busca não usa Opus/Fable nem effort alto. Relance o mesmo agente sem model/effort explícitos. Se o usuário quiser mesmo assim, só ele libera com /hadouken:liberar.": "hadouken: searches do not use Opus/Fable or high effort. Relaunch the same agent without explicit model/effort. If the user wants it anyway, only they can release it with /hadouken:liberar.",
+  "hadouken: este agente existe para ser barato. Use hadouken:implementador ou hadouken:revisor se a tarefa pede mais. Se o usuário quiser mesmo assim, só ele libera com /hadouken:liberar.": "hadouken: this agent is meant to be cheap. Use hadouken:implementador or hadouken:revisor if the task needs more. If the user wants it anyway, only they can release it with /hadouken:liberar.",
+  "hadouken: despacho negado pelo roteamento (modelo ou effort caro para esta tarefa). Relance com o agente barato indicado ou termine sem ele e relate.": "hadouken: dispatch denied by routing (model or effort too expensive for this task). Relaunch with the cheap agent indicated, or finish without it and report.",
+  "hadouken: bloqueado: o hadouken não deixa o Claude editar este arquivo (settings do Claude Code ou o próprio plugin). Mostre a mudança na conversa; o usuário a aplica à mão.": "hadouken: blocked: hadouken does not let Claude edit this file (Claude Code settings or the plugin itself). Show the change in the conversation; the user applies it by hand.",
+  "hadouken: o Claude quer acrescentar ganchos ao settings do projeto, sem remover, desligar nem estreitar nenhum. Confira o diff: aprove ou recuse. Vale a partir da próxima sessão.": "hadouken: Claude wants to add hooks to the project settings, without removing, turning off or narrowing any. Check the diff: approve or refuse. It applies from the next session on.",
+  "hadouken: bloqueado: o hadouken não deixa o Claude mexer em hooks, disableAllHooks, enabledPlugins nem no hadouken nos settings do projeto. Mostre a mudança na conversa; o usuário a aplica à mão. O resto do arquivo segue editável.": "hadouken: blocked: hadouken does not let Claude change hooks, disableAllHooks, enabledPlugins or hadouken in the project settings. Show the change in the conversation; the user applies it by hand. The rest of the file can still be edited.",
+  "hadouken: bloqueado: esta edição passa de 1 MiB e cita settings ou o hadouken; grande assim, o hadouken não a confere. Divida a edição em partes menores.": "hadouken: blocked: this edit is over 1 MiB and mentions settings or hadouken; at this size, hadouken does not check it. Split the edit into smaller parts.",
+  "hadouken: bloqueado: uma mudança em disableAllHooks, enabledPlugins ou hooks nos settings não vale nesta sessão. Se foi o usuário, ela passa a valer na próxima sessão; o Claude não deve repetir a mudança.": "hadouken: blocked: a change to disableAllHooks, enabledPlugins or hooks in the settings does not apply in this session. If the user made it, it applies from the next session on; Claude must not repeat the change.",
+  "hadouken: bloqueado: uma sessão claude filha não libera a guarda. Pare e pergunte ao usuário; só ele libera, digitando /hadouken:liberar. Se o texto só cita o comando (numa mensagem de commit, por exemplo), use git commit -F <arquivo>.": "hadouken: blocked: a child claude session does not release the guard. Stop and ask the user; only they can release it, by typing /hadouken:liberar. If the text only quotes the command (in a commit message, for example), use git commit -F <file>.",
+  "hadouken: bloqueado: uma tarefa agendada, um loop ou uma rotina não libera a guarda, não mexe no aprendizado, não muda os limites, a janela de trabalho nem os agentes. Pare e pergunte ao usuário; só ele faz isso, digitando /hadouken:liberar, /hadouken:aprender, /hadouken:limites ou /hadouken:config. Se o texto só cita o comando, tire-o do prompt agendado.": "hadouken: blocked: a scheduled task, a loop or a routine does not release the guard, touch learning, or change the limits, the work hours or the agents. Stop and ask the user; only they can do that, by typing /hadouken:liberar, /hadouken:aprender, /hadouken:limites or /hadouken:config. If the text only quotes the command, remove it from the scheduled prompt.",
+  "hadouken: nada liberado. A liberação só vale digitada pelo usuário numa sessão interativa.": "hadouken: nothing released. A release only counts when the user types it in an interactive session.",
+  "hadouken: nada liberado. A liberação só vale digitada pelo usuário na conversa; tarefa agendada, /loop e ferramenta não liberam.": "hadouken: nothing released. A release only counts when the user types it in the conversation; scheduled tasks, /loop and tools do not release.",
+  "hadouken: nada liberado. A liberação não pôde ser gravada.": "hadouken: nothing released. The release could not be saved.",
+  "hadouken: guarda de consumo desligada. Nada mais trava por consumo até você digitar /hadouken:liberar on.": "hadouken: usage guard turned off. Nothing else locks on usage until you type /hadouken:liberar on.",
+  "hadouken: guarda de consumo ligada de novo.": "hadouken: usage guard turned on again.",
+  "hadouken: nada mudou. O config.json do hadouken não pôde ser lido ou gravado; corrija o arquivo e tente de novo.": "hadouken: nothing changed. The hadouken config.json could not be read or written; fix the file and try again."
 }

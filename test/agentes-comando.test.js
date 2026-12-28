@@ -509,16 +509,16 @@ test('N1 pelo comando: busca sonnet aprova model sonnet no despacho e continua n
   const home = homeDaGuarda();
   bloqueio(comando('busca sonnet', home));
   assert.equal(despachar(home, 'busca', { model: 'sonnet' }), null);
-  assert.equal(negado(despachar(home, 'busca', { model: 'opus' })), mensagens.N1_CLAUDE);
+  assert.equal(negado(despachar(home, 'busca', { model: 'opus' })), mensagens.N1_CLAUDE());
 });
 
 test('N2 pelo comando: mecanico opus aprova model opus; mecanico padrao volta a negar', () => {
   const home = homeDaGuarda();
-  assert.equal(negado(despachar(home, 'mecanico', { model: 'opus' })), mensagens.N2_CLAUDE);
+  assert.equal(negado(despachar(home, 'mecanico', { model: 'opus' })), mensagens.N2_CLAUDE());
   bloqueio(comando('mecanico opus', home));
   assert.equal(despachar(home, 'mecanico', { model: 'opus' }), null);
   bloqueio(comando('mecanico padrao', home));
-  assert.equal(negado(despachar(home, 'mecanico', { model: 'opus' })), mensagens.N2_CLAUDE);
+  assert.equal(negado(despachar(home, 'mecanico', { model: 'opus' })), mensagens.N2_CLAUDE());
 });
 
 test('agente desligado pelo comando é negado no despacho com o substituto; religado, passa', () => {
@@ -532,7 +532,7 @@ test('agente desligado pelo comando é negado no despacho com o substituto; reli
 // ===================== Mutação (Tarefa 13, M1a): o texto das respostas e o fail-open do hook
 
 const VALE = 'Vale nos próximos despachos; o texto do início da sessão só muda na próxima.';
-const RESPOSTA_INTERNA = msg.NAO_GRAVADO;
+const RESPOSTA_INTERNA = msg.NAO_GRAVADO();
 const lerErros = (home) => lerEventos(home, Date.now()).filter((e) => e.tipo === 'erro').map((e) => e.detalhe);
 const rodarCru = (home, input, { preload } = {}, extra = {}) => spawnSync(
   process.execPath, [...(preload === undefined ? [] : ['--require', preload]), path.join(repo, 'src', 'hooks', 'config.js')],

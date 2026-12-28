@@ -46,10 +46,10 @@ const eventos = (home) => lerEventos(home, Date.now()).filter((e) => e.tipo === 
 
 test('off desliga a guarda e on religa, sem config.json prévio', () => {
   const home = novoHome();
-  assert.deepEqual(rodar('off', home), { decision: 'block', reason: GUARDA_DESLIGADA });
+  assert.deepEqual(rodar('off', home), { decision: 'block', reason: GUARDA_DESLIGADA() });
   assert.deepEqual(config(home), { guarda: { ligada: false } });
   assert.equal(lerConfigGuarda(home).config.ligada, false);
-  assert.deepEqual(rodar(' ON ', home), { decision: 'block', reason: GUARDA_LIGADA });
+  assert.deepEqual(rodar(' ON ', home), { decision: 'block', reason: GUARDA_LIGADA() });
   assert.equal(lerConfigGuarda(home).config.ligada, true);
   assert.deepEqual(eventos(home), ['off', 'on']);
 });
@@ -64,13 +64,13 @@ test('off preserva os repos e os tetos do config.json', () => {
 test('config.json ilegível não é sobrescrito', () => {
   const home = novoHome();
   fs.writeFileSync(path.join(home, ARQ_CONFIG), '{ quebrado');
-  assert.deepEqual(rodar('off', home), { decision: 'block', reason: GUARDA_NAO_ALTERADA });
+  assert.deepEqual(rodar('off', home), { decision: 'block', reason: GUARDA_NAO_ALTERADA() });
   assert.equal(fs.readFileSync(path.join(home, ARQ_CONFIG), 'utf8'), '{ quebrado');
 });
 
 test('off segue os portões: -p ou SDK não desliga', () => {
   const home = novoHome();
   const o = rodar('off', home, { CLAUDE_CODE_ENTRYPOINT: 'sdk-cli' });
-  assert.notEqual(o.reason, GUARDA_DESLIGADA);
+  assert.notEqual(o.reason, GUARDA_DESLIGADA());
   assert.equal(fs.existsSync(path.join(home, ARQ_CONFIG)), false);
 });

@@ -80,7 +80,7 @@ async function negar(detalhe) {
   let razao = AGENDA_LIBERAR_RESERVA;
   try {
     const msg = await import('../guarda/mensagens.js');
-    if (typeof msg.AGENDA_LIBERAR_TEXTO === 'string') razao = msg.AGENDA_LIBERAR_TEXTO;
+    if (typeof msg.AGENDA_LIBERAR_TEXTO === 'function') razao = msg.AGENDA_LIBERAR_TEXTO();
   } catch { /* texto de reserva */ }
   emitirJson({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: razao } });
   try {

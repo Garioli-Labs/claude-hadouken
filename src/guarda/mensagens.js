@@ -91,15 +91,13 @@ export const caroSubagente = (perfil) => T`hadouken: ${caroMotivo(perfil)}. Desp
 
 export const p2Usuario = (motivos, ativas, agoraMs) => T`hadouken: guarda ativa: ${textoMotivos(motivos, agoraMs)}. Esta sessão está no Fable. Troque com /model ou libere com /hadouken:liberar${sufixoLiberar(ativas)}.`;
 export const p3Usuario = (motivos, ativas, agoraMs) => T`hadouken: guarda ativa: ${textoMotivos(motivos, agoraMs)}. Troca para o Fable bloqueada; libere com /hadouken:liberar${sufixoLiberar(ativas)}.`;
-// As frases exportadas abaixo ficam em português: os ganchos as leem como
-// string no nome do export, e T não pode rodar na carga.
-export const P4_TEXTO = 'hadouken: bloqueado: sessões claude filhas ficam fechadas com a guarda ativa.';
-export const P5_TEXTO = 'hadouken: bloqueado: arquivos do hadouken só o usuário edita.';
+export const P4_TEXTO = () => T('hadouken: bloqueado: sessões claude filhas ficam fechadas com a guarda ativa.');
+export const P5_TEXTO = () => T('hadouken: bloqueado: arquivos do hadouken só o usuário edita.');
 
 // Spec roteamento §6: textos fixos; nada do despacho entra aqui.
-export const N1_CLAUDE = 'hadouken: busca não usa Opus/Fable nem effort alto. Relance o mesmo agente sem model/effort explícitos. Se o usuário quiser mesmo assim, só ele libera com /hadouken:liberar.';
-export const N2_CLAUDE = 'hadouken: este agente existe para ser barato. Use hadouken:implementador ou hadouken:revisor se a tarefa pede mais. Se o usuário quiser mesmo assim, só ele libera com /hadouken:liberar.';
-export const N_SUBAGENTE = 'hadouken: despacho negado pelo roteamento (modelo ou effort caro para esta tarefa). Relance com o agente barato indicado ou termine sem ele e relate.';
+export const N1_CLAUDE = () => T('hadouken: busca não usa Opus/Fable nem effort alto. Relance o mesmo agente sem model/effort explícitos. Se o usuário quiser mesmo assim, só ele libera com /hadouken:liberar.');
+export const N2_CLAUDE = () => T('hadouken: este agente existe para ser barato. Use hadouken:implementador ou hadouken:revisor se a tarefa pede mais. Se o usuário quiser mesmo assim, só ele libera com /hadouken:liberar.');
+export const N_SUBAGENTE = () => T('hadouken: despacho negado pelo roteamento (modelo ou effort caro para esta tarefa). Relance com o agente barato indicado ou termine sem ele e relate.');
 // v0.8.0: os avisos dizem o fato e não mandam (hooks reference da Anthropic,
 // "Add context for Claude"); quem escolhe o modelo é o Claude, pela tarefa.
 export const N1_AVISO = 'hadouken (aviso): este despacho de busca usa Opus/Fable ou effort alto; o padrão da paleta para busca é Haiku. O despacho seguiu: numa busca difícil, o modelo maior se justifica.';
@@ -116,23 +114,23 @@ export const A3_CLAUDE = 'hadouken (aviso): mais de 5 despachos curtos em 10 min
 // plugin, negados sempre; nos settings de projeto, só a edição que mexe nos
 // hooks ou nos plugins. O texto nunca ecoa o pedido: o Claude mostra o trecho
 // na conversa por conta própria.
-export const P5_PROTEGIDO_TEXTO = 'hadouken: bloqueado: o hadouken não deixa o Claude editar este arquivo (settings do Claude Code ou o próprio plugin). Mostre a mudança na conversa; o usuário a aplica à mão.';
+export const P5_PROTEGIDO_TEXTO = () => T('hadouken: bloqueado: o hadouken não deixa o Claude editar este arquivo (settings do Claude Code ou o próprio plugin). Mostre a mudança na conversa; o usuário a aplica à mão.');
 // Emenda 6: a edição só acrescenta ganchos; quem decide é o usuário, no diff.
-export const P5_GANCHOS_PERGUNTA = 'hadouken: o Claude quer acrescentar ganchos ao settings do projeto, sem remover, desligar nem estreitar nenhum. Confira o diff: aprove ou recuse. Vale a partir da próxima sessão.';
-export const P5_SETTINGS_PROJETO_TEXTO = 'hadouken: bloqueado: o hadouken não deixa o Claude mexer em hooks, disableAllHooks, enabledPlugins nem no hadouken nos settings do projeto. Mostre a mudança na conversa; o usuário a aplica à mão. O resto do arquivo segue editável.';
+export const P5_GANCHOS_PERGUNTA = () => T('hadouken: o Claude quer acrescentar ganchos ao settings do projeto, sem remover, desligar nem estreitar nenhum. Confira o diff: aprove ou recuse. Vale a partir da próxima sessão.');
+export const P5_SETTINGS_PROJETO_TEXTO = () => T('hadouken: bloqueado: o hadouken não deixa o Claude mexer em hooks, disableAllHooks, enabledPlugins nem no hadouken nos settings do projeto. Mostre a mudança na conversa; o usuário a aplica à mão. O resto do arquivo segue editável.');
 // Stdin da P5 acima de 1 MiB que cita settings ou hadouken (rodada 3 da
 // revisão da Task 0): o JSON não é lido; a edição menor passa pela
 // conferência de sempre.
-export const P5_GRANDE_TEXTO = 'hadouken: bloqueado: esta edição passa de 1 MiB e cita settings ou o hadouken; grande assim, o hadouken não a confere. Divida a edição em partes menores.';
+export const P5_GRANDE_TEXTO = () => T('hadouken: bloqueado: esta edição passa de 1 MiB e cita settings ou o hadouken; grande assim, o hadouken não a confere. Divida a edição em partes menores.');
 // Hook ConfigChange (Task 19b, spike S13 (a)): o reason do bloqueio da
 // mudança nos campos da guarda dos settings, feita fora da P5 (sed -i pelo
 // shell, ou o próprio usuário). Nunca ecoa o arquivo nem o caminho.
-export const CONFIG_BLOQUEADA_TEXTO = 'hadouken: bloqueado: uma mudança em disableAllHooks, enabledPlugins ou hooks nos settings não vale nesta sessão. Se foi o usuário, ela passa a valer na próxima sessão; o Claude não deve repetir a mudança.';
+export const CONFIG_BLOQUEADA_TEXTO = () => T('hadouken: bloqueado: uma mudança em disableAllHooks, enabledPlugins ou hooks nos settings não vale nesta sessão. Se foi o usuário, ela passa a valer na próxima sessão; o Claude não deve repetir a mudança.');
 // Regra fixa da P4 (decisão do controlador na revisão da Task 13): claude
 // junto com o comando de liberação, negado sempre, disparada ou não. Desde a
 // rodada 2 da revisão da Task 16 o texto que só cita 'hadouken:liberar' (numa
 // mensagem de commit, num grep) também nega; a última frase aponta a saída.
-export const P4_LIBERAR_TEXTO = 'hadouken: bloqueado: uma sessão claude filha não libera a guarda. Pare e pergunte ao usuário; só ele libera, digitando /hadouken:liberar. Se o texto só cita o comando (numa mensagem de commit, por exemplo), use git commit -F <arquivo>.';
+export const P4_LIBERAR_TEXTO = () => T('hadouken: bloqueado: uma sessão claude filha não libera a guarda. Pare e pergunte ao usuário; só ele libera, digitando /hadouken:liberar. Se o texto só cita o comando (numa mensagem de commit, por exemplo), use git commit -F <arquivo>.');
 // Hook da agenda (C1 da revisão final da parte 1): CronCreate, ScheduleWakeup
 // e RemoteTrigger com o pedido de liberação no texto, negados sempre. Desde a
 // Task 11 do aprendizado, também o /hadouken:aprender; desde os achados da
@@ -140,7 +138,7 @@ export const P4_LIBERAR_TEXTO = 'hadouken: bloqueado: uma sessão claude filha n
 // /hadouken:agentes (só o usuário grava a paleta). Desde a v0.7.0, também o
 // /hadouken:limites e o /hadouken:config, que grava janela e agentes; o texto
 // só cita os comandos que existem.
-export const AGENDA_LIBERAR_TEXTO = 'hadouken: bloqueado: uma tarefa agendada, um loop ou uma rotina não libera a guarda, não mexe no aprendizado, não muda os limites, a janela de trabalho nem os agentes. Pare e pergunte ao usuário; só ele faz isso, digitando /hadouken:liberar, /hadouken:aprender, /hadouken:limites ou /hadouken:config. Se o texto só cita o comando, tire-o do prompt agendado.';
+export const AGENDA_LIBERAR_TEXTO = () => T('hadouken: bloqueado: uma tarefa agendada, um loop ou uma rotina não libera a guarda, não mexe no aprendizado, não muda os limites, a janela de trabalho nem os agentes. Pare e pergunte ao usuário; só ele faz isso, digitando /hadouken:liberar, /hadouken:aprender, /hadouken:limites ou /hadouken:config. Se o texto só cita o comando, tire-o do prompt agendado.');
 
 // v0.5.6 (Task 4): CronCreate ou ScheduleWakeup com a trava de 5h ou de 7d
 // ativa e sem liberação. Uma linha de contexto, não um deny: diz até quando
@@ -192,15 +190,15 @@ export function posLiberacao(lib, agoraMs) {
   return `hadouken: o usuário liberou a guarda até ${q}${pontos ? ` ou até ${pontos}` : ''}${extrasClaude(lib)}.`;
 }
 export const recusadoArgs = (maxH) => T`hadouken: nada liberado. Use /hadouken:liberar [Nh | janela | noite] [fable] [caro], com N de 1 a ${inteiro(maxH)}.`;
-export const RECUSADO_ENTRYPOINT = 'hadouken: nada liberado. A liberação só vale digitada pelo usuário numa sessão interativa.';
+export const RECUSADO_ENTRYPOINT = () => T('hadouken: nada liberado. A liberação só vale digitada pelo usuário numa sessão interativa.');
 // C1 da revisão final da parte 1: a expansão que não vem do comando digitado
 // (command_source ou expansion_type fora da lista fechada de liberar.js).
-export const RECUSADO_ORIGEM = 'hadouken: nada liberado. A liberação só vale digitada pelo usuário na conversa; tarefa agendada, /loop e ferramenta não liberam.';
-export const NAO_GRAVADO = 'hadouken: nada liberado. A liberação não pôde ser gravada.';
+export const RECUSADO_ORIGEM = () => T('hadouken: nada liberado. A liberação só vale digitada pelo usuário na conversa; tarefa agendada, /loop e ferramenta não liberam.');
+export const NAO_GRAVADO = () => T('hadouken: nada liberado. A liberação não pôde ser gravada.');
 // /hadouken:liberar off | on: a chave guarda.ligada do config.json.
-export const GUARDA_DESLIGADA = 'hadouken: guarda de consumo desligada. Nada mais trava por consumo até você digitar /hadouken:liberar on.';
-export const GUARDA_LIGADA = 'hadouken: guarda de consumo ligada de novo.';
-export const GUARDA_NAO_ALTERADA = 'hadouken: nada mudou. O config.json do hadouken não pôde ser lido ou gravado; corrija o arquivo e tente de novo.';
+export const GUARDA_DESLIGADA = () => T('hadouken: guarda de consumo desligada. Nada mais trava por consumo até você digitar /hadouken:liberar on.');
+export const GUARDA_LIGADA = () => T('hadouken: guarda de consumo ligada de novo.');
+export const GUARDA_NAO_ALTERADA = () => T('hadouken: nada mudou. O config.json do hadouken não pôde ser lido ou gravado; corrija o arquivo e tente de novo.');
 
 // Semana do Fable na barra (§8.3 com as emendas E2 e E7): a §7 mudou, e o
 // Fable tem leitura oficial (uso-oficial.json, pelo /usage). Até 15 min, o

@@ -15,7 +15,6 @@ const T = textos('guarda');
 
 // Spec v0.4.0 §10, item 1: sem leitura fresca nem piso, a linha diz desde
 // quando não há leitura e o último modo conhecido; sem leitura nenhuma, esta.
-export const LINHA_SEM_LEITURA_NUNCA = 'Consumo ainda sem leitura nesta máquina.';
 // Rótulos dos modos de 7d nas linhas ao usuário.
 const NOME_MODO = Object.freeze({
   __proto__: null, normal: () => T('normal'), economico: () => T('econômico'), folga: () => T('folga'), 'so-leitura': () => T('só leitura'),
@@ -100,7 +99,7 @@ export function faixa7d({ usado, resetsAt, agoraMs, trabalho = null, trabalhoPro
 // no instante da última leitura, se o reset daquela janela ainda não passou;
 // senão, normal (decisão 3 do plano da parte 2). Só o horário de quandoLocal
 // e um rótulo de NOME_MODO entram. Sem última leitura, ou entrada ilegível:
-// LINHA_SEM_LEITURA_NUNCA. `trabalho`: a janela de trabalho (janela.js) da
+// a linha de quem nunca leu. `trabalho`: a janela de trabalho (janela.js) da
 // faixa de 7d; null, as 168 h. Nunca lança.
 export function linhaSemLeitura(ultima, agoraMs, trabalho = null) {
   try {

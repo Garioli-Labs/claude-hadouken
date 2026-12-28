@@ -18,8 +18,8 @@ const COMANDO = 'hadouken:limites';
 const NAO_GRAVADO_RESERVA = 'hadouken: nada mudado. A configuração não pôde ser gravada.';
 
 async function decidir(entrada, dir, agoraMs, msg) {
-  if (entrypointSdk()) return msg.RECUSADO_ENTRYPOINT;
-  if (!digitado(entrada)) return msg.RECUSADO_ORIGEM;
+  if (entrypointSdk()) return msg.RECUSADO_ENTRYPOINT();
+  if (!digitado(entrada)) return msg.RECUSADO_ORIGEM();
   const { executarPedidoConfig } = await import('../config/comando.js');
   return executarPedidoConfig({
     dir, comando: 'limites', args: typeof entrada.command_args === 'string' ? entrada.command_args : '', agoraMs, superficie: 'terminal',
@@ -33,7 +33,7 @@ rodarHook(async (entrada) => {
   let reason = NAO_GRAVADO_RESERVA;
   await falharAberto(dir, 'limites', agoraMs, async () => {
     const msg = await import('../config/mensagens.js');
-    reason = msg.NAO_GRAVADO;
+    reason = msg.NAO_GRAVADO();
     if (dir === null) return;
     reason = await decidir(entrada, dir, agoraMs, msg);
   });

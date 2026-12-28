@@ -1,10 +1,12 @@
 import path from 'node:path';
 import { rodarHook, emitirJson } from './comum.js';
+import { textos } from '../idioma-textos.js';
 
 // PreToolUse: aceitar uma piora (`medir.mjs --gravar` ou editar base.json) é
 // decisão da pessoa, então pede o clique dela. É só um freio: a proteção de
 // verdade é a lista "pioras aceitas" no PR.
-const MOTIVO = 'hadouken: isto muda a base da catraca, ou seja, aceita a qualidade de agora como a nova referência. Confirma?';
+const T = textos('saude');
+const motivo = () => T('hadouken: isto muda a base da catraca, ou seja, aceita a qualidade de agora como a nova referência. Confirma?');
 const GRAVAR = /\bmedir\.mjs\b[^;&|]*--gravar\b/;
 // Ler, comparar ou pôr no git o base.json não muda a referência. Qualquer outro
 // comando que o cite pede o clique.
@@ -24,5 +26,5 @@ function mexeNaBase({ tool_name: ferramenta, tool_input: pedido }) {
 
 rodarHook((entrada) => {
   if (entrada === null || !mexeNaBase(entrada)) return;
-  emitirJson({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: MOTIVO } });
+  emitirJson({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: motivo() } });
 }, undefined, undefined, 'freio-catraca');

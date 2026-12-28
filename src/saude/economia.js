@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { gravarJsonAtomico, lerJson } from '../estado.js';
+import { textos } from '../idioma-textos.js';
 import { lerEventos } from '../guarda/registros.js';
 import { lerDespachos } from '../roteamento/registro.js';
 import { resumoRoteamento } from '../roteamento/retrabalho.js';
@@ -15,7 +16,7 @@ export const ARQ_ECONOMIA = 'economia-semana.json';
 const SEMANA_MS = 7 * 86_400_000;
 const GUARDA = new Set(['negado', 'perguntado']);
 
-const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+const T = textos('saude');
 
 // Semana ISO 8601 no fuso local: 'AAAA-Www' (a semana começa na segunda; a
 // do ano é a que tem a quinta-feira).
@@ -48,12 +49,14 @@ export function resumoEconomia({ dir, agoraMs = Date.now(), respostasSubagente =
     if (Number.isSafeInteger(t) && t > 0) tokensEstimados = t;
   } catch { /* o que deu até aqui */ }
   const partes = [];
-  if (contagens.guarda > 0) partes.push(plural(contagens.guarda, 'despacho perguntado ou negado pela guarda', 'despachos perguntados ou negados pela guarda'));
-  if (contagens.trocas > 0) partes.push(plural(contagens.trocas, 'troca de modelo segurada', 'trocas de modelo seguradas'));
-  if (contagens.rebaixamentos > 0) partes.push(plural(contagens.rebaixamentos, 'rebaixamento do roteamento', 'rebaixamentos do roteamento'));
+  const { guarda, trocas, rebaixamentos } = contagens;
+  if (guarda > 0) partes.push(guarda === 1 ? T('1 despacho perguntado ou negado pela guarda') : T`${guarda} despachos perguntados ou negados pela guarda`);
+  if (trocas > 0) partes.push(trocas === 1 ? T('1 troca de modelo segurada') : T`${trocas} trocas de modelo seguradas`);
+  if (rebaixamentos > 0) partes.push(rebaixamentos === 1 ? T('1 rebaixamento do roteamento') : T`${rebaixamentos} rebaixamentos do roteamento`);
   if (partes.length === 0) return { texto: null, contagens, tokensEstimados: null };
-  const tokens = tokensEstimados === null ? '' : `; ~${tokensEstimados >= 1000 ? `${Math.round(tokensEstimados / 1000)} mil` : tokensEstimados} tokens poupados`;
-  return { texto: `hadouken na semana (estimativa): ${partes.join(', ')}${tokens}.`, contagens, tokensEstimados };
+  const tokens = tokensEstimados === null ? ''
+    : tokensEstimados >= 1000 ? T`; ~${Math.round(tokensEstimados / 1000)} mil tokens poupados` : T`; ~${tokensEstimados} tokens poupados`;
+  return { texto: T`hadouken na semana (estimativa): ${partes.join(', ')}${tokens}.`, contagens, tokensEstimados };
 }
 
 // O SessionStart: a linha do resumo só no primeiro da semana ISO

@@ -5,12 +5,28 @@ import { MARCA_CI, WORKFLOW, embutir } from './embutir.js';
 import { lerCabeca } from './cabeca.js';
 import { abrirGit } from './git.js';
 import { resolverExecutavel } from '../executavel.js';
+import { textos } from '../idioma-textos.js';
 import { sanear } from '../util.js';
 
 // /hadouken:catraca-ci: grava a barreira no repositório da pessoa. Nada é
 // commitado nem enviado. A base que já existe nunca é regravada aqui, e um
 // workflow que a pessoa editou (sem a marca) fica como está.
 const PRAZO_MS = 60_000;
+const T = textos('saude');
+// O medidor vai para a CI e fala português; a sessão traduz as linhas fixas dele.
+const DO_MEDIDOR = [
+  [/^Base gravada: (\d+) arquivos medidos\.$/u, (n) => T`Base gravada: ${n} arquivos medidos.`],
+  [/^Não piorou nestas medidas\.$/u, () => T('Não piorou nestas medidas.')],
+  [/^O código piorou:$/u, () => T('O código piorou:')],
+  [/^Para aceitar a piora de propósito: /u, () => T('Para aceitar a piora de propósito: node .catraca/medir.mjs --gravar, e explique no PR.')],
+];
+function naTela(linha) {
+  for (const [forma, dizer] of DO_MEDIDOR) {
+    const m = forma.exec(linha);
+    if (m !== null) return dizer(m[1]);
+  }
+  return linha;
+}
 
 // Uma pasta ou arquivo do caminho que seja link levaria a escrita para fora.
 function semLink(topo, relativo) {
@@ -47,22 +63,23 @@ function topoPeloGit(cwd) {
 
 export function instalarCi(cwd) {
   const topo = lerCabeca(cwd)?.topo ?? topoPeloGit(cwd);
-  if (topo === null) return 'hadouken: nada mudado. Este comando precisa de um projeto git com pelo menos um commit.';
+  if (topo === null) return T('hadouken: nada mudado. Este comando precisa de um projeto git com pelo menos um commit.');
   const alvos = ['.catraca/medir.mjs', '.catraca/base.json', '.github/workflows/catraca.yml'];
-  if (!alvos.every((a) => semLink(topo, a))) return 'hadouken: nada mudado. Uma das pastas de destino é um link para outro lugar.';
+  if (!alvos.every((a) => semLink(topo, a))) return T('hadouken: nada mudado. Uma das pastas de destino é um link para outro lugar.');
   const workflow = path.join(topo, alvos[2]);
   const doUsuario = fs.existsSync(workflow) && !fs.readFileSync(workflow, 'utf8').includes(MARCA_CI);
   const tinhaBase = fs.existsSync(path.join(topo, alvos[1]));
   gravar(topo, alvos[0], embutir());
   if (!doUsuario) gravar(topo, alvos[2], WORKFLOW);
   const r = rodarMedidor(topo, tinhaBase ? [] : ['--gravar', '--do-commit']);
-  if (r === null || r.error || (r.status !== 0 && !tinhaBase)) return 'hadouken: os arquivos foram gravados, mas a primeira medida falhou. Rode no terminal: node .catraca/medir.mjs --gravar';
-  const medida = (r.stdout ?? '').split('\n').map((l) => sanear(l, 300)).filter(Boolean).slice(0, 12);
+  if (r === null || r.error || (r.status !== 0 && !tinhaBase)) return T('hadouken: os arquivos foram gravados, mas a primeira medida falhou. Rode no terminal: node .catraca/medir.mjs --gravar');
+  const medida = (r.stdout ?? '').split('\n').map((l) => naTela(sanear(l, 300))).filter(Boolean).slice(0, 12);
+  const feito = tinhaBase ? T('hadouken: catraca do PR atualizada.') : T('hadouken: catraca do PR pronta.');
   return [
-    `hadouken: catraca do PR ${tinhaBase ? 'atualizada' : 'pronta'}. ${doUsuario ? 'O workflow foi editado por você e ficou como estava.' : ''}`.trim(),
+    doUsuario ? `${feito} ${T('O workflow foi editado por você e ficou como estava.')}` : feito,
     ...medida,
-    ...(tinhaBase ? ['A base antiga foi mantida. Para aceitar a medida de agora: node .catraca/medir.mjs --gravar'] : []),
-    'Agora faça o commit de .catraca/ e .github/workflows/catraca.yml. O PR passa a mostrar a checagem "catraca", vermelha quando o código piora.',
-    'Ela ainda não impede a mescla. Para impedir, exija a checagem "catraca" na branch principal (Settings, Rules, no GitHub), ou peça ao Claude: "exija a checagem catraca na main".',
+    ...(tinhaBase ? [T('A base antiga foi mantida. Para aceitar a medida de agora: node .catraca/medir.mjs --gravar')] : []),
+    T('Agora faça o commit de .catraca/ e .github/workflows/catraca.yml. O PR passa a mostrar a checagem "catraca", vermelha quando o código piora.'),
+    T('Ela ainda não impede a mescla. Para impedir, exija a checagem "catraca" na branch principal (Settings, Rules, no GitHub), ou peça ao Claude: "exija a checagem catraca na main".'),
   ].join('\n');
 }

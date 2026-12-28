@@ -18,6 +18,11 @@ import { fileURLToPath } from 'node:url';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PACOTE_MEDIDO = 2_349_663;
+// v1.0.1: a tela inteira em dois idiomas. O segundo idioma tem a própria conta,
+// para não gastar a folga do código: os dicionários (108 335 bytes medidos) e
+// os pares pt/en que moram na janela do terminal e na do VS Code (~40 000).
+const SEGUNDO_IDIOMA = 160_000;
+const TETO_PACOTE = Math.round(PACOTE_MEDIDO * 1.25) + SEGUNDO_IDIOMA;
 // .github e os *.test.* fora de test/ entraram na v0.9.0: são de
 // desenvolvimento, como test/ (o teste do painel só mora em hooks/ porque o
 // `claude plugin test` o procura ao lado do módulo). O teto não mudou.
@@ -42,13 +47,13 @@ function grafo(arq, vistos = new Set()) {
 }
 
 const arquivos = arquivosDoGit();
-test('peso: o pacote fica abaixo de 1,25× o medido no começo da v0.5.5', { skip: arquivos === null ? 'sem git' : false }, () => {
+test('peso: o pacote fica abaixo de 1,25× o medido no começo da v0.5.5, mais o segundo idioma', { skip: arquivos === null ? 'sem git' : false }, () => {
   let total = 0;
   for (const a of arquivos) {
     if (!contaNoPeso(a)) continue;
     try { total += fs.statSync(path.join(repo, a)).size; } catch { /* apagado e ainda não commitado */ }
   }
-  assert.ok(total <= Math.round(PACOTE_MEDIDO * 1.25), `pacote com ${total} bytes; teto ${Math.round(PACOTE_MEDIDO * 1.25)}`);
+  assert.ok(total <= TETO_PACOTE, `pacote com ${total} bytes; teto ${TETO_PACOTE}`);
 });
 
 test('peso: os hooks quentes carregam no máximo o medido + 4 módulos sem aviso', () => {

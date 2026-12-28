@@ -175,7 +175,7 @@ if (typeof m.registerHooks === 'function') m.registerHooks({ load(url, context, 
 else m.register(${JSON.stringify(pathToFileURL(ganchos).href)});
 `);
   const o = saida(rodar(expansao('s1', '2h'), home, {}, ['--import', pathToFileURL(registrador).href]));
-  assert.deepEqual(o, { decision: 'block', reason: NAO_GRAVADO });
+  assert.deepEqual(o, { decision: 'block', reason: NAO_GRAVADO() });
   assert.equal(fs.existsSync(path.join(home, ARQ_LIBERACAO)), false);
   assert.equal(fs.readFileSync(path.join(home, ARQ_GUARDA), 'utf8'), '{');
   assert.deepEqual(eventos(home, 'erro').map((e) => e.detalhe), ['liberar']);

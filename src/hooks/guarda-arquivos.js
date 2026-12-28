@@ -69,7 +69,7 @@ async function negar(chave, reserva, dir, tipo, detalhe, agoraMs) {
   let razao = reserva;
   try {
     const msg = await import('../guarda/mensagens.js');
-    if (typeof msg[chave] === 'string') razao = msg[chave];
+    if (typeof msg[chave] === 'function') razao = msg[chave]();
   } catch { /* texto de reserva */ }
   emitirJson({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: razao } });
   try {
@@ -92,7 +92,7 @@ async function perguntarLigado(dir) {
 async function perguntarGanchos(dir, agoraMs) {
   let razao;
   try {
-    razao = (await import('../guarda/mensagens.js')).P5_GANCHOS_PERGUNTA;
+    razao = (await import('../guarda/mensagens.js')).P5_GANCHOS_PERGUNTA();
   } catch { /* abaixo */ }
   if (typeof razao !== 'string') {
     await negar('P5_SETTINGS_PROJETO_TEXTO', P5_PROTEGIDO_RESERVA, dir, 'arquivo-negado', 'P5:settings-projeto', agoraMs);

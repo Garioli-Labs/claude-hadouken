@@ -162,7 +162,7 @@ test('painel em inglês: o mesmo formato de linhas que a janela lê', (t) => {
   assert.equal(estadoPainel({ dir: novoTmp(t), agoraMs: agoraLocal }).texto, 'Hadouken: no reading');
 });
 
-test('frase na tela: todos os dias e períodos; o gancho continua lendo o português', (t) => {
+test('frase na tela: todos os dias e períodos; a linha da sessão acompanha', (t) => {
   emIdioma(t, 'en');
   assert.equal(typeof frase.fraseEsgotaNaTela, 'function');
   const janelaMs = 7 * 24 * H;
@@ -185,7 +185,7 @@ test('frase na tela: todos os dias e períodos; o gancho continua lendo o portug
     assert.equal(frase.fraseEsgota(c), pt, 'o dado não muda com o idioma');
   }
   const leitura = { used_percentage: 90, resets_at: (agoraLocal + 3 * 24 * H) / 1000, fresca: true };
-  assert.match(linhaEstado({ seven_day: leitura }, agoraLocal), /; nesse ritmo, esgota /);
+  assert.match(linhaEstado({ seven_day: leitura }, agoraLocal), /; at this pace, runs out /);
 });
 
 test('barra da saúde no VS Code segue o idioma', async (t) => {

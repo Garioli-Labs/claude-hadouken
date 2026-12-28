@@ -102,7 +102,7 @@ test('P5: settings do usuário, em ~/.claude e no CLAUDE_CONFIG_DIR, são negado
     const longo = fs.realpathSync.native(c.casa);
     if (longo !== c.casa) casos.push(ferramenta('Write', { file_path: path.join(longo, '.claude', 'settings.json'), content: '{}' }));
   }
-  for (const e of casos) assert.deepEqual(saida(rodar(c, e)), negacao(msg.P5_PROTEGIDO_TEXTO), JSON.stringify(e.tool_input));
+  for (const e of casos) assert.deepEqual(saida(rodar(c, e)), negacao(msg.P5_PROTEGIDO_TEXTO()), JSON.stringify(e.tool_input));
   assert.deepEqual(detalhes(c), Array(casos.length).fill('P5:settings'));
 });
 
@@ -119,7 +119,7 @@ test('P5: a raiz do plugin e o hadouken dentro de plugins/ são negados sempre',
     ferramenta('Edit', edit(path.join(c.plugin, 'hooks', '..', 'src', 'hooks', 'guarda-arquivos.js'))),
   ];
   if (WIN) casos.push(ferramenta('MultiEdit', { file_path: cache.toUpperCase(), edits: [] }));
-  for (const e of casos) assert.deepEqual(saida(rodar(c, e)), negacao(msg.P5_PROTEGIDO_TEXTO), JSON.stringify(e.tool_input));
+  for (const e of casos) assert.deepEqual(saida(rodar(c, e)), negacao(msg.P5_PROTEGIDO_TEXTO()), JSON.stringify(e.tool_input));
   assert.deepEqual(detalhes(c), Array(casos.length).fill('P5:plugin'));
 });
 
@@ -141,7 +141,7 @@ test('P5: settings de projeto negados só quando o texto novo mexe em hooks, plu
     ferramenta('Edit', edit(settings, '"disableAll\\u0048ooks": true')),
     ferramenta('Write', { file_path: local, content: '{"permissions": {"allow": ["Edit(~/.claude/plugins/cache/x/claude-hadouken/**)"]}}' }),
   ];
-  for (const e of negados) assert.deepEqual(saida(rodar(c, e)), negacao(msg.P5_SETTINGS_PROJETO_TEXTO), JSON.stringify(e.tool_input));
+  for (const e of negados) assert.deepEqual(saida(rodar(c, e)), negacao(msg.P5_SETTINGS_PROJETO_TEXTO()), JSON.stringify(e.tool_input));
   const passam = [
     ferramenta('Edit', edit(settings, '"allow": ["Bash(npm test)"]')),
     ferramenta('Write', { file_path: settings, content: '{"permissions": {"allow": ["Read"]}}' }),
@@ -189,7 +189,7 @@ test('P5: settings de projeto negados quando o texto antigo ou o arquivo atual t
     ferramenta('Edit', { file_path: grande, old_string: 'a', new_string: 'b' }),
     ferramenta('Edit', { file_path: pasta, old_string: 'a', new_string: 'b' }),
   ];
-  for (const e of negados) assert.deepEqual(saida(rodar(c, e)), negacao(msg.P5_SETTINGS_PROJETO_TEXTO), JSON.stringify(e.tool_input).slice(0, 200));
+  for (const e of negados) assert.deepEqual(saida(rodar(c, e)), negacao(msg.P5_SETTINGS_PROJETO_TEXTO()), JSON.stringify(e.tool_input).slice(0, 200));
   const passam = [
     // A mesma edição curta num settings sem as chaves.
     ferramenta('Edit', { file_path: semChaves, old_string: 'false', new_string: 'true' }),
@@ -247,7 +247,7 @@ test('P5: settings de projeto: a edição simulada que muda disableAllHooks, ena
     // A edição não se aplica: o old_string não está no arquivo.
     ferramenta('Edit', { file_path: valor, old_string: VALOR.replace('npm test', 'npm run build'), new_string: VALOR }),
   ];
-  for (const e of negados) assert.deepEqual(saida(rodar(c, e)), negacao(msg.P5_SETTINGS_PROJETO_TEXTO), JSON.stringify(e.tool_input));
+  for (const e of negados) assert.deepEqual(saida(rodar(c, e)), negacao(msg.P5_SETTINGS_PROJETO_TEXTO()), JSON.stringify(e.tool_input));
   const passam = [
     // Permissão num arquivo com enabledPlugins: o valor dos plugins não muda.
     ferramenta('Edit', { file_path: plugins, old_string: PERM, new_string: PERM.replace(']', ', "Read"]') }),
@@ -281,7 +281,7 @@ test('Emenda 6: acrescentar ganchos ao settings de projeto pergunta; remover, es
     return f;
   };
   const com = (mudar) => { const v = structuredClone(base); mudar(v); return JSON.stringify(v, null, 2); };
-  const PERGUNTA = { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: msg.P5_GANCHOS_PERGUNTA } };
+  const PERGUNTA = { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: msg.P5_GANCHOS_PERGUNTA() } };
   const metro = proj('metro', base);
   const perguntados = [
     // O conserto de um projeto de uso real: o matcher compact vira startup|resume|clear|compact.
@@ -307,11 +307,11 @@ test('Emenda 6: acrescentar ganchos ao settings de projeto pergunta; remover, es
     // Resultado fora do JSON.
     ferramenta('Edit', { file_path: metro, old_string: '"matcher": "compact"', new_string: '"matcher": "startup|compact",' }),
   ];
-  for (const e of negados) assert.deepEqual(saida(rodar(c, e)), negacao(msg.P5_SETTINGS_PROJETO_TEXTO), JSON.stringify(e.tool_input).slice(0, 200));
+  for (const e of negados) assert.deepEqual(saida(rodar(c, e)), negacao(msg.P5_SETTINGS_PROJETO_TEXTO()), JSON.stringify(e.tool_input).slice(0, 200));
   assert.deepEqual(lerEventos(c.dados, Date.now()).filter((e) => e.tipo === 'perguntado').map((e) => e.detalhe), Array(perguntados.length).fill('P5:ganchos'));
   // guarda.perguntar desligado: o mesmo conserto é negado.
   fs.writeFileSync(path.join(c.dados, 'config.json'), JSON.stringify({ guarda: { perguntar: false } }));
-  assert.deepEqual(saida(rodar(c, perguntados[0])), negacao(msg.P5_SETTINGS_PROJETO_TEXTO));
+  assert.deepEqual(saida(rodar(c, perguntados[0])), negacao(msg.P5_SETTINGS_PROJETO_TEXTO()));
 });
 
 // A simulação, direto na função, nos limites: hooks aninhado 100 mil níveis
@@ -358,7 +358,7 @@ test('P5: settings do usuário pelo compartilhamento administrativo (\\\\localho
     `//localhost/${disco}$${resto.replace(/\\/g, '/')}`,
     `\\\\${os.hostname()}\\${disco}$${resto}`,
   ].map((p) => ferramenta('Edit', edit(p)));
-  for (const e of casos) assert.deepEqual(saida(rodar(c, e)), negacao(msg.P5_PROTEGIDO_TEXTO), e.tool_input.file_path);
+  for (const e of casos) assert.deepEqual(saida(rodar(c, e)), negacao(msg.P5_PROTEGIDO_TEXTO()), e.tool_input.file_path);
   assert.deepEqual(detalhes(c), Array(casos.length).fill('P5:settings'));
 });
 

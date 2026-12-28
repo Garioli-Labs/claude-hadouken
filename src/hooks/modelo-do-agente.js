@@ -1,6 +1,7 @@
 import { rodarHook, falharAberto, dentroDeSubagente, emitirJson } from './comum.js';
 import { dirDados, ehObjeto, idValido } from '../base.js';
 import { sessaoAtiva } from '../ativas.js';
+import { textos } from '../idioma-textos.js';
 
 // Hook PostToolUse de Agent|Task (spec dos modelos novos): anota em que modelo
 // o agente rodou e, se não foi o mais novo conhecido da família, diz só ao
@@ -8,6 +9,7 @@ import { sessaoAtiva } from '../ativas.js';
 // causa. Não chama modelo nem usa a rede. Dentro de subagente anota e não
 // avisa. Sem tool_response.resolvedModel, sai calado.
 
+const T = textos('saude');
 const FERRAMENTAS = Object.freeze(['Agent', 'Task']);
 const NOMES = Object.freeze({ opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku', fable: 'Fable' });
 
@@ -33,7 +35,7 @@ async function conferir(dir, entrada, modelo, agoraMs) {
   });
   if (!reg.lembrarAviso(dir, { familia: nota.familia, usada: nota.usada, causa: causa.id })) return;
   const nome = NOMES[nota.familia];
-  emitirJson({ systemMessage: `hadouken: um agente rodou no ${nome} ${nota.usada}, e o mais novo conhecido é o ${nome} ${nota.maisNova}. ${causa.texto} Se for de propósito: /hadouken:config modelos manter ${nota.familia}` });
+  emitirJson({ systemMessage: T`hadouken: um agente rodou no ${nome} ${nota.usada}, e o mais novo conhecido é o ${nome} ${nota.maisNova}. ${causa.texto} Se for de propósito: /hadouken:config modelos manter ${nota.familia}` });
 }
 
 rodarHook(async (entrada) => {

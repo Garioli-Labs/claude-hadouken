@@ -62,7 +62,7 @@ async function negarLiberacao() {
   let razao = P4_LIBERAR_RESERVA;
   try {
     const msg = await import('../guarda/mensagens.js');
-    if (typeof msg.P4_LIBERAR_TEXTO === 'string') razao = msg.P4_LIBERAR_TEXTO;
+    if (typeof msg.P4_LIBERAR_TEXTO === 'function') razao = msg.P4_LIBERAR_TEXTO();
   } catch { /* texto de reserva */ }
   negar(razao);
   try {
@@ -83,7 +83,7 @@ async function avaliarFilha(tool, dir, sessionId, agoraMs) {
     return;
   }
   if (g.ativas.length === 0) return;
-  negar(msg.P4_TEXTO);
+  negar(msg.P4_TEXTO());
   reg.anexarEvento(dir, 'filha-negada', tool, agoraMs);
 }
 

@@ -182,11 +182,11 @@ test('N1/N2: hadouken:varredor com model opus explícito é negado (guarda ligad
   fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ guarda: { perguntar: false }, roteamento: { negarN1: true, negarN2: true } }));
   const o = saida(rodar('guarda-despacho.js', despacho({ subagent_type: 'hadouken:varredor', model: 'opus', prompt: 'x', description: 'y' }), home));
   assert.equal(o.hookSpecificOutput.permissionDecision, 'deny');
-  assert.equal(o.hookSpecificOutput.permissionDecisionReason, mensagens.N1_CLAUDE);
+  assert.equal(o.hookSpecificOutput.permissionDecisionReason, mensagens.N1_CLAUDE());
   const h2 = sessaoArmada();
   fs.writeFileSync(path.join(h2, 'config.json'), JSON.stringify({ guarda: { perguntar: false }, roteamento: { negarN2: true } }));
   const o2 = saida(rodar('guarda-despacho.js', despacho({ subagent_type: 'hadouken:varredor', model: 'opus', prompt: 'x', description: 'y' }), h2));
-  assert.equal(o2.hookSpecificOutput.permissionDecisionReason, mensagens.N2_CLAUDE);
+  assert.equal(o2.hookSpecificOutput.permissionDecisionReason, mensagens.N2_CLAUDE());
 });
 
 // ------------------------------------------------------------------- A1 e A2
@@ -221,8 +221,8 @@ test('A1: revisor em fable explícito não avisa; implementador em fable avisa; 
 // ----------------------------------------------------------- textos e varredura
 
 test('textos sem os removidos: N2, aprendizado e varredura de src/ e skills/', () => {
-  assert.doesNotMatch(mensagens.N2_CLAUDE, /executor|revisor-critico/);
-  assert.match(mensagens.N2_CLAUDE, /hadouken:implementador/);
+  assert.doesNotMatch(mensagens.N2_CLAUDE(), /executor|revisor-critico/);
+  assert.match(mensagens.N2_CLAUDE(), /hadouken:implementador/);
   assert.equal(SUBIR_AGENTE['hadouken:busca'].substituto, 'hadouken:implementador');
   assert.equal(SUBIR_AGENTE['hadouken:mecanico'].substituto, 'hadouken:implementador');
 
