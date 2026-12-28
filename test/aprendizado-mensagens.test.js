@@ -1,3 +1,4 @@
+import './em-portugues.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -81,7 +82,7 @@ test('status: piso, Collector, ajustes em vigor, sugestões pendentes, registros
   assert.match(t, /- a1 \d{4}-\d{2}-\d{2}: intervalo do painel fora do horário 30 s → 60 s \(fora das horas ativas; automático\)/);
   assert.match(t, /Eventos recentes: porta ocupada \(\d{4}-\d{2}-\d{2}\)\./);
   assert.doesNotMatch(t, CONTROLE);
-  assert.equal(msg.status({ ligado: false }), msg.DESLIGADO);
+  assert.equal(msg.status({ ligado: false }), msg.DESLIGADO());
   const semNada = msg.status({ ligado: true, ap: { ...ap, sessoes: 30, desde: AGORA - 10 * DIA }, aj: ajustesVazios(), sug: sugestoesVazias(), eventos: [], vivo: true, agoraMs: AGORA });
   assert.match(semNada, /Dados: 10 dias e 30 sessões\.$/m);
   assert.match(semNada, /Collector: rodando em 127\.0\.0\.1:47318\./);
@@ -257,15 +258,15 @@ test('desligado: coletorPendente avisa que o Collector pode estar de pé, confor
 
 test('as constantes são fixas e sem caractere de controle', () => {
   for (const k of ['USO', 'RECUSADO_ENTRYPOINT', 'RECUSADO_ORIGEM', 'DESLIGADO', 'OCUPADO', 'FALHOU', 'NAO_GRAVADO', 'SEM_SUGESTAO', 'MUDOU']) {
-    assert.equal(typeof msg[k], 'string', k);
-    assert.match(msg[k], /^hadouken: /, k);
-    assert.doesNotMatch(msg[k], CONTROLE, k);
+    assert.equal(typeof msg[k](), 'string', k);
+    assert.match(msg[k](), /^hadouken: /, k);
+    assert.doesNotMatch(msg[k](), CONTROLE, k);
   }
-  assert.match(msg.USO, /desligar \[dados \| tudo\] \[código\]/);
-  assert.match(msg.RECUSADO_ORIGEM, /Nada foi mudado\.$/);
+  assert.match(msg.USO(), /desligar \[dados \| tudo\] \[código\]/);
+  assert.match(msg.RECUSADO_ORIGEM(), /Nada foi mudado\.$/);
 });
 
 test('a reserva do hook é o mesmo texto de FALHOU', () => {
   const t = fs.readFileSync(new URL('../src/hooks/aprender.js', import.meta.url), 'utf8');
-  assert.ok(t.includes(`const FALHOU_RESERVA = '${msg.FALHOU}';`));
+  assert.ok(t.includes(`const FALHOU_RESERVA = '${msg.FALHOU()}';`));
 });

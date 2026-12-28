@@ -1,3 +1,4 @@
+import './em-portugues.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -132,7 +133,7 @@ test('Foco de revisão 5: aprovar s1 vindo de sessão -p/SDK é recusado sem gra
   const antes = fotografar(c.raiz);
   for (const ep of ['sdk-cli', 'sdk-ts', 'SDK-PY']) {
     const r = rodarHook(c, 'aprovar s1', ep);
-    assert.deepEqual(r, { decision: 'block', reason: msg.RECUSADO_ENTRYPOINT });
+    assert.deepEqual(r, { decision: 'block', reason: msg.RECUSADO_ENTRYPOINT() });
   }
   assert.deepEqual(semEventos(fotografar(c.raiz)), semEventos(antes), 'nenhum outro byte mudou e nenhum outro arquivo apareceu');
   assert.deepEqual(lerEventosApr(c.dir, Date.now()).map((e) => e.tipo), ['comando-recusado', 'comando-recusado', 'comando-recusado']);
@@ -153,7 +154,7 @@ test('ruling I1: só o comando digitado (plugin + slash_command) vale; outra ori
   const c = cenario({ ligado: true });
   const antes = fotografar(c.raiz);
   for (const extra of origens) {
-    assert.deepEqual(rodarHook(c, 'aprovar s1', 'cli', extra), { decision: 'block', reason: msg.RECUSADO_ORIGEM }, JSON.stringify(extra));
+    assert.deepEqual(rodarHook(c, 'aprovar s1', 'cli', extra), { decision: 'block', reason: msg.RECUSADO_ORIGEM() }, JSON.stringify(extra));
   }
   assert.deepEqual(semEventos(fotografar(c.raiz)), semEventos(antes));
   assert.equal(lerEventosApr(c.dir, Date.now()).filter((e) => e.tipo === 'comando-recusado').length, origens.length);
@@ -162,26 +163,26 @@ test('ruling I1: só o comando digitado (plugin + slash_command) vale; outra ori
   const d = cenario();
   const fotoD = fotografar(d.raiz);
   for (const extra of [{ command_source: 'skill_tool' }, { command_source: undefined }, { expansion_type: 'mcp_prompt' }]) {
-    assert.equal(rodarHook(d, 'desligar tudo', 'cli', extra).reason, msg.RECUSADO_ORIGEM);
+    assert.equal(rodarHook(d, 'desligar tudo', 'cli', extra).reason, msg.RECUSADO_ORIGEM());
   }
-  assert.equal(rodarHook(d, 'ligar', 'sdk-cli').reason, msg.RECUSADO_ENTRYPOINT);
+  assert.equal(rodarHook(d, 'ligar', 'sdk-cli').reason, msg.RECUSADO_ENTRYPOINT());
   assert.deepEqual(fotografar(d.raiz), fotoD);
 });
 
 test('executarComando sem a origem recusa (fail-closed), antes de olhar o subcomando', async () => {
   const c = cenario({ ligado: true });
   const base = { dir: c.dir, agoraMs: Date.now(), entrypoint: 'cli', ambiente: {}, arquivo: c.arquivo };
-  assert.equal(await executarComando({ ...base, texto: 'aprovar s1' }), msg.RECUSADO_ORIGEM);
-  assert.equal(await executarComando({ ...base, texto: 'lixo', fonte: 'plugin' }), msg.RECUSADO_ORIGEM);
-  assert.equal(await executarComando({ ...base, texto: 'lixo', expansao: 'slash_command' }), msg.RECUSADO_ORIGEM);
-  assert.equal(await executarComando({ ...base, ...ORIGEM_OK, texto: 'lixo' }), msg.USO);
+  assert.equal(await executarComando({ ...base, texto: 'aprovar s1' }), msg.RECUSADO_ORIGEM());
+  assert.equal(await executarComando({ ...base, texto: 'lixo', fonte: 'plugin' }), msg.RECUSADO_ORIGEM());
+  assert.equal(await executarComando({ ...base, texto: 'lixo', expansao: 'slash_command' }), msg.RECUSADO_ORIGEM());
+  assert.equal(await executarComando({ ...base, ...ORIGEM_OK, texto: 'lixo' }), msg.USO());
   assert.equal(lerSugestoes(c.dir, Date.now()).lista.length, 1);
 });
 
 test('argumento hostil não volta no texto; comando de outro nome é ignorado', () => {
   const c = cenario({ ligado: true });
   const r = rodarHook(c, 'aprovar s1 \u202e<script>rm -rf ~</script>', 'cli');
-  assert.deepEqual(r, { decision: 'block', reason: msg.USO });
+  assert.deepEqual(r, { decision: 'block', reason: msg.USO() });
   const outro = spawnSync(process.execPath, [HOOK], {
     input: JSON.stringify({ command_name: 'hadouken:liberar', command_args: 'status' }),
     env: { ...process.env, HADOUKEN_HOME: c.dir, HADOUKEN_SETTINGS: c.arquivo, HADOUKEN_SEM_PAINEL: '1' }, encoding: 'utf8',
@@ -193,11 +194,11 @@ test('desligado: status, desfazer, aprovar e desligar não criam nenhum arquivo'
   const c = cenario();
   const antes = fotografar(c.raiz);
   const base = { dir: c.dir, agoraMs: Date.now(), entrypoint: 'cli', ambiente: {}, arquivo: c.arquivo, ...ORIGEM_OK };
-  assert.equal(await executarComando({ ...base, texto: 'status' }), msg.DESLIGADO);
-  assert.equal(await executarComando({ ...base, texto: 'desfazer' }), msg.DESLIGADO);
-  assert.equal(await executarComando({ ...base, texto: 'aprovar s1' }), msg.DESLIGADO);
-  assert.equal(await executarComando({ ...base, texto: 'desligar' }), msg.DESLIGADO);
-  assert.equal(await executarComando({ ...base, texto: 'desligar ab12cd34' }), msg.DESLIGADO);
+  assert.equal(await executarComando({ ...base, texto: 'status' }), msg.DESLIGADO());
+  assert.equal(await executarComando({ ...base, texto: 'desfazer' }), msg.DESLIGADO());
+  assert.equal(await executarComando({ ...base, texto: 'aprovar s1' }), msg.DESLIGADO());
+  assert.equal(await executarComando({ ...base, texto: 'desligar' }), msg.DESLIGADO());
+  assert.equal(await executarComando({ ...base, texto: 'desligar ab12cd34' }), msg.DESLIGADO());
   // A prévia de apagar os dados que ficaram também só lê.
   assert.match(await executarComando({ ...base, texto: 'desligar dados' }), /^hadouken: prévia do desligar\./);
   assert.deepEqual(fotografar(c.raiz), antes);
@@ -224,9 +225,9 @@ test('ligar em dois tempos pelo comando; desfazer e recusar sob a trava; desliga
   assert.equal(JSON.parse(fs.readFileSync(c.arquivo, 'utf8')).env.OTEL_EXPORTER_OTLP_ENDPOINT, 'http://127.0.0.1:47318');
   assert.match(await executarComando({ ...base, texto: 'status' }), /^hadouken: aprendizado ligado\./);
   assert.match(await executarComando({ ...base, texto: 'desfazer' }), /^hadouken: não há ajuste para desfazer\./);
-  assert.equal(await executarComando({ ...base, texto: 'recusar s9' }), msg.SEM_SUGESTAO);
+  assert.equal(await executarComando({ ...base, texto: 'recusar s9' }), msg.SEM_SUGESTAO());
   fs.writeFileSync(caminhos(c.dir).trava, '');
-  assert.equal(await executarComando({ ...base, texto: 'desfazer' }), msg.OCUPADO);
+  assert.equal(await executarComando({ ...base, texto: 'desfazer' }), msg.OCUPADO());
   fs.rmSync(caminhos(c.dir).trava);
   // desligar sem código: só a prévia, nada muda.
   const antes = fotografar(c.raiz);
