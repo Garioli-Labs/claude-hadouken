@@ -13,9 +13,9 @@ import { effortValido, GLIFOS_BARRA, numeroFinito, regexOu, sanear } from './uti
 // sequências ANSI da saída são as cores abaixo, e só com `cor === true`.
 
 const COR = { verde: '\x1b[32m', amarelo: '\x1b[33m', vermelho: '\x1b[31m', fim: '\x1b[0m' };
-// A bola de energia com o rastro, na frente da versão; só enfeite.
-const SIMBOLO = '≡◉';
-const SIMBOLO_COR = `\x1b[38;5;27m≡\x1b[38;5;39m◉${COR.fim}`;
+// A bola de energia com o rastro, que clareia até ela, na frente da versão; só enfeite.
+const SIMBOLO = '≡≡≡◉';
+const SIMBOLO_COR = `\x1b[38;5;25m≡\x1b[38;5;26m≡\x1b[38;5;33m≡\x1b[38;5;39m◉${COR.fim}`;
 // Faixas só visuais de ctx e cache (spec v0.2.0 §5): não geram aviso nem
 // mudam alerta.js. Comparam o inteiro exibido (piso), para a cor nunca
 // contradizer o número. Casa única (test/casa-unica.test.js).

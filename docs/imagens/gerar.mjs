@@ -65,7 +65,7 @@ const CORES = {
   vermelho: '#F85149',
   destaque: '#79C0FF',
 };
-const ANSI = { 31: CORES.vermelho, 32: CORES.verde, 33: CORES.amarelo, '38;5;27': '#005FFF', '38;5;39': '#00AFFF' };
+const ANSI = { 31: CORES.vermelho, 32: CORES.verde, 33: CORES.amarelo, '38;5;25': '#005FAF', '38;5;26': '#005FD7', '38;5;33': '#0087FF', '38;5;39': '#00AFFF' };
 
 const escapar = (t) => t
   .replace(/&/g, '&amp;')

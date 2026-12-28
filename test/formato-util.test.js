@@ -105,36 +105,36 @@ test('na pasta do usuário vale o nome da sessão; em pasta de projeto, a pasta'
   assert.equal(com('/home/ana/loja', 'Outro nome', '/home/ana'), 'Opus 5.6 · Effort: high │ loja');
   for (const c of [undefined, null, 5, '']) assert.equal(com('/home/ana', 'x', c), 'Opus 5.6 · Effort: high │ ana', String(c));
   // O nome da sessão é escolha da pessoa: aparece mesmo citando o hadouken.
-  assert.equal(barra({ workspace: { project_dir: '/home/ana' }, session_name: 'Ajuste no hadouken' }, { casa: '/home/ana', versao: '1.2.3', partes: { versao: true } }), '≡◉ HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high │ Ajuste no hadouken');
+  assert.equal(barra({ workspace: { project_dir: '/home/ana' }, session_name: 'Ajuste no hadouken' }, { casa: '/home/ana', versao: '1.2.3', partes: { versao: true } }), '≡≡≡◉ HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high │ Ajuste no hadouken');
 });
 
 test('ordem: hadouken, modelo e projeto em cima; ctx e cache embaixo', () => {
   const tudo = { workspace: { project_dir: '/x/loja' }, context_window: { used_percentage: 50, total_input_tokens: 200_000 }, prompt_cache: quente };
-  assert.equal(barra(tudo, { versao: '1.2.3', partes: { versao: true } }), '≡◉ HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high │ loja\nContext ▰▰▰▰▱▱▱▱ · 200k to auto-compact │ Cache 95%');
+  assert.equal(barra(tudo, { versao: '1.2.3', partes: { versao: true } }), '≡≡≡◉ HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high │ loja\nContext ▰▰▰▰▱▱▱▱ · 200k to auto-compact │ Cache 95%');
 });
 
 test('projeto com hadouken no nome não repete a marca da versão', () => {
   const com = (pasta, op) => barra({ workspace: { project_dir: `/x/${pasta}` } }, op);
   const versao = { versao: '1.2.3', partes: { versao: true } };
-  for (const p of ['Claude Hadouken', 'claude-hadouken']) assert.equal(com(p, versao), '≡◉ HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high', p);
-  assert.equal(com('loja', versao), '≡◉ HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high │ loja');
+  for (const p of ['Claude Hadouken', 'claude-hadouken']) assert.equal(com(p, versao), '≡≡≡◉ HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high', p);
+  assert.equal(com('loja', versao), '≡≡≡◉ HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high │ loja');
   assert.equal(com('Claude Hadouken'), 'Opus 5.6 · Effort: high │ Claude Hadouken');
 });
 
 test('símbolo: em azul na frente da versão; sem a caixa da versão, some', () => {
   const op = { versao: '1.2.3', partes: { versao: true }, cor: true };
-  assert.equal(barra({}, op), '\x1b[38;5;27m≡\x1b[38;5;39m◉\x1b[0m HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high');
+  assert.equal(barra({}, op), '\x1b[38;5;25m≡\x1b[38;5;26m≡\x1b[38;5;33m≡\x1b[38;5;39m◉\x1b[0m HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high');
   assert.ok(!barra({}, { ...op, partes: {} }).includes('◉'));
 });
 
 test('largura: o símbolo entra na conta e um emoji vale duas colunas', () => {
   const op = { versao: '1.2.3', partes: { versao: true } };
   const com = (nome, largura) => barra({ workspace: { project_dir: `/x/${nome}` } }, { ...op, largura });
-  const cheia = '≡◉ HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high │ loja';
+  const cheia = '≡≡≡◉ HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high │ loja';
   assert.equal(com('loja', cheia.length + 4), cheia);
-  assert.equal(com('loja', cheia.length + 3), '≡◉ HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high');
+  assert.equal(com('loja', cheia.length + 3), '≡≡≡◉ HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high');
   assert.equal(com('📁aj', cheia.length + 4), cheia.replace('loja', '📁aj'));
-  assert.equal(com('📁aj', cheia.length + 3), '≡◉ HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high');
+  assert.equal(com('📁aj', cheia.length + 3), '≡≡≡◉ HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high');
 });
 
 test('cor do cache: verde, amarelo perto de vencer ou vencido, vermelho no acerto baixo', () => {
@@ -167,5 +167,5 @@ test('terminal estreito: sai a barrinha; número e aviso nunca', () => {
 
 test('versão fora do padrão; quem marcou a caixa continua vendo', () => {
   assert.equal(barra({}, { versao: '0.9.8' }), 'Opus 5.6 · Effort: high');
-  assert.equal(barra({}, { versao: '0.9.8', partes: { versao: true } }), '≡◉ HADOUKEN 0.9.8 │ Opus 5.6 · Effort: high');
+  assert.equal(barra({}, { versao: '0.9.8', partes: { versao: true } }), '≡≡≡◉ HADOUKEN 0.9.8 │ Opus 5.6 · Effort: high');
 });

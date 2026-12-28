@@ -45,8 +45,8 @@ test('entrada vazia não quebra', () => {
 // quebra de linha ou texto livre.
 
 // ESC só nas cores fixas do código (verde, amarelo, vermelho, os azuis do símbolo, fim).
-const ESC_ESTRANHO = /\x1b(?!\[(?:3[123]|38;5;(?:27|39)|0)m)/;
-const CORES_FIXAS = /\x1b\[(?:3[123]|38;5;(?:27|39)|0)m/g;
+const ESC_ESTRANHO = /\x1b(?!\[(?:3[123]|38;5;(?:25|26|33|39)|0)m)/;
+const CORES_FIXAS = /\x1b\[(?:3[123]|38;5;(?:25|26|33|39)|0)m/g;
 // Tirando as cores fixas, nenhum controle (Cc, inclusive quebras de linha),
 // formato (Cf: bidi, largura zero, tags), surrogate solto, uso privado, não
 // atribuído, nem separador de linha ou de parágrafo.
@@ -265,8 +265,8 @@ test('segmento da guarda: vai no fim, saneado; vazio não muda a barra', () => {
 // v0.9.9 (pedido do mantenedor): a versão do hadouken desta sessão abre a
 // barra; versão fora de N.N.N não aparece.
 test('versão do hadouken: primeiro segmento, com a caixa marcada; inválida some', () => {
-  assert.equal(formatarBarra({ entrada, cor: false, versao: '0.5.3', partes: { versao: true } }), `≡◉ HADOUKEN 0.5.3 │ ${LINHA}`);
-  assert.equal(formatarBarra({ entrada, cor: false, guarda: 'guarda: 7d', versao: '0.5.3', partes: { versao: true } }), `≡◉ HADOUKEN 0.5.3 │ ${LINHA} │ guarda: 7d`);
+  assert.equal(formatarBarra({ entrada, cor: false, versao: '0.5.3', partes: { versao: true } }), `≡≡≡◉ HADOUKEN 0.5.3 │ ${LINHA}`);
+  assert.equal(formatarBarra({ entrada, cor: false, guarda: 'guarda: 7d', versao: '0.5.3', partes: { versao: true } }), `≡≡≡◉ HADOUKEN 0.5.3 │ ${LINHA} │ guarda: 7d`);
   // Mutação (formato.js:131): só texto vale; objeto ou lista que vira N.N.N pelo toString não.
   for (const v of [undefined, null, 53, '', '0.5', '0.5.3\u001b[31m', '1.2.3 │ x', ['0.5.3'], { toString: () => '0.5.3' }]) {
     assert.equal(formatarBarra({ entrada, cor: false, versao: v, partes: { versao: true } }), LINHA);
@@ -306,7 +306,7 @@ test('sessão desmarcada (padrão) ou sem partes: o id não aparece', () => {
 
 test('B1: id fora do formato UUID sai inteiro', () => {
   const s = formatarBarra({ entrada, cor: false, versao: '0.6.0', partes: { sessao: true, versao: true }, sessao: 'abc_DEF-1' });
-  assert.equal(s, `≡◉ HADOUKEN 0.6.0${SEP}${LINHA}${SEP}abc_DEF-1`);
+  assert.equal(s, `≡≡≡◉ HADOUKEN 0.6.0${SEP}${LINHA}${SEP}abc_DEF-1`);
 });
 
 test('B2: id ausente, __proto__, com espaço ou com 65 caracteres: o segmento some, sem — extra', () => {
