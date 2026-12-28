@@ -217,7 +217,8 @@ The complete plugin has four subprojects, each with its own spec, plan and revie
 - **v0.9.10** = the bar now has two lines: on top, where you are (model and project); below, how the session is doing (context and cache). Its texts are now in English, such as `52k to auto-compact`. And a session opened in your user folder shows its own name instead of the folder's (see [Status bar](Status-bar)).
 - **v1.0.0** = [Hadouken Ensina](Hadouken-Ensina-en) ("Hadouken teaches"), a VS Code panel that explains, next to the code, why each change was made and which book or author backs it. And the bar in Portuguese or English, following the system language (see [Language](Status-bar#language)). The settings window, the notices and the command replies were still in Portuguese.
 - **v1.0.1** = everything on screen follows the system language: the settings window (terminal and VS Code), the notices, the guard blocks, the reports and the command replies. Command names and the words you type (`liga`, `padrao`) stay the same. The VS Code extension install is fixed too: two sessions open at once no longer fight over it, and a slow install no longer leaves it out for 24 h.
-- **v1.0.2** (this one) = the texts that were still only in Portuguese: the installers (`install.sh` and `install.ps1`), the `/hadouken:instalar` questions, the result of running `/hadouken:catraca-ci` again and the icon names in VS Code.
+- **v1.0.2** = the texts that were still only in Portuguese: the installers (`install.sh` and `install.ps1`), the `/hadouken:instalar` questions, the result of running `/hadouken:catraca-ci` again and the icon names in VS Code.
+- **v1.0.3** (this one) = a faster bar on Windows: its code now comes in a single file instead of more than thirty opened on every refresh. What the bar shows does not change.
 
 ### Breaking changes in 0.8.0
 

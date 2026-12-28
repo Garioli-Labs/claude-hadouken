@@ -127,7 +127,7 @@ test('statusline: NO_COLOR=1 com barra.mostrar.sessao true traz o id sem ANSI', 
 });
 
 test('statusline: a barra lê o config.json uma vez só (barraDaConfig, sem faixasBarra/partesBarra)', () => {
-  const fonte = fs.readFileSync(script, 'utf8').replace(/\/\/.*$/gm, '');
+  const fonte = fs.readFileSync(path.join(path.dirname(script), 'barra-da-sessao.js'), 'utf8').replace(/\/\/.*$/gm, '');
   assert.ok(fonte.includes('barraDaConfig'));
   assert.equal(fonte.includes('faixasBarra'), false);
   assert.equal(fonte.includes('partesBarra'), false);
@@ -496,9 +496,9 @@ else m.register(${JSON.stringify(pathToFileURL(ganchos).href)});
   return { r, nomes: [...new Set(urls.map((u) => path.basename(fileURLToPath(u))))].sort() };
 }
 
-// O caminho curto só traz base.js (lerStdin, dirDados e idValido) e ativas.js;
-// estado.js e formato.js (com barrinha.js e util.js) só depois do gate.
-test('gate antes dos imports: sessão não registrada não carrega estado.js nem formato.js', () => {
+// O caminho curto só traz base.js e ativas.js; pronto/barra.js (o resto da
+// barra, unido) só depois do gate.
+test('gate antes dos imports: sessão não registrada não carrega o resto da barra; registrada, um arquivo só', () => {
   const home = novoHome();
   registrar(home, 'outra');
   const fora = modulosCarregados(home, JSON.stringify(entradaValida()));
@@ -509,30 +509,9 @@ test('gate antes dos imports: sessão não registrada não carrega estado.js nem
   const dentro = modulosCarregados(home, JSON.stringify(entradaValida()));
   assert.equal(dentro.r.status, 0, dentro.r.stderr);
   assert.equal(dentro.r.stdout, BARRA_SESSAO);
-  // E6: sem alerta.js e ritmo.js, que vinham pelo 5h/7d. Desde a v0.4.0 a
-  // barra avalia a guarda (spec §8.3 e §11): os módulos dela e previsao.js
-  // (G1 e G2) entram, também só depois do gate, com o aperto aprendido
-  // (guarda/aperto.js e o módulo leve aprendizado/arquivos.js, Task 6).
-  // Desde a v0.5.3, roteamento/fila.js, para a marca da sugestão; desde a
-  // v0.5.4, config/ler.js e config/tabela.js, para as faixas da barra; desde
-  // a v0.5.5, o segmento da saúde, pelo caminho leve (saude/barra.js,
-  // faixas.js e modo.js). Aqui não há saude.json, então o disparo do coletor
-  // carrega também o ler.js da saúde (e trava-pid.js), depois da barra
-  // escrita; com saude.json fresco, não (teste abaixo). Desde a Fatia 3 da
-  // v0.7.0, config/trava.js, que janela.js importa para gravarJanela. Desde a
-  // v0.9.0, qualidade/projeto.js, que ler.js importa. Desde a v1.0.0, os textos
-  // por idioma (idioma.js e textos-barra.js; v1.0.1, idioma-textos.js).
-  assert.deepEqual(dentro.nomes, [
-    'aperto.js', 'arquivo.js', 'arquivos.js', 'ativas.js', 'avaliar.js', 'barra.js', 'barrinha.js', 'base.js', 'config.js', 'estado.js',
-    'eventos.js', 'faixas.js', 'fila.js', 'formato.js', 'gatilhos.js', 'idioma-textos.js', 'idioma.js', 'janela.js', 'ler-uso.js', 'ler.js', 'liberacao.js', 'mensagens.js', 'modo.js',
-    'previsao.js', 'projeto.js', 'registros.js', 'statusline.js', 'tabela.js', 'textos-barra.js', 'trava-pid.js', 'trava.js', 'travas.js', 'util.js',
-  ]);
-  // Com saude.json fresco, o caminho leve só: nada de trava-pid.js.
-  fs.writeFileSync(path.join(home, 'saude.json'), JSON.stringify({ versao: 1, em: Date.now(), ram: { usadaPct: 50 } }));
-  const fresco = modulosCarregados(home, JSON.stringify(entradaValida()));
-  assert.equal(fresco.r.status, 0, fresco.r.stderr);
-  assert.deepEqual(fresco.nomes.filter((n) => !dentro.nomes.includes(n)), []);
-  assert.deepEqual(dentro.nomes.filter((n) => !fresco.nomes.includes(n)), ['trava-pid.js']);
+  // Um arquivo a mais, o unido: cada módulo aberto à parte custa caro no
+  // Windows, onde a barra roda num processo novo a cada atualização.
+  assert.deepEqual(dentro.nomes, ['ativas.js', 'barra.js', 'base.js', 'statusline.js']);
 });
 
 // Sessões simultâneas de ponta a ponta (spec v0.2.0 §12.3 e §12.4): duas

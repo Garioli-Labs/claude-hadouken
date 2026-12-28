@@ -181,6 +181,7 @@ function pluginSemIcu() {
     }
   };
   copiar(SRC, path.join(raiz, 'src'));
+  copiar(path.join(RAIZ, 'pronto'), path.join(raiz, 'pronto'));
   fs.writeFileSync(path.join(raiz, 'package.json'), '{ "type": "module" }\n');
   assert.ok(fs.readFileSync(path.join(raiz, 'src', 'util.js'), 'utf8').includes('\\p{SemICU_C}'), 'a troca aconteceu');
   copia = raiz;

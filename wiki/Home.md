@@ -217,7 +217,8 @@ O plugin completo tem quatro subprojetos, cada um com spec, plano e revisão pr�
 - **v0.9.10** = a barra passa a ter duas linhas: em cima, onde você está (modelo e projeto); embaixo, como está a sessão (contexto e cache). Os textos ficam em inglês, como `52k to auto-compact`. E a sessão aberta na sua pasta de usuário mostra o nome dela, em vez do nome da pasta (veja [Barra de status](Barra-de-status)).
 - **v1.0.0** = o [Hadouken Ensina](Hadouken-Ensina), um painel no VS Code que explica, ao lado do código, por que cada mudança foi feita e em que livro ou autor ela se apoia. E a barra em português ou inglês, no idioma do sistema (veja [Idioma](Barra-de-status#idioma)). A janela de configuração, os avisos e as respostas dos comandos ainda saíam em português.
 - **v1.0.1** = tudo o que aparece na tela segue o idioma do sistema: a janela de configuração (no terminal e no VS Code), os avisos, os bloqueios da guarda, os relatórios e as respostas dos comandos. O nome dos comandos e as palavras que você digita (`liga`, `padrao`) continuam os mesmos. Corrigida também a instalação da extensão do VS Code: duas sessões abertas ao mesmo tempo não brigam mais pela instalação, e a lentidão dela não a deixa mais de fora por 24 h.
-- **v1.0.2** (esta) = os textos que ainda saíam só em português: os instaladores (`install.sh` e `install.ps1`), as perguntas do `/hadouken:instalar`, o resultado do `/hadouken:catraca-ci` rodado de novo e o nome dos ícones no VS Code.
+- **v1.0.2** = os textos que ainda saíam só em português: os instaladores (`install.sh` e `install.ps1`), as perguntas do `/hadouken:instalar`, o resultado do `/hadouken:catraca-ci` rodado de novo e o nome dos ícones no VS Code.
+- **v1.0.3** (esta) = barra mais rápida no Windows: o código dela agora vem num arquivo só, em vez de mais de trinta abertos a cada atualização. O que aparece na barra não muda.
 
 ### Notas de quebra da 0.8.0
 
