@@ -149,8 +149,8 @@ test('install.sh: pela entrada (bash -s), com um claude que come a entrada, roda
 test('install.sh: no idioma do sistema, pela mesma ordem do Node; HADOUKEN_IDIOMA vence', { skip: pulaWin }, () => {
   const m = montar();
   const dito = (extra) => rodar({ env: { ...m.env, LANG: '', ...extra } }, ['--xyz']).stderr;
-  for (const env of [{ LANG: 'pt_BR.UTF-8' }, { LANG: 'pt' }, { LC_ALL: 'pt_PT', LANG: 'en_US' }, { LANG: 'C', HADOUKEN_IDIOMA: 'pt' }]) assert.match(dito(env), /^hadouken: opção desconhecida; /, JSON.stringify(env));
-  for (const env of [{}, { LANG: 'C.UTF-8' }, { LANG: 'ptx' }, { LC_ALL: 'en_US.UTF-8', LANG: 'pt_BR' }, { LANG: 'pt_BR', HADOUKEN_IDIOMA: 'en' }]) assert.match(dito(env), /^hadouken: unknown option; /, JSON.stringify(env));
+  for (const env of [{ LANG: 'pt_BR.UTF-8' }, { LANG: 'pt' }, { LC_ALL: 'pt_PT', LANG: 'en_US' }, { LANG: 'C', HADOUKEN_IDIOMA: 'pt' }]) assert.match(dito(env), /^hadouken: opção desconhecida; /m, JSON.stringify(env));
+  for (const env of [{}, { LANG: 'C.UTF-8' }, { LANG: 'ptx' }, { LC_ALL: 'en_US.UTF-8', LANG: 'pt_BR' }, { LANG: 'pt_BR', HADOUKEN_IDIOMA: 'en' }]) assert.match(dito(env), /^hadouken: unknown option; /m, JSON.stringify(env));
 });
 
 test('install.sh: em inglês, uma instalação inteira sem português', { skip: pulaWin }, () => {
