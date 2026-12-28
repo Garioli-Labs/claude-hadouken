@@ -44,9 +44,9 @@ test('entrada vazia não quebra', () => {
 // Segurança da barra (spec 8.1, S2/S3): nada do stdin vira escape de terminal,
 // quebra de linha ou texto livre.
 
-// ESC só nas cores fixas do código (verde, amarelo, vermelho, os azuis do símbolo, as da figura, fim).
-const ESC_ESTRANHO = /\x1b(?!\[(?:3[123]|38;5;(?:27|39|160|195|216|255)(?:;48;5;(?:39|160|195|255))?|0)m)/;
-const CORES_FIXAS = /\x1b\[(?:3[123]|38;5;(?:27|39|160|195|216|255)(?:;48;5;(?:39|160|195|255))?|0)m/g;
+// ESC só nas cores fixas do código (verde, amarelo, vermelho, os azuis do símbolo, fim).
+const ESC_ESTRANHO = /\x1b(?!\[(?:3[123]|38;5;(?:27|39)|0)m)/;
+const CORES_FIXAS = /\x1b\[(?:3[123]|38;5;(?:27|39)|0)m/g;
 // Tirando as cores fixas, nenhum controle (Cc, inclusive quebras de linha),
 // formato (Cf: bidi, largura zero, tags), surrogate solto, uso privado, não
 // atribuído, nem separador de linha ou de parágrafo.

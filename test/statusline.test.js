@@ -491,7 +491,7 @@ else m.register(${JSON.stringify(pathToFileURL(ganchos).href)});
 }
 
 // O caminho curto só traz base.js (lerStdin, dirDados e idValido) e ativas.js;
-// estado.js e formato.js (com barrinha.js, figura.js e util.js) só depois do gate.
+// estado.js e formato.js (com barrinha.js e util.js) só depois do gate.
 test('gate antes dos imports: sessão não registrada não carrega estado.js nem formato.js', () => {
   const home = novoHome();
   registrar(home, 'outra');
@@ -517,7 +517,7 @@ test('gate antes dos imports: sessão não registrada não carrega estado.js nem
   // v0.9.0, qualidade/projeto.js, que ler.js importa.
   assert.deepEqual(dentro.nomes, [
     'aperto.js', 'arquivo.js', 'arquivos.js', 'ativas.js', 'avaliar.js', 'barra.js', 'barrinha.js', 'base.js', 'config.js', 'estado.js',
-    'eventos.js', 'faixas.js', 'figura.js', 'fila.js', 'formato.js', 'gatilhos.js', 'janela.js', 'ler-uso.js', 'ler.js', 'liberacao.js', 'mensagens.js', 'modo.js',
+    'eventos.js', 'faixas.js', 'fila.js', 'formato.js', 'gatilhos.js', 'janela.js', 'ler-uso.js', 'ler.js', 'liberacao.js', 'mensagens.js', 'modo.js',
     'previsao.js', 'projeto.js', 'registros.js', 'statusline.js', 'tabela.js', 'trava-pid.js', 'trava.js', 'travas.js', 'util.js',
   ]);
   // Com saude.json fresco, o caminho leve só: nada de trava-pid.js.

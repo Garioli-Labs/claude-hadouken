@@ -1,6 +1,5 @@
 import { barrinha } from './barrinha.js';
 import { ehObjeto, idValido } from './base.js';
-import { FIGURA } from './figura.js';
 import { effortValido, GLIFOS_BARRA, numeroFinito, regexOu, sanear } from './util.js';
 
 // Barra de status em duas linhas (v0.9.10): em cima, onde você está (versão,
@@ -14,8 +13,7 @@ import { effortValido, GLIFOS_BARRA, numeroFinito, regexOu, sanear } from './uti
 // sequências ANSI da saída são as cores abaixo, e só com `cor === true`.
 
 const COR = { verde: '\x1b[32m', amarelo: '\x1b[33m', vermelho: '\x1b[31m', fim: '\x1b[0m' };
-// A bola de energia com o rastro: fica no lugar da figura (figura.js) quando não
-// há cor ou as duas linhas não cabem com ela.
+// A bola de energia com o rastro, na frente da versão; só enfeite.
 const SIMBOLO = '≡◉';
 const SIMBOLO_COR = `\x1b[38;5;27m≡\x1b[38;5;39m◉${COR.fim}`;
 // Faixas só visuais de ctx e cache (spec v0.2.0 §5): não geram aviso nem
@@ -157,27 +155,19 @@ function avisos({ guarda, saude, marca, sessao, partes: caixas }) {
 }
 
 // A linha de cima: a versão do hadouken e o projeto.
-function abertura({ versao, casa, partes: caixas }, entrada) {
+function abertura({ versao, casa, partes: caixas }, entrada, ligado) {
   // Só no formato N.N.N; qualquer outra coisa some.
   const comVersao = marcada(caixas, 'versao') && typeof versao === 'string' && VERSAO.test(versao);
-  const marcaVersao = comVersao ? `HADOUKEN ${versao}` : null;
+  const marcaVersao = comVersao ? `${ligado ? SIMBOLO_COR : SIMBOLO} HADOUKEN ${versao}` : null;
   const { nome, daPasta } = marcada(caixas, 'projeto') ? nomeDoProjeto(entrada, casa) : { nome: '' };
   // Na pasta do próprio hadouken, o nome já está no começo da barra.
   const projeto = comVersao && daPasta && /hadouken/i.test(nome) ? null : nome;
   return { marcaVersao, projeto };
 }
 
-// Junta as duas linhas com a figura à esquerda; sem cor ou sem espaço, o símbolo
-// de uma linha só.
-function comMarca(onde, como, ligado, cabe) {
-  const comFigura = [`${FIGURA[0]} ${onde}`, `${FIGURA[1]} ${como}`.trimEnd()];
-  if (ligado && comFigura.every(cabe)) return comFigura;
-  return [`${ligado ? SIMBOLO_COR : SIMBOLO} ${onde}`, como];
-}
-
 // Monta as duas linhas. `cor` liga as cores só se for exatamente true. Campo
 // ausente ou fora do schema tira o segmento (o modelo vira "—"). `largura` são as
-// colunas do terminal: se não couber, saem a figura, o projeto (linha de cima) e a
+// colunas do terminal: se não couber, saem o projeto (linha de cima) e a
 // barrinha (linha de baixo); número e aviso nunca são cortados. `casa` é a pasta
 // do usuário. As
 // opções antigas `limites`, `previsao` e `sessoesAtivas` seguem aceitas, sem
@@ -193,7 +183,7 @@ export function formatarBarra(opcoes) {
     const nome = nomeLimpo(ehObjeto(e.model) ? e.model.display_name : undefined, MAX_MODELO) || SEM_VALOR;
     // A mesma lista que estado.js usa ao gravar a sessão (util.EFFORTS_VALIDOS).
     const effort = effortValido(e.effort);
-    const { marcaVersao, projeto } = abertura(dados, e);
+    const { marcaVersao, projeto } = abertura(dados, e, ligado);
     const cache = marcada(caixas, 'cache') ? segmentoCache(e.prompt_cache, faixasCache(faixas), agoraMs) : null;
     const fim = [cache && pinta(cache.texto, cache.cor, ligado), ...avisos(dados)];
     // v0.7.0 B4: sem a caixa do modelo, o effort vai junto.
@@ -204,14 +194,12 @@ export function formatarBarra(opcoes) {
     // Num terminal estreito, a linha que não couber perde o projeto (a de cima)
     // ou a barrinha e o "to auto-compact" (a de baixo).
     const cheiaOuCurta = (monta) => (cabe(monta(true)) ? monta(true) : monta(false));
-    // 3 colunas do símbolo com o espaço, que entram depois.
-    const recuo = marcaVersao ? '   ' : '';
-    const onde = cheiaOuCurta((tudo) => recuo + junta([marcaVersao, modelo, tudo && projeto])).slice(recuo.length);
+    const onde = cheiaOuCurta((tudo) => junta([marcaVersao, modelo, tudo && projeto]));
     const como = cheiaOuCurta((tudo) => {
       const ctx = marcada(caixas, 'ctx') ? segmentoCtx(e.context_window, faixasCtx(faixas), tudo) : null;
       return junta([ctx && pinta(ctx.texto, ctx.cor, ligado), ...fim]);
     });
-    return (marcaVersao ? comMarca(onde, como, ligado, cabe) : [onde, como]).filter(Boolean).join('\n');
+    return [onde, como].filter(Boolean).join('\n');
   } catch {
     return '';
   }

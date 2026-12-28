@@ -214,7 +214,7 @@ The complete plugin has four subprojects, each with its own spec, plan and revie
 - **v0.9.7** = fixes to the `/hadouken:config` panel: Enter right after an arrow key acts on the right row, fast arrow presses no longer lose steps, removing an upgrade asks for confirmation and the work hours show in full.
 - **v0.9.8** = the bottom bar shows what helps you decide: the context tokens next to the percentage, and until what time the cache lasts (or what it costs once expired). The hadouken version leaves the bar by default, and the line shrinks in a narrow terminal (see [Status bar](Status-bar)).
 - **v0.9.9** = on the bar, the context becomes a countdown to the automatic summary (`restam 126k`), joined by the project name and, always, the cache hit rate; the expiry time gave way to a notice in minutes, only when time is short. With the version on, it starts with the hadouken energy ball.
-- **v0.9.10** (this one) = the bar now has two lines: on top, where you are (model and project); below, how the session is doing (context and cache). With the version on, Ryu's hands release the energy ball on the left. Its texts are now in English, such as `52k to auto-compact`. And a session opened in your user folder shows its own name instead of the folder's (see [Status bar](Status-bar)).
+- **v0.9.10** (this one) = the bar now has two lines: on top, where you are (model and project); below, how the session is doing (context and cache). Its texts are now in English, such as `52k to auto-compact`. And a session opened in your user folder shows its own name instead of the folder's (see [Status bar](Status-bar)).
 - **v1.0** = A + B + C + D.
 
 ### Breaking changes in 0.8.0

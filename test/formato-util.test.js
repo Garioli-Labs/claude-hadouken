@@ -121,20 +121,10 @@ test('projeto com hadouken no nome não repete a marca da versão', () => {
   assert.equal(com('Claude Hadouken'), 'Opus 5.6 · Effort: high │ Claude Hadouken');
 });
 
-test('figura: as mãos à esquerda das duas linhas, alinhadas; sem cor ou sem espaço, o símbolo', () => {
+test('símbolo: em azul na frente da versão; sem a caixa da versão, some', () => {
   const op = { versao: '1.2.3', partes: { versao: true }, cor: true };
-  const dados = { context_window: { used_percentage: 56 } };
-  const limpa = (s) => s.replace(/\x1b\[[\d;]+m/g, '');
-  const cima = `${'█'.repeat(2)}▀██▀▀▄▀▀▀▄ HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high`;
-  const baixo = `${'█'.repeat(2)}▀██▄▄▀▀▀▀▀ Context ▰▰▰▰▱▱▱▱ · 44% left`;
-  assert.equal(limpa(barra(dados, op)), `${cima}\n${baixo}`);
-  // Sessão recém-aberta, ainda sem contexto nem cache: a figura já está inteira.
-  assert.equal(limpa(barra({}, op)), `${cima}\n██▀██▄▄▀▀▀▀▀`);
-  assert.equal(barra(dados, { ...op, cor: false }), '≡◉ HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high\nContext ▰▰▰▰▱▱▱▱ · 44% left');
-  assert.equal(limpa(barra(dados, { ...op, largura: cima.length + 4 })), `${cima}\n${baixo}`);
-  assert.equal(barra(dados, { ...op, largura: cima.length + 3 }), '\x1b[38;5;27m≡\x1b[38;5;39m◉\x1b[0m HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high\n\x1b[32mContext ▰▰▰▰▱▱▱▱ · 44% left\x1b[0m');
-  // Sem a caixa da versão, nenhuma marca.
-  assert.ok(!barra(dados, { ...op, partes: {} }).includes('█'));
+  assert.equal(barra({}, op), '\x1b[38;5;27m≡\x1b[38;5;39m◉\x1b[0m HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high');
+  assert.ok(!barra({}, { ...op, partes: {} }).includes('◉'));
 });
 
 test('largura: o símbolo entra na conta e um emoji vale duas colunas', () => {
