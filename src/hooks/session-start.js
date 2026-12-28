@@ -38,7 +38,8 @@ import { registrarSessao } from '../ativas.js';
 //    o passo de aprendizado (passo.js). Desligado, nada disso é carregado; só
 //    um otel/coletor.pid que sobrou de um desligar cuja parada falhou (Task
 //    10) carrega passo.js, para uma parada por melhor esforço.
-// 8. depois da saída, guarda o idioma do computador para a barra (idioma.js).
+// 8. descobre o idioma do computador antes do primeiro texto, se ainda não
+//    souber, e o confere depois da saída (idioma.js).
 // session_id ausente ou inválido, ou sem diretório de dados: nenhum registro,
 // nenhuma linha, nenhuma escrita. O mesmo dentro de um subagente
 // (dentroDeSubagente, spec v0.4.0 §10, item 3).
@@ -60,8 +61,8 @@ async function dispararPainel(dir, agoraMs, raizEmUso) {
     const raiz = caminhoDoAmbiente(raizEmUso);
     if (raiz === null) return;
     // Caminho rápido do dia a dia: versão já instalada, ou tentada há menos de
-    // uma hora (PC sem VS Code). Leituras de JSON pequenas, com o estado.js que este hook já carregou, e nada do
-    // instalador (vsix, zlib) entra no processo.
+    // uma hora (PC sem VS Code). Leituras de JSON pequenas, com o estado.js que
+    // este hook já carregou, e nada do instalador (vsix, zlib) entra no processo.
     const { lerJson } = await import('../estado.js');
     const plugin = lerJson(path.join(raiz, '.claude-plugin', 'plugin.json'), 64 * 1024);
     const instalado = lerJson(path.join(dir, 'painel', 'instalado.json'), 4 * 1024);
@@ -249,6 +250,7 @@ rodarHook(async (entrada) => {
   const dir = dirDados();
   if (dir === null) return;
   const agoraMs = Date.now();
+  await tentar(async () => (await import('../idioma.js')).descobrirIdioma(dir));
   const sessao = { entrada, dir, sessionId, agoraMs };
   const registro = registrarSessao(sessionId, agoraMs);
   await falharAberto(dir, 'SessionStart', agoraMs, () => marcarGuarda(sessao));

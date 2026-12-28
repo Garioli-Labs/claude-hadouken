@@ -520,10 +520,10 @@ test('gate antes dos imports: sessão não registrada não carrega estado.js nem
   // escrita; com saude.json fresco, não (teste abaixo). Desde a Fatia 3 da
   // v0.7.0, config/trava.js, que janela.js importa para gravarJanela. Desde a
   // v0.9.0, qualidade/projeto.js, que ler.js importa. Desde a v1.0.0, os textos
-  // por idioma (idioma.js e textos-barra.js).
+  // por idioma (idioma.js e textos-barra.js; v1.0.1, idioma-textos.js).
   assert.deepEqual(dentro.nomes, [
     'aperto.js', 'arquivo.js', 'arquivos.js', 'ativas.js', 'avaliar.js', 'barra.js', 'barrinha.js', 'base.js', 'config.js', 'estado.js',
-    'eventos.js', 'faixas.js', 'fila.js', 'formato.js', 'gatilhos.js', 'idioma.js', 'janela.js', 'ler-uso.js', 'ler.js', 'liberacao.js', 'mensagens.js', 'modo.js',
+    'eventos.js', 'faixas.js', 'fila.js', 'formato.js', 'gatilhos.js', 'idioma-textos.js', 'idioma.js', 'janela.js', 'ler-uso.js', 'ler.js', 'liberacao.js', 'mensagens.js', 'modo.js',
     'previsao.js', 'projeto.js', 'registros.js', 'statusline.js', 'tabela.js', 'textos-barra.js', 'trava-pid.js', 'trava.js', 'travas.js', 'util.js',
   ]);
   // Com saude.json fresco, o caminho leve só: nada de trava-pid.js.

@@ -3,10 +3,11 @@
 // ganchos a carregam a cada chamada.
 
 const doisDigitos = (n) => String(n).padStart(2, '0');
-export const DIAS = Object.freeze(['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']);
+const DIAS = Object.freeze(['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']);
 
 export const QUANDO_PT = Object.freeze({
   hoje: 'hoje', amanha: 'amanhã', ontem: 'ontem',
+  dia: (d) => DIAS[d.getDay()],
   data: (d) => `${DIAS[d.getDay()]} ${doisDigitos(d.getDate())}/${doisDigitos(d.getMonth() + 1)}`,
 });
 
@@ -42,6 +43,8 @@ const PT = Object.freeze({
 
 const MESES_EN = Object.freeze(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']);
 
+const DIAS_EN = Object.freeze(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
+
 const EN = Object.freeze({
   esforco: 'Effort',
   esforcos: Object.freeze({ low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' }),
@@ -71,7 +74,8 @@ const EN = Object.freeze({
   saude: Object.freeze({ disco: 'disk', bateria: 'battery', leve: 'light' }),
   quando: Object.freeze({
     hoje: 'today', amanha: 'tomorrow', ontem: 'yesterday',
-    data: (d) => `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()]} ${MESES_EN[d.getMonth()]} ${d.getDate()}`,
+    dia: (d) => DIAS_EN[d.getDay()],
+    data: (d) => `${DIAS_EN[d.getDay()]} ${MESES_EN[d.getMonth()]} ${d.getDate()}`,
   }),
 });
 

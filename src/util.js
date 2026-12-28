@@ -11,9 +11,12 @@ export { numeroFinito };
 // de sanear ao carregar, custo que a sessão não registrada não precisa
 // pagar. Sai também daqui para quem já importava de util.js.
 export { lerStdin } from './base.js';
-import { DIAS, QUANDO_PT } from './textos-barra.js';
+import { idiomaAtual } from './idioma-textos.js';
+import { textosDaBarra } from './textos-barra.js';
 
 const SEM_VALOR = '—';
+const emIngles = () => idiomaAtual() === 'en';
+const quando = () => textosDaBarra(idiomaAtual()).quando;
 const doisDigitos = (n) => String(n).padStart(2, '0');
 
 export function normalizarEffort(e) {
@@ -68,7 +71,7 @@ export function horaLocal(epochS) {
 export function diaHora(epochS) {
   if (!numeroFinito(epochS)) return SEM_VALOR;
   const d = new Date(epochS * 1000);
-  return `${DIAS[d.getDay()]} ${horaLocal(epochS)}`;
+  return `${quando().dia(d)} ${horaLocal(epochS)}`;
 }
 
 // Início do dia local de um instante, em ms (a meia-noite pelo relógio da
@@ -83,8 +86,8 @@ const inicioDoDia = (ms) => {
 // semana, que repete 7 dias à frente. A diferença de dias sai das meias-noites
 // locais, arredondada (o horário de verão muda um dia para 23 ou 25 h).
 // Entrada não finita vira —. Nunca lança. `nomes`: as palavras do idioma da
-// barra (textos-barra.js); sem ele, português.
-export function quandoLocal(epochS, agoraMs, nomes = QUANDO_PT) {
+// barra (textos-barra.js); sem ele, o idioma da pessoa.
+export function quandoLocal(epochS, agoraMs, nomes = quando()) {
   if (!numeroFinito(epochS) || !numeroFinito(agoraMs)) return SEM_VALOR;
   const ms = epochS * 1000;
   if (!numeroFinito(ms) || Math.abs(ms) > DATA_MAX_MS || Math.abs(agoraMs) > DATA_MAX_MS) return SEM_VALOR;
@@ -97,15 +100,16 @@ export function quandoLocal(epochS, agoraMs, nomes = QUANDO_PT) {
 }
 
 // Números do /consumo em markdown (spec v0.2.0 §6.2): milhar separado por
-// espaço ("19 628") e vírgula decimal ("97,1"). Só o relatório os usa; a
+// espaço ("19 628") e vírgula decimal ("97,1"); em inglês, "19,628" e "97.1". Só o relatório os usa; a
 // barra mostra percentuais inteiros e o --json, os números crus.
 const GRUPOS_MILHAR = /\B(?=(\d{3})+(?!\d))/g;
+const agrupar = (inteiro) => inteiro.replace(GRUPOS_MILHAR, emIngles() ? ',' : ' ');
 
 // Inteiro seguro e não negativo com milhar separado por espaço; outro valor
 // vira —. Nunca lança.
 export function milhar(n) {
   if (!Number.isSafeInteger(n) || n < 0) return SEM_VALOR;
-  return String(n).replace(GRUPOS_MILHAR, ' ');
+  return agrupar(String(n));
 }
 
 // Número finito de 0 até 1e21 (fora disso, toFixed sairia em notação
@@ -116,8 +120,8 @@ export function decimal(n, casas) {
   if (!numeroFinito(n) || n < 0 || n >= 1e21) return SEM_VALOR;
   if (!Number.isInteger(casas) || casas < 0 || casas > 100) return SEM_VALOR;
   const [int, frac] = n.toFixed(casas).split('.');
-  const agrupado = int.replace(GRUPOS_MILHAR, ' ');
-  return frac === undefined ? agrupado : `${agrupado},${frac}`;
+  const agrupado = agrupar(int);
+  return frac === undefined ? agrupado : `${agrupado}${emIngles() ? '.' : ','}${frac}`;
 }
 
 // Tokens do relatório: até 999 inteiro; k sem casa; M com uma casa; a partir
