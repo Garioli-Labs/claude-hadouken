@@ -49,8 +49,57 @@ const PEDIDO_MIN_MS = 30_000;
 // recarregada (Reload Window), e a memória não cresce (RAM).
 const MAX_RECARGAS = 5;
 const COMANDO = 'claudeHadouken.atualizarUso';
-const TEXTO_SEM_MODULO = '$(pulse) Hadouken: abra uma sessão do Claude Code';
-const SEM_LEITURA = Object.freeze({ texto: 'Hadouken: sem leitura', nivel: 'sem-leitura', dica: '' });
+
+// O que a extensão mostra, no idioma da pessoa (v1.0.1). Os dois objetos têm as
+// mesmas chaves.
+const TEXTOS = Object.freeze({
+  pt: Object.freeze({
+    semModulo: '$(pulse) Hadouken: abra uma sessão do Claude Code',
+    semLeitura: 'Hadouken: sem leitura',
+    nomeItem: 'Claude Hadouken: uso',
+    semana: 'sem',
+    conta: (nome, comando) => `**Conta:** ${nome} · [trocar](command:${comando})`,
+    principal: 'Principal',
+    itemDesconhecido: 'item desconhecido',
+    versaoNova: (v) => `hadouken ${v} disponível`,
+    atualizar: 'Atualizar',
+    depois: 'Depois',
+    abraPasta: 'Abra uma pasta nesta janela para escolher a conta do Claude dela.',
+    novaConta: '$(add) Nova conta…',
+    estaJanela: 'esta janela',
+    qualConta: 'Conta do Claude nesta janela',
+    nomeDaConta: 'Nome da conta (ex.: Trabalho)',
+    nomeInvalido: 'Use letras, números e espaços, até 32 (e não "Principal").',
+    nomeRepetido: 'Já existe uma conta com esse nome.',
+    noGit: 'O .vscode/settings.json deste projeto está no git, e a pasta da conta fica gravada nele. Se não quiser compartilhar, ponha-o no .gitignore.',
+    continuar: 'Continuar',
+    contaDaJanela: (nome) => `Conta desta janela: ${nome}. Sessões novas do Claude Code usam ela; feche e reabra as que estão abertas.`,
+    contaCriada: (nome) => `Conta ${nome} criada. No terminal que abriu, o hadouken se instala nela e o claude abre: digite /login e entre com a conta ${nome}. Uma vez só.`,
+  }),
+  en: Object.freeze({
+    semModulo: '$(pulse) Hadouken: open a Claude Code session',
+    semLeitura: 'Hadouken: no reading',
+    nomeItem: 'Claude Hadouken: usage',
+    semana: 'week',
+    conta: (nome, comando) => `**Account:** ${nome} · [switch](command:${comando})`,
+    principal: 'Main',
+    itemDesconhecido: 'unknown setting',
+    versaoNova: (v) => `hadouken ${v} is available`,
+    atualizar: 'Update',
+    depois: 'Later',
+    abraPasta: 'Open a folder in this window to choose its Claude account.',
+    novaConta: '$(add) New account…',
+    estaJanela: 'this window',
+    qualConta: 'Claude account for this window',
+    nomeDaConta: 'Account name (e.g. Work)',
+    nomeInvalido: 'Use letters, numbers and spaces, up to 32 (and not "principal").',
+    nomeRepetido: 'An account with that name already exists.',
+    noGit: 'This project’s .vscode/settings.json is in git, and the account folder is saved in it. If you don’t want to share it, add it to .gitignore.',
+    continuar: 'Continue',
+    contaDaJanela: (nome) => `Account for this window: ${nome}. New Claude Code sessions use it; close and reopen the ones that are open.`,
+    contaCriada: (nome) => `Account ${nome} created. In the terminal that opened, hadouken installs into it and claude starts: type /login and sign in with the ${nome} account. Just once.`,
+  }),
+});
 const TEXTO_MAX = 120;
 const COR = Object.freeze({ __proto__: null, aviso: 'statusBarItem.warningBackground', erro: 'statusBarItem.errorBackground' });
 // Caminho absoluto completo no Windows, a mesma regra de base.js
@@ -141,6 +190,27 @@ const errosLimpos = (erros) => (Array.isArray(erros) ? erros : [])
 
 const pctValido = (p) => p === null || (typeof p === 'number' && Number.isFinite(p) && p >= 0 && p <= 1000);
 const completo = (p) => typeof p === 'string' && (process.platform === 'win32' ? COMPLETO_WIN.test(p) : p.startsWith('/'));
+
+// null: sem o plugin para dizer, vale o idioma do VS Code (sem ele, português).
+let idioma = null;
+function idiomaDaTela() {
+  if (idioma !== null) return idioma;
+  const doVsCode = vscode.env?.language;
+  return typeof doVsCode !== 'string' || /^pt\b/i.test(doVsCode) ? 'pt' : 'en';
+}
+const tx = () => TEXTOS[idiomaDaTela()];
+
+// Relido a cada atualização, do mesmo idiomaAtual do plugin: a troca de idioma
+// vale sem recarregar a janela. Nunca rejeita.
+async function lerIdioma(m) {
+  try {
+    const raiz = await m.raizDoPlugin();
+    const { idiomaAtual } = await import(pathToFileURL(path.join(raiz, 'src', 'idioma-textos.js')).href);
+    idioma = idiomaAtual(dirDados()) === 'en' ? 'en' : 'pt';
+  } catch {
+    idioma = null;
+  }
+}
 
 // Pasta de dados com a regra de dirDados (base.js): HADOUKEN_HOME, quando
 // definida, só vale como caminho absoluto completo sem NUL, e definida com
@@ -328,7 +398,7 @@ function descartar(m) {
 // Só o que o item usa, com o texto limitado; o que não tiver forma de estado
 // vira "sem leitura".
 function estadoValido(e) {
-  if (e === null || typeof e !== 'object' || typeof e.texto !== 'string') return SEM_LEITURA;
+  if (e === null || typeof e !== 'object' || typeof e.texto !== 'string') return { texto: tx().semLeitura, nivel: 'sem-leitura', dica: '' };
   const p = e.pcts;
   // Sem h5 (Ultra sem a janela de 5 h): o item mostra só semana e Fable.
   const ok = p !== null && typeof p === 'object' && (p.h5 === undefined || pctValido(p.h5)) && pctValido(p.d7) && pctValido(p.fable);
@@ -377,16 +447,16 @@ const barraSaudeValida = (b) => (typeof b === 'string' && BARRA_SAUDE.test(b) ? 
 // "5h ▮▮▮▮▯▯▯▯ 55% · sem — · Fable …", com os glifos da fonte hadouken.
 function textoComSegmentos(pcts) {
   const parte = (rotulo, p) => (p === null ? `${rotulo} —` : `${rotulo} ${segmentos(p).join('')} ${Math.floor(p)}%`);
-  const partes = [parte('sem', pcts.d7), parte('Fable', pcts.fable)];
+  const partes = [parte(tx().semana, pcts.d7), parte('Fable', pcts.fable)];
   return (pcts.h5 === undefined ? partes : [parte('5h', pcts.h5), ...partes]).join(' · ');
 }
 
 function activate(ctx) {
   try {
     const item = vscode.window.createStatusBarItem('claudeHadouken.uso', vscode.StatusBarAlignment.Right, 100);
-    item.name = 'Claude Hadouken: uso';
+    item.name = tx().nomeItem;
     item.command = COMANDO;
-    item.text = TEXTO_SEM_MODULO;
+    item.text = tx().semModulo;
     item.show();
     ctx.subscriptions.push(item);
     let ativo = true;
@@ -397,15 +467,16 @@ function activate(ctx) {
     // e gira os quadros sem parar, como um gif; parada no quadro 0 com
     // movimento reduzido, painel.animarLogo false ou a janela sem foco.
     let comLogo = false;
-    let textoBase = TEXTO_SEM_MODULO;
+    let textoBase = tx().semModulo;
     let quadro = 0;
     let reduzido = movimentoReduzido();
     let animarLigado = true;
     let versaoNova = null;
     let versaoInstalada = null;
     let saudeBarra = null;
-    // Nome da conta desta janela, ou null quando só existe a Principal.
-    let contaRotulo = null;
+    // Conta desta janela: o nome, '' para a Principal, ou null quando só existe ela.
+    let contaNome = null;
+    const contaDaTela = () => (contaNome === null || contaNome === '' ? tx().principal : rotuloConta(contaNome));
     // A janela (§4): uma só; o token de desfazer fica aqui, nunca na página.
     let janela = null;
     let tokenDesfazer = null;
@@ -445,9 +516,10 @@ function activate(ctx) {
     const redesenhar = (m) => {
       if (!ativo) return;
       try {
+        item.name = tx().nomeItem;
         if (m === null) {
           comLogo = false;
-          textoBase = TEXTO_SEM_MODULO;
+          textoBase = tx().semModulo;
           pintar();
           item.command = COMANDO;
           item.backgroundColor = undefined;
@@ -468,17 +540,17 @@ function activate(ctx) {
         pintar();
         const cor = typeof e.nivel === 'string' ? COR[e.nivel] : undefined;
         item.backgroundColor = cor === undefined ? undefined : new vscode.ThemeColor(cor);
-        if (contaRotulo === null) {
+        if (contaNome === null) {
           item.tooltip = e.dica === '' ? undefined : new vscode.MarkdownString(e.dica);
         } else {
-          const md = new vscode.MarkdownString(`**Conta:** ${contaRotulo} · [trocar](command:${COMANDO_CONTA})${e.dica === '' ? '' : `\n\n${e.dica}`}`);
+          const md = new vscode.MarkdownString(`${tx().conta(contaDaTela(), COMANDO_CONTA)}${e.dica === '' ? '' : `\n\n${e.dica}`}`);
           md.isTrusted = { enabledCommands: [COMANDO_CONTA] };
           item.tooltip = md;
         }
       } catch {
         descartar(m);
         comLogo = false;
-        textoBase = TEXTO_SEM_MODULO;
+        textoBase = tx().semModulo;
         pintar();
       }
     };
@@ -495,6 +567,7 @@ function activate(ctx) {
     const enviarEstado = async (m) => {
       if (janela === null || m === null) return;
       try {
+        await lerIdioma(m);
         const [config, roteamento, saude] = await Promise.all([
           chamar(m, 'lerConfiguracao'), chamar(m, 'resumoRoteamento7d'), chamar(m, 'estadoSaude'),
         ]);
@@ -507,7 +580,8 @@ function activate(ctx) {
           versaoInstalada,
           roteamento,
           saude: saudeValida(saude),
-          conta: contaRotulo ?? 'Principal',
+          conta: contaDaTela(),
+          idioma: idiomaDaTela(),
           movimentoReduzido: movimentoReduzido(),
         });
       } catch {
@@ -525,7 +599,7 @@ function activate(ctx) {
       const ids = new Set(cfg !== null && typeof cfg === 'object' && Array.isArray(cfg.itens) ? cfg.itens.map((i) => i?.id) : []);
       const chaves = Array.isArray(argumento) ? argumento : Object.keys(argumento);
       if (!chaves.every((k) => ids.has(k))) {
-        recusar('invalido', { erros: [{ id: null, texto: 'item desconhecido' }] });
+        recusar('invalido', { erros: [{ id: null, texto: tx().itemDesconhecido }] });
         return;
       }
       const r = await Promise.resolve().then(() => m[nome](argumento, { versao })).catch(() => null);
@@ -605,8 +679,8 @@ function activate(ctx) {
       const fonte = painel.webview.cspSource;
       const csp = `default-src 'none'; img-src ${fonte} data:; style-src ${fonte}; script-src 'nonce-${nonce}'; font-src ${fonte}`;
       const modelo = fs.readFileSync(path.join(base.fsPath, 'janela', nomes.html), 'utf8');
-      const trocas = { csp, nonce, css: uri('janela', nomes.css), js: uri('janela', nomes.js), bola: uri('janela', 'bola.svg') };
-      return modelo.replace(/\{\{(csp|nonce|css|js|bola)\}\}/g, (_, k) => trocas[k]);
+      const trocas = { csp, nonce, css: uri('janela', nomes.css), js: uri('janela', nomes.js), bola: uri('janela', 'bola.svg'), lang: idiomaDaTela() === 'en' ? 'en' : 'pt-BR' };
+      return modelo.replace(/\{\{(csp|nonce|css|js|bola|lang)\}\}/g, (_, k) => trocas[k]);
     };
 
     const abrirJanela = async () => {
@@ -654,8 +728,9 @@ function activate(ctx) {
         const v = versaoNova;
         if (v === null || !ctx.globalState || ctx.globalState.get(CHAVE_AVISADA) === v) return;
         Promise.resolve(ctx.globalState.update(CHAVE_AVISADA, v)).catch(() => {});
-        Promise.resolve(vscode.window.showInformationMessage(`hadouken ${v} disponível`, 'Atualizar', 'Depois'))
-          .then((r) => (r === 'Atualizar' && ativo ? abrirTerminalAtualizar(m) : undefined))
+        const { versaoNova: aviso, atualizar, depois } = tx();
+        Promise.resolve(vscode.window.showInformationMessage(aviso(v), atualizar, depois))
+          .then((r) => (r === atualizar && ativo ? abrirTerminalAtualizar(m) : undefined))
           .catch(() => {});
       } catch {
         // sem aviso; a marca no item fica
@@ -677,6 +752,7 @@ function activate(ctx) {
       trocarSeShimMudou();
       carregar(false)
         .then(async (m) => {
+          await lerIdioma(m);
           if (m !== null) {
             talvezConsultar(m);
             await lerExtras(m);
@@ -708,6 +784,7 @@ function activate(ctx) {
     ctx.subscriptions.push(vscode.commands.registerCommand(COMANDO, async () => {
       try {
         const m = await carregar(true);
+        await lerIdioma(m);
         if (m === null) {
           redesenhar(null);
           return;
@@ -737,13 +814,13 @@ function activate(ctx) {
       const raiz = raizContas();
       const contas = raiz === null ? [] : listarContas(raiz);
       if (contas.length === 0) {
-        contaRotulo = null;
+        contaNome = null;
         return;
       }
       const c = process.env.CLAUDE_CONFIG_DIR;
       const p = completo(c) ? path.resolve(c) : null;
       const igual = (a, b) => (process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b);
-      contaRotulo = p !== null && igual(path.dirname(p), raiz) && contas.includes(path.basename(p)) ? rotuloConta(path.basename(p)) : 'Principal';
+      contaNome = p !== null && igual(path.dirname(p), raiz) && contas.includes(path.basename(p)) ? path.basename(p) : '';
     };
     const aplicarConta = (pasta) => {
       const alvo = pasta ?? envOriginal;
@@ -769,30 +846,31 @@ function activate(ctx) {
     };
     const escolherConta = async () => {
       try {
+        await lerIdioma(await carregar(false));
+        const t = tx();
         const pastas = vscode.workspace.workspaceFolders;
         const raiz = raizContas();
         if (!Array.isArray(pastas) || pastas.length === 0 || raiz === null) {
-          void vscode.window.showInformationMessage('Abra uma pasta nesta janela para escolher a conta do Claude dela.');
+          void vscode.window.showInformationMessage(t.abraPasta);
           return;
         }
         const contas = listarContas(raiz);
-        const atual = contaRotulo ?? 'Principal';
         const itens = [
-          { label: 'Principal', pasta: null },
-          ...contas.map((n) => ({ label: rotuloConta(n), pasta: path.join(raiz, n) })),
-          { label: '$(add) Nova conta…', nova: true },
-        ].map((i) => (i.label === atual ? { ...i, description: 'esta janela' } : i));
-        const e = await vscode.window.showQuickPick(itens, { placeHolder: 'Conta do Claude nesta janela' });
+          { label: t.principal, pasta: null, conta: '' },
+          ...contas.map((n) => ({ label: rotuloConta(n), pasta: path.join(raiz, n), conta: n })),
+          { label: t.novaConta, nova: true },
+        ].map((i) => (i.conta === (contaNome ?? '') ? { ...i, description: t.estaJanela } : i));
+        const e = await vscode.window.showQuickPick(itens, { placeHolder: t.qualConta });
         if (e === undefined || e === null) return;
         let pasta = e.pasta ?? null;
         let nome = null;
         if (e.nova === true) {
           const digitado = await vscode.window.showInputBox({
-            prompt: 'Nome da conta (ex.: Trabalho)',
-            validateInput: (t) => {
-              const n = nomeDeConta(t);
-              if (n === null) return 'Use letras, números e espaços, até 32 (e não "Principal").';
-              return contas.includes(n) ? 'Já existe uma conta com esse nome.' : null;
+            prompt: t.nomeDaConta,
+            validateInput: (valor) => {
+              const n = nomeDeConta(valor);
+              if (n === null) return t.nomeInvalido;
+              return contas.includes(n) ? t.nomeRepetido : null;
             },
           });
           nome = nomeDeConta(digitado);
@@ -800,22 +878,22 @@ function activate(ctx) {
           pasta = path.join(raiz, nome);
         }
         if (await versionadoNoGit(pastas[0].uri.fsPath)) {
-          const r = await vscode.window.showWarningMessage('O .vscode/settings.json deste projeto está no git, e a pasta da conta fica gravada nele. Se não quiser compartilhar, ponha-o no .gitignore.', { modal: true }, 'Continuar');
-          if (r !== 'Continuar') return;
+          const r = await vscode.window.showWarningMessage(t.noGit, { modal: true }, t.continuar);
+          if (r !== t.continuar) return;
         }
         if (nome !== null) fs.mkdirSync(pasta, { recursive: true });
         await gravarConta(pasta);
         if (nome === null) {
-          void vscode.window.showInformationMessage(`Conta desta janela: ${e.label}. Sessões novas do Claude Code usam ela; feche e reabra as que estão abertas.`);
+          void vscode.window.showInformationMessage(t.contaDaJanela(e.label));
           return;
         }
         const m = await carregar(false);
         const raizPlugin = m !== null && typeof m.raizDoPlugin === 'function' ? await Promise.resolve().then(() => m.raizDoPlugin()).catch(() => null) : null;
         const c = comandoNovaConta(raizPlugin, process.platform) ?? { shellPath: process.platform === 'win32' ? 'powershell.exe' : undefined, texto: 'claude' };
-        const t = vscode.window.createTerminal({ name: `hadouken: ${rotuloConta(nome)}`, ...(c.shellPath === undefined ? {} : { shellPath: c.shellPath }), env: { CLAUDE_CONFIG_DIR: pasta } });
-        t.sendText(c.texto);
-        t.show();
-        void vscode.window.showInformationMessage(`Conta ${rotuloConta(nome)} criada. No terminal que abriu, o hadouken se instala nela e o claude abre: digite /login e entre com a conta ${rotuloConta(nome)}. Uma vez só.`);
+        const tela = vscode.window.createTerminal({ name: `hadouken: ${rotuloConta(nome)}`, ...(c.shellPath === undefined ? {} : { shellPath: c.shellPath }), env: { CLAUDE_CONFIG_DIR: pasta } });
+        tela.sendText(c.texto);
+        tela.show();
+        void vscode.window.showInformationMessage(t.contaCriada(rotuloConta(nome)));
       } catch {
         // a troca de conta nunca derruba a extensão
       }
@@ -850,4 +928,4 @@ function deactivate() {
   }
 }
 
-module.exports = { activate, deactivate, _teste: { quadros, segmentos, dirDados, nomeDeConta, varsComConta, envComConta, pastaDaJanela, comandoNovaConta } };
+module.exports = { activate, deactivate, _teste: { TEXTOS, quadros, segmentos, dirDados, nomeDeConta, varsComConta, envComConta, pastaDaJanela, comandoNovaConta } };

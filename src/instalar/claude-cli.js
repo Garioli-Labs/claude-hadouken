@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ehObjeto } from '../base.js';
+import { textos } from '../idioma-textos.js';
 import { caminhoCmd, caminhoSeguro } from '../painel/instalar-painel.js';
 import { avaliarDependencias, dependenciasDoManifesto, TERCEIROS_KIT } from './dedup.js';
 import { item, SUGERIDAS } from './itens.js';
@@ -15,6 +16,8 @@ import { item, SUGERIDAS } from './itens.js';
 // windowsVerbatimArguments, como o painel (instalar-painel.js). O cwd é a
 // casa do usuário, nunca o projeto aberto. A verdade de cada passo é o
 // `claude plugin list --json` depois dele, nunca o texto da saída.
+
+const T = textos('consumo');
 
 export const ID_PRINCIPAL = 'hadouken@claude-hadouken';
 export const ID_KIT = 'hadouken-kit@claude-hadouken';
@@ -84,15 +87,15 @@ export async function listarPlugins(rodar) {
 // Instala (ausente) ou atualiza (presente) e confere pela lista.
 export async function passoPlugin(rodar, id, nome) {
   const antes = await listarPlugins(rodar);
-  if (antes === null) return { item: item.falhou(nome, 'claude plugin list falhou', 'rode claude plugin list'), entrada: null };
+  if (antes === null) return { item: item.falhou(nome, T('claude plugin list falhou'), T('rode claude plugin list')), entrada: null };
   const tinha = antes.get(id);
   await rodar(['plugin', tinha ? 'update' : 'install', id]);
   const lista = await listarPlugins(rodar);
   const e = lista?.get(id) ?? null;
-  if (e === null) return { item: item.falhou(nome, 'não instalou', `rode claude plugin install ${id}`), entrada: null, lista };
-  if (!tinha) return { item: item.ok(nome, `instalado (${versao(e.version)})`), entrada: e, lista };
+  if (e === null) return { item: item.falhou(nome, T('não instalou'), T`rode claude plugin install ${id}`), entrada: null, lista };
+  if (!tinha) return { item: item.ok(nome, T`instalado (${versao(e.version)})`), entrada: e, lista };
   if (tinha.version === e.version) return { item: item.igual(nome), entrada: e, lista };
-  return { item: item.ok(nome, `atualizado (${versao(tinha.version)} → ${versao(e.version)})`), entrada: e, lista };
+  return { item: item.ok(nome, T`atualizado (${versao(tinha.version)} → ${versao(e.version)})`), entrada: e, lista };
 }
 
 // O kit: instala ou atualiza. Ele só depende do hadouken (v0.5.9). Devolve
@@ -101,7 +104,7 @@ export function passoKit(rodar) {
   return passoPlugin(rodar, ID_KIT, 'hadouken-kit');
 }
 
-const NOME_DEDUP = 'hadouken-kit: cópias em dobro';
+const nomeDedup = () => T('hadouken-kit: cópias em dobro');
 const MINIMO_DEDUP = [1, 2, 0];
 // O kit 1.2.0 declara só o hadouken no manifesto: só com ele instalado
 // desligar a cópia do kit de uma dependência não derruba o kit (spec v0.6.0,
@@ -116,8 +119,8 @@ function kitSemDependencias(v) {
 // O disable do dedup é sempre no escopo do usuário (spec v0.6.0, G2): sem
 // --scope o claude detecta o escopo e pode escrever em outro arquivo.
 const comandoDesligar = (id) => `claude plugin disable ${id} --scope user`;
-const listaE = (nomes) => (nomes.length < 2 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}`);
-const dependem = (nomes) => `${listaE(nomes)} ${nomes.length === 1 ? 'depende' : 'dependem'} dela`;
+const listaE = (nomes) => (nomes.length < 2 ? nomes.join('') : T`${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}`);
+const dependem = (nomes) => (nomes.length === 1 ? T`${listaE(nomes)} depende dela` : T`${listaE(nomes)} dependem dela`);
 // Leitor que lança conta como plugin sem dependências.
 function dependenciasDe(ler, e, id) {
   try {
@@ -152,24 +155,24 @@ export async function passoDedup(rodar, { entrada = null, lista = null, repos = 
   for (const a of desligar) await rodar(['plugin', 'disable', a.id, '--scope', 'user']);
   const final = desligar.length > 0 ? await listarPlugins(rodar) : lista;
   // Sem a lista de depois do comando não há o que conferir: a velha não vale.
-  if (final === null) return { item: item.falhou(NOME_DEDUP, 'não consegui conferir a lista de plugins', 'rode claude plugin list'), lista: final, dedup };
+  if (final === null) return { item: item.falhou(nomeDedup(), T('não consegui conferir a lista de plugins'), T('rode claude plugin list')), lista: final, dedup };
   const ligadas = desligar.filter((a) => final.get(a.id)?.enabled === true);
   const partes = [];
   for (const a of dedup) {
     if (a.estado === 'duplicada' && !a.auto) {
       partes.push(a.dependentes.length > 0
-        ? `${a.nome} em dobro com ${a.equivalente}; as duas fazem o mesmo, e ${a.id} fica ligada porque ${dependem(a.dependentes)}`
-        : `${a.nome} em dobro com ${a.equivalente}; as duas fazem o mesmo. Para ficar com uma: ${comandoDesligar(a.id)}`);
-    } else if (a.estado === 'duplicada' && !podeDesligar) partes.push(`${a.nome} em dobro com ${a.equivalente}; atualize o hadouken-kit para desligar a cópia em dobro`);
-    else if (a.estado === 'duplicada' && a.dependentes.length > 0) partes.push(`${a.nome} em dobro com ${a.equivalente}; a cópia do kit fica ligada porque ${dependem(a.dependentes)}`);
-    else if (a.estado === 'duplicada' && !ligadas.includes(a)) partes.push(`${a.nome} já instalado via ${a.equivalente}; cópia do kit desligada`);
-    if (a.versao !== null) partes.push(`${a.equivalente} na ${a.versao.equivalente}, testada ${a.versao.testada}`);
+        ? T`${a.nome} em dobro com ${a.equivalente}; as duas fazem o mesmo, e ${a.id} fica ligada porque ${dependem(a.dependentes)}`
+        : T`${a.nome} em dobro com ${a.equivalente}; as duas fazem o mesmo. Para ficar com uma: ${comandoDesligar(a.id)}`);
+    } else if (a.estado === 'duplicada' && !podeDesligar) partes.push(T`${a.nome} em dobro com ${a.equivalente}; atualize o hadouken-kit para desligar a cópia em dobro`);
+    else if (a.estado === 'duplicada' && a.dependentes.length > 0) partes.push(T`${a.nome} em dobro com ${a.equivalente}; a cópia do kit fica ligada porque ${dependem(a.dependentes)}`);
+    else if (a.estado === 'duplicada' && !ligadas.includes(a)) partes.push(T`${a.nome} já instalado via ${a.equivalente}; cópia do kit desligada`);
+    if (a.versao !== null) partes.push(T`${a.equivalente} na ${a.versao.equivalente}, testada ${a.versao.testada}`);
   }
   if (ligadas.length > 0) {
-    partes.push(`não desligou a cópia do kit: ${ligadas.map((a) => a.nome).join(', ')}`);
-    return { item: item.falhou(NOME_DEDUP, partes.join('; '), ligadas.map((a) => `rode ${comandoDesligar(a.id)}`).join('; ')), lista: final, dedup };
+    partes.push(T`não desligou a cópia do kit: ${ligadas.map((a) => a.nome).join(', ')}`);
+    return { item: item.falhou(nomeDedup(), partes.join('; '), ligadas.map((a) => T`rode ${comandoDesligar(a.id)}`).join('; ')), lista: final, dedup };
   }
-  return { item: partes.length === 0 ? null : item.ok(NOME_DEDUP, partes.join('; ')), lista: final, dedup };
+  return { item: partes.length === 0 ? null : item.ok(nomeDedup(), partes.join('; ')), lista: final, dedup };
 }
 
 // Cada sugerida: instalada é o plugin com o mesmo nome em qualquer
@@ -193,13 +196,13 @@ export async function passoMatt(rodar, { sugerido, lista, perguntar = null, recu
     return (await passoPlugin(rodar, ligada[0], NOME_MATT)).item;
   }
   if (sugerido.estado !== 'sugerido') return sugerido;
-  if (recusado()) return item.pulado(NOME_MATT, 'recusado por você');
+  if (recusado()) return item.pulado(NOME_MATT, T('recusado por você'));
   if (perguntar === null) return sugerido;
-  const r = await perguntar('Recomendado: as skills do Matt Pocock (desenho de módulo, desempenho, protótipo, revisão de ramo e PR). Instalar? [S/n] ', true, null);
+  const r = await perguntar(T('Recomendado: as skills do Matt Pocock (desenho de módulo, desempenho, protótipo, revisão de ramo e PR). Instalar? [S/n] '), true, null);
   if (r === null) return sugerido;
   if (r) return (await passoPlugin(rodar, `${NOME_MATT}@claude-hadouken`, NOME_MATT)).item;
   recusar();
-  return item.pulado(NOME_MATT, 'recusado por você');
+  return item.pulado(NOME_MATT, T('recusado por você'));
 }
 
 export function conferirSugeridas({ lista, pastaSkills, existe = fs.existsSync } = {}) {
@@ -209,6 +212,6 @@ export function conferirSugeridas({ lista, pastaSkills, existe = fs.existsSync }
     if (!tem && typeof pastaSkills === 'string' && path.isAbsolute(pastaSkills)) {
       try { tem = existe(path.join(pastaSkills, nome)) === true; } catch { tem = false; }
     }
-    return tem ? { nome, estado: 'igual', detalhe: 'já instalado' } : item.sugerido(nome, comando);
+    return tem ? { nome, estado: 'igual', detalhe: T('já instalado') } : item.sugerido(nome, comando);
   });
 }

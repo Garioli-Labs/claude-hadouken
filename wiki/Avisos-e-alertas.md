@@ -169,7 +169,7 @@ O arquivo é `~/.claude/hadouken/resumo.json` (ou a pasta de `HADOUKEN_HOME`; co
 | `nivel` | `atencao` a partir de 80%; `urgente` a partir de 90% ou quando o Claude parou no limite. |
 | `em` | Quando foi gravado. Sem mudança, regrava a cada 5 min enquanto houver sessão aberta. |
 
-O hadouken só grava o arquivo: não abre porta, não usa a rede e não recebe ordens de quem o lê. O texto sai de frases fixas e números; nome de projeto, pedido e resposta nunca entram. Depois de desligar, o arquivo some na próxima atualização da barra.
+O hadouken só grava o arquivo: não abre porta, não usa a rede e não recebe ordens de quem o lê. O texto sai de frases fixas, no seu [idioma](Barra-de-status#idioma), e números; nome de projeto, pedido e resposta nunca entram. Depois de desligar, o arquivo some na próxima atualização da barra.
 
 Para quem escreve o programa que lê: abra, leia e feche logo. No Windows, um arquivo mantido aberto sem `FILE_SHARE_DELETE` impede a gravação até ser solto.
 

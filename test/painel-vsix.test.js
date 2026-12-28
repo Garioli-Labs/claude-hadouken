@@ -150,13 +150,25 @@ test('montarVsix: as quatro entradas, o manifesto com a versão e o package.json
   assert.match(manifesto, /<InstallationTarget Id="Microsoft\.VisualStudio\.Code" \/>/);
   assert.match(manifesto, /<Property Id="Microsoft\.VisualStudio\.Code\.Engine" Value="\^1\.90\.0" \/>/);
   assert.match(manifesto, /<Asset Type="Microsoft\.VisualStudio\.Code\.Manifest" Path="extension\/package\.json" Addressable="true" \/>/);
-  assert.match(manifesto, /<DisplayName>Claude Hadouken: painel de uso<\/DisplayName>/);
+  assert.match(manifesto, /<DisplayName>claude-hadouken-painel<\/DisplayName>/, 'sem o package.nls, nunca a chave crua');
   for (const ext of ['.json', '.cjs', '.vsixmanifest', '.xml']) assert.ok(tipos.includes(`<Default Extension="${ext}" `), ext);
   const esperado = { ...JSON.parse(PACOTE), version: '0.3.0' };
   assert.deepEqual(JSON.parse(pacote), esperado);
   assert.deepEqual(Object.keys(JSON.parse(pacote)), Object.keys(JSON.parse(PACOTE)), 'mesma ordem de chaves');
   assert.equal(extensao, EXTENSAO);
   assert.ok(montarVsix({ versao: '0.3.0', packageJson: PACOTE, extensionCjs: EXTENSAO }).equals(vsix), 'determinístico');
+});
+
+test('montarVsix: nome e descrição do manifesto vêm do package.nls.json; sem ele ou estragado, a reserva', () => {
+  const manifestoCom = (dados) => lerZip(montarVsix({ versao: '1.2.3', packageJson: PACOTE, extensionCjs: EXTENSAO, extras: [{ nome: 'extension/package.nls.json', dados }] }))[0].dados.toString('utf8');
+  const m = manifestoCom(fs.readFileSync(path.join(repo, 'vscode', 'package.nls.json')));
+  assert.match(m, /<DisplayName>Claude Hadouken: usage panel<\/DisplayName>/);
+  assert.match(m, /<Description xml:space="preserve">Claude plan 5h, week and Fable usage/);
+  for (const ruim of ['{', '{}', 'null', '{"extensao.nome":1}']) {
+    const r = manifestoCom(Buffer.from(ruim));
+    assert.match(r, /<DisplayName>claude-hadouken-painel<\/DisplayName>/, ruim);
+    assert.ok(!r.includes('%'), ruim);
+  }
 });
 
 test('montarVsix: versão fora de N.N.N, package.json inválido ou de outra extensão e fonte que não é texto dão null', () => {
@@ -204,8 +216,8 @@ test('vscode/package.json: o manifesto do plano, sem dependências', () => {
   const p = JSON.parse(PACOTE);
   assert.deepEqual(p, {
     name: 'claude-hadouken-painel',
-    displayName: 'Claude Hadouken: painel de uso',
-    description: '5h, semana e Fable do plano Claude na barra de status, sem gastar tokens.',
+    displayName: '%extensao.nome%',
+    description: '%extensao.descricao%',
     publisher: 'gariolilabs',
     version: '0.0.0',
     license: 'MIT',
@@ -215,15 +227,24 @@ test('vscode/package.json: o manifesto do plano, sem dependências', () => {
     // Os ícones (v0.5.4) são conferidos no teste da fonte, mais abaixo.
     contributes: {
       commands: [
-        { command: 'claudeHadouken.atualizarUso', title: 'Claude Hadouken: atualizar uso agora' },
-        { command: 'claudeHadouken.abrirJanela', title: 'Claude Hadouken: abrir a janela' },
-        { command: 'claudeHadouken.abrirEnsina', title: 'Hadouken Ensina' },
-        { command: 'claudeHadouken.conta', title: 'Claude Hadouken: conta desta janela' },
+        { command: 'claudeHadouken.atualizarUso', title: '%comando.atualizarUso%' },
+        { command: 'claudeHadouken.abrirJanela', title: '%comando.abrirJanela%' },
+        { command: 'claudeHadouken.abrirEnsina', title: '%comando.abrirEnsina%' },
+        { command: 'claudeHadouken.conta', title: '%comando.conta%' },
       ],
       icons: p.contributes.icons,
     },
   });
   assert.doesNotMatch(PACOTE, /\r/);
+  // Em português, os títulos de sempre (v1.0.1: os dois idiomas em package.nls).
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(repo, 'vscode', 'package.nls.pt-br.json'), 'utf8')), {
+    'extensao.nome': 'Claude Hadouken: painel de uso',
+    'extensao.descricao': '5h, semana e Fable do plano Claude na barra de status, sem gastar tokens.',
+    'comando.atualizarUso': 'Claude Hadouken: atualizar uso agora',
+    'comando.abrirJanela': 'Claude Hadouken: abrir a janela',
+    'comando.abrirEnsina': 'Hadouken Ensina',
+    'comando.conta': 'Claude Hadouken: conta desta janela',
+  });
 });
 
 test('vscode/extension.cjs: sintaxe válida e só require de vscode, de módulos node: e do painel de ensino', () => {

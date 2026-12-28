@@ -1,3 +1,4 @@
+import './em-portugues.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -459,7 +460,7 @@ const mudanca = (c, file_path, { source = 'project_settings', id = 's1' } = {}) 
   transcript_path: path.join(c.casa, '.claude', 'projects', 'x', `${id}.jsonl`),
 });
 const config = (c, entrada, argsNode) => rodar(c, 'guarda-config.js', entrada, argsNode);
-const BLOQUEIO = () => ({ decision: 'block', reason: msg.CONFIG_BLOQUEADA_TEXTO });
+const BLOQUEIO = () => ({ decision: 'block', reason: msg.CONFIG_BLOQUEADA_TEXTO() });
 
 function bloqueado(r) {
   assert.equal(r.status, 0, r.stderr);

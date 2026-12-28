@@ -48,7 +48,7 @@ Learned bands only change the colour of the VS Code panel; the usage notices kee
 | `… desfazer`, `… desfazer aN` | Reverts the last adjustment (or `aN`) and locks the item for 7 days. |
 | `… aprovar sN`, `… recusar sN` | Applies or discards a suggestion; discarding locks the same suggestion for 7 days. |
 
-At the start of a session, at most once a day and only when there is something new, a line like this shows up for you only, outside Claude's context (the plugin's messages are in Portuguese):
+At the start of a session, at most once a day and only when there is something new, a line like this shows up for you only, outside Claude's context (here in Portuguese; it follows your [language](Status-bar#language)):
 
 ```
 Aprendizado: 1 ajuste novo (painel 30→60 s fora do horário), 1 sugestão (use /hadouken:aprender status).

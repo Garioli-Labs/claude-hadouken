@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="{{lang}}">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="{{csp}}">
@@ -10,12 +10,12 @@
 <body>
 <header class="cabecalho"><img class="bola" src="{{bola}}" alt="" aria-hidden="true"><h1>hadouken <span id="versao"></span></h1></header>
 <section aria-labelledby="t-uso"><h2 id="t-uso">Uso</h2><div id="feixes"></div><button id="atualizar-uso" type="button">Atualizar uso agora</button></section>
-<section aria-labelledby="t-ensina"><h2 id="t-ensina">Hadouken Ensina</h2><p>Explica, ao lado do código, o porquê das práticas que o Claude usou e de que livro elas vêm.</p><button id="abrir-ensina" type="button">Abrir o Hadouken Ensina</button></section>
+<section aria-labelledby="t-ensina"><h2 id="t-ensina">Hadouken Ensina</h2><p id="ensina-texto">Explica, ao lado do código, o porquê das práticas que o Claude usou e de que livro elas vêm.</p><button id="abrir-ensina" type="button">Abrir o Hadouken Ensina</button></section>
 <section aria-labelledby="t-conta"><h2 id="t-conta">Conta desta janela</h2><p id="conta-nome"></p><button id="trocar-conta" type="button">Trocar ou criar conta</button></section>
 <section id="secao-pc" aria-labelledby="t-pc" hidden><h2 id="t-pc">PC agora <span id="pc-idade" class="pill"></span><span id="pc-leve" class="pill" hidden>LEVE</span></h2>
   <div id="pc-feixes"></div>
   <p id="pc-vazio" class="dica" hidden></p>
-  <div id="pc-sugestao" class="sugestao" hidden><p><strong>Fechar libera memória</strong> (só sugestão; quem fecha é você):</p><ul id="pc-apps"></ul></div>
+  <div id="pc-sugestao" class="sugestao" hidden><p><strong id="pc-sug-titulo">Fechar libera memória</strong><span id="pc-sug-nota"> (só sugestão; quem fecha é você):</span></p><ul id="pc-apps"></ul></div>
   <button id="pc-botao-leve" type="button" aria-describedby="pc-dica-leve" hidden></button>
   <p id="pc-dica-leve" class="dica" hidden>No modo leve, o Claude trabalha em série, um subagente por vez, e o modo acaba sozinho em 4 h.</p>
   <p id="pc-modo" role="status" aria-live="polite"></p>
@@ -26,7 +26,7 @@
   <div role="tablist" aria-label="Grupos de configuração" id="abas"></div>
   <div id="paineis"></div>
   <div class="acoes"><button id="padrao" type="button">Voltar ao padrão</button><button id="salvar" type="button" aria-describedby="motivo-salvar">Salvar</button><span id="motivo-salvar"></span></div>
-  <div id="desfazer-barra" role="status" aria-live="polite" hidden><span>Salvo.</span> <button id="desfazer" type="button">Desfazer</button></div>
+  <div id="desfazer-barra" role="status" aria-live="polite" hidden><span id="salvo-texto">Salvo.</span> <button id="desfazer" type="button">Desfazer</button></div>
 </section>
 <script nonce="{{nonce}}" src="{{js}}"></script>
 </body>

@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { dirDados } from './base.js';
 import { aplicarStatusline, arquivoSettings } from './configuracao.js';
 import { lerJson } from './estado.js';
+import { textos } from './idioma-textos.js';
+import { descobrirIdioma } from './idioma.js';
 import { instalarPainel, versaoDoPlugin } from './painel/instalar-painel.js';
 import { sincronizarShims } from './shim.js';
 import { ligarAtualizacao, marketplaceConhecido } from './instalar/atualizacao-auto.js';
@@ -25,19 +27,21 @@ import { codigoDeSaida, formatarResumo, item } from './instalar/itens.js';
 // do aprendizado; sem tty, a resposta é "não". Rodar de novo atualiza e pula
 // o que já está certo.
 
+const T = textos('consumo');
+
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DE_NOVO = 'rode o comando de instalação de novo';
-const CONSERTO_PAINEL = 'rode node ~/.claude/hadouken/bin/cli.mjs painel instalar';
-const CONSERTO_BARRA = 'rode /hadouken:instalar numa sessão';
-const CONSERTO_APRENDER = 'rode /hadouken:aprender ligar numa sessão';
-const SEM_VSCODE = "VS Code não encontrado; no VS Code, rode Shell Command: Install 'code' command in PATH e instale de novo";
+const deNovo = () => T('rode o comando de instalação de novo');
+const consertoPainel = () => T('rode node ~/.claude/hadouken/bin/cli.mjs painel instalar');
+const consertoBarra = () => T('rode /hadouken:instalar numa sessão');
+const consertoAprender = () => T('rode /hadouken:aprender ligar numa sessão');
+const semVscode = () => T("VS Code não encontrado; no VS Code, rode Shell Command: Install 'code' command in PATH e instale de novo");
 // --com-aprendizado segue aceita (comandos antigos salvos) e não muda nada:
 // o aprendizado liga por padrão desde a v0.5.4 (spec v0.5.3 VS Code §7).
 const OPCOES = Object.freeze({ '--sim': 'sim', '--substituir-barra': 'substituirBarra', '--sem-extras': 'semExtras', '--com-aprendizado': 'comAprendizado', '--sem-aprender': 'semAprender' });
 // O mesmo nome de ARQ_DESLIGADO_USUARIO (aprendizado/ligar.js), sem carregar
 // o aprendizado só para isto; test/instalar-tudo.test.js confere os dois.
 export const ARQ_DESLIGADO = 'aprendizado-desligado-pelo-usuario';
-const PARA_LIGAR = 'para ligar, na janela ou /hadouken:aprender ligar';
+
 
 export function lerOpcoes(argv) {
   const o = { sim: false, substituirBarra: false, semExtras: false, comAprendizado: false, semAprender: false, desconhecidas: [] };
@@ -104,54 +108,54 @@ async function passo(itens, nome, f) {
   try {
     itens.push(await f());
   } catch {
-    itens.push(item.falhou(nome, 'erro-interno', DE_NOVO));
+    itens.push(item.falhou(nome, 'erro-interno', deNovo()));
   }
 }
 
 function passoAtualizacao({ settings, configDir, agoraMs, ligar }) {
-  const nome = 'atualização automática';
-  const outra = item.pulado(nome, 'marketplace claude-hadouken de outra fonte');
-  if (!settings.ok) return item.falhou(nome, settings.motivo, DE_NOVO);
+  const nome = T('atualização automática');
+  const outra = item.pulado(nome, T('marketplace claude-hadouken de outra fonte'));
+  if (!settings.ok) return item.falhou(nome, settings.motivo, deNovo());
   if (configDir !== null && marketplaceConhecido(path.join(configDir, 'plugins', 'known_marketplaces.json')) === 'outra') return outra;
   const r = ligar({ arquivo: settings.arquivo, agoraMs });
-  if (r.ok) return r.acao === 'ja-estava' ? item.igual(nome) : item.ok(nome, 'ligada');
-  return r.motivo === 'outra-fonte' ? outra : item.falhou(nome, r.motivo, DE_NOVO);
+  if (r.ok) return r.acao === 'ja-estava' ? item.igual(nome) : item.ok(nome, T('ligada'));
+  return r.motivo === 'outra-fonte' ? outra : item.falhou(nome, r.motivo, deNovo());
 }
 
 function passoShims({ raizPlugin, sincronizar }) {
-  const nome = 'arquivos da barra';
+  const nome = T('arquivos da barra');
   const r = sincronizar(raizPlugin);
-  if (!r.ok) return item.falhou(nome, r.motivo, DE_NOVO);
-  return r.alterados.length === 0 ? item.igual(nome) : item.ok(nome, 'em dia');
+  if (!r.ok) return item.falhou(nome, r.motivo, deNovo());
+  return r.alterados.length === 0 ? item.igual(nome) : item.ok(nome, T('em dia'));
 }
 
 async function passoBarra({ settings, opcoes, perguntar, agoraMs, aplicar }) {
-  const nome = 'barra';
-  if (!settings.ok) return item.falhou(nome, settings.motivo, CONSERTO_BARRA);
+  const nome = T('barra');
+  if (!settings.ok) return item.falhou(nome, settings.motivo, consertoBarra());
   const feito = (r) => {
     if (r.acao === 'ja-instalado') return item.igual(nome);
-    return item.ok(nome, r.acao === 'substituir' ? 'instalada no lugar da outra (com backup)' : 'instalada');
+    return item.ok(nome, r.acao === 'substituir' ? T('instalada no lugar da outra (com backup)') : T('instalada'));
   };
   const r = aplicar({ arquivo: settings.arquivo, agoraMs, substituir: opcoes.substituirBarra });
   if (r.ok) return feito(r);
-  if (r.motivo !== 'conflito') return item.falhou(nome, r.motivo, CONSERTO_BARRA);
-  const trocar = !opcoes.sim && (await perguntar('Já existe outra barra (statusLine). Trocar pela barra do hadouken? [s/N] ', false));
-  if (!trocar) return item.pulado(nome, 'outra barra; rode de novo com --substituir-barra');
+  if (r.motivo !== 'conflito') return item.falhou(nome, r.motivo, consertoBarra());
+  const trocar = !opcoes.sim && (await perguntar(T('Já existe outra barra (statusLine). Trocar pela barra do hadouken? [s/N] '), false));
+  if (!trocar) return item.pulado(nome, T('outra barra; rode de novo com --substituir-barra'));
   const r2 = aplicar({ arquivo: settings.arquivo, agoraMs, substituir: true });
-  return r2.ok ? feito(r2) : item.falhou(nome, r2.motivo, CONSERTO_BARRA);
+  return r2.ok ? feito(r2) : item.falhou(nome, r2.motivo, consertoBarra());
 }
 
 async function passoPainel({ dir, raizPlugin, agoraMs, ambiente, instalar }) {
-  const nome = 'item do VS Code';
+  const nome = T('item do VS Code');
   if (ambiente.HADOUKEN_SEM_PAINEL === '1') return item.pulado(nome, 'HADOUKEN_SEM_PAINEL=1');
-  if (dir === null) return item.falhou(nome, 'sem-pasta', DE_NOVO);
+  if (dir === null) return item.falhou(nome, 'sem-pasta', deNovo());
   const versao = versaoDoPlugin(raizPlugin);
   const instalado = lerJson(path.join(dir, 'painel', 'instalado.json'), 4096);
   if (versao !== null && instalado.ok && instalado.valor?.versao === versao) return item.igual(nome);
   const r = await instalar({ dir, raizPlugin, agoraMs });
-  if (r.ok) return item.ok(nome, 'instalado; recarregue a janela do VS Code');
-  if (r.motivo === 'sem-vscode') return item.pulado(nome, SEM_VSCODE);
-  return item.falhou(nome, r.motivo, CONSERTO_PAINEL);
+  if (r.ok) return item.ok(nome, T('instalado; recarregue a janela do VS Code'));
+  if (r.motivo === 'sem-vscode') return item.pulado(nome, semVscode());
+  return item.falhou(nome, r.motivo, consertoPainel());
 }
 
 // Ligado por padrão, sem perguntar (spec v0.5.3 VS Code §7). Não liga com
@@ -183,17 +187,17 @@ function recusaDoMatt(dir) {
 }
 
 async function passoAprendizado({ dir, settings, opcoes, agoraMs, ambiente, aprendizado }) {
-  const nome = 'aprendizado';
-  if (opcoes.semAprender) return item.pulado(nome, `desligado (--sem-aprender); ${PARA_LIGAR}`);
-  if (dir !== null && desligadoPeloUsuario(dir)) return item.pulado(nome, `desligado por você; ${PARA_LIGAR}`);
+  const nome = T('aprendizado');
+  if (opcoes.semAprender) return item.pulado(nome, T('desligado (--sem-aprender); para ligar, na janela ou /hadouken:aprender ligar'));
+  if (dir !== null && desligadoPeloUsuario(dir)) return item.pulado(nome, T('desligado por você; para ligar, na janela ou /hadouken:aprender ligar'));
   const apr = aprendizado ?? { ...(await import('./aprendizado/arquivos.js')), ...(await import('./aprendizado/ligar.js')) };
   if (dir !== null && apr.ligadoExiste(dir)) return item.igual(nome);
-  if (dir === null || !settings.ok) return item.falhou(nome, dir === null ? 'sem-pasta' : settings.motivo, CONSERTO_APRENDER);
+  if (dir === null || !settings.ok) return item.falhou(nome, dir === null ? 'sem-pasta' : settings.motivo, consertoAprender());
   const base = { dir, arquivo: settings.arquivo, ambiente };
   const p = apr.previa(base);
-  if (!p.ok) return item.falhou(nome, p.motivo, CONSERTO_APRENDER);
+  if (!p.ok) return item.falhou(nome, p.motivo, consertoAprender());
   const r = await apr.ligar({ ...base, codigo: p.codigo, agoraMs });
-  return r.ok ? item.ok(nome, 'ligado (desligue na janela ou com --sem-aprender)') : item.falhou(nome, r.motivo, CONSERTO_APRENDER);
+  return r.ok ? item.ok(nome, T('ligado (desligue na janela ou com --sem-aprender)')) : item.falhou(nome, r.motivo, consertoAprender());
 }
 
 // O python e o bash dos extras rodam com o cwd na casa do usuário, nunca na
@@ -238,15 +242,15 @@ function acharBash({ ambiente, plataforma, existe }) {
 }
 
 async function passoYuUx({ bash, kitPath, spawnar, plataforma, cwd }) {
-  const nome = 'ferramentas da yu-ux';
-  if (bash === null) return item.pulado(nome, plataforma === 'win32' ? 'sem o bash do Git' : 'sem bash');
-  if (typeof kitPath !== 'string') return item.pulado(nome, 'hadouken-kit não instalado');
+  const nome = T('ferramentas da yu-ux');
+  if (bash === null) return item.pulado(nome, plataforma === 'win32' ? T('sem o bash do Git') : T('sem bash'));
+  if (typeof kitPath !== 'string') return item.pulado(nome, T('hadouken-kit não instalado'));
   const setup = path.join(kitPath, 'skills', 'yu-ux-web-expert', 'scripts', 'setup.sh');
-  if (!fs.existsSync(setup)) return item.falhou(nome, 'sem setup.sh', DE_NOVO);
+  if (!fs.existsSync(setup)) return item.falhou(nome, T('sem setup.sh'), deNovo());
   // O setup.sh usa dirname no próprio caminho: no Git Bash, só com barras normais.
   const alvo = plataforma === 'win32' ? setup.replaceAll('\\', '/') : setup;
   const r = await rodarVisivel(spawnar, bash, [alvo], 1_800_000, cwd);
-  return r === 'ok' ? item.ok(nome, 'conferidas') : item.falhou(nome, r, `rode bash "${alvo}"`);
+  return r === 'ok' ? item.ok(nome, T('conferidas')) : item.falhou(nome, r, T`rode bash "${alvo}"`);
 }
 
 export async function instalarTudo(o) {
@@ -282,34 +286,36 @@ export async function instalarTudo(o) {
     lista = d.lista ?? lista; // relistagem falha: mantém a anterior; o ✗ de cópias em dobro já avisa
     if (d.item !== null) itens.push(d.item);
   } catch {
-    itens.push(item.falhou('hadouken-kit: cópias em dobro', 'erro-interno', DE_NOVO));
+    itens.push(item.falhou(T('hadouken-kit: cópias em dobro'), 'erro-interno', deNovo()));
   }
   const sugeridas = conferirSugeridas({ lista, pastaSkills: config === null ? null : path.join(config, 'skills'), existe });
   for (const s of sugeridas) {
     if (s.nome !== 'mattpocock-skills') itens.push(s);
     else await passo(itens, s.nome, () => passoMatt(rodar, { sugerido: s, lista, perguntar: opcoes.sim ? null : perguntar, ...recusaDoMatt(dir) }));
   }
-  await passo(itens, 'atualização automática', () => passoAtualizacao({ settings, configDir: pastaConfig(ambiente), agoraMs, ligar: ligarAuto }));
-  await passo(itens, 'arquivos da barra', () => passoShims({ raizPlugin, sincronizar }));
-  await passo(itens, 'barra', () => passoBarra({ settings, opcoes, perguntar, agoraMs: agoraMs + 1, aplicar }));
-  await passo(itens, 'item do VS Code', () => passoPainel({ dir, raizPlugin, agoraMs, ambiente, instalar }));
-  await passo(itens, 'aprendizado', () => passoAprendizado({ dir, settings, opcoes, agoraMs: agoraMs + 2, ambiente, aprendizado }));
+  await passo(itens, T('atualização automática'), () => passoAtualizacao({ settings, configDir: pastaConfig(ambiente), agoraMs, ligar: ligarAuto }));
+  await passo(itens, T('arquivos da barra'), () => passoShims({ raizPlugin, sincronizar }));
+  await passo(itens, T('barra'), () => passoBarra({ settings, opcoes, perguntar, agoraMs: agoraMs + 1, aplicar }));
+  await passo(itens, T('item do VS Code'), () => passoPainel({ dir, raizPlugin, agoraMs, ambiente, instalar }));
+  await passo(itens, T('aprendizado'), () => passoAprendizado({ dir, settings, opcoes, agoraMs: agoraMs + 2, ambiente, aprendizado }));
   if (!opcoes.semExtras) {
     const bash = deps.bash !== undefined ? deps.bash : acharBash({ ambiente, plataforma, existe });
-    await passo(itens, 'ferramentas da yu-ux', () => passoYuUx({ bash, kitPath, spawnar, plataforma, cwd: casa }));
+    await passo(itens, T('ferramentas da yu-ux'), () => passoYuUx({ bash, kitPath, spawnar, plataforma, cwd: casa }));
   }
   return itens;
 }
 
 export async function main(argv = process.argv.slice(2), ambiente = process.env) {
+  // Antes do primeiro texto: numa máquina nova nada guardou o idioma ainda.
+  descobrirIdioma(dirDados());
   const opcoes = lerOpcoes(argv);
   if (opcoes.desconhecidas.length > 0) {
-    process.stderr.write(`instalar-tudo: opção desconhecida; as opções são ${Object.keys(OPCOES).join(', ')}\n`);
+    process.stderr.write(`${T`instalar-tudo: opção desconhecida; as opções são ${Object.keys(OPCOES).join(', ')}`}\n`);
     return 2;
   }
   const exe = ambiente.HADOUKEN_CLAUDE;
   if (typeof exe !== 'string' || !path.isAbsolute(exe)) {
-    process.stderr.write('instalar-tudo: rode pelo install.sh ou pelo install.ps1 (falta HADOUKEN_CLAUDE com o caminho do claude)\n');
+    process.stderr.write(`${T('instalar-tudo: rode pelo install.sh ou pelo install.ps1 (falta HADOUKEN_CLAUDE com o caminho do claude)')}\n`);
     return 2;
   }
   const itens = await instalarTudo({ opcoes, rodar: criarClaude({ exe }), ambiente });

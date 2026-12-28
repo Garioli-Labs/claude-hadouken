@@ -1,5 +1,6 @@
 import { ehObjeto } from '../base.js';
-import { LINHA_SEM_LEITURA_NUNCA, linhaSemLeitura } from '../alerta.js';
+import { linhaSemLeitura } from '../alerta.js';
+import { textos } from '../idioma-textos.js';
 import { horaLocal, quandoLocal, janelaValida, numeroFinito, milhar } from '../util.js';
 import { fraseEsgota } from '../uso/frase.js';
 
@@ -9,10 +10,7 @@ import { fraseEsgota } from '../uso/frase.js';
 // arquivo, stdin ou ambiente entra aqui; da frase de previsão (fraseEsgota,
 // emenda E5) só passa o "quando" que casa com a lista fechada de QUANDO.
 
-// A linha fixa de quem nunca leu mora em alerta.js (a mesma do alerta) e
-// continua exportada daqui.
-export { LINHA_SEM_LEITURA_NUNCA };
-
+const T = textos('saude');
 const JANELA_7D_MS = 7 * 24 * 3_600_000;
 // As formas de momentoFalado (frase.js): "por volta das HH:MM", "<dia>
 // <período>" e "em dd/mm". Qualquer outra coisa não entra na linha.
@@ -20,6 +18,32 @@ const QUANDO = String.raw`por volta das \d\d:\d\d|(?:hoje|amanhã|domingo|segund
 const ESGOTA = new RegExp(String.raw`^Nesse ritmo, esgota (${QUANDO}), antes do reinício `, 'u');
 const NAO_ESGOTA = /^Nesse ritmo, não esgota antes do reinício /u;
 const LIMITE = /^Limite atingido; /u;
+
+// O "quando" reconhecido, dito no idioma da pessoa.
+// Hoje e amanhã são frases inteiras; só o dia da semana entra num molde.
+const PERTO_FALADO = {
+  'hoje de madrugada': () => T('hoje de madrugada'), 'hoje de manhã': () => T('hoje de manhã'),
+  'hoje à tarde': () => T('hoje à tarde'), 'hoje à noite': () => T('hoje à noite'),
+  'amanhã de madrugada': () => T('amanhã de madrugada'), 'amanhã de manhã': () => T('amanhã de manhã'),
+  'amanhã à tarde': () => T('amanhã à tarde'), 'amanhã à noite': () => T('amanhã à noite'),
+};
+const DIA_FALADO = {
+  domingo: () => T('domingo'), segunda: () => T('segunda'), 'terça': () => T('terça'), quarta: () => T('quarta'),
+  quinta: () => T('quinta'), sexta: () => T('sexta'), 'sábado': () => T('sábado'),
+};
+const PERIODO_FALADO = {
+  'de madrugada': (dia) => T`${dia} de madrugada`, 'de manhã': (dia) => T`${dia} de manhã`,
+  'à tarde': (dia) => T`${dia} à tarde`, 'à noite': (dia) => T`${dia} à noite`,
+};
+function quandoFalado(quando) {
+  const hora = /^por volta das (.+)$/u.exec(quando);
+  if (hora !== null) return T`por volta das ${hora[1]}`;
+  const data = /^em (\d\d)\/(\d\d)$/u.exec(quando);
+  if (data !== null) return T`em ${data[1]}/${data[2]}`;
+  if (Object.hasOwn(PERTO_FALADO, quando)) return PERTO_FALADO[quando]();
+  const [, dia, periodo] = /^(\S+) (.+)$/u.exec(quando);
+  return PERIODO_FALADO[periodo](DIA_FALADO[dia]());
+}
 
 // Cauda curta da linha (E5), da frase da janela de 7 d: "; nesse ritmo,
 // esgota amanhã à noite", "; nesse ritmo, não esgota antes do reinício" ou
@@ -30,10 +54,10 @@ const LIMITE = /^Limite atingido; /u;
 function cauda7d(f7, agoraMs, trabalho) {
   const frase = fraseEsgota({ usado: f7.used_percentage, resetsAtMs: f7.resets_at * 1000, janelaMs: JANELA_7D_MS, agoraMs, trabalho });
   if (typeof frase !== 'string') return '';
-  if (LIMITE.test(frase)) return '; limite semanal atingido';
-  if (NAO_ESGOTA.test(frase)) return '; nesse ritmo, não esgota antes do reinício';
+  if (LIMITE.test(frase)) return T('; limite semanal atingido');
+  if (NAO_ESGOTA.test(frase)) return T('; nesse ritmo, não esgota antes do reinício');
   const m = ESGOTA.exec(frase);
-  return m === null ? '' : `; nesse ritmo, esgota ${m[1]}`;
+  return m === null ? '' : T`; nesse ritmo, esgota ${quandoFalado(m[1])}`;
 }
 
 // Motivos que sincronizarShims (shim.js) devolve: os próprios e os códigos de
@@ -58,8 +82,8 @@ const HORA_MS = 3_600_000;
 function parte(nome, l, reset) {
   const piso = l.fresca === false && numeroFinito(l.idadeMs);
   const valor = piso ? `≥ ${pct(l.used_percentage)}` : pct(l.used_percentage);
-  const idade = piso ? `leitura de ${Math.max(1, Math.floor(l.idadeMs / HORA_MS))} h; ` : '';
-  return `${nome} ${valor} (${idade}reset ${reset})`;
+  if (!piso) return T`${nome} ${valor} (reset ${reset})`;
+  return T`${nome} ${valor} (leitura de ${Math.max(1, Math.floor(l.idadeMs / HORA_MS))} h; reset ${reset})`;
 }
 
 // "Consumo: 5h 25% (reset 17:20) · 7d 41% (reset qui 02/10 22:00); nesse
@@ -88,36 +112,37 @@ export function linhaEstado(leituras, agoraMs, ultima = null, plano = null, trab
     const f5 = j5 === null ? null : { ...l.five_hour, ...j5 };
     const f7 = j7 === null ? null : { ...l.seven_day, ...j7 };
     const partes = [
-      f5 ? parte('5h', f5, horaLocal(f5.resets_at)) : '5h sem leitura',
-      f7 ? parte('7d', f7, quandoLocal(f7.resets_at, agoraMs)) : '7d sem leitura',
+      f5 ? parte('5h', f5, horaLocal(f5.resets_at)) : T('5h sem leitura'),
+      f7 ? parte('7d', f7, quandoLocal(f7.resets_at, agoraMs)) : T('7d sem leitura'),
     ].slice(sem5h ? 1 : 0);
     const cauda = f7 && f7.fresca !== false ? cauda7d(f7, agoraMs, trabalhoProjecao) : '';
-    return `Consumo: ${partes.join(' · ')}${cauda}.`;
+    return T`Consumo: ${partes.join(' · ')}${cauda}.`;
   } catch {
-    return LINHA_SEM_LEITURA_NUNCA;
+    return linhaSemLeitura(null, agoraMs);
   }
 }
 
 // Linha fixa quando sincronizarShims falha (adendo B da Task 7).
 export function linhaShimIndisponivel(motivo) {
-  return `hadouken: barra indisponível (${motivoFixo(motivo, MOTIVOS_SHIM)})`;
+  return T`hadouken: barra indisponível (${motivoFixo(motivo, MOTIVOS_SHIM)})`;
 }
 
 // Linha fixa quando registrarSessao falha com id válido: a sessão fica sem
 // barra e sem alertas (spec 8.2), e isso aparece em vez de ficar calado.
 export function linhaSemRegistro(motivo) {
-  return `hadouken: sessão não registrada (${motivoFixo(motivo, MOTIVOS_REGISTRO)}); barra e alertas desligados nesta sessão.`;
+  return T`hadouken: sessão não registrada (${motivoFixo(motivo, MOTIVOS_REGISTRO)}); barra e alertas desligados nesta sessão.`;
 }
 
 // v0.5.2: a instalação do item do VS Code falhou e a versão atual não está
 // instalada (painel/falha.js). Motivos da lista de instalarPainel depois da
 // tentativa marcada; o conserto é fixo por motivo.
 export const MOTIVOS_PAINEL = new Set(['plugin-invalido', 'extensao-invalida', 'escrita', 'sem-vscode', 'caminho-inseguro', 'tempo', 'erro']);
-const CONSERTO_SEM_VSCODE = "no VS Code, rode Shell Command: Install 'code' command in PATH";
-const CONSERTO_PAINEL = 'rode node ~/.claude/hadouken/bin/cli.mjs painel instalar';
+const consertoSemVscode = () => T("no VS Code, rode Shell Command: Install 'code' command in PATH");
+const consertoPainel = () => T('rode node ~/.claude/hadouken/bin/cli.mjs painel instalar');
 export function linhaPainel(motivo) {
   const m = motivoFixo(motivo, MOTIVOS_PAINEL);
-  return `hadouken: item do VS Code não instalado (${m}); ${m === 'sem-vscode' ? CONSERTO_SEM_VSCODE : CONSERTO_PAINEL}. Sem VS Code, defina HADOUKEN_SEM_PAINEL=1.`;
+  const conserto = m === 'sem-vscode' ? consertoSemVscode() : consertoPainel();
+  return T`hadouken: item do VS Code não instalado (${m}); ${conserto}. Sem VS Code, defina HADOUKEN_SEM_PAINEL=1.`;
 }
 
 // Custo de retomar uma sessão parada (spec v0.4.0 §10, item 11; C24; decisão
@@ -133,7 +158,7 @@ export function linhaRetomada(entrada) {
     if (!ehObjeto(entrada) || entrada.source !== 'resume' || entrada.prompt_cache_likely_expired !== true) return null;
     const t = entrada.context_tokens;
     if (!Number.isInteger(t) || t < RETOMADA_MIN || t > RETOMADA_MAX) return null;
-    return `hadouken: retomar reescreve ~${milhar(Math.round(t / 1000))} k tokens de cache.`;
+    return T`hadouken: retomar reescreve ~${milhar(Math.round(t / 1000))} k tokens de cache.`;
   } catch {
     return null;
   }

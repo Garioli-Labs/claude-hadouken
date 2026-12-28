@@ -80,7 +80,7 @@ Ligada, a barra ganha o `session_id` inteiro, sem rótulo e sem cor, no fim da l
 
 ### Idioma
 
-A barra e o [Hadouken Ensina](Hadouken-Ensina) saem em português ou em inglês. Por padrão vale o idioma do sistema: português se ele estiver em português, inglês em qualquer outro. Para escolher, use a aba Geral do painel ou da janela do VS Code, ou digite:
+Desde a v1.0.1, tudo o que o hadouken mostra na tela sai em português ou em inglês: barra, [Hadouken Ensina](Hadouken-Ensina), configuração, avisos, relatórios e respostas dos comandos. Por padrão vale o idioma do sistema: português se ele estiver em português, inglês em qualquer outro. Para escolher, use a aba Geral do painel ou da janela do VS Code, ou digite:
 
 | Para | Digite |
 |---|---|

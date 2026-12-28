@@ -109,7 +109,7 @@ Clique no logo do hadouken na barra de status do VS Code, ou rode o comando `Cla
 
 | Aba | O que muda |
 |---|---|
-| Geral | O idioma da [barra](Barra-de-status#idioma) e do [Hadouken Ensina](Hadouken-Ensina). |
+| Geral | O [idioma](Barra-de-status#idioma) de tudo o que o hadouken mostra. |
 | Guarda | Liga e desliga a guarda, escolhe entre perguntar e bloquear e muda os tetos (veja [Guarda de consumo](Guarda-de-consumo)). |
 | Barra | As faixas de cor do contexto e do cache na barra de status. |
 | Alertas | Com quanta antecedência os avisos de projeção chegam. |

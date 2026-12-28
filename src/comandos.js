@@ -2,6 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { caminhoDoAmbiente, dirDados } from './base.js';
 import { codigoErro, gerarRelatorio } from './consumo.js';
+import { textos } from './idioma-textos.js';
 import { formatarMarkdown } from './relatorio.js';
 import { jsonSeguro, REGRA_JSON_SEGURO } from './util.js';
 
@@ -22,8 +23,10 @@ import { jsonSeguro, REGRA_JSON_SEGURO } from './util.js';
 //   chama process.exit() sem argumento (o exitCode que instalar-cli.js pôs
 //   vale como está).
 
-export const USO = 'uso: cli.js consumo [--json] | instalar [--aplicar] [--substituir] [--remover] | painel instalar';
-export const NAO_DISPONIVEL = 'instalar: ainda não disponível';
+const T = textos('consumo');
+
+export const uso = () => T('uso: cli.js consumo [--json] | instalar [--aplicar] [--substituir] [--remover] | painel instalar');
+export const naoDisponivel = () => T('instalar: ainda não disponível');
 const FLAGS_INSTALAR = new Set(['--aplicar', '--substituir', '--remover']);
 const URL_INSTALAR = new URL('./instalar-cli.js', import.meta.url).href;
 // Prazo da coleta do GitHub, passado explicitamente (addendum D).
@@ -55,7 +58,7 @@ function ghDeTeste() {
 async function consumo(args) {
   const json = args.includes('--json');
   const r = await gerarRelatorio({ gh: ghDeTeste(), prazoGithubMs: PRAZO_GITHUB_MS });
-  if (!r.ok) return { texto: `erro interno (${codigoErro({ code: r.motivo })})\n`, codigo: 1 };
+  if (!r.ok) return { texto: `${T`erro interno (${codigoErro({ code: r.motivo })})`}\n`, codigo: 1 };
   return { texto: `${json ? jsonSeguro(r.relatorio) : formatarMarkdown(r.relatorio)}\n`, codigo: 0 };
 }
 
@@ -86,7 +89,7 @@ export async function instalar(args, opcoes) {
   try {
     m = await import(url);
   } catch (e) {
-    if (faltaOAlvo(e, url)) return { texto: `${NAO_DISPONIVEL}\n`, codigo: 0 };
+    if (faltaOAlvo(e, url)) return { texto: `${naoDisponivel()}\n`, codigo: 0 };
     throw e;
   }
   if (typeof m.instalar !== 'function') throw new TypeError('instalar ausente');
@@ -107,7 +110,7 @@ const MOTIVO_PAINEL = /^[a-z-]{1,40}$/;
 // `instalar` são ignorados. `opcoes.instalarPainel` existe para os testes.
 export async function painel(args, opcoes) {
   const lista = Array.isArray(args) ? args : [];
-  if (lista[0] !== 'instalar') return { texto: `${USO}\n`, codigo: 1 };
+  if (lista[0] !== 'instalar') return { texto: `${uso()}\n`, codigo: 1 };
   const instalarPainel = typeof opcoes?.instalarPainel === 'function'
     ? opcoes.instalarPainel
     : (await import('./painel/instalar-painel.js')).instalarPainel;
@@ -172,7 +175,7 @@ export async function rodarCli(argv, opcoes) {
   } catch {
     // opções ilegíveis: os padrões
   }
-  let texto = `${USO}\n`;
+  let texto = `${uso()}\n`;
   let codigo = 1;
   try {
     const lista = Array.isArray(argv) ? argv : [];
@@ -184,7 +187,7 @@ export async function rodarCli(argv, opcoes) {
       codigo = r?.codigo === null ? null : Number.isInteger(r?.codigo) ? r.codigo : 1;
     }
   } catch (e) {
-    texto = `erro interno (${codigoErro(e)})\n`;
+    texto = `${T`erro interno (${codigoErro(e)})`}\n`;
     codigo = 1;
   }
   try {

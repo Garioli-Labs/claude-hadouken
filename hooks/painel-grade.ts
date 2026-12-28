@@ -1,46 +1,50 @@
 import type { Aba, AgentePainel, ItemPainel, PainelEstado, SubidaPainel } from '../types'
+import { idiomaDe, textosDe } from './painel-textos'
+import type { Idioma } from './painel-textos'
 
 // A organização do painel do /hadouken:config: que aba e seção cada ajuste
 // ocupa, e em que ordem as linhas aparecem. O desenho e as setas do teclado
 // leem a mesma lista, para o cursor nunca parar numa linha que não está na tela.
 // Os grupos do config.json não mudam; isto é só como a tela os agrupa.
 
-export const ABAS: readonly { id: Aba; nome: string }[] = [
-  { id: 'cota', nome: 'Cota' },
-  { id: 'barra', nome: 'Barra' },
-  { id: 'avisos', nome: 'Avisos' },
-  { id: 'qualidade', nome: 'Qualidade' },
-  { id: 'modelos', nome: 'Modelos' },
-  { id: 'protecao', nome: 'Proteção' },
-  { id: 'saude', nome: 'Saúde' },
+export const ABAS: readonly { id: Aba; nome: string; en: string }[] = [
+  { id: 'cota', nome: 'Cota', en: 'Quota' },
+  { id: 'barra', nome: 'Barra', en: 'Status bar' },
+  { id: 'avisos', nome: 'Avisos', en: 'Alerts' },
+  { id: 'qualidade', nome: 'Qualidade', en: 'Quality' },
+  { id: 'modelos', nome: 'Modelos', en: 'Models' },
+  { id: 'protecao', nome: 'Proteção', en: 'Protection' },
+  { id: 'saude', nome: 'Saúde', en: 'Health' },
 ]
 
 // `prefixos`: ids que a seção recebe; vence o prefixo mais longo, e a ordem da
 // lista é a da tela. `tira`: começo do rótulo que o título da seção já diz.
-type Secao = { aba: Aba; titulo: string; prefixos: readonly string[]; tira?: string }
+// `en` e `tiraEn`: o par em inglês; `tiraEn` é o começo do rótulo em inglês
+// (src/idioma/en/config.json), e um teste cobra que os dois andem juntos.
+type Secao = { aba: Aba; titulo: string; prefixos: readonly string[]; en: string; tira?: string; tiraEn?: string }
 const SECOES: readonly Secao[] = [
-  { aba: 'cota', titulo: 'Guarda', prefixos: ['guarda.ligada', 'guarda.interromper', 'guarda.perguntar'] },
-  { aba: 'cota', titulo: 'Janela de 5 h', prefixos: ['guarda.teto5h', 'guarda.horizonte5hMin', 'guarda.margemReset5hMin'] },
-  { aba: 'cota', titulo: 'Semana', prefixos: ['guarda.teto7d', 'guarda.horizonte7dH'] },
-  { aba: 'cota', titulo: 'Fable', prefixos: ['guarda.fable.', 'guarda.fableDespachos.'] },
-  { aba: 'cota', titulo: 'Liberação e outros', prefixos: ['guarda.'] },
-  { aba: 'barra', titulo: 'Idioma', prefixos: ['geral.idioma'] },
-  { aba: 'barra', titulo: 'Mostrar na barra', prefixos: ['barra.'], tira: 'Barra: mostrar ' },
-  { aba: 'barra', titulo: 'Cores', prefixos: ['barra.ctx.', 'barra.cache.'] },
-  { aba: 'barra', titulo: 'Painel do VS Code', prefixos: ['painel.'] },
-  { aba: 'avisos', titulo: 'Quando a cota aperta', prefixos: ['alertas.projecao', 'alertas.consumoAoClaude'] },
-  { aba: 'avisos', titulo: 'Durante a conversa', prefixos: ['alertas.'] },
-  { aba: 'qualidade', titulo: 'Código', prefixos: ['qualidade.'] },
-  { aba: 'qualidade', titulo: 'Aprendizado', prefixos: ['aprendizado.'] },
-  { aba: 'modelos', titulo: 'Agentes', prefixos: [] },
-  { aba: 'modelos', titulo: 'Subidas aprovadas', prefixos: [] },
-  { aba: 'modelos', titulo: 'Roteamento', prefixos: ['roteamento.'], tira: 'Roteamento: ' },
-  { aba: 'modelos', titulo: 'Otimizações', prefixos: ['roteamento.otimizacoes.'], tira: 'Otimização: ' },
-  { aba: 'protecao', titulo: 'Proteções', prefixos: ['protecoes.'] },
-  { aba: 'saude', titulo: 'Este PC', prefixos: ['saude.'] },
-  { aba: 'saude', titulo: 'Hadouken', prefixos: ['saude.tetoHooks', 'saude.compat', 'saude.conflitos', 'saude.limpeza', 'saude.economia'] },
+  { aba: 'cota', titulo: 'Guarda', prefixos: ['guarda.ligada', 'guarda.interromper', 'guarda.perguntar'], en: 'Guard' },
+  { aba: 'cota', titulo: 'Janela de 5 h', prefixos: ['guarda.teto5h', 'guarda.horizonte5hMin', 'guarda.margemReset5hMin'], en: '5-hour window' },
+  { aba: 'cota', titulo: 'Semana', prefixos: ['guarda.teto7d', 'guarda.horizonte7dH'], en: 'Week' },
+  { aba: 'cota', titulo: 'Fable', prefixos: ['guarda.fable.', 'guarda.fableDespachos.'], en: 'Fable' },
+  { aba: 'cota', titulo: 'Liberação e outros', prefixos: ['guarda.'], en: 'Release and others' },
+  { aba: 'barra', titulo: 'Idioma', prefixos: ['geral.idioma'], en: 'Language' },
+  { aba: 'barra', titulo: 'Mostrar na barra', prefixos: ['barra.'], en: 'Show in status bar', tira: 'Barra: mostrar ', tiraEn: 'Status bar: show ' },
+  { aba: 'barra', titulo: 'Cores', prefixos: ['barra.ctx.', 'barra.cache.'], en: 'Colors' },
+  { aba: 'barra', titulo: 'Painel do VS Code', prefixos: ['painel.'], en: 'VS Code panel' },
+  { aba: 'avisos', titulo: 'Quando a cota aperta', prefixos: ['alertas.projecao', 'alertas.consumoAoClaude'], en: 'When quota runs low' },
+  { aba: 'avisos', titulo: 'Durante a conversa', prefixos: ['alertas.'], en: 'During the conversation' },
+  { aba: 'qualidade', titulo: 'Código', prefixos: ['qualidade.'], en: 'Code' },
+  { aba: 'qualidade', titulo: 'Aprendizado', prefixos: ['aprendizado.'], en: 'Learning' },
+  { aba: 'modelos', titulo: 'Agentes', prefixos: [], en: 'Agents' },
+  { aba: 'modelos', titulo: 'Subidas aprovadas', prefixos: [], en: 'Approved upgrades' },
+  { aba: 'modelos', titulo: 'Roteamento', prefixos: ['roteamento.'], en: 'Routing', tira: 'Roteamento: ', tiraEn: 'Routing: ' },
+  { aba: 'modelos', titulo: 'Otimizações', prefixos: ['roteamento.otimizacoes.'], en: 'Optimizations', tira: 'Otimização: ', tiraEn: 'Optimization: ' },
+  { aba: 'protecao', titulo: 'Proteções', prefixos: ['protecoes.'], en: 'Protections' },
+  { aba: 'saude', titulo: 'Este PC', prefixos: ['saude.'], en: 'This PC' },
+  { aba: 'saude', titulo: 'Hadouken', prefixos: ['saude.tetoHooks', 'saude.compat', 'saude.conflitos', 'saude.limpeza', 'saude.economia'], en: 'Hadouken' },
   // Grupo que esta tela ainda não conhece: aparece aqui, em vez de sumir.
-  { aba: 'saude', titulo: 'Outros', prefixos: [''] },
+  { aba: 'saude', titulo: 'Outros', prefixos: [''], en: 'Others' },
 ]
 const secao = (titulo: string) => SECOES.findIndex((s) => s.titulo === titulo)
 const GUARDA_SEMANA = secao('Semana')
@@ -78,27 +82,29 @@ const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 export function todasAsLinhas(p: PainelEstado): Linha[] {
   const { dados } = p
   if (dados === null) return []
+  const em = idiomaDe(dados) === 'en'
+  const t = textosDe(dados)
   const por: Linha[][] = SECOES.map(() => [])
   const colocar = (n: number, linha: { key: string; nome: string } & Record<string, unknown>) => {
     const s = SECOES[n]!
-    por[n]!.push({ ...linha, aba: s.aba, secao: s.titulo } as unknown as Linha)
+    por[n]!.push({ ...linha, aba: s.aba, secao: em ? s.en : s.titulo } as unknown as Linha)
   }
-  if (dados.modo !== null) colocar(ESTE_PC, { key: 'modo-leve', tipo: 'modo', nome: 'Modo leve' })
+  if (dados.modo !== null) colocar(ESTE_PC, { key: 'modo-leve', tipo: 'modo', nome: t.modoLeve })
   for (const item of dados.itens) {
     const n = secaoDe(item.id)
-    const tira = SECOES[n]!.tira
+    const tira = em ? SECOES[n]!.tiraEn : SECOES[n]!.tira
     const nome = tira !== undefined && item.rotulo.startsWith(tira) ? maiuscula(item.rotulo.slice(tira.length)) : item.rotulo
     colocar(n, { key: `linha:${item.id}`, tipo: 'item', nome, item })
   }
-  if (dados.janela !== null) colocar(GUARDA_SEMANA, { key: 'linha:janela', tipo: 'janela', nome: 'Horário de trabalho' })
+  if (dados.janela !== null) colocar(GUARDA_SEMANA, { key: 'linha:janela', tipo: 'janela', nome: t.horarioDeTrabalho })
   for (const agente of dados.agentes) colocar(AGENTES, { key: `agente:${agente.nome}`, tipo: 'agente', nome: agente.nome, agente })
   for (const subida of dados.subidas) colocar(SUBIDAS, { key: `subida-remover:${subida.agente}`, tipo: 'subida', nome: subida.agente, subida })
   return por.flat()
 }
 
 // As abas que têm conteúdo nesta leitura, e a que vale quando a guardada sumiu.
-export function abasDe(linhas: readonly Linha[]): { id: Aba; nome: string }[] {
-  return ABAS.filter((a) => linhas.some((l) => l.aba === a.id))
+export function abasDe(linhas: readonly Linha[], idioma: Idioma = 'pt'): { id: Aba; nome: string }[] {
+  return ABAS.filter((a) => linhas.some((l) => l.aba === a.id)).map((a) => ({ id: a.id, nome: idioma === 'en' ? a.en : a.nome }))
 }
 export function abaAtual(p: PainelEstado, linhas: readonly Linha[]): Aba | undefined {
   const abas = abasDe(linhas)
@@ -106,7 +112,7 @@ export function abaAtual(p: PainelEstado, linhas: readonly Linha[]): Aba | undef
 }
 
 // Por que outras palavras uma linha se acha: o id do comando digitado e o que ela abre.
-const outrosNomes = (l: Linha): string => (l.tipo === 'item' ? `${l.item.rotulo} ${l.item.id}` : l.tipo === 'janela' ? 'janela' : l.tipo === 'agente' ? 'modelo effort' : '')
+const outrosNomes = (l: Linha, t: ReturnType<typeof textosDe>): string => (l.tipo === 'item' ? `${l.item.rotulo} ${l.item.id}` : l.tipo === 'janela' ? t.buscaJanela : l.tipo === 'agente' ? t.buscaAgente : '')
 
 // O que a lista mostra agora: a aba, ou o resultado da busca em todas elas.
 // Todas as palavras digitadas têm de aparecer, em qualquer ordem e sem acento.
@@ -117,9 +123,11 @@ export function linhasVisiveis(p: PainelEstado): Linha[] {
     const aba = abaAtual(p, linhas)
     return linhas.filter((l) => l.aba === aba)
   }
+  const abas = abasDe(linhas, idiomaDe(p.dados))
+  const t = textosDe(p.dados)
   return linhas.filter((l) => {
-    const aba = ABAS.find((a) => a.id === l.aba)!.nome
-    const alvo = semAcento([aba, l.secao, l.nome, outrosNomes(l)].join(' '))
+    const aba = abas.find((a) => a.id === l.aba)!.nome
+    const alvo = semAcento([aba, l.secao, l.nome, outrosNomes(l, t)].join(' '))
     return palavras.every((x) => alvo.includes(x))
   })
 }

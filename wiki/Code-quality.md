@@ -2,7 +2,7 @@
 
 [Português](Qualidade-do-codigo)
 
-Since v0.9.0, hadouken helps Claude write better code and shows you why it did things one way and not another. There are three parts, on by default, and each can be turned off. The practices and the ratchet can also be turned off for one project only. The text Claude and the notices use is in Portuguese.
+Since v0.9.0, hadouken helps Claude write better code and shows you why it did things one way and not another. There are three parts, on by default, and each can be turned off. The practices and the ratchet can also be turned off for one project only. The notices follow your [language](Status-bar#language); the text only Claude reads and the PR check on GitHub are in Portuguese.
 
 ## Inherited practices
 
@@ -82,7 +82,7 @@ It does not block the agent or change the model by itself. `/hadouken:saude` sho
 | Keep an old version on purpose | `/hadouken:config modelos manter opus` |
 | Turn the old model notice off | `/hadouken:config qualidade.modelos desliga` |
 
-What applies everywhere is also on the Qualidade tab of the panel and of the VS Code window. What applies to one project, and `modelos manter`, are typed.
+What applies everywhere is also on the Quality tab of the panel and of the VS Code window. What applies to one project, and `modelos manter`, are typed.
 
 ## Sources
 

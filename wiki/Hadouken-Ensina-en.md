@@ -8,7 +8,7 @@ A VS Code panel, next to the code, that explains the reason for each change whil
 
 ## Opening it
 
-Run the **Hadouken Ensina** command from the command palette (`Ctrl+Shift+P`, or `Cmd+Shift+P` on a Mac), or click **Abrir o Hadouken Ensina** in the [hadouken window](VS-Code-panel-and-window#the-hadouken-window). It never opens by itself or takes the cursor from where you are typing. If it was open when VS Code closed, it comes back open.
+Run the **Hadouken Ensina** command from the command palette (`Ctrl+Shift+P`, or `Cmd+Shift+P` on a Mac), or click **Open Hadouken Ensina** in the [hadouken window](VS-Code-panel-and-window#the-hadouken-window). It never opens by itself or takes the cursor from where you are typing. If it was open when VS Code closed, it comes back open.
 
 Claude learns about the panel on your next request. Lessons start from there.
 

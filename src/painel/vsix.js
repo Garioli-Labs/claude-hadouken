@@ -196,6 +196,21 @@ function manifesto(versao, nome, descricao) {
 `;
 }
 
+// O VS Code troca "%chave%" pelo package.nls do idioma dele, mas não no
+// extension.vsixmanifest: ali vai o texto do package.nls.json, o de reserva.
+function textoDoPacote(valor, extras, reserva) {
+  if (typeof valor !== 'string') return reserva;
+  const chave = /^%([\w.]+)%$/.exec(valor)?.[1];
+  if (chave === undefined) return valor;
+  const nls = extras.find((e) => e.nome === 'extension/package.nls.json');
+  try {
+    const texto = JSON.parse(nls.dados.toString('utf8'))[chave];
+    return typeof texto === 'string' ? texto : reserva;
+  } catch {
+    return reserva;
+  }
+}
+
 // O .vsix da extensão: o manifesto, os tipos, extension/package.json com a
 // `version` trocada por `versao` (as outras chaves ficam com o valor e a
 // ordem de antes) e extension/extension.cjs como veio. `versao` fora de N.N.N,
@@ -203,7 +218,7 @@ function manifesto(versao, nome, descricao) {
 // têm de ser os da identidade), fonte que não é texto ou zip acima do teto:
 // null. `extras` (v0.5.4): [{ nome, dados: Buffer }] da janela e da fonte de
 // ícones, só com os nomes de NOME_EXTRA; qualquer outro, null. Nunca lança.
-const NOME_EXTRA = /^extension\/(janela\/[a-z-]{1,20}\.(html|css|js|svg)|janela\/pixel\.woff2|janela\/OFL\.txt|icones\/hadouken\.woff|ensina\.cjs)$/;
+const NOME_EXTRA = /^extension\/(janela\/[a-z-]{1,20}\.(html|css|js|svg)|janela\/pixel\.woff2|janela\/OFL\.txt|icones\/hadouken\.woff|ensina\.cjs|package\.nls(\.pt-br)?\.json)$/;
 export function montarVsix(opcoes) {
   try {
     if (!ehObjeto(opcoes)) return null;
@@ -217,8 +232,8 @@ export function montarVsix(opcoes) {
       return null;
     }
     if (!ehObjeto(pacote) || pacote.name !== ID_EXTENSAO || pacote.publisher !== PUBLICADOR) return null;
-    const nome = typeof pacote.displayName === 'string' ? pacote.displayName : ID_EXTENSAO;
-    const descricao = typeof pacote.description === 'string' ? pacote.description : '';
+    const nome = textoDoPacote(pacote.displayName, extras, ID_EXTENSAO);
+    const descricao = textoDoPacote(pacote.description, extras, '');
     const final = `${JSON.stringify({ ...pacote, version: versao }, null, 2)}\n`;
     return montarZip([
       { nome: 'extension.vsixmanifest', dados: Buffer.from(manifesto(versao, nome, descricao), 'utf8') },

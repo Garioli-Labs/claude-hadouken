@@ -7,6 +7,7 @@ import { gravarConfigTravado } from '../config/trava.js';
 import { ARQ_CONFIG } from '../guarda/config.js';
 import { PALETA } from './paleta.js';
 import { avaliarRoteamento } from '../roteamento/regras.js';
+import { textos } from '../idioma-textos.js';
 
 // Chave `agentes` do config.json (spec v0.6.0 §4 Fatia 4):
 //   { "<nome>": { "model": "haiku|sonnet|opus|fable", "effort": "low|...|max", "ativo": true|false } }
@@ -14,6 +15,7 @@ import { avaliarRoteamento } from '../roteamento/regras.js';
 // com tipo errado é descartado e vira um aviso de texto fixo; nome e valor do
 // usuário nunca entram no aviso, salvo um nome que já cabe na regex abaixo.
 // Nunca lança.
+const T = textos('guarda');
 const CONFIG_MAX_BYTES = 64 * 1024;
 export const MODELS = new Set(['haiku', 'sonnet', 'opus', 'fable']);
 export const EFFORTS = new Set(['low', 'medium', 'high', 'xhigh', 'max']);
@@ -22,7 +24,7 @@ export const EFFORTS = new Set(['low', 'medium', 'high', 'xhigh', 'max']);
 export const ausente = (v) => v === undefined || v === null || v === '';
 const NOMES = new Set(PALETA.map((p) => p.nome));
 const NOME_NO_AVISO = /^[A-Za-z0-9_-]{1,64}$/;
-const AVISO_LEITURA = 'não consegui ler agentes em config.json';
+const avisoLeitura = () => T('não consegui ler agentes em config.json');
 
 const CAMPOS = Object.freeze([
   ['model', (v) => typeof v === 'string' && MODELS.has(v)],
@@ -35,28 +37,28 @@ export function validarAgentes(valor) {
   const avisos = [];
   try {
     if (valor === undefined) return { agentes, avisos };
-    if (!ehObjeto(valor)) return { agentes, avisos: ['agentes inválido; ignorado'] };
+    if (!ehObjeto(valor)) return { agentes, avisos: [T('agentes inválido; ignorado')] };
     for (const nome of Object.keys(valor)) {
       if (!NOMES.has(nome)) {
-        avisos.push(NOME_NO_AVISO.test(nome) ? `agentes.${nome} inválido; ignorado` : 'agentes: nome inválido; ignorado');
+        avisos.push(NOME_NO_AVISO.test(nome) ? T`agentes.${nome} inválido; ignorado` : T('agentes: nome inválido; ignorado'));
         continue;
       }
       const entrada = valor[nome];
       if (!ehObjeto(entrada)) {
-        avisos.push(`agentes.${nome} inválido; ignorado`);
+        avisos.push(T`agentes.${nome} inválido; ignorado`);
         continue;
       }
       const limpa = {};
       for (const [campo, valido] of CAMPOS) {
         if (!Object.hasOwn(entrada, campo)) continue;
         if (valido(entrada[campo])) limpa[campo] = entrada[campo];
-        else avisos.push(`agentes.${nome}.${campo} inválido; ignorado`);
+        else avisos.push(T`agentes.${nome}.${campo} inválido; ignorado`);
       }
       if (Object.keys(limpa).length > 0) agentes[nome] = limpa;
     }
     return { agentes, avisos };
   } catch {
-    return { agentes: {}, avisos: ['agentes inválido; ignorado'] };
+    return { agentes: {}, avisos: [T('agentes inválido; ignorado')] };
   }
 }
 
@@ -66,7 +68,7 @@ export function resumirAvisos(avisos, max = 5) {
   try {
     const unicos = [...new Set(Array.isArray(avisos) ? avisos : [])];
     if (unicos.length <= max) return unicos;
-    return [...unicos.slice(0, max), `… e mais ${unicos.length - max} avisos.`];
+    return [...unicos.slice(0, max), T`… e mais ${unicos.length - max} avisos.`];
   } catch {
     return [];
   }
@@ -83,20 +85,20 @@ export function lerAgentes(dir) {
     const lido = lerJson(arquivo, CONFIG_MAX_BYTES);
     if (!lido.ok) {
       const ausente = lido.motivo === 'ausente' && !fs.existsSync(arquivo);
-      return { agentes: {}, avisos: ausente ? [] : [AVISO_LEITURA] };
+      return { agentes: {}, avisos: ausente ? [] : [avisoLeitura()] };
     }
-    if (!ehObjeto(lido.valor)) return { agentes: {}, avisos: [AVISO_LEITURA] };
+    if (!ehObjeto(lido.valor)) return { agentes: {}, avisos: [avisoLeitura()] };
     if (!Object.hasOwn(lido.valor, 'agentes')) return { agentes: {}, avisos: [] };
     return validarAgentes(lido.valor.agentes);
   } catch {
-    return { agentes: {}, avisos: [AVISO_LEITURA] };
+    return { agentes: {}, avisos: [avisoLeitura()] };
   }
 }
 
 // --- Comando /hadouken:config agentes (spec v0.6.0 §4 Fatia 4, Tarefa 7; prefixo da v0.7.0, R-C3) ---
 
 const ARGS_MAX = 128;
-const USO = 'Uso: /hadouken:config agentes [<agente> <modelo> [effort] | <agente> off | <agente> on | <agente> padrao]';
+const uso = () => T('Uso: /hadouken:config agentes [<agente> <modelo> [effort] | <agente> off | <agente> on | <agente> padrao]');
 const erro = (msg) => ({ acao: 'erro', msg });
 const lista = (conjunto) => [...conjunto].join(', ');
 
@@ -108,27 +110,27 @@ const lista = (conjunto) => [...conjunto].join(', ');
 export function lerArgsAgentes(texto) {
   try {
     if (texto === undefined || texto === null || texto === '') return { acao: 'mostrar' };
-    if (typeof texto !== 'string' || texto.length > ARGS_MAX) return erro(USO);
+    if (typeof texto !== 'string' || texto.length > ARGS_MAX) return erro(uso());
     // NFC antes de comparar: "padrão" decomposto (a + til combinante) não
     // casaria com o literal.
     const t = texto.normalize('NFC').trim().toLowerCase();
     if (t === '') return { acao: 'mostrar' };
     const [nome, a, b, ...resto] = t.split(/\s+/);
     if (!NOMES.has(nome)) {
-      return erro(`agente desconhecido. Agentes: ${[...NOMES].join(', ')}.`);
+      return erro(T`agente desconhecido. Agentes: ${[...NOMES].join(', ')}.`);
     }
-    if (a === undefined || resto.length > 0) return erro(USO);
+    if (a === undefined || resto.length > 0) return erro(uso());
     if (a === 'on' || a === 'off' || a === 'padrao' || a === 'padrão') {
-      if (b !== undefined) return erro(USO);
+      if (b !== undefined) return erro(uso());
       if (a === 'padrao' || a === 'padrão') return { acao: 'remover', nome };
       return { acao: 'gravar', nome, valor: { ativo: a === 'on' } };
     }
-    if (!MODELS.has(a)) return erro(`modelo inválido. Use: ${lista(MODELS)}.`);
+    if (!MODELS.has(a)) return erro(T`modelo inválido. Use: ${lista(MODELS)}.`);
     if (b === undefined) return { acao: 'gravar', nome, valor: { model: a } };
-    if (!EFFORTS.has(b)) return erro(`effort inválido. Use: ${lista(EFFORTS)}.`);
+    if (!EFFORTS.has(b)) return erro(T`effort inválido. Use: ${lista(EFFORTS)}.`);
     return { acao: 'gravar', nome, valor: { model: a, effort: b } };
   } catch {
-    return erro(USO);
+    return erro(uso());
   }
 }
 

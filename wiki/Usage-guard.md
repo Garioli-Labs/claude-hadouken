@@ -4,7 +4,7 @@
 
 ## The usage guard
 
-**Since v0.8.0, quota does not interrupt the work.** With a G1 to G7 lock active, agent dispatches, prompts and model switches go through, with no question; the bar and the notices show the lock to you only. P4 (child `claude` session) also acts only with that stop on: before, it denied ordinary commands, such as a commit that mentioned hadouken. P5 (hadouken's files) and the refusal of a release asked by an automatic session or a scheduled task still apply. To have the guard hold again, turn on **Parar o trabalho por cota** (Stop work on quota) in the window's Guarda tab, or run `/hadouken:config guarda.interromper liga`. If you had already turned off "Perguntar em vez de bloquear" (Ask instead of block), the blocking stays unless you turn `guarda.interromper` off. What follows about G1 to G7 applies with that option on.
+**Since v0.8.0, quota does not interrupt the work.** With a G1 to G7 lock active, agent dispatches, prompts and model switches go through, with no question; the bar and the notices show the lock to you only. P4 (child `claude` session) also acts only with that stop on: before, it denied ordinary commands, such as a commit that mentioned hadouken. P5 (hadouken's files) and the refusal of a release asked by an automatic session or a scheduled task still apply. To have the guard hold again, turn on **Parar o trabalho por cota** (Stop work on quota) in the window's Guard tab, or run `/hadouken:config guarda.interromper liga`. If you had already turned off "Perguntar em vez de bloquear" (Ask instead of block), the blocking stays unless you turn `guarda.interromper` off. What follows about G1 to G7 applies with that option on.
 
 Since v0.4.0, hadouken locks spending where it starts: at the subagent dispatch, at Fable use and at the expensive dispatch. The lock stays until **you** release it with `/hadouken:liberar`, or until the reset of the window that tripped it; since v0.5.4, while it is active, hadouken asks before denying what is your decision (see [Ask instead of block](#ask-instead-of-block-default-since-v054)). A release only counts when you type it in the conversation: a child `claude` session, a scheduled task, a `/loop` or a routine does not release. Claude does not release itself without forging hadouken's files or tampering with the plugin itself; the guard is a brake against carelessness, not a barrier against a model set on getting around it (see R1 in [SECURITY.md](https://github.com/Garioli-Labs/claude-hadouken/blob/main/SECURITY.md)).
 
@@ -60,7 +60,7 @@ With a G1 to G7 lock active, hadouken **asks** instead of stopping the turn, bec
 - Inside a subagent there is no one to ask: the new dispatch is still denied, without stopping the turn.
 - In permission modes that approve on their own (for example `bypassPermissions`), Claude Code may accept the prompt without showing it. Not measured.
 
-P4, P5 and the release rules do not change: they do not ask. Each question becomes a `perguntado` event (`P1:…`, `G5`, `P2:…`, `P3:…`). To go back to the old blocking, turn off **Perguntar em vez de bloquear** (Ask instead of block) in the window's Guarda tab, or run `/hadouken:config guarda.perguntar desliga`.
+P4, P5 and the release rules do not change: they do not ask. Each question becomes a `perguntado` event (`P1:…`, `G5`, `P2:…`, `P3:…`). To go back to the old blocking, turn off **Perguntar em vez de bloquear** (Ask instead of block) in the window's Guard tab, or run `/hadouken:config guarda.perguntar desliga`.
 
 ### How to release
 
@@ -115,7 +115,7 @@ A scheduled prompt (`CronCreate`, `ScheduleWakeup`, `RemoteTrigger` or an MCP sc
 
 ### Protections you turn on and off
 
-Besides the guard, hadouken has four blocks: child `claude` session (since v0.8.0, only with `guarda.interromper` on), hadouken files, hook changes, and a hadouken command (liberar, aprender, janela or agentes) requested by a scheduled task. Since v0.5.4, each one can be turned off in the Proteções tab of the VS Code window or through `/hadouken:limites`. The table with the risk of each is in [Protections](Limits#protections).
+Besides the guard, hadouken has four blocks: child `claude` session (since v0.8.0, only with `guarda.interromper` on), hadouken files, hook changes, and a hadouken command (liberar, aprender, janela or agentes) requested by a scheduled task. Since v0.5.4, each one can be turned off in the Protections tab of the VS Code window or through `/hadouken:limites`. The table with the risk of each is in [Protections](Limits#protections).
 
 ## Model and effort routing
 
@@ -129,6 +129,6 @@ hadouken checks every agent Claude launches, and the main session, without calli
 
 Since v0.8.0, N1 and N2 only warn: Claude picks the model by how hard the task is, and the dispatch goes ahead. To block again, turn on `roteamento.negarN1` and `roteamento.negarN2`.
 
-Each rule has its own on-off switch in the Roteamento tab of the window (`roteamento.negarN1`, `roteamento.negarN2`, `roteamento.avisos`, `roteamento.sugerirSessao` and `roteamento.otimizacoes.*` in `config.json`). A release through `/hadouken:liberar` also lifts N1 and N2 while it lasts. The model and effort you approved for an agent, through `/hadouken:config agentes` or `roteamento.subir`, trigger no N1 or N2 warning or block.
+Each rule has its own on-off switch in the Routing tab of the window (`roteamento.negarN1`, `roteamento.negarN2`, `roteamento.avisos`, `roteamento.sugerirSessao` and `roteamento.otimizacoes.*` in `config.json`). A release through `/hadouken:liberar` also lifts N1 and N2 while it lasts. The model and effort you approved for an agent, through `/hadouken:config agentes` or `roteamento.subir`, trigger no N1 or N2 warning or block.
 
 ---

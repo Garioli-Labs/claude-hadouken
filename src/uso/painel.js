@@ -5,7 +5,8 @@ import { apagar, dirDados, ehObjeto, fechar, instante, numeroFinito } from '../b
 import { ARQ_ESTADO, gravarJsonAtomico, lerJson, LIMITE_VELHO_MS, limitesValidos, sessoesAtivas, validarEstado } from '../estado.js';
 import { diaHora, horaLocal } from '../util.js';
 import { acharClaude, ambienteUso, rodarUso } from './oficial.js';
-import { fraseEsgota } from './frase.js';
+import { fraseEsgotaNaTela } from './frase.js';
+import { textos } from '../idioma-textos.js';
 import { lerJanela } from '../janela.js';
 import { trabalhoDaProjecao } from '../previsao.js';
 import { registrarEvento } from '../eventos/eventos.js';
@@ -30,6 +31,8 @@ import {
 
 // Continuam públicos por painel.js (shim painel.mjs, extensão e testes).
 export { ARQ_USO, BLOQUEIO_CUSTO_MS, lerUso };
+
+const T = textos('consumo');
 
 export const ARQ_TRAVA = 'uso-oficial.lock';
 // Pasta vazia onde o `claude` roda, para o índice de arquivos não varrer
@@ -59,7 +62,7 @@ const JANELA_7D_MS = 7 * 24 * 3_600_000;
 const MIN_MS = 60_000;
 
 const naoFeito = (motivo) => ({ feito: false, motivo });
-const SEM_LEITURA = Object.freeze({ texto: 'Hadouken: sem leitura', nivel: 'sem-leitura', dica: '' });
+const semLeitura = () => ({ texto: T('Hadouken: sem leitura'), nivel: 'sem-leitura', dica: '' });
 const URGENCIA_DO_NIVEL = Object.freeze({ ok: 'calma', aviso: 'atencao', erro: 'urgente' });
 
 const msDe = (iso) => (typeof iso === 'string' ? Date.parse(iso) : Number.NEGATIVE_INFINITY);
@@ -341,34 +344,34 @@ const quandoReinicia = (ms, agoraMs) => (mesmoDia(ms, agoraMs) ? horaLocal(ms / 
 // Linha de uma janela na dica: só o rótulo fixo, números e a frase de
 // previsão (E5), que é feita de números e palavras fixas de frase.js.
 function linhaJanela(rotulo, j, janelaMs, agoraMs, trabalho = null) {
-  if (j === null) return `${rotulo} sem leitura`;
+  if (j === null) return T`${rotulo} sem leitura`;
   const partes = [pctTexto(j)];
   if (j.resetsAtMs !== null) {
-    partes.push(`reinicia ${quandoReinicia(j.resetsAtMs, agoraMs)}`);
-    const frase = fraseEsgota({ usado: j.pct, resetsAtMs: j.resetsAtMs, janelaMs, agoraMs, trabalho });
+    partes.push(T`reinicia ${quandoReinicia(j.resetsAtMs, agoraMs)}`);
+    const frase = fraseEsgotaNaTela({ usado: j.pct, resetsAtMs: j.resetsAtMs, janelaMs, agoraMs, trabalho });
     if (typeof frase === 'string') partes.push(frase);
   }
   return `${rotulo} ${partes.join(' · ')}`;
 }
 
 function linhaIdade(lidoMs, agoraMs) {
-  if (lidoMs === null) return 'Sem leitura oficial ainda';
+  if (lidoMs === null) return T('Sem leitura oficial ainda');
   const idade = Math.max(0, agoraMs - lidoMs);
-  return idade < MIN_MS ? `Leitura oficial: há ${Math.floor(idade / 1000)} s` : `Leitura oficial: há ${Math.floor(idade / MIN_MS)} min`;
+  return idade < MIN_MS ? T`Leitura oficial: há ${Math.floor(idade / 1000)} s` : T`Leitura oficial: há ${Math.floor(idade / MIN_MS)} min`;
 }
 
 // Motivos que não são falha: nenhuma linha. 'travado' é outra janela lendo.
 const NEUTROS = new Set(['ok', 'recente', 'sem-sessao', 'travado']);
-const LINHA_BLOQUEIO = 'Leitura bloqueada por 24 h: o /usage passou a ter custo.';
+const linhaBloqueio = () => T('Leitura bloqueada por 24 h: o /usage passou a ter custo.');
 const LINHA_MOTIVO = Object.freeze({
   __proto__: null,
-  'pouca-ram': 'Leitura pausada: pouca RAM livre.',
-  bloqueado: LINHA_BLOQUEIO,
-  custo: LINHA_BLOQUEIO,
-  'sem-claude': 'claude não encontrado em ~/.local/bin nem no PATH.',
-  desligado: 'Leitura desligada (HADOUKEN_SEM_PAINEL=1).',
-  tempo: 'Última leitura passou de 30 s; a próxima em 15 min.',
-  saida: 'Última leitura passou do teto de saída; a próxima em 15 min.',
+  'pouca-ram': () => T('Leitura pausada: pouca RAM livre.'),
+  bloqueado: linhaBloqueio,
+  custo: linhaBloqueio,
+  'sem-claude': () => T('claude não encontrado em ~/.local/bin nem no PATH.'),
+  desligado: () => T('Leitura desligada (HADOUKEN_SEM_PAINEL=1).'),
+  tempo: () => T('Última leitura passou de 30 s; a próxima em 15 min.'),
+  saida: () => T('Última leitura passou do teto de saída; a próxima em 15 min.'),
 });
 const FALHAS = new Set(['tempo', 'saida', 'formato', 'erro', 'sem-pasta']);
 
@@ -384,8 +387,8 @@ function linhaMotivo(ultimoMotivo, uso, agoraMs) {
   if (typeof gravado === 'string' && gravado !== 'custo') candidatos.push(gravado);
   const m = candidatos.find((c) => !NEUTROS.has(c));
   if (m === undefined) return null;
-  if (LINHA_MOTIVO[m] !== undefined) return LINHA_MOTIVO[m];
-  return `Última leitura falhou (${FALHAS.has(m) ? m : 'erro'}).`;
+  if (LINHA_MOTIVO[m] !== undefined) return LINHA_MOTIVO[m]();
+  return T`Última leitura falhou (${FALHAS.has(m) ? m : 'erro'}).`;
 }
 
 // O que o item da barra de status do VS Code mostra (E4):
@@ -404,7 +407,7 @@ function linhaMotivo(ultimoMotivo, uso, agoraMs) {
 export function estadoPainel(opcoes) {
   try {
     const { dir = dirDados(), agoraMs = Date.now(), ultimoMotivo } = opcoes ?? {};
-    if (typeof dir !== 'string' || dir === '' || !naFaixaDoDate(agoraMs)) return { ...SEM_LEITURA };
+    if (typeof dir !== 'string' || dir === '' || !naFaixaDoDate(agoraMs)) return semLeitura();
     const lido = lerJson(path.join(dir, ARQ_ESTADO));
     const estado = lido.ok ? validarEstado(lido.valor, agoraMs) : null;
     const limites = limitesValidos(estado, agoraMs);
@@ -415,16 +418,14 @@ export function estadoPainel(opcoes) {
     const fable = doUso(uso?.modelos?.fable, lidoMs, agoraMs);
     const janelas = [sessao, semana, fable].filter((j) => j !== null);
     const sem5h = semCincoHoras(planoEfetivo(dir), sessao);
-    let texto = 'Hadouken: sem leitura';
-    let nivel = 'sem-leitura';
+    let { texto, nivel } = semLeitura();
     let pcts = null;
     if (janelas.length > 0) {
-      texto = `sem ${pctTexto(semana)} · Fable ${pctTexto(fable)}`;
+      texto = sem5h
+        ? T`sem ${pctTexto(semana)} · Fable ${pctTexto(fable)}`
+        : T`5h ${pctTexto(sessao)} · sem ${pctTexto(semana)} · Fable ${pctTexto(fable)}`;
       pcts = { d7: pctNumero(semana), fable: pctNumero(fable) };
-      if (!sem5h) {
-        texto = `5h ${pctTexto(sessao)} · ${texto}`;
-        pcts = { h5: pctNumero(sessao), ...pcts };
-      }
+      if (!sem5h) pcts = { h5: pctNumero(sessao), ...pcts };
       const pior = Math.max(...janelas.map((j) => Math.floor(j.pct)));
       // Spec aprendizado R14: as faixas aprendidas mudam só este nível; sem
       // aprendizado, 75 e 90, como antes.
@@ -436,17 +437,17 @@ export function estadoPainel(opcoes) {
     // fora da janela. O histórico é dessa coluna; o Fable segue a janela.
     const trabalhoSemana = trabalhoDaProjecao({ historico: estado?.historico, agoraMs, trabalho });
     const linhas = [
-      ...(sem5h ? [] : [linhaJanela('**Sessão (5h):**', sessao, JANELA_5H_MS, agoraMs)]),
-      linhaJanela('**Semana (todos os modelos):**', semana, JANELA_7D_MS, agoraMs, trabalhoSemana),
-      linhaJanela('**Semana (Fable):**', fable, JANELA_7D_MS, agoraMs, trabalho),
-      `Sessões ativas: ${sessoesAtivas(estado, agoraMs)}`,
+      ...(sem5h ? [] : [linhaJanela(T('**Sessão (5h):**'), sessao, JANELA_5H_MS, agoraMs)]),
+      linhaJanela(T('**Semana (todos os modelos):**'), semana, JANELA_7D_MS, agoraMs, trabalhoSemana),
+      linhaJanela(T('**Semana (Fable):**'), fable, JANELA_7D_MS, agoraMs, trabalho),
+      T`Sessões ativas: ${sessoesAtivas(estado, agoraMs)}`,
       linhaIdade(lidoMs, agoraMs),
     ];
     const motivo = linhaMotivo(ultimoMotivo, uso, agoraMs);
     if (motivo !== null) linhas.push(motivo);
-    linhas.push('Fonte: statusline do Claude Code e claude /usage, sem tokens.');
+    linhas.push(T('Fonte: statusline do Claude Code e claude /usage, sem tokens.'));
     return pcts === null ? { texto, nivel, dica: linhas.join('\n\n') } : { texto, nivel, dica: linhas.join('\n\n'), pcts };
   } catch {
-    return { ...SEM_LEITURA };
+    return semLeitura();
   }
 }

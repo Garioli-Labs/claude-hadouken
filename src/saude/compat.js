@@ -1,5 +1,8 @@
 import { ehObjeto } from '../base.js';
 import { AMBIGUO, OUTROS, ROTULO_PLUGIN } from '../custo-hooks.js';
+import { textos } from '../idioma-textos.js';
+
+const T = textos('saude');
 
 // Compatibilidade e conflitos (spec v0.5.5 §6.G e §6.H). Puro: as leituras
 // ficam no coletor (conflitos, uma vez a cada 24 h, em conflitos.json) e no
@@ -101,12 +104,12 @@ export function acharConflitos(entrada) {
 // null para tipo desconhecido. O /hadouken:saude usa o mesmo.
 export function descreverItem(i) {
   switch (i?.tipo) {
-    case 'node': return `Node ${i.atual} abaixo do suportado (${i.minimo}); atualize o Node`;
-    case 'claudeCode': return `Claude Code ${i.atual} abaixo do suportado (${i.minimo}); rode claude update`;
-    case 'extensao': return `extensão do VS Code ${i.atual} atrás do plugin ${i.minimo}; rode /hadouken:instalar`;
-    case 'statusLine': return 'outra statusLine no settings.json (a barra do hadouken não aparece)';
-    case 'permissao': return `${i.plugin} também decide em ferramentas que a guarda vigia`;
-    case 'lento': return `hooks de ${i.plugin} lentos (p95 ${i.p95} ms)`;
+    case 'node': return T`Node ${i.atual} abaixo do suportado (${i.minimo}); atualize o Node`;
+    case 'claudeCode': return T`Claude Code ${i.atual} abaixo do suportado (${i.minimo}); rode claude update`;
+    case 'extensao': return T`extensão do VS Code ${i.atual} atrás do plugin ${i.minimo}; rode /hadouken:instalar`;
+    case 'statusLine': return T('outra statusLine no settings.json (a barra do hadouken não aparece)');
+    case 'permissao': return T`${i.plugin} também decide em ferramentas que a guarda vigia`;
+    case 'lento': return T`hooks de ${i.plugin} lentos (p95 ${i.p95} ms)`;
     default: return null;
   }
 }
@@ -115,7 +118,7 @@ export function descreverItem(i) {
 export function textoAviso(compat, conflitos) {
   const partes = [...(Array.isArray(compat) ? compat : []), ...(Array.isArray(conflitos) ? conflitos : [])].map(descreverItem).filter(Boolean);
   if (partes.length === 0) return null;
-  const fim = '. O hadouken só relata; detalhes no /hadouken:saude.';
+  const fim = T('. O hadouken só relata; detalhes no /hadouken:saude.');
   let texto = `hadouken: ${partes[0]}`;
   for (const p of partes.slice(1)) {
     if (texto.length + 2 + p.length + 2 + fim.length > AVISO_MAX) {

@@ -61,11 +61,11 @@ async function decidir(entrada, dir, sessionId, agoraMs, msg) {
   // deixa só o evento 'liberacao-recusada', nem a marca de sessão.
   if (entrypointSdk()) {
     reg.anexarEvento(dir, 'liberacao-recusada', 'entrypoint', agoraMs);
-    return msg.RECUSADO_ENTRYPOINT;
+    return msg.RECUSADO_ENTRYPOINT();
   }
   if (!digitado(entrada)) {
     reg.anexarEvento(dir, 'liberacao-recusada', 'origem', agoraMs);
-    return msg.RECUSADO_ORIGEM;
+    return msg.RECUSADO_ORIGEM();
   }
   reg.marcarSessao(dir, sessionId);
   // off | on: liga ou desliga a guarda inteira (guarda.ligada), depois dos
@@ -73,9 +73,9 @@ async function decidir(entrada, dir, sessionId, agoraMs, msg) {
   const chave = typeof entrada.command_args === 'string' ? entrada.command_args.trim().toLowerCase() : '';
   if (chave === 'off' || chave === 'on') {
     const ligada = chave === 'on';
-    if (!gravarGuardaLigada(dir, ligada).ok) return msg.GUARDA_NAO_ALTERADA;
+    if (!gravarGuardaLigada(dir, ligada).ok) return msg.GUARDA_NAO_ALTERADA();
     reg.anexarEvento(dir, 'guarda-ligada', chave, agoraMs);
-    return ligada ? msg.GUARDA_LIGADA : msg.GUARDA_DESLIGADA;
+    return ligada ? msg.GUARDA_LIGADA() : msg.GUARDA_DESLIGADA();
   }
   const { config } = lerConfigGuarda(dir);
   const pedido = lib.lerPedido(typeof entrada.command_args === 'string' ? entrada.command_args : '', config);
@@ -98,7 +98,7 @@ async function decidir(entrada, dir, sessionId, agoraMs, msg) {
   // decisão 9 do plano da parte 2), calculado antes de gravar. null com
   // entrada inválida: o evento não sai.
   const escopo = lib.detalheEscopo(liberacao, pedido);
-  if (!lib.gravarLiberacao(dir, liberacao).ok) return msg.NAO_GRAVADO;
+  if (!lib.gravarLiberacao(dir, liberacao).ok) return msg.NAO_GRAVADO();
   // Com guarda.json ilegível, limparTravas regrava as quatro chaves null
   // (§4.5: só a liberação limpa); a avaliação seguinte retrava o que a
   // condição ainda sustentar e a liberação não cobrir.
@@ -121,7 +121,7 @@ rodarHook(async (entrada) => {
   // lança) e a resposta segue "nada liberado".
   await falharAberto(dir, 'liberar', agoraMs, async () => {
     const msg = await import('../guarda/mensagens.js');
-    reason = msg.NAO_GRAVADO;
+    reason = msg.NAO_GRAVADO();
     if (!idValido(sessionId) || dir === null) return;
     reason = await decidir(entrada, dir, sessionId, agoraMs, msg);
   });

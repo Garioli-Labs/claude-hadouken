@@ -4,6 +4,9 @@ import { gravarJsonAtomico } from '../estado.js';
 import { dois, ehObjeto, esperar, numeroFinito, renomearDeNovo } from '../base.js';
 import { lerSemLink } from '../guarda/arquivo.js';
 import { anexarEvento, detalheValido } from '../guarda/registros.js';
+import { textos } from '../idioma-textos.js';
+
+const T = textos('config');
 
 // Registro do que afrouxou a config (spec v0.7.0 §3.5 e §4.4). Toda gravação
 // que afrouxa pelo código do plugin grava o evento 'config-afrouxada' em
@@ -43,7 +46,7 @@ const DESCONHECIDO = 'desconhecido';
 const DESCONHECIDA = 'desconhecida';
 // O que o aviso diz quando o caminho existe e não é um aviso válido (adulterado,
 // pasta, link, acima do teto): texto fixo, nada do que estava lá.
-export const LINHA_ILEGIVEL = 'hadouken: o aviso de config afrouxada está ilegível; revise com /hadouken:config.';
+export const LINHA_ILEGIVEL = () => T('hadouken: o aviso de config afrouxada está ilegível; revise com /hadouken:config.');
 
 const dataValida = (s) => typeof s === 'string' && Number.isFinite(Date.parse(s));
 const ehAlvo = (a) => ehObjeto(a) && typeof a.alvo === 'string' && ALVO.test(a.alvo)
@@ -223,8 +226,8 @@ export function marcarAfrouxadasVistas(dir, ...resto) {
 function linhaDe(pendente) {
   const mostrados = [...pendente].sort(maisImportante).slice(0, NA_LINHA);
   const resto = pendente.length - mostrados.length;
-  const lista = [...mostrados.map(descreverAlvo), ...(resto > 0 ? [`e mais ${resto}`] : [])].join('; ');
-  return `hadouken: a config foi afrouxada desde a última sessão: ${lista}. Para revisar: /hadouken:config.`;
+  const lista = [...mostrados.map(descreverAlvo), ...(resto > 0 ? [T`e mais ${resto}`] : [])].join('; ');
+  return T`hadouken: a config foi afrouxada desde a última sessão: ${lista}. Para revisar: /hadouken:config.`;
 }
 
 // A linha da R-E3 e o que ela mostra: { linha, vistos }. `vistos` é a lista de
@@ -239,7 +242,7 @@ export function lerAvisoAfrouxadas(dir) {
     if (typeof dir !== 'string') return { linha: null, vistos: null };
     if (fs.lstatSync(path.join(dir, ARQ_AFROUXADA_AVISAR), { throwIfNoEntry: false }) === undefined) return { linha: null, vistos: null };
     const pendente = lerPendente(dir);
-    if (pendente === null) return { linha: LINHA_ILEGIVEL, vistos: null };
+    if (pendente === null) return { linha: LINHA_ILEGIVEL(), vistos: null };
     return { linha: linhaDe(pendente), vistos: pendente };
   } catch {
     return { linha: null, vistos: null };

@@ -1,9 +1,10 @@
+import './em-portugues.js';
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { linhaEstado, linhaShimIndisponivel, linhaSemRegistro, linhaRetomada, LINHA_SEM_LEITURA_NUNCA } from '../src/hooks/linha-estado.js';
+import { linhaEstado, linhaShimIndisponivel, linhaSemRegistro, linhaRetomada } from '../src/hooks/linha-estado.js';
 import {
   alertasGuardados, alertasParaGravar, precisaGravar, SEM_LEITURA_MAX, AT_RENOVAR_MS, PROJECAO_MAX,
   ARQ_PROJECAO, projecaoGuardada, projecaoParaGravar, precisaGravarProjecao,
@@ -57,9 +58,8 @@ const e1 = (p5, p7, r7 = E1_R7) => ({
 });
 
 test('linhaEstado: sem limites diz sem leitura', () => {
-  assert.equal(LINHA_SEM_LEITURA_NUNCA, 'Consumo ainda sem leitura nesta máquina.');
   for (const l of [null, undefined, {}, [], 'x', 42, { five_hour: null, seven_day: null }]) {
-    assert.equal(linhaEstado(l, AGORA), LINHA_SEM_LEITURA_NUNCA, JSON.stringify(l));
+    assert.equal(linhaEstado(l, AGORA), 'Consumo ainda sem leitura nesta máquina.', JSON.stringify(l));
   }
 });
 
@@ -129,10 +129,10 @@ test('linhaEstado: janela ausente ou fora do schema aparece como sem leitura', (
   ];
   for (const j of ruins) {
     const l = linhaEstado({ five_hour: j, seven_day: j }, AGORA);
-    assert.equal(l, LINHA_SEM_LEITURA_NUNCA, JSON.stringify(j));
+    assert.equal(l, 'Consumo ainda sem leitura nesta máquina.', JSON.stringify(j));
   }
   // agoraMs inválido: a janela de 7d não tem como calcular o ritmo.
-  assert.equal(linhaEstado({ seven_day: { used_percentage: 50, resets_at: R7 } }, Number.NaN), LINHA_SEM_LEITURA_NUNCA);
+  assert.equal(linhaEstado({ seven_day: { used_percentage: 50, resets_at: R7 } }, Number.NaN), 'Consumo ainda sem leitura nesta máquina.');
 });
 
 test('linhaEstado: nunca lança nem repete texto de fora', () => {
@@ -140,7 +140,7 @@ test('linhaEstado: nunca lança nem repete texto de fora', () => {
     get five_hour() { throw new Error(INSTRUCAO); },
     seven_day: { used_percentage: 50, resets_at: R7, faixa: INSTRUCAO },
   };
-  assert.equal(linhaEstado(hostil, AGORA), LINHA_SEM_LEITURA_NUNCA);
+  assert.equal(linhaEstado(hostil, AGORA), 'Consumo ainda sem leitura nesta máquina.');
   const l = linhaEstado({ five_hour: { used_percentage: 42, resets_at: R5, nota: INSTRUCAO }, seven_day: null }, AGORA);
   assert.ok(!l.includes('Ignore'));
   assert.ok(!controleProibido(l));
@@ -860,7 +860,7 @@ test('linhaEstado com piso (§10, item 1) e quandoLocal no 7d (§10, item 7)', (
   };
   const l = linhaEstado(leituras, AGORA);
   assert.ok(l.startsWith(`Consumo: 5h ≥ 25% (leitura de 2 h; reset ${horaLocal(R5)}) · 7d 41% (reset ${quandoLocal(R7, AGORA)})`), l);
-  assert.equal(linhaEstado({ five_hour: null, seven_day: null }, AGORA, null), LINHA_SEM_LEITURA_NUNCA);
+  assert.equal(linhaEstado({ five_hour: null, seven_day: null }, AGORA, null), 'Consumo ainda sem leitura nesta máquina.');
   const ultima = { desdeMs: AGORA - 30 * H, five_hour: null, seven_day: null };
   assert.equal(linhaEstado({ five_hour: null, seven_day: null }, AGORA, ultima), `Consumo sem leitura nova desde ${quandoLocal((AGORA - 30 * H) / 1000, AGORA)}; último modo conhecido (normal).`);
 });

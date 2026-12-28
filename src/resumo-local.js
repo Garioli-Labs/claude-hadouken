@@ -3,6 +3,7 @@ import { gravarJsonAtomico, lerJson, limitesValidos } from './estado.js';
 import { ehObjeto, instante } from './base.js';
 import { faixa5h } from './alerta.js';
 import { ultimosLimites } from './guarda/registros.js';
+import { idiomaAtual } from './idioma-textos.js';
 import { TOLERANCIA_JANELA_S, horaLocal, janelaValida, numeroFinito, quandoLocal } from './util.js';
 
 // v0.9.3: resumo do consumo para outro programa DESTA máquina ler (um painel,
@@ -12,7 +13,9 @@ import { TOLERANCIA_JANELA_S, horaLocal, janelaValida, numeroFinito, quandoLocal
 // forma e a frase daqui é descartado. Contrato em wiki/Avisos-e-alertas.md:
 //   { v: 1, em, limites: { h5, semana }, avisos: [{ id, em, nivel, texto }] }
 // O texto dos avisos sai só dos modelos fixos daqui e de números: nome de
-// projeto, pedido e resposta nunca entram.
+// projeto, pedido e resposta nunca entram. As frases seguem o idioma da
+// pessoa (v1.0.1), e na releitura valem as dos dois: trocar de idioma não faz
+// o mesmo aviso nascer de novo.
 //
 // Quem grava é a barra de status e o StopFailure, que rodam sem o usuário
 // pedir nada: aviso que só nasce num pedido não serve a quem saiu do PC. A
@@ -29,20 +32,23 @@ const PARADA_DE_NOVO_MS = 60 * 60_000;
 const NIVEL_DA_FAIXA = Object.freeze({ __proto__: null, serializar: 'atencao', fechar: 'urgente' });
 const JANELAS = Object.freeze([
   {
-    chave: 'five_hour', nome: 'h5', frase: /^Limite de 5 h em \d{1,3}%\. Renova às \d\d:\d\d\.$/,
-    texto: (pct, reset) => `Limite de 5 h em ${pct}%. Renova às ${horaLocal(reset)}.`,
+    chave: 'five_hour', nome: 'h5', frase: /^(Limite de 5 h em \d{1,3}%\. Renova às|5h limit at \d{1,3}%\. Resets at) \d\d:\d\d\.$/,
+    pt: (pct, reset) => `Limite de 5 h em ${pct}%. Renova às ${horaLocal(reset)}.`,
+    en: (pct, reset) => `5h limit at ${pct}%. Resets at ${horaLocal(reset)}.`,
   },
   {
-    chave: 'seven_day', nome: 'semana', frase: /^Limite da semana em \d{1,3}%\. Renova (hoje|amanhã|ontem|[a-zá]{3} \d\d\/\d\d) \d\d:\d\d\.$/,
-    texto: (pct, reset, agoraMs) => `Limite da semana em ${pct}%. Renova ${quandoLocal(reset, agoraMs)}.`,
+    chave: 'seven_day', nome: 'semana', frase: /^(Limite da semana em \d{1,3}%\. Renova (hoje|amanhã|ontem|[a-zá]{3} \d\d\/\d\d)|Weekly limit at \d{1,3}%\. Resets (today|tomorrow|yesterday|[A-Z][a-z]{2} [A-Z][a-z]{2} \d{1,2})) \d\d:\d\d\.$/,
+    pt: (pct, reset, agoraMs) => `Limite da semana em ${pct}%. Renova ${quandoLocal(reset, agoraMs)}.`,
+    en: (pct, reset, agoraMs) => `Weekly limit at ${pct}%. Resets ${quandoLocal(reset, agoraMs)}.`,
   },
 ]);
 const TEXTO_DA_PARADA = Object.freeze({
   __proto__: null,
-  geral: 'Limite de uso atingido: o Claude parou no meio do trabalho.',
-  fable: 'Limite do Fable atingido: o Claude parou no meio do trabalho.',
+  geral: { pt: 'Limite de uso atingido: o Claude parou no meio do trabalho.', en: 'Usage limit reached: Claude stopped mid-task.' },
+  fable: { pt: 'Limite do Fable atingido: o Claude parou no meio do trabalho.', en: 'Fable limit reached: Claude stopped mid-task.' },
 });
 
+const lingua = () => (idiomaAtual() === 'en' ? 'en' : 'pt');
 const iso = (ms) => new Date(ms).toISOString();
 
 // O aviso guardado que o hadouken teria escrito, ou null. O de janela fica até
@@ -55,7 +61,7 @@ function avisoValido(a, agoraMs) {
   const recente = agoraMs - em <= DIA_MS;
   const janela = JANELAS.find((j) => j.nome === nome);
   const bom = janela === undefined
-    ? nome === 'limite' && recente && a.nivel === 'urgente' && a.texto === TEXTO_DA_PARADA[tipo]
+    ? nome === 'limite' && recente && a.nivel === 'urgente' && Object.values(TEXTO_DA_PARADA[tipo] ?? {}).includes(a.texto)
     : (recente || (Number(n) * 1000 > agoraMs && agoraMs - em <= 8 * DIA_MS)) && a.nivel === NIVEL_DA_FAIXA[tipo] && janela.frase.test(a.texto);
   return bom ? { id: a.id, em: a.em, nivel: a.nivel, texto: a.texto } : null;
 }
@@ -75,7 +81,8 @@ const jaAvisou = (avisos, nome, faixa, reset) => [faixa, 'fechar'].some((f) => {
 export function montarResumo({ limites, anterior = null, agoraMs, paradas = null }) {
   const avisos = guardados(anterior, agoraMs);
   const saida = { h5: null, semana: null };
-  for (const { chave, nome, texto } of JANELAS) {
+  const idioma = lingua();
+  for (const { chave, nome, [idioma]: texto } of JANELAS) {
     const j = janelaValida(limites?.[chave]);
     if (j === null) continue;
     const pct = Math.min(100, Math.floor(j.used_percentage));
@@ -92,7 +99,7 @@ export function montarResumo({ limites, anterior = null, agoraMs, paradas = null
     if (!numeroFinito(t) || agoraMs - t > PARADA_DE_NOVO_MS) continue;
     const prefixo = `limite-${tipo}-`;
     if (avisos.some((a) => a.id.startsWith(prefixo) && t - Date.parse(a.em) < PARADA_DE_NOVO_MS)) continue;
-    avisos.push({ id: `${prefixo}${Math.floor(t / 1000)}`, em: iso(t), nivel: 'urgente', texto: TEXTO_DA_PARADA[tipo] });
+    avisos.push({ id: `${prefixo}${Math.floor(t / 1000)}`, em: iso(t), nivel: 'urgente', texto: TEXTO_DA_PARADA[tipo][idioma] });
   }
   return { v: 1, em: iso(agoraMs), limites: saida, avisos: avisos.slice(-AVISOS_MAX) };
 }

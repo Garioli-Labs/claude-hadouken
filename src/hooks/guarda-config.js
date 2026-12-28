@@ -58,7 +58,7 @@ function pastaExiste(dir) {
 async function bloquear(dir, detalhe, agoraMs) {
   if (!(await protecaoLigada('protecoes.hooks'))) return;
   const msg = await import('../guarda/mensagens.js');
-  emitirJson({ decision: 'block', reason: msg.CONFIG_BLOQUEADA_TEXTO });
+  emitirJson({ decision: 'block', reason: msg.CONFIG_BLOQUEADA_TEXTO() });
   try {
     (await import('../guarda/registros.js')).anexarEvento(dir, 'config-bloqueada', detalhe, agoraMs);
   } catch { /* o bloqueio já saiu */ }

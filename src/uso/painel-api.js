@@ -1,6 +1,8 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dirDados } from '../base.js';
+import { idiomaAtual } from '../idioma-textos.js';
+import { textosDaBarra } from '../textos-barra.js';
 
 // O que o shim <dirDados>/bin/painel.mjs expõe à extensão do VS Code (spec
 // v0.5.3 VS Code §2.2). estadoPainel, talvezAtualizar e o resto de
@@ -176,7 +178,7 @@ export async function estadoSaude() {
 export async function barraSaude() {
   try {
     const dir = dirDados();
-    return dir === null ? null : (await import('../saude/barra.js')).saudeNaBarra(dir, Date.now()).barra;
+    return dir === null ? null : (await import('../saude/barra.js')).saudeNaBarra(dir, Date.now(), textosDaBarra(idiomaAtual(dir))).barra;
   } catch {
     return null;
   }

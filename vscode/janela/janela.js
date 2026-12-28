@@ -10,23 +10,142 @@
   const vscode = acquireVsCodeApi();
   const $ = (id) => document.getElementById(id);
 
-  const GRUPOS = [
-    ['geral', 'Geral'], ['guarda', 'Guarda'], ['barra', 'Barra'], ['alertas', 'Alertas'], ['qualidade', 'Qualidade'],
-    ['aprendizado', 'Aprendizado'], ['painel', 'Painel'], ['roteamento', 'Roteamento'],
-    ['protecoes', 'Proteções'], ['saude', 'Saúde'],
-  ];
-  // O plugin anterior à 1.0.0 não manda item da aba Geral: sem ela, nada de aba vazia.
-  const gruposDaqui = () => GRUPOS.filter(([g]) => g !== 'geral' || itens().some((x) => x.grupo === g));
-  // Emenda 3 (§12.2): o que se perde ao desligar cada proteção, na linha
-  // abaixo do switch. Sem diálogo: a mudança tem Desfazer e o aviso de afrouxar.
-  const CONSEQUENCIA = {
-    'guarda.interromper': 'Desligado: a cota só aparece na barra e o trabalho segue. Ligado: a trava pergunta ou bloqueia, conforme o item abaixo.',
-    'guarda.perguntar': 'Vale com "Parar o trabalho por cota" ligado. Desligado: com a trava ativa, o despacho é negado e o turno para até você digitar /hadouken:liberar.',
-    'protecoes.sessaoFilha': 'Desligado: o Claude pode abrir outra sessão claude (claude -p, plugin install) mesmo com a guarda disparada. Só vale com "Parar o trabalho por cota" ligado.',
-    'protecoes.arquivos': 'Desligado: o Claude pode editar a configuração do hadouken e os settings do Claude Code.',
-    'protecoes.hooks': 'Desligado: mudanças em hooks, plugins e disableAllHooks nos settings valem na hora.',
-    'protecoes.agenda': 'Desligado: tarefas agendadas, loops e rotinas podem pedir o liberar e o aprender (o liberar ainda recusa o que não foi digitado).',
+  // Os textos da janela em cada idioma (v1.0.1), com as mesmas chaves. O que
+  // vem do plugin (rótulos, unidades, medidas, dica) já chega no idioma.
+  // Emenda 3 (§12.2): `consequencia` é o que se perde ao desligar cada
+  // proteção, na linha abaixo do switch; {trava} é o rótulo da trava por cota.
+  // Sem diálogo: a mudança tem Desfazer e o aviso de afrouxar.
+  const TEXTOS = {
+    pt: {
+      lang: 'pt-BR',
+      // Os textos parados do index.html, pelo id do elemento.
+      fixos: {
+        't-uso': 'Uso', 'atualizar-uso': 'Atualizar uso agora',
+        'ensina-texto': 'Explica, ao lado do código, o porquê das práticas que o Claude usou e de que livro elas vêm.',
+        'abrir-ensina': 'Abrir o Hadouken Ensina', 't-conta': 'Conta desta janela', 'trocar-conta': 'Trocar ou criar conta',
+        'pc-leve': 'LEVE', 'pc-sug-titulo': 'Fechar libera memória', 'pc-sug-nota': ' (só sugestão; quem fecha é você):',
+        'pc-dica-leve': 'No modo leve, o Claude trabalha em série, um subagente por vez, e o modo acaba sozinho em 4 h.',
+        'atualizar-hadouken': 'Atualizar', 't-config': 'Configuração', padrao: 'Voltar ao padrão', salvar: 'Salvar',
+        'salvo-texto': 'Salvo.', desfazer: 'Desfazer',
+      },
+      pcAgora: 'PC agora',
+      gruposDeConfig: 'Grupos de configuração',
+      grupos: Object.fromEntries([
+        ['geral', 'Geral'], ['guarda', 'Guarda'], ['barra', 'Barra'], ['alertas', 'Alertas'], ['qualidade', 'Qualidade'],
+        ['aprendizado', 'Aprendizado'], ['painel', 'Painel'], ['roteamento', 'Roteamento'],
+        ['protecoes', 'Proteções'], ['saude', 'Saúde'],
+      ]),
+      consequencia: {
+        'guarda.interromper': 'Desligado: a cota só aparece na barra e o trabalho segue. Ligado: a trava pergunta ou bloqueia, conforme o item abaixo.',
+        'guarda.perguntar': 'Vale com "{trava}" ligado. Desligado: com a trava ativa, o despacho é negado e o turno para até você digitar /hadouken:liberar.',
+        'protecoes.sessaoFilha': 'Desligado: o Claude pode abrir outra sessão claude (claude -p, plugin install) mesmo com a guarda disparada. Só vale com "{trava}" ligado.',
+        'protecoes.arquivos': 'Desligado: o Claude pode editar a configuração do hadouken e os settings do Claude Code.',
+        'protecoes.hooks': 'Desligado: mudanças em hooks, plugins e disableAllHooks nos settings valem na hora.',
+        'protecoes.agenda': 'Desligado: tarefas agendadas, loops e rotinas podem pedir o liberar e o aprender (o liberar ainda recusa o que não foi digitado).',
+      },
+      feixes: { h5: 'Sessão (5h)', d7: 'Semana (todos os modelos)', fable: 'Semana (Fable)' },
+      semLeitura: 'sem leitura',
+      frouxoComAperto: 'Mais frouxo que o atual. Vale na hora e desfaz o aperto do aprendizado neste item.',
+      frouxo: 'Mais frouxo que o atual. Vale na hora.',
+      foraDaFaixa: (rotulo, min, max) => `${rotulo} fora da faixa ${min}–${max}`,
+      nadaMudou: 'Nada mudou',
+      padraoEFaixa: (padrao, min, max) => `padrão ${padrao} · faixa ${min}–${max}`,
+      ligado: (rotulo) => `${rotulo}: ligado`,
+      desligado: (rotulo) => `${rotulo}: desligado`,
+      padraoDe: (valor) => `padrão ${valor}`,
+      padraoLigado: 'padrão ligado',
+      padraoDesligado: 'padrão desligado',
+      apertos: 'Apertos atuais',
+      semAperto: 'Nenhum aperto do aprendizado agora.',
+      ultimos7: 'Últimos 7 dias',
+      semRoteamento: 'Sem dados de roteamento ainda.',
+      colunas: ['Agente', 'Despachos', 'Negados', 'Retrabalho'],
+      soAjustes: 'Aqui ficam só os ajustes: faixas de RAM e temperatura e o liga-desliga de cada peça. O estado do PC fica lá em cima, em "PC agora".',
+      avisoUrgencia: { atencao: ' · perto do limite', urgente: ' · acima do limite' },
+      decimal: (n) => n.toFixed(1).replace('.', ','),
+      leituraDe: (idade) => `leitura de ${idade}`,
+      leituraVelha: (idade) => `A última leitura do PC tem ${idade}. A próxima vem com o Claude Code aberto, que lê o PC a cada minuto.`,
+      primeiraLeitura: 'A primeira leitura do PC vem com o Claude Code aberto, que lê o PC a cada minuto.',
+      voltarNormal: 'Voltar ao normal',
+      ligarLeve: 'Ligar modo leve (4 h)',
+      leveAte: (hora) => `Modo leve até ${hora}: o Claude trabalha em série.`,
+      modoNormal: 'Modo normal.',
+      versaoNova: (versao) => `hadouken ${versao} disponível`,
+      principal: 'Principal',
+      motivos: {
+        mudou: 'A configuração mudou em outro lugar. Os valores novos foram carregados; seu rascunho ficou.',
+        invalido: 'Algum valor não foi aceito.',
+        erro: 'Não deu para salvar agora.',
+      },
+      salvando: 'Salvando…',
+    },
+    en: {
+      lang: 'en',
+      fixos: {
+        't-uso': 'Usage', 'atualizar-uso': 'Refresh usage now',
+        'ensina-texto': 'Explains, next to your code, why Claude used each practice and which book it comes from.',
+        'abrir-ensina': 'Open Hadouken Ensina', 't-conta': 'Account for this window', 'trocar-conta': 'Switch or create account',
+        'pc-leve': 'LIGHT', 'pc-sug-titulo': 'Closing these frees memory', 'pc-sug-nota': ' (just a suggestion; you do the closing):',
+        'pc-dica-leve': 'In light mode, Claude works in series, one subagent at a time, and the mode ends on its own after 4 h.',
+        'atualizar-hadouken': 'Update', 't-config': 'Settings', padrao: 'Reset to default', salvar: 'Save',
+        'salvo-texto': 'Saved.', desfazer: 'Undo',
+      },
+      pcAgora: 'This PC now',
+      gruposDeConfig: 'Setting groups',
+      grupos: Object.fromEntries([
+        ['geral', 'General'], ['guarda', 'Guard'], ['barra', 'Status bar'], ['alertas', 'Alerts'], ['qualidade', 'Quality'],
+        ['aprendizado', 'Learning'], ['painel', 'Panel'], ['roteamento', 'Routing'],
+        ['protecoes', 'Protections'], ['saude', 'Health'],
+      ]),
+      consequencia: {
+        'guarda.interromper': 'Off: quota only shows in the status bar and work goes on. On: the guard asks or blocks, depending on the setting below.',
+        'guarda.perguntar': 'Applies when "{trava}" is on. Off: when the guard trips, the dispatch is denied and the turn stops until you type /hadouken:liberar.',
+        'protecoes.sessaoFilha': 'Off: Claude can open another claude session (claude -p, plugin install) even after the guard has tripped. Only applies when "{trava}" is on.',
+        'protecoes.arquivos': 'Off: Claude can edit the hadouken config and the Claude Code settings.',
+        'protecoes.hooks': 'Off: changes to hooks, plugins and disableAllHooks in settings take effect right away.',
+        'protecoes.agenda': 'Off: scheduled tasks, loops and routines can ask for liberar and aprender (liberar still refuses anything you didn’t type).',
+      },
+      feixes: { h5: 'Session (5h)', d7: 'Week (all models)', fable: 'Week (Fable)' },
+      semLeitura: 'no reading',
+      frouxoComAperto: 'Looser than the current value. Takes effect right away and undoes the learning limit on this setting.',
+      frouxo: 'Looser than the current value. Takes effect right away.',
+      foraDaFaixa: (rotulo, min, max) => `${rotulo} out of range ${min}–${max}`,
+      nadaMudou: 'No changes',
+      padraoEFaixa: (padrao, min, max) => `default ${padrao} · range ${min}–${max}`,
+      ligado: (rotulo) => `${rotulo}: on`,
+      desligado: (rotulo) => `${rotulo}: off`,
+      padraoDe: (valor) => `default ${valor}`,
+      padraoLigado: 'default on',
+      padraoDesligado: 'default off',
+      apertos: 'Current learning limits',
+      semAperto: 'Learning isn’t tightening anything right now.',
+      ultimos7: 'Last 7 days',
+      semRoteamento: 'No routing data yet.',
+      colunas: ['Agent', 'Dispatches', 'Denied', 'Rework'],
+      soAjustes: 'Only the adjustments live here: RAM and temperature ranges and an on/off switch for each part. The PC’s state is up top, under "This PC now".',
+      avisoUrgencia: { atencao: ' · near the limit', urgente: ' · over the limit' },
+      decimal: (n) => n.toFixed(1),
+      leituraDe: (idade) => `read ${idade} ago`,
+      leituraVelha: (idade) => `The last PC reading is ${idade} old. The next one comes while Claude Code is open, which reads the PC every minute.`,
+      primeiraLeitura: 'The first PC reading comes while Claude Code is open, which reads the PC every minute.',
+      voltarNormal: 'Back to normal',
+      ligarLeve: 'Turn on light mode (4 h)',
+      leveAte: (hora) => `Light mode until ${hora}: Claude works in series.`,
+      modoNormal: 'Normal mode.',
+      versaoNova: (versao) => `hadouken ${versao} is available`,
+      principal: 'Main',
+      motivos: {
+        mudou: 'The settings changed somewhere else. The new values were loaded; your draft is still here.',
+        invalido: 'Some value was not accepted.',
+        erro: 'Couldn’t save right now.',
+      },
+      salvando: 'Saving…',
+    },
   };
+  // A ordem das abas.
+  const GRUPOS = Object.keys(TEXTOS.pt.grupos);
+  // O plugin anterior à 1.0.0 não manda item da aba Geral: sem ela, nada de aba vazia.
+  const gruposDaqui = () => GRUPOS.filter((g) => g !== 'geral' || itens().some((x) => x.grupo === g));
   // [menor, maior, estrito], os mesmos pares de src/config/tabela.js.
   const PARES = [
     ['barra.ctx.amarelo', 'barra.ctx.vermelho', true],
@@ -34,16 +153,16 @@
     ['alertas.projecao5hMin.1', 'alertas.projecao5hMin.0', true],
     ['guarda.liberacao.padraoH', 'guarda.liberacao.maxH', false],
   ];
-  const FEIXES = [['h5', 'Sessão (5h)'], ['d7', 'Semana (todos os modelos)'], ['fable', 'Semana (Fable)']];
+  const FEIXES = ['h5', 'd7', 'fable'];
   const DESFAZER_MS = 15000;
   // As chaves de APERTO de src/config/gravar.js: só nelas o afrouxar desfaz um aperto do aprendizado.
   const COM_APERTO = ['guarda.teto7d', 'guarda.fable.tetoPct'];
-  const AVISO_FROUXO = 'Mais frouxo que o atual. Vale na hora e desfaz o aperto do aprendizado neste item.';
-  const AVISO_FROUXO_SIMPLES = 'Mais frouxo que o atual. Vale na hora.';
 
   const salvo = vscode.getState() || {};
   let rascunho = salvo.rascunho && typeof salvo.rascunho === 'object' ? salvo.rascunho : {};
-  let aba = GRUPOS.some(([g]) => g === salvo.aba) ? salvo.aba : 'guarda';
+  let aba = GRUPOS.includes(salvo.aba) ? salvo.aba : 'guarda';
+  // A extensão monta a página com o lang certo; cada estado confirma o idioma.
+  let textos = document.documentElement.lang === 'en' ? TEXTOS.en : TEXTOS.pt;
   let estado = null;
   let config = null;
   let versaoMontada = null;
@@ -66,6 +185,14 @@
     for (const [k, v] of Object.entries(atributos || {})) el.setAttribute(k, v);
     if (texto !== undefined) el.textContent = texto;
     return el;
+  }
+
+  function traduzir() {
+    document.documentElement.lang = textos.lang;
+    for (const [id, texto] of Object.entries(textos.fixos)) $(id).textContent = texto;
+    // Só o texto antes dos selos, que são filhos do mesmo título.
+    $('t-pc').firstChild.nodeValue = `${textos.pcAgora} `;
+    $('abas').setAttribute('aria-label', textos.gruposDeConfig);
   }
 
   const itens = () => (config && Array.isArray(config.itens) ? config.itens : []);
@@ -99,7 +226,7 @@
     const v = atual(i);
     const n = typeof v === 'number' ? v : Number(String(v).trim());
     const [min, max] = faixa(i);
-    if (String(v).trim() === '' || !Number.isInteger(n) || n < min || n > max) return `${i.rotulo} fora da faixa ${min}–${max}`;
+    if (String(v).trim() === '' || !Number.isInteger(n) || n < min || n > max) return textos.foraDaFaixa(i.rotulo, min, max);
     return null;
   }
 
@@ -130,7 +257,7 @@
     const invalido = itens().map(erroDe).find((e) => e !== null);
     let texto = '';
     if (invalido) texto = invalido;
-    else if (Object.keys(mudancas()).length === 0) texto = 'Nada mudou';
+    else if (Object.keys(mudancas()).length === 0) texto = textos.nadaMudou;
     botao.disabled = gravando || texto !== '';
     if (!gravando) motivo.textContent = texto;
   }
@@ -149,7 +276,7 @@
     const p = $(`frouxo-${i.id}`);
     if (!p) return;
     const sim = frouxo(i);
-    p.textContent = sim ? (COM_APERTO.includes(i.id) ? AVISO_FROUXO : AVISO_FROUXO_SIMPLES) : '';
+    p.textContent = sim ? (COM_APERTO.includes(i.id) ? textos.frouxoComAperto : textos.frouxo) : '';
     p.hidden = !sim;
   }
 
@@ -188,7 +315,7 @@
       atualizarSalvar();
     });
     caixa.append(campo);
-    caixa.append(criar('p', { id: `dica-${i.id}`, class: 'dica' }, `padrão ${i.padrao} · faixa ${i.min}–${i.max}`));
+    caixa.append(criar('p', { id: `dica-${i.id}`, class: 'dica' }, textos.padraoEFaixa(i.padrao, i.min, i.max)));
     const erro = criar('p', { id: `erro-${i.id}`, class: 'erro' });
     erro.hidden = true;
     caixa.append(erro);
@@ -201,19 +328,21 @@
   function campoSwitch(i, aoMudar) {
     const caixa = criar('div', { class: 'campo' });
     const ligado = atual(i) === true;
+    const comoEsta = (sim) => (sim ? textos.ligado : textos.desligado)(i.rotulo);
+    const consequencia = textos.consequencia[i.id]?.replace('{trava}', item('guarda.interromper')?.rotulo);
     const botao = criar('button', {
       type: 'button', role: 'switch', id: `campo-${i.id}`, 'aria-checked': String(ligado),
-      'aria-describedby': `dica-${i.id}${CONSEQUENCIA[i.id] ? ` consequencia-${i.id}` : ''} frouxo-${i.id}`,
-    }, `${i.rotulo}: ${ligado ? 'ligado' : 'desligado'}`);
+      'aria-describedby': `dica-${i.id}${consequencia ? ` consequencia-${i.id}` : ''} frouxo-${i.id}`,
+    }, comoEsta(ligado));
     botao.addEventListener('click', () => {
       const novo = botao.getAttribute('aria-checked') !== 'true';
       botao.setAttribute('aria-checked', String(novo));
-      botao.textContent = `${i.rotulo}: ${novo ? 'ligado' : 'desligado'}`;
+      botao.textContent = comoEsta(novo);
       aoMudar(novo);
     });
     caixa.append(botao);
-    caixa.append(criar('p', { id: `dica-${i.id}`, class: 'dica' }, `padrão ${i.padrao ? 'ligado' : 'desligado'}`));
-    if (CONSEQUENCIA[i.id]) caixa.append(criar('p', { id: `consequencia-${i.id}`, class: 'dica' }, CONSEQUENCIA[i.id]));
+    caixa.append(criar('p', { id: `dica-${i.id}`, class: 'dica' }, i.padrao ? textos.padraoLigado : textos.padraoDesligado));
+    if (consequencia) caixa.append(criar('p', { id: `consequencia-${i.id}`, class: 'dica' }, consequencia));
     const aviso = criar('p', { id: `frouxo-${i.id}`, class: 'frouxo' });
     aviso.hidden = true;
     caixa.append(aviso);
@@ -242,7 +371,7 @@
       atualizarSalvar();
     });
     caixa.append(campo);
-    caixa.append(criar('p', { id: `dica-${i.id}`, class: 'dica' }, `padrão ${i.opcoes[i.padrao]}`));
+    caixa.append(criar('p', { id: `dica-${i.id}`, class: 'dica' }, textos.padraoDe(i.opcoes[i.padrao])));
     return caixa;
   }
 
@@ -255,10 +384,10 @@
       // fora do Salvar.
       painel.append(campoSwitch(i, (novo) => vscode.postMessage({ tipo: novo ? 'ligarAprendizado' : 'desligarAprendizado' })));
     }
-    painel.append(criar('h3', {}, 'Apertos atuais'));
+    painel.append(criar('h3', {}, textos.apertos));
     const apertados = itens().filter((x) => x.aperto !== null && x.aperto !== undefined);
     if (apertados.length === 0) {
-      painel.append(criar('p', {}, 'Nenhum aperto do aprendizado agora.'));
+      painel.append(criar('p', {}, textos.semAperto));
       return;
     }
     const lista = criar('ul');
@@ -267,16 +396,16 @@
   }
 
   function tabelaRoteamento(painel) {
-    painel.append(criar('h3', {}, 'Últimos 7 dias'));
+    painel.append(criar('h3', {}, textos.ultimos7));
     const r = estado && estado.roteamento;
     const linhas = r && Array.isArray(r.porAgente) ? r.porAgente : [];
     if (linhas.length === 0) {
-      painel.append(criar('p', {}, 'Sem dados de roteamento ainda.'));
+      painel.append(criar('p', {}, textos.semRoteamento));
       return;
     }
     const tabela = criar('table');
     const cab = criar('tr');
-    for (const t of ['Agente', 'Despachos', 'Negados', 'Retrabalho']) cab.append(criar('th', { scope: 'col' }, t));
+    for (const t of textos.colunas) cab.append(criar('th', { scope: 'col' }, t));
     tabela.append(cab);
     for (const l of linhas.slice(0, 30)) {
       const tr = criar('tr');
@@ -303,11 +432,11 @@
     const paineis = $('paineis');
     abas.replaceChildren();
     paineis.replaceChildren();
-    for (const [grupo, nome] of gruposDaqui()) {
+    for (const grupo of gruposDaqui()) {
       const botao = criar('button', {
         type: 'button', role: 'tab', id: `aba-${grupo}`, 'aria-controls': `painel-${grupo}`,
         'aria-selected': 'false', tabindex: '-1', 'data-grupo': grupo,
-      }, nome);
+      }, textos.grupos[grupo]);
       botao.addEventListener('click', () => selecionarAba(grupo, false));
       abas.append(botao);
       const painel = criar('div', { role: 'tabpanel', id: `painel-${grupo}`, 'aria-labelledby': `aba-${grupo}`, 'data-grupo': grupo, tabindex: '0' });
@@ -315,7 +444,7 @@
       else {
         for (const i of itens().filter((x) => x.grupo === grupo && Object.hasOwn(CAMPOS, x.tipo))) painel.append(CAMPOS[i.tipo](i));
         if (grupo === 'roteamento') tabelaRoteamento(painel);
-        if (grupo === 'saude') painel.prepend(criar('p', { class: 'dica' }, 'Aqui ficam só os ajustes: faixas de RAM e temperatura e o liga-desliga de cada peça. O estado do PC fica lá em cima, em "PC agora".'));
+        if (grupo === 'saude') painel.prepend(criar('p', { class: 'dica' }, textos.soAjustes));
       }
       paineis.append(painel);
     }
@@ -328,7 +457,7 @@
   }
 
   $('abas').addEventListener('keydown', (ev) => {
-    const ordem = gruposDaqui().map(([g]) => g);
+    const ordem = gruposDaqui();
     const k = ordem.indexOf(aba);
     let nova = null;
     if (ev.key === 'ArrowRight') nova = ordem[(k + 1) % ordem.length];
@@ -340,14 +469,13 @@
     selecionarAba(nova, true);
   });
 
-  // Detalhe de cada janela: o texto da dica do painel depois do rótulo.
+  // Detalhe de cada janela: o texto depois do rótulo nas linhas "**…:**" da
+  // dica do painel. Casa pela posição, que não muda com o idioma: h5, d7,
+  // fable, e o plano sem a janela de 5 h manda só as duas últimas.
   function detalhes(dica) {
-    const d = {};
-    for (const linha of String(dica || '').split('\n\n')) {
-      const m = /^\*\*(.+?):\*\* (.*)$/.exec(linha);
-      if (m) d[m[1]] = m[2];
-    }
-    return d;
+    const lidas = String(dica || '').split('\n\n').map((l) => /^\*\*.+?:\*\* (.*)$/.exec(l)).filter(Boolean);
+    const chaves = FEIXES.slice(-lidas.length);
+    return Object.fromEntries(lidas.map((m, k) => [chaves[k], m[1]]));
   }
 
   function montarFeixes() {
@@ -356,7 +484,8 @@
     const p = estado.painel || {};
     const pcts = p.pcts || {};
     const d = detalhes(p.dica);
-    for (const [chave, rotulo] of FEIXES) {
+    for (const chave of FEIXES) {
+      const rotulo = textos.feixes[chave];
       const pct = typeof pcts[chave] === 'number' ? pcts[chave] : null;
       const urgencia = pct === null ? 'calma' : pct >= 90 ? 'urgente' : pct >= 75 ? 'atencao' : 'calma';
       const feixe = criar('div', { class: 'feixe', 'data-urgencia': urgencia });
@@ -369,7 +498,7 @@
       const cheio = criar('div', { class: 'feixe-cheio' });
       cheio.style.width = `${pct === null ? 0 : Math.min(100, Math.max(0, pct))}%`;
       trilho.append(cheio);
-      feixe.append(cab, trilho, criar('p', { class: 'feixe-detalhe' }, d[rotulo] || 'sem leitura'));
+      feixe.append(cab, trilho, criar('p', { class: 'feixe-detalhe' }, d[chave] || textos.semLeitura));
       caixa.append(feixe);
       if (!primeiroEstado && pctsAntes[chave] !== pct) efeito(cheio, 'acende');
       pctsAntes[chave] = pct;
@@ -380,13 +509,12 @@
   // (src/saude/janela.js); aqui só desenha. O botão fica fixo no HTML para o
   // tique de 5 s não roubar o foco de quem está nele. A urgência vai também
   // em texto, não só na cor (WCAG 1.4.1).
-  const AVISO_URGENCIA = { atencao: ' · perto do limite', urgente: ' · acima do limite' };
   const hhmm = (ms) => {
     const d = new Date(ms);
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   };
   const idadeTexto = (ms) => (ms < 60000 ? `${Math.max(0, Math.round(ms / 1000))} s` : `${Math.round(ms / 60000)} min`);
-  const gb = (b) => (b / 1024 ** 3).toFixed(1).replace('.', ',');
+  const gb = (b) => textos.decimal(b / 1024 ** 3);
   let acaoLeve = null;
 
   function montarSaude(s) {
@@ -394,20 +522,20 @@
     secao.hidden = !s || typeof s !== 'object';
     if (secao.hidden) return;
     const medidas = Array.isArray(s.medidas) ? s.medidas : [];
-    $('pc-idade').textContent = medidas.length > 0 && typeof s.idadeMs === 'number' ? `leitura de ${idadeTexto(s.idadeMs)}` : '';
+    $('pc-idade').textContent = medidas.length > 0 && typeof s.idadeMs === 'number' ? textos.leituraDe(idadeTexto(s.idadeMs)) : '';
     $('pc-idade').hidden = $('pc-idade').textContent === '';
     $('pc-leve').hidden = s.leve !== true;
     const vazio = $('pc-vazio');
     vazio.hidden = medidas.length > 0;
     vazio.textContent = typeof s.idadeMs === 'number'
-      ? `A última leitura do PC tem ${idadeTexto(s.idadeMs)}. A próxima vem com o Claude Code aberto, que lê o PC a cada minuto.`
-      : 'A primeira leitura do PC vem com o Claude Code aberto, que lê o PC a cada minuto.';
+      ? textos.leituraVelha(idadeTexto(s.idadeMs))
+      : textos.primeiraLeitura;
     const caixa = $('pc-feixes');
     caixa.replaceChildren();
     for (const x of medidas) {
       const feixe = criar('div', { class: 'feixe', 'data-urgencia': x.urgencia });
       const cab = criar('div', { class: 'feixe-rotulo' });
-      cab.append(criar('span', {}, x.rotulo), criar('span', {}, `${x.valor}${AVISO_URGENCIA[x.urgencia] || ''}`));
+      cab.append(criar('span', {}, x.rotulo), criar('span', {}, `${x.valor}${textos.avisoUrgencia[x.urgencia] || ''}`));
       feixe.append(cab);
       if (typeof x.pct === 'number') {
         const trilho = criar('div', {
@@ -428,28 +556,32 @@
     const botao = $('pc-botao-leve');
     botao.hidden = acaoLeve === null;
     $('pc-dica-leve').hidden = acaoLeve !== 'ligar';
-    const rotulo = acaoLeve === 'desligar' ? 'Voltar ao normal' : 'Ligar modo leve (4 h)';
+    const rotulo = acaoLeve === 'desligar' ? textos.voltarNormal : textos.ligarLeve;
     if (botao.textContent !== rotulo) botao.textContent = rotulo;
     // Só troca o texto quando o modo muda, para o leitor de tela não repetir.
-    const modo = s.leve === true && typeof s.ateMs === 'number' ? `Modo leve até ${hhmm(s.ateMs)}: o Claude trabalha em série.` : 'Modo normal.';
+    const modo = s.leve === true && typeof s.ateMs === 'number' ? textos.leveAte(hhmm(s.ateMs)) : textos.modoNormal;
     if ($('pc-modo').textContent !== modo) $('pc-modo').textContent = modo;
     $('pc-resumo').textContent = typeof s.resumo === 'string' ? s.resumo : '';
   }
 
   function receberEstado(m) {
     estado = m;
+    const doEstado = m.idioma === 'en' ? TEXTOS.en : TEXTOS.pt;
+    const trocouIdioma = doEstado !== textos;
+    textos = doEstado;
+    if (trocouIdioma) traduzir();
     $('versao').textContent = typeof m.versaoInstalada === 'string' ? m.versaoInstalada : '';
     const faixaVersao = $('faixa-versao');
     faixaVersao.hidden = typeof m.versaoNova !== 'string';
-    $('texto-versao').textContent = typeof m.versaoNova === 'string' ? `hadouken ${m.versaoNova} disponível` : '';
+    $('texto-versao').textContent = typeof m.versaoNova === 'string' ? textos.versaoNova(m.versaoNova) : '';
     montarFeixes();
     montarSaude(m.saude);
-    $('conta-nome').textContent = typeof m.conta === 'string' ? m.conta : 'Principal';
+    $('conta-nome').textContent = typeof m.conta === 'string' ? m.conta : textos.principal;
     if (m.config && Array.isArray(m.config.itens)) {
       const versaoAntes = versaoMontada;
       config = m.config;
       // Só remonta quando o config.json mudou, para não roubar o foco de quem edita.
-      if (versaoAntes !== config.versao || document.querySelector('[role=tab]') === null) {
+      if (trocouIdioma || versaoAntes !== config.versao || document.querySelector('[role=tab]') === null) {
         versaoMontada = config.versao;
         montarConfig();
       }
@@ -473,12 +605,6 @@
     $('salvar').classList.remove('carregando');
   }
 
-  const MOTIVOS = {
-    mudou: 'A configuração mudou em outro lugar. Os valores novos foram carregados; seu rascunho ficou.',
-    invalido: 'Algum valor não foi aceito.',
-    erro: 'Não deu para salvar agora.',
-  };
-
   window.addEventListener('message', (ev) => {
     const m = ev.data;
     if (!m || typeof m !== 'object') return;
@@ -501,7 +627,7 @@
       }
       atualizarSalvar();
       const erros = Array.isArray(m.erros) ? m.erros.map((e) => e && e.texto).filter((t) => typeof t === 'string') : [];
-      $('motivo-salvar').textContent = erros.length > 0 ? erros.join(' · ') : MOTIVOS[m.motivo] || MOTIVOS.erro;
+      $('motivo-salvar').textContent = erros.length > 0 ? erros.join(' · ') : textos.motivos[m.motivo] || textos.motivos.erro;
     }
   });
 
@@ -511,7 +637,7 @@
     gravando = true;
     $('salvar').classList.add('carregando');
     $('salvar').disabled = true;
-    $('motivo-salvar').textContent = 'Salvando…';
+    $('motivo-salvar').textContent = textos.salvando;
     vscode.postMessage({ tipo: 'salvar', mudancas: m, versao: config.versao });
   });
   $('padrao').addEventListener('click', () => {
@@ -535,5 +661,6 @@
   $('abrir-ensina').addEventListener('click', () => vscode.postMessage({ tipo: 'abrirEnsina' }));
   $('trocar-conta').addEventListener('click', () => vscode.postMessage({ tipo: 'conta' }));
 
+  traduzir();
   vscode.postMessage({ tipo: 'pronto' });
 }());

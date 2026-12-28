@@ -4,6 +4,7 @@ import { lerJson } from '../estado.js';
 import { lerAperto, aplicarAperto } from './aperto.js';
 import { ehObjeto, esperar } from '../base.js';
 import { gravarConfigTravado } from '../config/trava.js';
+import { textos } from '../idioma-textos.js';
 
 // Tetos da guarda (spec v0.4.0 §5.4, D1 emendado em 2026-09-29): a chave
 // `guarda` do mesmo config.json dos repos. reposValidos (v0.1 e v0.2) ignora
@@ -11,6 +12,8 @@ import { gravarConfigTravado } from '../config/trava.js';
 // Cada campo é inteiro numa faixa fixa; o que não passa usa o padrão e gera
 // um aviso de texto fixo (o nome do campo vem desta tabela, nunca do arquivo).
 // Arquivo ilegível: todos os padrões; a guarda nunca desliga por erro.
+
+const T = textos('guarda');
 
 export const ARQ_CONFIG = 'config.json';
 export const CONFIG_MAX_BYTES = 64 * 1024;
@@ -65,35 +68,35 @@ export function guardaDaConfig(valor) {
   try {
     const g = proprio(valor, 'guarda');
     if (g === undefined) return { config, avisos };
-    if (!ehObjeto(g)) return { config, avisos: ['config.json: guarda inválida, usando os padrões'] };
+    if (!ehObjeto(g)) return { config, avisos: [T('config.json: guarda inválida, usando os padrões')] };
     const ligada = proprio(g, 'ligada');
     if (ligada !== undefined) {
       if (typeof ligada === 'boolean') config.ligada = ligada;
-      else avisos.push('config.json: guarda.ligada inválido, usando true');
+      else avisos.push(T('config.json: guarda.ligada inválido, usando true'));
     }
     const perguntar = proprio(g, 'perguntar');
     if (perguntar !== undefined) {
       if (typeof perguntar === 'boolean') config.perguntar = perguntar;
-      else avisos.push('config.json: guarda.perguntar inválido, usando true');
+      else avisos.push(T('config.json: guarda.perguntar inválido, usando true'));
     }
     // Sem a chave, quem já tinha escolhido o bloqueio rígido continua nele.
     if (perguntar === false) config.interromper = true;
     const interromper = proprio(g, 'interromper');
     if (interromper !== undefined) {
       if (typeof interromper === 'boolean') config.interromper = interromper;
-      else avisos.push(`config.json: guarda.interromper inválido, usando ${config.interromper}`);
+      else avisos.push(T`config.json: guarda.interromper inválido, usando ${config.interromper}`);
     }
     for (const [chave, caminho, rotulo, min, max] of CAMPOS) {
       let v = g;
       for (const parte of caminho) v = proprio(v, parte);
       if (v === undefined) continue;
       if (Number.isInteger(v) && v >= min && v <= max) config[chave] = v;
-      else avisos.push(`config.json: guarda.${rotulo} inválido, usando ${PADRAO_GUARDA[chave]}`);
+      else avisos.push(T`config.json: guarda.${rotulo} inválido, usando ${PADRAO_GUARDA[chave]}`);
     }
     if (config.liberacaoPadraoH > config.liberacaoMaxH) config.liberacaoPadraoH = config.liberacaoMaxH;
     return { config, avisos };
   } catch {
-    return { config: { ...PADRAO_GUARDA }, avisos: ['config.json: guarda inválida, usando os padrões'] };
+    return { config: { ...PADRAO_GUARDA }, avisos: [T('config.json: guarda inválida, usando os padrões')] };
   }
 }
 
@@ -124,11 +127,11 @@ export function lerConfigGuardaBase(dir) {
     if (!lido.ok) {
       return lido.motivo === 'ausente' && !existe(arquivo)
         ? { config: { ...PADRAO_GUARDA }, avisos: [] }
-        : { config: { ...PADRAO_GUARDA }, avisos: ['config.json ilegível: guarda com os padrões'] };
+        : { config: { ...PADRAO_GUARDA }, avisos: [T('config.json ilegível: guarda com os padrões')] };
     }
     return guardaDaConfig(lido.valor);
   } catch {
-    return { config: { ...PADRAO_GUARDA }, avisos: ['config.json ilegível: guarda com os padrões'] };
+    return { config: { ...PADRAO_GUARDA }, avisos: [T('config.json ilegível: guarda com os padrões')] };
   }
 }
 

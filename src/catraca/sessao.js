@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { gravarJsonAtomico, lerJson } from '../estado.js';
 import { apagar, ehObjeto, instante } from '../base.js';
+import { textos } from '../idioma-textos.js';
 import { sanear } from '../util.js';
 import { lerCabeca } from './cabeca.js';
 
@@ -15,6 +16,7 @@ import { lerCabeca } from './cabeca.js';
 // Em <dados>/catraca/, por pasta de trabalho: <h>.json (o commit já visto,
 // gravado aqui), <h>-medida.json (gravado pela medida) e <h>-aviso.json (as
 // linhas a mostrar; quem consegue renomear é quem mostra).
+const T = textos('saude');
 const PASTA = 'catraca';
 const JSON_MAX = 64 * 1024;
 const AVISO_MAX_MS = 24 * 3_600_000;
@@ -61,7 +63,7 @@ function ofertaDaCi({ topo, git }) {
   } catch {
     return [];
   }
-  return ['hadouken: a cada commit eu confiro se o código piorou e aviso só você. Se quiser barrar também no PR: /hadouken:catraca-ci'];
+  return [T('hadouken: a cada commit eu confiro se o código piorou e aviso só você. Se quiser barrar também no PR: /hadouken:catraca-ci')];
 }
 
 // → as linhas para a pessoa neste pedido. `lancar` é trocado nos testes.

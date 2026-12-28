@@ -144,8 +144,8 @@ async function rotear(c) {
   const efetivo = injecao === null ? perfil : perfilPara(injecao);
   if (perfil.agente !== null) rot.registrarDespacho(dir, { sessao: sessionId, agente: perfil.agente, familia: efetivo.familia, effort: efetivo.effort, regra: d.regra, decisao, em: agoraMs, tamPrompt: Math.min(prompt.length, 1e6), palavras: rot.hashesDePalavras(ti.description) });
   if (d.decisao === 'negar') {
-    const aoClaude = d.regra === 'N1' ? msg.N1_CLAUDE : msg.N2_CLAUDE;
-    negar(noSubagente ? msg.N_SUBAGENTE : aoClaude, null);
+    const aoClaude = d.regra === 'N1' ? msg.N1_CLAUDE() : msg.N2_CLAUDE();
+    negar(noSubagente ? msg.N_SUBAGENTE() : aoClaude, null);
     reg.anexarEvento(dir, 'roteamento-negado', d.regra, agoraMs);
     return true;
   }

@@ -1,3 +1,4 @@
+import './em-portugues.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -5,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { rodarCli, instalar, jsonSeguro, USO, NAO_DISPONIVEL } from '../src/comandos.js';
+import { rodarCli, instalar, jsonSeguro, uso as linhaUso, naoDisponivel } from '../src/comandos.js';
 import { AVISO_DADOS, CLAUDE_RAIZ_RECUSADA } from '../src/relatorio.js';
 
 // CLI do plugin (addendum da Task 10, A, B, D, F e G): tabela de comandos fixa,
@@ -37,10 +38,10 @@ test('comando desconhecido, vazio ou do protótipo: linha de uso fixa, código 1
   for (const argv of [[], ['desconhecido', '$(rm -rf ~)'], ['__proto__'], ['constructor'], ['toString'], ['hasOwnProperty'], [42], null, 'consumo', ['CONSUMO']]) {
     const c = capturar();
     await rodarCli(argv, c);
-    assert.deepEqual(c.saidas, [`${USO}\n`], String(argv));
+    assert.deepEqual(c.saidas, [`${linhaUso()}\n`], String(argv));
     assert.deepEqual(c.codigos, [1], String(argv));
   }
-  assert.doesNotMatch(USO, /rm|desconhecido/);
+  assert.doesNotMatch(linhaUso(), /rm|desconhecido/);
 });
 
 test('consumo recebe só o resto do argv; a saída do comando vai inteira e sai com o código dele', async () => {
@@ -81,8 +82,8 @@ test('escrita que falha (stdout fechado) ainda sai, com o código do comando', a
 test('instalar: módulo da Task 11 ausente é "ainda não disponível" com código 0', async () => {
   const dir = novoTmp();
   const r = await instalar(['--aplicar'], { url: pathToFileURL(path.join(dir, 'instalar-cli.js')).href });
-  assert.deepEqual(r, { texto: `${NAO_DISPONIVEL}\n`, codigo: 0 });
-  assert.equal(NAO_DISPONIVEL, 'instalar: ainda não disponível');
+  assert.deepEqual(r, { texto: `${naoDisponivel()}\n`, codigo: 0 });
+  assert.equal(naoDisponivel(), 'instalar: ainda não disponível');
 });
 
 test('instalar: repassa só as flags conhecidas; o exitCode que o módulo pôs é o código de saída', async () => {
@@ -211,7 +212,7 @@ test('filho: consumo em markdown e em JSON; argumentos a mais nunca aparecem na 
   for (const s of [md.out, json.out]) assert.doesNotMatch(s, /--evil|\$\(x\)/);
   const uso = await rodarFilho(['--json', 'consumo'], { env, cwd: casa });
   assert.equal(uso.codigo, 1);
-  assert.equal(uso.out, `${USO}\n`);
+  assert.equal(uso.out, `${linhaUso()}\n`);
 });
 
 test('filho: raiz de transcripts ligada (junção ou link) é "raiz recusada", nunca "nenhum transcript"', async (t) => {
@@ -328,5 +329,5 @@ test('filho: instalar sem o módulo da Task 11', { skip: fs.existsSync(path.join
   const { env, casa } = ambienteCli();
   const r = await rodarFilho(['instalar', '--aplicar', '--evil'], { env, cwd: casa });
   assert.equal(r.codigo, 0, r.err);
-  assert.equal(r.out, `${NAO_DISPONIVEL}\n`);
+  assert.equal(r.out, `${naoDisponivel()}\n`);
 });

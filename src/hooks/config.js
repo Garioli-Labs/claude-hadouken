@@ -16,8 +16,8 @@ const COMANDO = 'hadouken:config';
 const NAO_GRAVADO_RESERVA = 'hadouken: nada mudado. A configuração não pôde ser gravada.';
 
 async function decidir(entrada, dir, agoraMs, msg) {
-  if (entrypointSdk()) return msg.CONFIG_RECUSADO_ENTRYPOINT;
-  if (!digitado(entrada)) return msg.CONFIG_RECUSADO_ORIGEM;
+  if (entrypointSdk()) return msg.CONFIG_RECUSADO_ENTRYPOINT();
+  if (!digitado(entrada)) return msg.CONFIG_RECUSADO_ORIGEM();
   // Passou pelos dois portões: é a pessoa digitando o comando. Qualquer ação do
   // /hadouken:config (também argumento inválido ou recusa do núcleo) antepõe o
   // aviso de config afrouxada pendente à resposta e o consome (decisão do
@@ -47,7 +47,7 @@ rodarHook(async (entrada) => {
   let reason = NAO_GRAVADO_RESERVA;
   await falharAberto(dir, 'config', agoraMs, async () => {
     const msg = await import('../config/mensagens.js');
-    reason = msg.NAO_GRAVADO;
+    reason = msg.NAO_GRAVADO();
     if (dir === null) return;
     reason = await decidir(entrada, dir, agoraMs, msg);
   });

@@ -4,6 +4,8 @@ import type { EngineInterface, Register, RenderElement, RenderInput } from 'clau
 import type { Aba, AgentePainel, DadosPainel, ItemPainel, PainelEstado, SubidaPainel, TokenDesfazer, ValorItem } from '../types'
 import { abaAtual, abasDe, alvoDoEnter, APRENDIZADO, depoisDe, donoDo, keyDaBusca, linhasVisiveis, mudadosDe, naAba, passoDaTecla, todasAsLinhas } from './painel-grade'
 import type { Ida, Linha } from './painel-grade'
+import { idiomaDe, textosDe } from './painel-textos'
+import type { Textos } from './painel-textos'
 
 // Painel do /hadouken:config no terminal (spec v0.7.0 §3.3, §4.1). O módulo só
 // desenha, intercepta o command.run e chama src/painel-cli.js; a regra mora no
@@ -12,11 +14,6 @@ import type { Ida, Linha } from './painel-grade'
 // (prazo e versão) e recusa o que venceu (RF4).
 
 const PAINEL = 'hadouken-config'
-const RECUSA_ERRO = 'hadouken: nada mudado. O hadouken não conseguiu conferir a origem deste comando.'
-const RECUSA_ORIGEM = 'hadouken: nada mudado. Este comando só vale digitado por você numa sessão (terminal, Desktop ou VS Code).'
-const RECUSA_REMOTO = 'hadouken: nada mudado. Pelo Controle Remoto este comando não vale.'
-// Mesmo texto de RECUSADO_SUPERFICIE em src/config/mensagens.js (o módulo não importa o JS do plugin).
-const RECUSADO_SUPERFICIE = 'hadouken: nada mudado. Afrouxar só vale no terminal, no Desktop ou no VS Code; daqui só dá para apertar.'
 
 // R-C7: o que fazer de cada origem do comando (lista fechada, D1). Origem
 // ausente, composer e sdk seguem o núcleo (o hook de cada comando recusa -p e
@@ -60,34 +57,6 @@ const COR = { ciano: '#38BDF8', azul: '#3B82F6', faixa: '#2563EB', naFaixa: '#FF
 const ALTURA = 30
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const
 
-const MSG = {
-  gravado: 'gravado',
-  gravadoSemRelida: 'gravado; não consegui reler, reabra o painel',
-  desfezAperto: 'gravado; desfez o aperto do aprendizado neste item',
-  mudou: 'o config.json mudou; valores recarregados',
-  naoGravado: 'não gravado',
-  superficie: RECUSADO_SUPERFICIE,
-  desfeito: 'desfeito',
-  desfazerVenceu: 'desfazer não vale mais: o config.json mudou ou passaram 15 min',
-  janelaInvalida: 'janela inválida: use dias e horas, como seg-sex 9-21, ou off',
-  armaLigar: 'baixa o coletor e grava no settings.json — Enter de novo confirma',
-  armaDesligar: 'tira o coletor do settings.json — Enter de novo confirma',
-  ligando: 'ligando o aprendizado; o download pode levar alguns minutos',
-  desligando: 'desligando o aprendizado',
-  ligou: 'aprendizado ligado',
-  desligou: 'aprendizado desligado',
-  naoLigou: 'não ligou o aprendizado; segue desligado',
-  naoDesligou: 'não desligou o aprendizado; segue ligado',
-  aguarde: 'aguarde: o aprendizado está mudando',
-} as const
-
-// Motivos do CLI que o painel explica; texto fixo, nunca o que vem de fora.
-const MOTIVOS_APRENDIZADO: Readonly<Record<string, string>> = {
-  download: 'o download do coletor falhou',
-  ocupado: 'outra operação do aprendizado está em andamento; tente de novo',
-  registro: 'o registro do aprendizado não saiu da pasta de dados',
-}
-
 type Resposta = { ok: boolean; [campo: string]: unknown }
 const FALHA_CLI: Resposta = { ok: false, motivo: 'cli' }
 
@@ -116,7 +85,8 @@ async function lerPainel($: EngineInterface, visto: boolean): Promise<{ linha: s
   if (!r.ok || !Array.isArray(r.itens)) return null
   const linha = typeof r.afrouxadas === 'string' && r.afrouxadas !== '' ? r.afrouxadas : null
   const modo = ehObjeto(r.modo) ? { leve: r.modo.leve === true, ateMs: typeof r.modo.ateMs === 'number' ? r.modo.ateMs : null } : null
-  const dados: DadosPainel = {
+  const dados: DadosPainel & { idioma: string } = {
+    idioma: idiomaDe(r),
     versao: r.versao as string,
     itens: r.itens as ItemPainel[],
     avisos: lista<string>(r.avisos),
@@ -135,33 +105,43 @@ async function ler($: EngineInterface): Promise<boolean> {
   return (await lerPainel($, false)) !== null
 }
 
-const formatar = (i: ItemPainel, v: ValorItem): string => {
-  if (typeof v === 'boolean') return v ? 'ligado' : 'desligado'
+// Os textos no idioma da última leitura. Lido depois de cada releitura: quem
+// acabou de trocar o idioma já recebe o aviso no novo.
+async function textosAgora($: EngineInterface): Promise<Textos> {
+  try {
+    return textosDe((await read($, painel)).dados)
+  } catch {
+    return textosDe(null)
+  }
+}
+
+const formatar = (i: ItemPainel, v: ValorItem, t: Textos): string => {
+  if (typeof v === 'boolean') return v ? t.ligado : t.desligado
   return typeof v === 'string' ? (i.opcoes?.[v] ?? v) : `${v}${i.unidade ? ` ${i.unidade}` : ''}`
 }
 
 // Uma linha de texto por item: rótulo e valor, `(padrão: x)` quando difere,
 // faixa nos inteiros, aperto quando o aprendizado segura abaixo do valor
 // (R-P2). Texto só de tabela.js, vindo pelo CLI, nunca do arquivo.
-function descrever(i: ItemPainel): string {
-  const partes = [`${i.rotulo}: ${formatar(i, i.valor)}`]
-  if (i.valor !== i.padrao) partes.push(`(padrão: ${formatar(i, i.padrao)})`)
+function descrever(i: ItemPainel, t: Textos): string {
+  const partes = [`${i.rotulo}: ${formatar(i, i.valor, t)}`]
+  if (i.valor !== i.padrao) partes.push(t.entreParenteses(formatar(i, i.padrao, t)))
   if (i.tipo === 'inteiro' && i.min !== null && i.max !== null) partes.push(`${i.min}–${i.max}`)
-  if (i.aperto !== null && typeof i.valor === 'number' && i.aperto < i.valor) partes.push(`apertado pelo aprendizado: ${formatar(i, i.aperto)}`)
+  if (i.aperto !== null && typeof i.valor === 'number' && i.aperto < i.valor) partes.push(t.aperto(formatar(i, i.aperto, t)))
   return partes.join(' ')
 }
 
-function descreverAgente(a: AgentePainel): string {
+function descreverAgente(a: AgentePainel, t: Textos): string {
   const partes = [`${a.nome}: ${a.model} ${a.effort}`]
-  if (!a.ativo) partes.push('desligado')
-  if (a.model !== a.padrao.model || a.effort !== a.padrao.effort) partes.push(`(padrão: ${a.padrao.model} ${a.padrao.effort})`)
-  if (a.subida !== null) partes.push(`subida: ${a.subida}`)
+  if (!a.ativo) partes.push(t.desligado)
+  if (a.model !== a.padrao.model || a.effort !== a.padrao.effort) partes.push(t.entreParenteses(`${a.padrao.model} ${a.padrao.effort}`))
+  if (a.subida !== null) partes.push(t.subida(a.subida))
   return partes.join(' ')
 }
 
 const doisDigitos = (n: number) => String(n).padStart(2, '0')
 const horaDe = (ms: number) => `${doisDigitos(new Date(ms).getHours())}:${doisDigitos(new Date(ms).getMinutes())}`
-const faixaDe = (i: ItemPainel) => (i.min !== null && i.max !== null ? `informe um número inteiro de ${i.min} a ${i.max}` : 'informe um número inteiro')
+const faixaDe = (i: ItemPainel, t: Textos) => (i.min !== null && i.max !== null ? t.faixa(i.min, i.max) : t.inteiro)
 
 const dizer = ($: EngineInterface, linha: string, texto: string) => update($, painel, (p) => ({ ...p, mensagem: { linha, texto } }))
 const ehToken = (v: unknown): v is TokenDesfazer => ehObjeto(v) && ehObjeto(v.antes) && typeof v.versaoDepois === 'string' && typeof v.ate === 'number'
@@ -171,7 +151,7 @@ const primeiroErro = (r: Resposta): string | null => {
 }
 
 // `fecha`: o campo que esta gravação fecha (o da própria linha, se não disser outro).
-type Opcoes = { fecha?: string; texto?: (r: Resposta) => string; invalido?: string; token?: boolean; mantemAberto?: boolean }
+type Opcoes = { fecha?: string; texto?: (r: Resposta, t: Textos) => string; invalido?: (t: Textos) => string; token?: boolean; mantemAberto?: boolean }
 
 // O desfecho de uma gravação: ok relê, fecha o campo, guarda o token (só
 // gravar e padrao, D9) e diz o texto; recusa mostra o motivo; 'mudou', 'erro' e
@@ -187,23 +167,26 @@ async function aplicar($: EngineInterface, linha: string, r: Resposta, opcoes: O
     }
     const lido = await ler($)
     const token = opcoes.token === true && ehToken(r.desfazer) ? r.desfazer : null
-    const texto = lido ? (opcoes.texto ? opcoes.texto(r) : MSG.gravado) : MSG.gravadoSemRelida
+    const t = await textosAgora($)
+    const texto = lido ? (opcoes.texto ? opcoes.texto(r, t) : t.gravado) : t.gravadoSemRelida
     // Só itens têm token (D9): gravar agente, janela ou subida invalida o que
     // havia, porque o config.json mudou e o CLI recusaria o token velho.
     await update($, painel, (p) => ({ ...p, editando: fechar(p.editando), desfazer: opcoes.token === true ? token : null, mensagem: { linha, texto } }))
     return
   }
   if (r.motivo === 'invalido') {
-    await dizer($, linha, primeiroErro(r) ?? opcoes.invalido ?? MSG.naoGravado)
+    const t = await textosAgora($)
+    await dizer($, linha, primeiroErro(r) ?? opcoes.invalido?.(t) ?? t.naoGravado)
     return
   }
   // O portão de afrouxar (R-P7): nada mudou no arquivo, o valor mostrado segue o lido.
   if (r.motivo === 'superficie') {
-    await dizer($, linha, MSG.superficie)
+    await dizer($, linha, (await textosAgora($)).superficie)
     return
   }
   await ler($)
-  await dizer($, linha, r.motivo === 'mudou' ? MSG.mudou : MSG.naoGravado)
+  const t = await textosAgora($)
+  await dizer($, linha, r.motivo === 'mudou' ? t.mudou : t.naoGravado)
 }
 
 // Todo clique passa por aqui: desarma a confirmação do aprendizado (R-P5) e
@@ -215,7 +198,7 @@ async function agir($: EngineInterface, linha: string, fazer: () => Promise<void
   } catch {
     try {
       await ler($)
-      await dizer($, linha, MSG.naoGravado)
+      await dizer($, linha, (await textosAgora($)).naoGravado)
     } catch {
       // sem estado para atualizar: o próximo desenho relê.
     }
@@ -228,7 +211,7 @@ async function gravarItem($: EngineInterface, id: string, valor: ValorItem, supe
   const item = dados?.itens.find((i) => i.id === id)
   if (!dados || !item) return
   const r = await cli($, 'gravar', { mudancas: { [id]: valor }, versao: dados.versao, superficie })
-  await aplicar($, id, r, { token: true, texto: (ok) => (desfezAperto(ok, id) ? MSG.desfezAperto : MSG.gravado) })
+  await aplicar($, id, r, { token: true, texto: (ok, t) => (desfezAperto(ok, id) ? t.desfezAperto : t.gravado) })
 }
 
 // Decide pelo `afrouxou` que o CLI devolve (só lista item que tinha aperto no instante da gravação), não
@@ -253,7 +236,7 @@ async function gravarInteiro($: EngineInterface, id: string, texto: string, supe
   if (!item) return
   // Sem chamar o CLI: o texto que não é inteiro curto só mostra a faixa (T7).
   if (!/^\d{1,4}$/.test(texto.trim())) {
-    await dizer($, id, faixaDe(item))
+    await dizer($, id, faixaDe(item, await textosAgora($)))
     return
   }
   await gravarItem($, id, Number(texto.trim()), superficie)
@@ -396,7 +379,7 @@ async function voltarAoPadrao($: EngineInterface, id: string | null, superficie:
   const { dados } = await read($, painel)
   if (!dados) return
   const r = await cli($, 'padrao', id === null ? { versao: dados.versao, superficie } : { ids: [id], versao: dados.versao, superficie })
-  await aplicar($, id ?? 'padrao-tudo', r, { token: true, texto: (ok) => (id !== null && desfezAperto(ok, id) ? MSG.desfezAperto : MSG.gravado) })
+  await aplicar($, id ?? 'padrao-tudo', r, { token: true, texto: (ok, t) => (id !== null && desfezAperto(ok, id) ? t.desfezAperto : t.gravado) })
 }
 
 // "Desfazer última": só itens têm token (D9). 'mudou' é token vencido ou
@@ -407,21 +390,23 @@ async function desfazerUltima($: EngineInterface, superficie: string): Promise<v
   const r = await cli($, 'desfazer', { token: desfazer, superficie })
   // Desfazer um aperto afrouxa (R-P7): recusado fora de terminal, Desktop e VS Code; o token segue.
   if (!r.ok && r.motivo === 'superficie') {
-    await dizer($, 'desfazer', MSG.superficie)
+    await dizer($, 'desfazer', (await textosAgora($)).superficie)
     return
   }
   if (r.ok) {
     const lido = await ler($)
-    await update($, painel, (p) => ({ ...p, desfazer: null, mensagem: { linha: 'desfazer', texto: lido ? MSG.desfeito : MSG.gravadoSemRelida } }))
+    const t = await textosAgora($)
+    await update($, painel, (p) => ({ ...p, desfazer: null, mensagem: { linha: 'desfazer', texto: lido ? t.desfeito : t.gravadoSemRelida } }))
     return
   }
   await ler($)
+  const t = await textosAgora($)
   if (r.motivo === 'mudou' || r.motivo === 'invalido') {
-    const texto = r.motivo === 'mudou' ? MSG.desfazerVenceu : (primeiroErro(r) ?? MSG.naoGravado)
+    const texto = r.motivo === 'mudou' ? t.desfazerVenceu : (primeiroErro(r) ?? t.naoGravado)
     await update($, painel, (p) => ({ ...p, desfazer: null, mensagem: { linha: 'desfazer', texto } }))
     return
   }
-  await dizer($, 'desfazer', MSG.naoGravado)
+  await dizer($, 'desfazer', t.naoGravado)
 }
 
 async function escolherAgente($: EngineInterface, nome: string, escolha: { model: string } | { effort: string }, superficie: string): Promise<void> {
@@ -430,7 +415,7 @@ async function escolherAgente($: EngineInterface, nome: string, escolha: { model
   if (!dados || !a) return
   const antes = a.ativo ? `${a.model} ${a.effort}` : `off (${a.model} ${a.effort})`
   const r = await cli($, 'agente', { nome, escolha, versao: dados.versao, superficie })
-  await aplicar($, `agente:${nome}`, r, { mantemAberto: true, texto: () => `${MSG.gravado} (antes: ${antes})` })
+  await aplicar($, `agente:${nome}`, r, { mantemAberto: true, texto: (_, t) => t.gravadoAntes(antes) })
 }
 
 async function removerSubida($: EngineInterface, agente: string, superficie: string): Promise<void> {
@@ -439,15 +424,15 @@ async function removerSubida($: EngineInterface, agente: string, superficie: str
   if (!dados || !subida) return
   const r = await cli($, 'subida-remover', { agente, versao: dados.versao, superficie })
   // A linha some com a remoção: o aviso sai no rodapé.
-  await aplicar($, 'rodape', r, { fecha: `subida-remover:${agente}`, texto: () => `subida de ${agente} removida (antes: ${subida.familia})` })
+  await aplicar($, 'rodape', r, { fecha: `subida-remover:${agente}`, texto: (_, t) => t.subidaRemovida(agente, subida.familia) })
 }
 
 async function gravarJanela($: EngineInterface, texto: string, superficie: string): Promise<void> {
   const { dados } = await read($, painel)
   if (!dados) return
-  const antes = dados.janela?.texto ?? 'sem janela'
+  const anterior = dados.janela?.texto ?? null
   const r = await cli($, 'janela', { texto, versao: dados.versao, superficie })
-  await aplicar($, 'janela', r, { texto: () => `${MSG.gravado} (antes: ${antes})`, invalido: MSG.janelaInvalida })
+  await aplicar($, 'janela', r, { texto: (_, t) => t.gravadoAntes(anterior ?? t.semJanela), invalido: (t) => t.janelaInvalida })
 }
 
 // Ligar baixa o coletor (R-P5): o primeiro Enter arma, o segundo confirma e
@@ -459,7 +444,10 @@ async function apertarAprendizado($: EngineInterface, superficie: string): Promi
   // `as`: o update atribui dentro do callback, e o TS estreitaria para 'aguarde'.
   let passo = 'aguarde' as 'armou' | 'aguarde' | 'confirmou'
   let ligado = false
+  // Os textos saem do estado que o próprio update lê: uma leitura a mais aqui engoliria o erro que `agir` avisa.
+  let antes = textosDe(null) as Textos
   await update($, painel, (p) => {
+    antes = textosDe(p.dados)
     const item = p.dados?.itens.find((i) => i.id === APRENDIZADO)
     if (!p.dados || !item) {
       passo = 'aguarde'
@@ -469,23 +457,24 @@ async function apertarAprendizado($: EngineInterface, superficie: string): Promi
     const direcao = ligado ? 'aprendizado:desligar' : 'aprendizado:ligar'
     if (p.executando) {
       passo = 'aguarde'
-      return { ...p, mensagem: { linha, texto: MSG.aguarde } }
+      return { ...p, mensagem: { linha, texto: antes.aguarde } }
     }
     if (p.armado !== direcao) {
       passo = 'armou'
-      return { ...p, armado: direcao, mensagem: { linha, texto: ligado ? MSG.armaDesligar : MSG.armaLigar } }
+      return { ...p, armado: direcao, mensagem: { linha, texto: ligado ? antes.armaDesligar : antes.armaLigar } }
     }
     passo = 'confirmou'
-    return { ...p, armado: null, executando: true, mensagem: { linha, texto: ligado ? MSG.desligando : MSG.ligando } }
+    return { ...p, armado: null, executando: true, mensagem: { linha, texto: ligado ? antes.desligando : antes.ligando } }
   })
   if (passo !== 'confirmou') return
-  let texto: string = ligado ? MSG.naoDesligou : MSG.naoLigou
+  let texto: string = ligado ? antes.naoDesligou : antes.naoLigou
   try {
     const r = await cli($, 'aprendizado', { ligar: !ligado, superficie }, PRAZO_APRENDIZADO_MS)
     const lido = await ler($)
-    if (r.ok) texto = lido ? (ligado ? MSG.desligou : MSG.ligou) : MSG.gravadoSemRelida
-    else if (r.motivo === 'superficie') texto = MSG.superficie
-    else if (typeof r.motivo === 'string' && Object.hasOwn(MOTIVOS_APRENDIZADO, r.motivo)) texto = `${texto} (${MOTIVOS_APRENDIZADO[r.motivo]})`
+    const t = await textosAgora($)
+    if (r.ok) texto = lido ? (ligado ? t.desligou : t.ligou) : t.gravadoSemRelida
+    else if (r.motivo === 'superficie') texto = t.superficie
+    else if (typeof r.motivo === 'string' && Object.hasOwn(t.motivos, r.motivo)) texto = `${texto} (${t.motivos[r.motivo]})`
   } finally {
     await update($, painel, (p) => ({ ...p, armado: null, executando: false, mensagem: { linha, texto } }))
   }
@@ -497,11 +486,12 @@ async function alternarModo($: EngineInterface, superficie: string): Promise<voi
   const r = await cli($, 'modo', { leve: !dados.modo.leve, superficie })
   if (!r.ok) {
     await ler($)
-    await dizer($, 'modo-leve', MSG.naoGravado)
+    await dizer($, 'modo-leve', (await textosAgora($)).naoGravado)
     return
   }
   const lido = await ler($)
-  const texto = !lido ? MSG.gravadoSemRelida : dados.modo.leve ? 'modo leve desligado' : typeof r.ateMs === 'number' ? `modo leve ligado até ${horaDe(r.ateMs)}` : 'modo leve ligado'
+  const t = await textosAgora($)
+  const texto = !lido ? t.gravadoSemRelida : dados.modo.leve ? t.modoDesligado : typeof r.ateMs === 'number' ? t.modoLigadoAte(horaDe(r.ateMs)) : t.modoLigado
   await dizer($, 'modo-leve', texto)
 }
 
@@ -524,13 +514,13 @@ const texto = (text: string) => ({ text, isTextDisplayOnly: true as const })
 // superfície mobile (só aperta). Qualquer falha é recusa, nunca o núcleo.
 async function digitado($: EngineInterface, comando: 'config' | 'limites', args: string) {
   const r = await cli($, 'digitado', { comando, args, superficie: SUPERFICIE_REMOTO })
-  return texto(r.ok && typeof r.texto === 'string' ? r.texto : RECUSA_ERRO)
+  return texto(r.ok && typeof r.texto === 'string' ? r.texto : (await textosAgora($)).recusaErro)
 }
 
 // `.catch` dos quatro comandos: origem que segue (composer, sdk, ausente) vai
 // ao núcleo; as outras recusam.
-function aoFalhar<E extends { origin?: { kind?: unknown } | null }, R>(e: E, next: (e: E) => R) {
-  return classe(e.origin) === 'segue' ? next(e) : texto(RECUSA_ERRO)
+function aoFalhar<E extends { origin?: { kind?: unknown } | null }, R>($: EngineInterface, e: E, next: (e: E) => R) {
+  return classe(e.origin) === 'segue' ? next(e) : textosAgora($).then((t) => texto(t.recusaErro))
 }
 
 type EventoPane = RenderInput<'Pane'>
@@ -539,41 +529,43 @@ type EventoPane = RenderInput<'Pane'>
 // `rotulo` é a mesma linha em texto corrido: o nome do botão para leitor de
 // tela, e o que o celular, o VS Code e um Claude Code antigo mostram.
 type Celulas = { nome: string; valor: string; extra: string; rotulo: string; mudou: boolean; apagado: boolean }
-const valorCurto = (i: ItemPainel, v: ValorItem): string => (typeof v === 'number' && i.unidade === '%' ? `${v}%` : formatar(i, v))
+const valorCurto = (i: ItemPainel, v: ValorItem, t: Textos): string => (typeof v === 'number' && i.unidade === '%' ? `${v}%` : formatar(i, v, t))
 
-const apertoDe = (i: ItemPainel): string => (i.aperto !== null && typeof i.valor === 'number' && i.aperto < i.valor ? `aprendizado segura em ${valorCurto(i, i.aperto)}` : '')
+const apertoDe = (i: ItemPainel, t: Textos): string => (i.aperto !== null && typeof i.valor === 'number' && i.aperto < i.valor ? t.segura(valorCurto(i, i.aperto, t)) : '')
 
 function celulas(l: Linha, p: PainelEstado): Celulas {
   const { dados } = p
+  const t = textosDe(dados)
   if (l.tipo === 'item') {
     const i = l.item
     const mudou = i.valor !== i.padrao
-    return { nome: l.nome, valor: valorCurto(i, i.valor), extra: [mudou ? `padrão ${valorCurto(i, i.padrao)}` : '', apertoDe(i)].filter(Boolean).join(' · '), rotulo: descrever(i), mudou, apagado: i.valor === false }
+    return { nome: l.nome, valor: valorCurto(i, i.valor, t), extra: [mudou ? t.padrao(valorCurto(i, i.padrao, t)) : '', apertoDe(i, t)].filter(Boolean).join(' · '), rotulo: descrever(i, t), mudou, apagado: i.valor === false }
   }
   if (l.tipo === 'agente') {
     const a = l.agente
     const mudou = !a.ativo || a.model !== a.padrao.model || a.effort !== a.padrao.effort
-    const extra = [mudou ? `padrão ${a.padrao.model} · ${a.padrao.effort}` : '', a.subida !== null ? `subida: ${a.subida}` : ''].filter(Boolean).join(' · ')
-    return { nome: l.nome, valor: a.ativo ? `${a.model} · ${a.effort}` : 'desligado', extra, rotulo: descreverAgente(a), mudou, apagado: !a.ativo }
+    const extra = [mudou ? t.padrao(`${a.padrao.model} · ${a.padrao.effort}`) : '', a.subida !== null ? t.subida(a.subida) : ''].filter(Boolean).join(' · ')
+    return { nome: l.nome, valor: a.ativo ? `${a.model} · ${a.effort}` : t.desligado, extra, rotulo: descreverAgente(a, t), mudou, apagado: !a.ativo }
   }
   if (l.tipo === 'subida') return { nome: l.nome, valor: l.subida.familia, extra: '', rotulo: `${l.subida.agente}: ${l.subida.familia}`, mudou: false, apagado: false }
   if (l.tipo === 'janela') {
     const janela = dados?.janela?.texto ?? null
-    return { nome: l.nome, valor: janela ?? 'sem janela', extra: janela === null ? '168 h corridas' : '', rotulo: `Janela: ${janela ?? 'sem janela (168 h corridas)'}`, mudou: janela !== null, apagado: janela === null }
+    return { nome: l.nome, valor: janela ?? t.semJanela, extra: janela === null ? t.corridas : '', rotulo: t.linhaJanela(janela ?? t.semJanelaCorridas), mudou: janela !== null, apagado: janela === null }
   }
   const leve = dados?.modo?.leve === true
-  const ate = leve && dados?.modo?.ateMs != null ? ` até ${horaDe(dados.modo.ateMs)}` : ''
-  return { nome: l.nome, valor: `${leve ? 'ligado' : 'desligado'}${ate}`, extra: '', rotulo: `Modo leve: ${leve ? 'ligado' : 'desligado'}${ate}`, mudou: leve, apagado: !leve }
+  const ate = leve && dados?.modo?.ateMs != null ? t.ate(horaDe(dados.modo.ateMs)) : ''
+  const valor = `${leve ? t.ligado : t.desligado}${ate}`
+  return { nome: l.nome, valor, extra: '', rotulo: t.linhaModo(valor), mudou: leve, apagado: !leve }
 }
 
 // O rodapé da linha em foco: o id que o comando digitado aceita e a faixa.
-function detalhe(l: Linha | undefined): string {
+function detalhe(l: Linha | undefined, t: Textos): string {
   if (l === undefined) return ' '
-  if (l.tipo === 'item') return [l.item.id, l.item.tipo === 'inteiro' && l.item.min !== null && l.item.max !== null ? `de ${l.item.min} a ${valorCurto(l.item, l.item.max)}` : '', l.item.tipo === 'opcao' ? Object.values(l.item.opcoes ?? {}).join(', ') : '', `padrão ${valorCurto(l.item, l.item.padrao)}`, apertoDe(l.item)].filter(Boolean).join(' · ')
-  if (l.tipo === 'agente') return `Enter abre modelo e effort (Tab passa de um ao outro) · padrão ${l.agente.padrao.model} · ${l.agente.padrao.effort}`
-  if (l.tipo === 'subida') return 'modelo mais forte que o aprendizado aprovou · Enter abre a opção de remover'
-  if (l.tipo === 'janela') return 'dias e horas em que você trabalha: o ritmo da semana conta só elas'
-  return 'reduz o trabalho do hadouken neste PC por um tempo'
+  if (l.tipo === 'item') return [l.item.id, l.item.tipo === 'inteiro' && l.item.min !== null && l.item.max !== null ? t.detalheFaixa(l.item.min, valorCurto(l.item, l.item.max, t)) : '', l.item.tipo === 'opcao' ? Object.values(l.item.opcoes ?? {}).join(', ') : '', t.padrao(valorCurto(l.item, l.item.padrao, t)), apertoDe(l.item, t)].filter(Boolean).join(' · ')
+  if (l.tipo === 'agente') return t.detalheAgente(l.agente.padrao.model, l.agente.padrao.effort)
+  if (l.tipo === 'subida') return t.detalheSubida
+  if (l.tipo === 'janela') return t.detalheJanela
+  return t.detalheModo
 }
 
 // Colunas da lista. Abaixo de ESTREITO o valor aperta; o que destoa do padrão só
@@ -593,8 +585,9 @@ async function desenhar($: EngineInterface, e: EventoPane, colunas: boolean): Pr
   const via = (ev: { surface?: unknown } | undefined) => superficieDo(sup, ev?.surface)
   const p = await read($, painel)
   const { dados, mensagem, editando, desfazer, foco } = p
+  const t = textosDe(dados)
   const todas = todasAsLinhas(p)
-  const abas = abasDe(todas)
+  const abas = abasDe(todas, idiomaDe(dados))
   const atual = abaAtual(p, todas)
   const linhas = linhasVisiveis(p)
   const buscando = p.busca.trim() !== ''
@@ -657,10 +650,10 @@ async function desenhar($: EngineInterface, e: EventoPane, colunas: boolean): Pr
       const { id } = l.item
       return (
         <Box flexDirection="row" flexWrap="wrap" paddingLeft={4} columnGap={2}>
-          <Input key={`campo:${id}`} label="novo valor" placeholder={faixaDe(l.item)} submitLabel="gravar" onSubmit={(texto, ev) => (naVez(`campo:${id}`) ? gravarDoCampo($, id, l.key, `campo:${id}`, () => gravarInteiro($, id, texto, via(ev))) : undefined)} />
+          <Input key={`campo:${id}`} label={t.novoValor} placeholder={faixaDe(l.item, t)} submitLabel={t.gravar} onSubmit={(texto, ev) => (naVez(`campo:${id}`) ? gravarDoCampo($, id, l.key, `campo:${id}`, () => gravarInteiro($, id, texto, via(ev))) : undefined)} />
           {l.item.valor !== l.item.padrao && (
             <Button key={`padrao:${id}`} plain dimColor onPress={(ev) => (naVez(`padrao:${id}`) ? gravarDoCampo($, id, l.key, `campo:${id}`, () => voltarAoPadrao($, id, via(ev))) : undefined)}>
-              {`voltar ao padrão (${valorCurto(l.item, l.item.padrao)})`}
+              {t.voltar(valorCurto(l.item, l.item.padrao, t))}
             </Button>
           )}
         </Box>
@@ -669,7 +662,7 @@ async function desenhar($: EngineInterface, e: EventoPane, colunas: boolean): Pr
     if (l.tipo === 'janela' && editando === 'janela') {
       return (
         <Box paddingLeft={4}>
-          <Input key="janela" label="horário" placeholder="seg-sex 9-21, ou off" submitLabel="gravar" onSubmit={(texto, ev) => (naVez('janela') ? gravarDoCampo($, 'janela', l.key, 'janela', () => gravarJanela($, texto, via(ev))) : undefined)} />
+          <Input key="janela" label={t.horario} placeholder={t.exemploHorario} submitLabel={t.gravar} onSubmit={(texto, ev) => (naVez('janela') ? gravarDoCampo($, 'janela', l.key, 'janela', () => gravarJanela($, texto, via(ev))) : undefined)} />
         </Box>
       )
     }
@@ -677,7 +670,7 @@ async function desenhar($: EngineInterface, e: EventoPane, colunas: boolean): Pr
       return (
         <Box paddingLeft={4}>
           <Button key={`subida-confirmar:${l.nome}`} plain onPress={(ev) => (naVez(`subida-confirmar:${l.nome}`) ? agirESumir($, 'rodape', () => removerSubida($, l.nome, via(ev))) : undefined)}>
-            {`remover: ${l.nome} volta ao modelo da lista de agentes`}
+            {t.remover(l.nome)}
           </Button>
         </Box>
       )
@@ -689,8 +682,8 @@ async function desenhar($: EngineInterface, e: EventoPane, colunas: boolean): Pr
         <Box flexDirection="row" flexWrap="wrap" paddingLeft={4} columnGap={2}>
           <Select
             key={`agente-modelo:${a.nome}`}
-            label="modelo"
-            options={MODELOS.map((m) => ({ value: m, label: m === 'padrao' ? 'padrão' : m }))}
+            label={t.modelo}
+            options={MODELOS.map((m) => ({ value: m, label: m === 'padrao' ? t.opcaoPadrao : m }))}
             value={!a.ativo ? 'off' : difere ? a.model : 'padrao'}
             onSelect={(valor, ev) => agir($, l.key, () => escolherAgente($, a.nome, { model: valor }, via(ev)))}
           />
@@ -753,7 +746,7 @@ async function desenhar($: EngineInterface, e: EventoPane, colunas: boolean): Pr
       </Box>
       <Box flexDirection="row" {...(baixo ? {} : { borderStyle: 'round', borderColor: COR.ciano, paddingX: 1 })}>
         <Text color={COR.ciano}>{'⌕ '}</Text>
-        <Input key={keyDaBusca(p)} placeholder="Buscar um ajuste…" submitLabel="ir ao primeiro" autoFocus onInput={(texto) => void agir($, 'busca', () => buscar($, texto))} onSubmit={() => aoPrimeiro($)} />
+        <Input key={keyDaBusca(p)} placeholder={t.buscar} submitLabel={t.irAoPrimeiro} autoFocus onInput={(texto) => void agir($, 'busca', () => buscar($, texto))} onSubmit={() => aoPrimeiro($)} />
       </Box>
       {dados?.afrouxadas != null && <Text>{dados.afrouxadas}</Text>}
       {(dados?.avisos ?? []).map((aviso) => (
@@ -761,20 +754,20 @@ async function desenhar($: EngineInterface, e: EventoPane, colunas: boolean): Pr
       ))}
       <Box flexDirection="column" {...(colunas && terminal ? { overflowY: 'scroll' as const, paddingRight: 1 } : {})}>
         {lista}
-        {buscando && linhas.length === 0 && <Text dimColor>Nenhum ajuste com esse nome.</Text>}
+        {buscando && linhas.length === 0 && <Text dimColor>{t.nenhum}</Text>}
       </Box>
       <Box flexDirection="column" marginTop={baixo ? 0 : 1}>
-        {terminal && colunas && <Text dimColor wrap="truncate-end">{detalhe(emFoco)}</Text>}
+        {terminal && colunas && <Text dimColor wrap="truncate-end">{detalhe(emFoco, t)}</Text>}
         {(desfazer !== null || mudados > 0) && (
           <Box flexDirection="row" flexWrap="wrap" columnGap={3}>
             {desfazer !== null && (
               <Button key="desfazer" plain onPress={(ev) => (naVez('desfazer') ? agirESumir($, 'desfazer', () => desfazerUltima($, via(ev))) : undefined)}>
-                Desfazer última
+                {t.desfazerUltima}
               </Button>
             )}
             {mudados > 0 && (
               <Button key="padrao-tudo" plain dimColor onPress={(ev) => (naVez('padrao-tudo') ? agirESumir($, 'padrao-tudo', () => voltarAoPadrao($, null, via(ev))) : undefined)}>
-                {`Voltar tudo ao padrão (${mudados} ${mudados === 1 ? 'mudado' : 'mudados'})`}
+                {mudados === 1 ? t.voltarUm(mudados) : t.voltarVarios(mudados)}
               </Button>
             )}
           </Box>
@@ -784,7 +777,7 @@ async function desenhar($: EngineInterface, e: EventoPane, colunas: boolean): Pr
         {msg('rodape')}
         {terminal && colunas && !baixo && (
           <Text dimColor wrap="truncate-end">
-            ↑↓ mover · ←→ aba · Enter mudar · Tab próximo campo · / buscar · Esc fechar
+            {t.ajuda}
           </Text>
         )}
       </Box>
@@ -809,7 +802,7 @@ export const register: Register = (on) => {
   // falha com origem que segue vai ao núcleo; com as outras, recusa.
   on('command.run', { command: 'hadouken:config' }, async ($, e, next) => {
     const origem = classe(e.origin)
-    if (origem === 'recusa') return texto(RECUSA_ORIGEM)
+    if (origem === 'recusa') return texto((await textosAgora($)).recusaOrigem)
     // Sem argumento, o Controle Remoto também vai à forma digitada do CLI (mostra a
     // tabela, não consome o aviso): o hook do núcleo não vê a origem e o consumiria.
     if (origem === 'remoto') return digitado($, 'config', e.args)
@@ -818,35 +811,35 @@ export const register: Register = (on) => {
     // Abrir é começar limpo: o campo de busca nasce vazio, e um filtro guardado
     // da vez anterior esconderia ajustes sem dizer por quê. A aba e o desfazer ficam.
     await update($, painel, (p) => ({ ...p, busca: '', buscaVez: p.buscaVez + 1, editando: null, mensagem: null, foco: null, armado: null }))
-    const aberto = await $.ui.open({ id: PAINEL, title: 'hadouken: configuração', focus: true, closeOnEscape: true, rows: ALTURA })
+    const aberto = await $.ui.open({ id: PAINEL, title: (await textosAgora($)).titulo, focus: true, closeOnEscape: true, rows: ALTURA })
     if (!aberto.isPlaced) return next(e)
     // O painel está posto: só agora a pessoa o vê, e a leitura com `visto` consome o
     // aviso de config afrouxada e o mostra no topo. Se ui.open lança ou não põe o
     // painel, o aviso fica e o núcleo responde (o hook do núcleo o consome).
     await lerPainel($, true)
-    return texto('painel de configuração aberto.')
-  }).catch(($, e, next) => aoFalhar(e, next))
+    return texto((await textosAgora($)).aberto)
+  }).catch(($, e, next) => aoFalhar($, e, next))
 
   on('command.run', { command: 'hadouken:limites' }, async ($, e, next) => {
     const origem = classe(e.origin)
-    if (origem === 'recusa') return texto(RECUSA_ORIGEM)
+    if (origem === 'recusa') return texto((await textosAgora($)).recusaOrigem)
     if (origem === 'remoto') return digitado($, 'limites', e.args)
     return next(e)
-  }).catch(($, e, next) => aoFalhar(e, next))
+  }).catch(($, e, next) => aoFalhar($, e, next))
 
   on('command.run', { command: 'hadouken:aprender' }, async ($, e, next) => {
     const origem = classe(e.origin)
-    if (origem === 'recusa') return texto(RECUSA_ORIGEM)
-    if (origem === 'remoto') return ['', 'status'].includes(e.args.trim()) ? next(e) : texto(RECUSA_REMOTO)
+    if (origem === 'recusa') return texto((await textosAgora($)).recusaOrigem)
+    if (origem === 'remoto') return ['', 'status'].includes(e.args.trim()) ? next(e) : texto((await textosAgora($)).recusaRemoto)
     return next(e)
-  }).catch(($, e, next) => aoFalhar(e, next))
+  }).catch(($, e, next) => aoFalhar($, e, next))
 
   on('command.run', { command: 'hadouken:liberar' }, async ($, e, next) => {
     const origem = classe(e.origin)
-    if (origem === 'recusa') return texto(RECUSA_ORIGEM)
-    if (origem === 'remoto') return texto(RECUSA_REMOTO)
+    if (origem === 'recusa') return texto((await textosAgora($)).recusaOrigem)
+    if (origem === 'remoto') return texto((await textosAgora($)).recusaRemoto)
     return next(e)
-  }).catch(($, e, next) => aoFalhar(e, next))
+  }).catch(($, e, next) => aoFalhar($, e, next))
 
   // O cursor da pessoa: a linha em foco ganha o ❯ e o rodapé conta o que ela é.
   on('ui.focus', { component: 'Pane', requestId: PAINEL }, async ($, e, next) => {

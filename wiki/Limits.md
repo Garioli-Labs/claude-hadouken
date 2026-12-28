@@ -58,7 +58,7 @@ Since v0.5.6, the health collector reads the account plan (Pro, Max or Ultra) on
 
 ## Protections
 
-Since v0.5.4, the four blocks below can be turned off, in the Proteções tab of the window or with `/hadouken:config protecoes.<item> desliga`. All of them start on. Turning one off asks for no confirmation, but the window shows what then applies, and the change can be undone.
+Since v0.5.4, the four blocks below can be turned off, in the Protections tab of the window or with `/hadouken:config protecoes.<item> desliga`. All of them start on. Turning one off asks for no confirmation, but the window shows what then applies, and the change can be undone.
 
 | Item | On (default) | Off: the risk |
 |---|---|---|
@@ -71,6 +71,6 @@ No protection blocks a command just for mentioning the project folder: a command
 
 ## PC health
 
-Since v0.5.5, the table also has the `saude.*` items: the RAM, GPU, CPU, battery and disk bands, and the on/off switch of each PC health piece. They are also in the window's Saúde tab. The defaults and what each one does are in [PC health](PC-health#bands).
+Since v0.5.5, the table also has the `saude.*` items: the RAM, GPU, CPU, battery and disk bands, and the on/off switch of each PC health piece. They are also in the window's Health tab. The defaults and what each one does are in [PC health](PC-health#bands).
 
 ---

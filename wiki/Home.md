@@ -215,7 +215,8 @@ O plugin completo tem quatro subprojetos, cada um com spec, plano e revisão pr�
 - **v0.9.8** = a barra de baixo mostra o que ajuda a decidir: os tokens do contexto junto do percentual e até que horas o cache vale (ou quanto custa quando venceu). A versão do hadouken sai da barra por padrão, e a linha encolhe em terminal estreito (veja [Barra de status](Barra-de-status)).
 - **v0.9.9** = na barra, o contexto vira contagem regressiva até o resumo automático (`restam 126k`), entram o nome do projeto e, sempre, o acerto do cache; a hora de vencimento deu lugar a um aviso em minutos, só quando falta pouco. Com a versão ligada, ela começa pela bola de energia do hadouken.
 - **v0.9.10** = a barra passa a ter duas linhas: em cima, onde você está (modelo e projeto); embaixo, como está a sessão (contexto e cache). Os textos ficam em inglês, como `52k to auto-compact`. E a sessão aberta na sua pasta de usuário mostra o nome dela, em vez do nome da pasta (veja [Barra de status](Barra-de-status)).
-- **v1.0.0** (esta) = o [Hadouken Ensina](Hadouken-Ensina), um painel no VS Code que explica, ao lado do código, por que cada mudança foi feita e em que livro ou autor ela se apoia. E a barra em português ou inglês, no idioma do sistema (veja [Idioma](Barra-de-status#idioma)). A janela de configuração, os avisos e as respostas dos comandos continuam em português.
+- **v1.0.0** = o [Hadouken Ensina](Hadouken-Ensina), um painel no VS Code que explica, ao lado do código, por que cada mudança foi feita e em que livro ou autor ela se apoia. E a barra em português ou inglês, no idioma do sistema (veja [Idioma](Barra-de-status#idioma)). A janela de configuração, os avisos e as respostas dos comandos ainda saíam em português.
+- **v1.0.1** (esta) = tudo o que aparece na tela segue o idioma do sistema: a janela de configuração (no terminal e no VS Code), os avisos, os bloqueios da guarda, os relatórios e as respostas dos comandos. O nome dos comandos e as palavras que você digita (`liga`, `padrao`) continuam os mesmos. Corrigida também a instalação da extensão do VS Code: duas sessões abertas ao mesmo tempo não brigam mais pela instalação, e a lentidão dela não a deixa mais de fora por 24 h.
 
 ### Notas de quebra da 0.8.0
 
@@ -251,7 +252,7 @@ Contribuições são bem-vindas. Regras da casa:
 - **Testes:** `npm test`, na raiz do repo. Toda mudança vem com teste; toda defesa de segurança vem com um teste de entrada maliciosa.
 - **Benchmarks:** `node bench/rodar-todos.mjs` (só relatam; não falham por lentidão).
 - **Fixtures só sintéticas:** nada de transcripts reais, caminhos pessoais, e-mails ou ids de sessão reais.
-- **Textos da interface em português do Brasil**; **commits em inglês**, com prefixo por área (`core:`, `installer:`, `ci:`, `docs:`).
+- **Textos da interface em português do Brasil e em inglês** (`src/idioma/en`); **commits em inglês**, com prefixo por área (`core:`, `installer:`, `ci:`, `docs:`).
 - **Dado ausente nunca vira zero:** `—`, `indisponível: <motivo>` ou "sem leitura".
 - **Imagens do README:** `node docs/imagens/gerar.mjs` refaz as imagens de `docs/imagens/` a partir da saída real do código, sobre dados sintéticos. Rode de novo quando mudar a barra, o painel, os avisos ou o relatório.
 - Vulnerabilidades: pelo [SECURITY.md](https://github.com/Garioli-Labs/claude-hadouken/blob/main/SECURITY.md), nunca por issue pública.

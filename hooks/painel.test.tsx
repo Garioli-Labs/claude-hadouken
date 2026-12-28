@@ -1,5 +1,6 @@
 import { expect, test } from 'claude-code/testing'
-import { abaAtual, alvoDoEnter, depoisDe, donoDo, linhasVisiveis, naAba, passoDaTecla, todasAsLinhas } from './painel-grade'
+import { abaAtual, abasDe, alvoDoEnter, depoisDe, donoDo, linhasVisiveis, naAba, passoDaTecla, todasAsLinhas } from './painel-grade'
+import { TEXTOS } from './painel-textos'
 
 // O tsconfig do kit não traz os tipos do Node; o kit roda no Bun, que tem setTimeout.
 declare const setTimeout: (pronto: (valor?: unknown) => void, ms: number) => unknown
@@ -2328,4 +2329,117 @@ test('colunas: horário e modo leve ligados saem em destaque; sem horário, apag
   await ui.press({ key: 'aba:saude' })
   expect((await valor(ui, 'modo-leve')).props).toMatchObject({ bold: false, dimColor: true })
   await ui.unmount()
+})
+
+// ---- v1.0.1: a janela no idioma da pessoa ----
+
+// O CLI manda `idioma` e os rótulos já traduzidos; o resto dos textos é da janela.
+const ITEM_SESSAO_EN = { ...ITEM_SESSAO, rotulo: 'Status bar: show session id' }
+const ITEM_IDIOMA = {
+  id: 'geral.idioma', grupo: 'geral', rotulo: 'Idioma do Hadouken', unidade: '', tipo: 'opcao', min: null, max: null,
+  opcoes: { sistema: 'o do sistema', pt: 'português', en: 'inglês' }, padrao: 'sistema', valor: 'pt', aperto: null,
+}
+const EM_INGLES = (extra: Record<string, unknown> = {}, itens: unknown[] = [ITEM_SESSAO_EN, ITEM_TETO]) => ({ ...COMPLETO(extra, itens), idioma: 'en' })
+const UM_DE_CADA_SECAO = [
+  'guarda.ligada', 'guarda.teto5h', 'guarda.teto7d', 'guarda.fable.tetoPct', 'guarda.liberacao.maxH', 'geral.idioma', 'barra.mostrar.sessao',
+  'barra.ctx.amarelo', 'painel.animarLogo', 'alertas.projecao7dH', 'alertas.dicas', 'qualidade.cards', 'aprendizado.ligado', 'roteamento.avisos',
+  'roteamento.otimizacoes.saidaGrande', 'protecoes.hooks', 'saude.ligado', 'saude.compat', 'novidade.x',
+].map((id) => ({ ...ITEM_SESSAO, id, rotulo: id }))
+const estadoNoIdioma = (idioma: string) => ({
+  aba: 'cota', foco: null, busca: '', buscaVez: 0, editando: null, mensagem: null, desfazer: null, armado: null, executando: false,
+  dados: { ...COMPLETO({}, UM_DE_CADA_SECAO), idioma },
+}) as any
+
+test('idioma en: título, resposta, abas, seções, linhas e ajuda saem em inglês', async ($, on) => {
+  const v = stubs(on, { cli: () => EM_INGLES() })
+  const r = await $.command.run(CHAMADA)
+  expect(r.text).toBe('settings panel open.')
+  expect(v.abertos[0]).toMatchObject({ title: 'hadouken: settings' })
+  const ui = await $.ui.mount({ ...PANE, props: { ...PANE.props, bodyColumns: 110 }, surface: 'terminal' })
+  await ui.press({ key: 'aba:barra' })
+  expect((await ui.find({ key: 'aba:barra' }))?.props.label).toBe('[Status bar]')
+  expect((await ui.find({ key: 'linha:barra.mostrar.sessao' }))?.props.label).toBe('Status bar: show session id: off')
+  expect(await ui.find({ type: 'Text', text: 'Show in status bar' })).toBeTruthy()
+  expect(await ui.find({ type: 'Text', text: /Session id/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Text', text: /Esc close$/ })).toBeTruthy()
+  await ui.press({ key: 'aba:cota' })
+  expect((await ui.find({ key: 'linha:janela' }))?.props.label).toBe('Work hours: none (all 168 h)')
+  await ui.press({ key: 'linha:guarda.teto5h' })
+  expect((await ui.find({ key: 'campo:guarda.teto5h' }))?.props).toMatchObject({ label: 'new value', submitLabel: 'save', placeholder: 'enter a whole number from 50 to 100' })
+  await ui.unmount()
+})
+
+test('idioma: as mesmas seções, itens e abas nas duas línguas, só com outros nomes', () => {
+  const pt = todasAsLinhas(estadoNoIdioma('pt'))
+  const en = todasAsLinhas(estadoNoIdioma('en'))
+  expect(en.map((l) => [l.key, l.aba])).toEqual(pt.map((l) => [l.key, l.aba]))
+  const cortes = (linhas: typeof pt) => linhas.map((l, n) => n > 0 && linhas[n - 1]!.secao !== l.secao)
+  expect(cortes(en)).toEqual(cortes(pt))
+  expect([...new Set(en.filter((l, n) => l.secao === pt[n]!.secao).map((l) => l.secao))]).toEqual(['Fable', 'Hadouken'])
+  expect(abasDe(en, 'en').map((a) => a.id)).toEqual(abasDe(pt).map((a) => a.id))
+  expect(abasDe(en, 'en').map((a) => a.nome)).toEqual(['Quota', 'Status bar', 'Alerts', 'Quality', 'Models', 'Protection', 'Health'])
+  expect(en.find((l) => l.key === 'modo-leve')?.nome).toBe('Light mode')
+  expect(en.find((l) => l.key === 'linha:janela')?.nome).toBe('Work hours')
+})
+
+test('idioma en: a busca acha pelo nome em inglês da aba e da seção', () => {
+  expect(linhasVisiveis({ ...estadoNoIdioma('en'), busca: 'status bar language' }).map((l) => l.key)).toEqual(['linha:geral.idioma'])
+  expect(linhasVisiveis({ ...estadoNoIdioma('en'), busca: 'work hours' }).map((l) => l.key)).toEqual(['linha:janela'])
+})
+
+test('idioma: trocar na janela relê e já sai no novo, inclusive o "gravado"', async ($, on) => {
+  let idioma = 'pt'
+  stubs(on, {
+    cli: (argv) => {
+      if (comando(argv) === 'gravar') {
+        idioma = 'en'
+        return { ok: true, versao: 'v2', desfazer: TOKEN, afrouxou: [] }
+      }
+      return { ...COMPLETO({}, [{ ...ITEM_IDIOMA, valor: idioma }]), idioma }
+    },
+  })
+  const ui = await abrir($, 'barra')
+  expect((await ui.find({ key: 'aba:barra' }))?.props.label).toBe('[Barra]')
+  await ui.press({ key: 'linha:geral.idioma' })
+  expect((await ui.find({ key: 'aba:barra' }))?.props.label).toBe('[Status bar]')
+  expect(await ui.find({ type: 'Text', text: 'saved' })).toBeTruthy()
+  expect((await ui.find({ key: 'desfazer' }))?.text).toBe('Undo last')
+  await ui.unmount()
+})
+
+test('idioma en: agente, modo leve e aprendizado falam inglês', async ($, on) => {
+  let modo = { leve: false, ateMs: null }
+  stubs(on, {
+    cli: (argv) => {
+      if (comando(argv) === 'modo') modo = { leve: true, ateMs: null }
+      if (comando(argv) !== 'ler') return { ok: true, versao: 'v2' }
+      return EM_INGLES({ modo }, [ITEM_APR])
+    },
+  })
+  const ui = await abrir($, 'modelos')
+  await ui.press({ key: 'agente:revisor' })
+  await ui.select({ key: 'agente-modelo:revisor', value: 'opus' })
+  expect(await ui.find({ type: 'Text', text: 'saved (was: sonnet high)' })).toBeTruthy()
+  await ui.press({ key: 'aba:saude' })
+  await ui.press({ key: 'modo-leve' })
+  expect(await ui.find({ type: 'Text', text: 'light mode on' })).toBeTruthy()
+  await ui.press({ key: 'aba:qualidade' })
+  await ui.press({ key: 'linha:aprendizado.ligado' })
+  expect(await ui.find({ type: 'Text', text: /press Enter again to confirm$/ })).toBeTruthy()
+  await ui.unmount()
+})
+
+test('idioma: depois de aberto em inglês, as recusas saem em inglês', async ($, on) => {
+  stubs(on, { cli: () => EM_INGLES() })
+  await $.command.run(CHAMADA)
+  const origem = await $.command.run({ ...CHAMADA, origin: { kind: 'scheduled-trigger' } })
+  expect(origem.text).toBe('hadouken: nothing changed. This command only works when you type it in a session (terminal, Desktop or VS Code).')
+  const remoto = await $.command.run({ command: 'hadouken:liberar', args: '1h', origin: { kind: 'bridge' } } as any)
+  expect(remoto.text).toBe('hadouken: nothing changed. This command does not work over Remote Control.')
+})
+
+test('idioma: os dois conjuntos de textos da janela têm as mesmas chaves, sem texto vazio', () => {
+  const chaves = (o: object, raiz = ''): string[] => Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' && v !== null ? chaves(v, `${raiz}${k}.`) : [`${raiz}${k}:${typeof v}`])).sort()
+  expect(chaves(TEXTOS.en)).toEqual(chaves(TEXTOS.pt))
+  expect(Object.values(TEXTOS.en).filter((v) => v === '')).toEqual([])
 })

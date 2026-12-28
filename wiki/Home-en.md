@@ -215,7 +215,8 @@ The complete plugin has four subprojects, each with its own spec, plan and revie
 - **v0.9.8** = the bottom bar shows what helps you decide: the context tokens next to the percentage, and until what time the cache lasts (or what it costs once expired). The hadouken version leaves the bar by default, and the line shrinks in a narrow terminal (see [Status bar](Status-bar)).
 - **v0.9.9** = on the bar, the context becomes a countdown to the automatic summary (`restam 126k`), joined by the project name and, always, the cache hit rate; the expiry time gave way to a notice in minutes, only when time is short. With the version on, it starts with the hadouken energy ball.
 - **v0.9.10** = the bar now has two lines: on top, where you are (model and project); below, how the session is doing (context and cache). Its texts are now in English, such as `52k to auto-compact`. And a session opened in your user folder shows its own name instead of the folder's (see [Status bar](Status-bar)).
-- **v1.0.0** (this one) = [Hadouken Ensina](Hadouken-Ensina-en) ("Hadouken teaches"), a VS Code panel that explains, next to the code, why each change was made and which book or author backs it. And the bar in Portuguese or English, following the system language (see [Language](Status-bar#language)). The settings window, the notices and the command replies are still in Portuguese.
+- **v1.0.0** = [Hadouken Ensina](Hadouken-Ensina-en) ("Hadouken teaches"), a VS Code panel that explains, next to the code, why each change was made and which book or author backs it. And the bar in Portuguese or English, following the system language (see [Language](Status-bar#language)). The settings window, the notices and the command replies were still in Portuguese.
+- **v1.0.1** (this one) = everything on screen follows the system language: the settings window (terminal and VS Code), the notices, the guard blocks, the reports and the command replies. Command names and the words you type (`liga`, `padrao`) stay the same. The VS Code extension install is fixed too: two sessions open at once no longer fight over it, and a slow install no longer leaves it out for 24 h.
 
 ### Breaking changes in 0.8.0
 
@@ -251,7 +252,7 @@ Contributions are welcome. House rules:
 - **Tests:** `npm test`, at the repository root. Every change comes with a test; every security defence comes with a malicious-input test.
 - **Benchmarks:** `node bench/rodar-todos.mjs` (report only; they never fail for being slow).
 - **Synthetic fixtures only:** no real transcripts, personal paths, e-mails or real session ids.
-- **Interface text in Brazilian Portuguese**; **commits in English**, prefixed by area (`core:`, `installer:`, `ci:`, `docs:`).
+- **Interface text in Brazilian Portuguese and English** (`src/idioma/en`); **commits in English**, prefixed by area (`core:`, `installer:`, `ci:`, `docs:`).
 - **Missing data never becomes zero:** `—`, `indisponível: <reason>` or "no reading".
 - **README images:** `node docs/imagens/gerar.mjs` rebuilds the images in `docs/imagens/` from the code's real output, on synthetic data. Run it again whenever the bar, the panel, the notices or the report change.
 - Vulnerabilities: through [SECURITY.md](https://github.com/Garioli-Labs/claude-hadouken/blob/main/SECURITY.md), never in a public issue.

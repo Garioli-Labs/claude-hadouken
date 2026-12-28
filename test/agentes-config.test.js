@@ -1,3 +1,4 @@
+import './em-portugues.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -416,9 +417,9 @@ test('hook N1/N2 (guarda de regressão): sem aprovação, o parâmetro explícit
     assert.equal(Object.hasOwn(o.hookSpecificOutput, 'updatedInput'), false);
     return deny(o);
   };
-  assert.equal(razao({ agentes: { busca: { model: 'sonnet' } } }, 'hadouken:busca', { model: 'opus' }), mensagens.N1_CLAUDE);
-  assert.equal(razao({}, 'hadouken:busca', { effort: 'xhigh' }), mensagens.N1_CLAUDE);
-  assert.equal(razao({}, 'hadouken:mecanico', { model: 'opus' }), mensagens.N2_CLAUDE);
+  assert.equal(razao({ agentes: { busca: { model: 'sonnet' } } }, 'hadouken:busca', { model: 'opus' }), mensagens.N1_CLAUDE());
+  assert.equal(razao({}, 'hadouken:busca', { effort: 'xhigh' }), mensagens.N1_CLAUDE());
+  assert.equal(razao({}, 'hadouken:mecanico', { model: 'opus' }), mensagens.N2_CLAUDE());
 });
 
 // ============================================ Tarefa 6b: injeção no despacho

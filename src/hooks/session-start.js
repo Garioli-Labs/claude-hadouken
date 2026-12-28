@@ -38,7 +38,8 @@ import { registrarSessao } from '../ativas.js';
 //    o passo de aprendizado (passo.js). Desligado, nada disso é carregado; só
 //    um otel/coletor.pid que sobrou de um desligar cuja parada falhou (Task
 //    10) carrega passo.js, para uma parada por melhor esforço.
-// 8. depois da saída, guarda o idioma do computador para a barra (idioma.js).
+// 8. descobre o idioma do computador antes do primeiro texto, se ainda não
+//    souber, e o confere depois da saída (idioma.js).
 // session_id ausente ou inválido, ou sem diretório de dados: nenhum registro,
 // nenhuma linha, nenhuma escrita. O mesmo dentro de um subagente
 // (dentroDeSubagente, spec v0.4.0 §10, item 3).
@@ -59,15 +60,16 @@ async function dispararPainel(dir, agoraMs, raizEmUso) {
   try {
     const raiz = caminhoDoAmbiente(raizEmUso);
     if (raiz === null) return;
-    // Caminho rápido do dia a dia: versão já instalada. Duas leituras de JSON
-    // pequenas, com o estado.js que este hook já carregou, e nada do
-    // instalador (vsix, zlib) entra no processo.
+    // Caminho rápido do dia a dia: versão já instalada, ou tentada há menos de
+    // uma hora (PC sem VS Code). Leituras de JSON pequenas, com o estado.js que
+    // este hook já carregou, e nada do instalador (vsix, zlib) entra no processo.
     const { lerJson } = await import('../estado.js');
     const plugin = lerJson(path.join(raiz, '.claude-plugin', 'plugin.json'), 64 * 1024);
     const instalado = lerJson(path.join(dir, 'painel', 'instalado.json'), 4 * 1024);
     const versaoDe = (r) => (r.ok && r.valor !== null && typeof r.valor === 'object' && typeof r.valor.versao === 'string' ? r.valor.versao : null);
     const atual = plugin.ok && plugin.valor !== null && typeof plugin.valor === 'object' && typeof plugin.valor.version === 'string' ? plugin.valor.version : null;
     if (atual !== null && versaoDe(instalado) === atual) return;
+    if ((await import('../painel/falha.js')).tentouHaPouco(dir, agoraMs)) return;
     const { marcarTentativa, precisaInstalar, versaoDoPlugin } = await import('../painel/instalar-painel.js');
     const versao = versaoDoPlugin(raiz);
     if (versao === null || !precisaInstalar({ dir, versao, agoraMs })) return;
@@ -193,9 +195,7 @@ const OPCIONAIS = [
     const aviso = (await import('../config/afrouxada.js')).avisoAfrouxadas(dir);
     if (typeof aviso === 'string') aoUsuario.push(aviso);
   },
-  // O teto que desligou o aprendizado ou o coletor neste hook avisa já; o do
-  // painel, que roda depois da saída, fica no evento 'reparo' e no
-  // /hadouken:saude.
+  // O teto que desligou uma parte neste hook avisa já.
   async function partesDesligadas({ saude, aoUsuario }) {
     aoUsuario.push(...await saude.avisosDoTeto());
   },
@@ -250,6 +250,7 @@ rodarHook(async (entrada) => {
   const dir = dirDados();
   if (dir === null) return;
   const agoraMs = Date.now();
+  await tentar(async () => (await import('../idioma.js')).descobrirIdioma(dir));
   const sessao = { entrada, dir, sessionId, agoraMs };
   const registro = registrarSessao(sessionId, agoraMs);
   await falharAberto(dir, 'SessionStart', agoraMs, () => marcarGuarda(sessao));
@@ -294,7 +295,9 @@ rodarHook(async (entrada) => {
   for (const opcional of OPCIONAIS) await tentar(() => opcional(ctx));
   emitirPartes('SessionStart', aoUsuario, aoClaude);
   await tentar(async () => (await import('../idioma.js')).guardarIdiomaDoSistema(dir));
-  if (shims.ok && comPainel) await tetos.rodar('painel', () => dispararPainel(dir, agoraMs, raizEmUso));
+  // Fora do teto de tempo: roda no máximo uma vez por hora, até a versão entrar,
+  // e a pausa de 24 h atrasava a atualização da extensão.
+  if (shims.ok && comPainel) await dispararPainel(dir, agoraMs, raizEmUso);
   tetos.fechar();
   await saude.depois();
   // O passo registra os próprios erros; um import que falha só pula o passo.

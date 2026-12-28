@@ -1,3 +1,4 @@
+import './em-portugues.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ajustar, desfazer, aprovar, recusar } from '../src/aprendizado/ajustar.js';

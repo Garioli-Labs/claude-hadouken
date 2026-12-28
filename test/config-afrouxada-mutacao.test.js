@@ -1,3 +1,4 @@
+import './em-portugues.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -39,7 +40,7 @@ test('alvo fora da regra ou que não é texto vira "desconhecido" no aviso', () 
 test('aviso com `ultimo` numérico é ilegível', () => {
   const d = novoDir();
   escrever(d, [{ ...OK, ultimo: 2026 }]);
-  assert.equal(lerAvisoAfrouxadas(d).linha, LINHA_ILEGIVEL);
+  assert.equal(lerAvisoAfrouxadas(d).linha, LINHA_ILEGIVEL());
 });
 
 // afrouxada.js:44 (teto de 4 superfícies por alvo: 4 vale, 5 não).
@@ -49,7 +50,7 @@ test('aviso com 4 superfícies é legível e com 5 é ilegível', () => {
   assert.match(lerAvisoAfrouxadas(quatro).linha, /janela \(a, b, c, d, /);
   const cinco = novoDir();
   escrever(cinco, [{ ...OK, superficies: ['a', 'b', 'c', 'd', 'e'] }]);
-  assert.equal(lerAvisoAfrouxadas(cinco).linha, LINHA_ILEGIVEL);
+  assert.equal(lerAvisoAfrouxadas(cinco).linha, LINHA_ILEGIVEL());
 });
 
 // afrouxada.js:117 (o alvo guarda só as 4 últimas superfícies).
@@ -212,7 +213,7 @@ test('aviso com uma superfície inválida, uma que não é texto ou um alvo inv�
   for (const [nome, alvos] of Object.entries(casos)) {
     const d = novoDir();
     escrever(d, alvos);
-    assert.equal(lerAvisoAfrouxadas(d).linha, LINHA_ILEGIVEL, nome);
+    assert.equal(lerAvisoAfrouxadas(d).linha, LINHA_ILEGIVEL(), nome);
   }
 });
 

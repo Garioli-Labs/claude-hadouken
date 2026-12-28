@@ -82,7 +82,7 @@ function registrarRecusa(dir, agoraMs, texto) {
 }
 
 async function mostrarStatus(dir, agoraMs) {
-  if (!ligadoExiste(dir)) return msg.DESLIGADO;
+  if (!ligadoExiste(dir)) return msg.DESLIGADO();
   const { coletorVivo } = await import('./coletor.js');
   return msg.status({
     ligado: true,
@@ -125,7 +125,7 @@ function prepararDesligar(previaDesligar, dir, arquivo, alcance) {
       ligado: true, ligadoInvalido: pd.ligadoInvalido, remover: pd.remover, removeEnv: pd.removeEnv, pasta: pd.pasta, arquivo, assinatura: pd.assinatura,
     };
   } else if (pd.motivo === 'desligado') {
-    if (alcance === 'nada') return { ok: false, texto: msg.DESLIGADO };
+    if (alcance === 'nada') return { ok: false, texto: msg.DESLIGADO() };
     previa = { ligado: false, ligadoInvalido: false, remover: [], removeEnv: false, pasta: caminhos(dir).otel, arquivo, assinatura: SEM_LIGADO };
   } else {
     return { ok: false, texto: msg.falhaDesligar(pd) };
@@ -148,7 +148,7 @@ async function fazerDesligar(dir, arg, codigo, agoraMs, arquivo, deps) {
   if (codigo !== p.codigo) return msg.falhaDesligar({ ok: false, motivo: 'codigo' });
   const r = desligar({ ...(deps.desligar ?? {}), dir, arquivo, agoraMs, apagar: alcance, esperado: p.previa.assinatura });
   if (r.ok) return msg.desligado(r, alcance);
-  if (r.motivo === 'desligado') return msg.DESLIGADO;
+  if (r.motivo === 'desligado') return msg.DESLIGADO();
   return msg.falhaDesligar(r);
 }
 
@@ -157,25 +157,25 @@ async function fazerDesligar(dir, arg, codigo, agoraMs, arquivo, deps) {
 // ajustes: se a segunda gravação falha, a aprovação se perde (e a sugestão
 // não volta a valer), mas nunca fica um afrouxamento sem a sugestão fechada.
 function responder(dir, c, agoraMs) {
-  if (!ligadoExiste(dir)) return msg.DESLIGADO;
+  if (!ligadoExiste(dir)) return msg.DESLIGADO();
   const t = pegarTrava(dir);
-  if (!t.ok) return t.motivo === 'ocupada' ? msg.OCUPADO : msg.FALHOU;
+  if (!t.ok) return t.motivo === 'ocupada' ? msg.OCUPADO() : msg.FALHOU();
   try {
     const aj = lerAjustes(dir, agoraMs);
     if (c.sub === 'desfazer') {
       const r = desfazer(aj, c.arg, agoraMs);
       if (!r.ok) return msg.falhaDesfazer(r.motivo);
-      return gravarAjustes(dir, r.aj).ok ? msg.desfeito(r.registro) : msg.NAO_GRAVADO;
+      return gravarAjustes(dir, r.aj).ok ? msg.desfeito(r.registro) : msg.NAO_GRAVADO();
     }
     const sug = lerSugestoes(dir, agoraMs);
     const r = c.sub === 'aprovar'
       ? aprovar(aj, sug, c.arg, lerConfigGuardaBase(dir).config, agoraMs)
       : recusar(sug, aj, c.arg, agoraMs);
-    if (!r.ok && r.motivo === 'nao-achou') return msg.SEM_SUGESTAO;
+    if (!r.ok && r.motivo === 'nao-achou') return msg.SEM_SUGESTAO();
     // Subir agente: o config.json primeiro; se ele falha, a sugestão fica.
-    if (r.ok && r.tipo === 'subir-agente' && !gravarSubida(dir, r.sugestao.agente, r.sugestao.para).ok) return msg.NAO_GRAVADO;
-    if (!gravarSugestoes(dir, r.sug).ok || !gravarAjustes(dir, r.aj).ok) return msg.NAO_GRAVADO;
-    if (!r.ok) return msg.MUDOU;
+    if (r.ok && r.tipo === 'subir-agente' && !gravarSubida(dir, r.sugestao.agente, r.sugestao.para).ok) return msg.NAO_GRAVADO();
+    if (!gravarSugestoes(dir, r.sug).ok || !gravarAjustes(dir, r.aj).ok) return msg.NAO_GRAVADO();
+    if (!r.ok) return msg.MUDOU();
     if (c.sub === 'recusar') return msg.recusado(r.sugestao);
     if (r.tipo === 'subir-agente') return msg.aprovadoSubirAgente(r.sugestao);
     return r.tipo === 'afrouxar' ? msg.aprovadoAfrouxar(r.registro) : msg.aprovadoModelo(r.sugestao);
@@ -191,11 +191,11 @@ export async function executarComando(opcoes = {}) {
     const {
       dir, texto, agoraMs, entrypoint, fonte, expansao, ambiente = process.env, deps = {},
     } = opcoes ?? {};
-    if (typeof entrypoint === 'string' && /^sdk/i.test(entrypoint)) return registrarRecusa(dir, agoraMs, msg.RECUSADO_ENTRYPOINT);
-    if (!digitado(fonte, expansao)) return registrarRecusa(dir, agoraMs, msg.RECUSADO_ORIGEM);
+    if (typeof entrypoint === 'string' && /^sdk/i.test(entrypoint)) return registrarRecusa(dir, agoraMs, msg.RECUSADO_ENTRYPOINT());
+    if (!digitado(fonte, expansao)) return registrarRecusa(dir, agoraMs, msg.RECUSADO_ORIGEM());
     const c = interpretarComando(texto);
-    if (c === null) return msg.USO;
-    if (typeof dir !== 'string') return msg.FALHOU;
+    if (c === null) return msg.USO();
+    if (typeof dir !== 'string') return msg.FALHOU();
     if (c.sub === 'status') return await mostrarStatus(dir, agoraMs);
     if (c.sub === 'ligar' || c.sub === 'desligar') {
       let { arquivo } = opcoes;
@@ -210,6 +210,6 @@ export async function executarComando(opcoes = {}) {
     }
     return responder(dir, c, agoraMs);
   } catch {
-    return msg.FALHOU;
+    return msg.FALHOU();
   }
 }

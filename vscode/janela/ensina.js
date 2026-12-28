@@ -29,7 +29,8 @@
   const ROTULOS = ['r-antes', 'r-depois', 'r-nao', 'r-fonte', 'r-lista', 'ver', 'sei', 'desfazer'];
   const AVISO_MS = 15_000;
 
-  let textos = TEXTOS.pt;
+  // Até a primeira lição, o idioma com que a extensão montou a página.
+  let textos = document.documentElement.lang === 'en' ? TEXTOS.en : TEXTOS.pt;
   let licoes = [];
   let escolhida = null; // chave da lição que a pessoa abriu; null segue a mais nova
   let sabida = null; // a última lição do "Já sei essa", para desfazer

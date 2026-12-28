@@ -3,6 +3,7 @@ import { ehObjeto, numeroFinito } from './base.js';
 import { lerJson } from './estado.js';
 import { isDeepStrictEqual } from 'node:util';
 import { gravarConfigTravado } from './config/trava.js';
+import { textos } from './idioma-textos.js';
 
 // Janela de trabalho (spec v0.6.0 §4, Fatia 2): a chave `janela` do
 // config.json do hadouken, `{ "dias": ["seg", ...], "inicio": "09:00", "fim":
@@ -11,9 +12,13 @@ import { gravarConfigTravado } from './config/trava.js';
 // chave, ou com ela inválida, `janela` é null e o cálculo é o de 168 horas.
 // Puro, fora a leitura do arquivo; hora local da máquina. Nunca lança.
 
+const T = textos('guarda');
+
 // Domingo é 0, como Date#getDay.
 export const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab'];
-export const AVISO_JANELA = 'janela inválida; usando 168 h';
+// Aceitos só no que se digita: o config.json segue com DIAS.
+const DIAS_EN = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const NOME_DIA = [() => T('dom'), () => T('seg'), () => T('ter'), () => T('qua'), () => T('qui'), () => T('sex'), () => T('sab')];
 
 // Mesmo nome e teto de guarda/config.js; repetidos aqui para os hooks que só
 // precisam da janela não carregarem a guarda (e o aperto) junto.
@@ -27,7 +32,7 @@ const DIAS_MAX = 400;
 const DIAS_MAX_SOMA = 3660;
 
 const HORA = /^([01]\d|2[0-3]):([0-5]\d)$/;
-const INVALIDA = Object.freeze({ janela: null, aviso: AVISO_JANELA });
+const invalida = () => Object.freeze({ janela: null, aviso: T('janela inválida; usando 168 h') });
 const SEM_JANELA = Object.freeze({ janela: null, aviso: null });
 
 
@@ -53,19 +58,19 @@ function numeroDoDia(nome) {
 export function validarJanela(valor) {
   try {
     if (valor === undefined) return SEM_JANELA;
-    if (!ehObjeto(valor) || !Array.isArray(valor.dias) || valor.dias.length === 0) return INVALIDA;
+    if (!ehObjeto(valor) || !Array.isArray(valor.dias) || valor.dias.length === 0) return invalida();
     const dias = new Set();
     for (const nome of valor.dias) {
       const n = numeroDoDia(nome);
-      if (n === null) return INVALIDA;
+      if (n === null) return invalida();
       dias.add(n);
     }
     const inicioMin = minutoDoDia(valor.inicio);
     const fimMin = minutoDoDia(valor.fim);
-    if (inicioMin === null || fimMin === null || inicioMin >= fimMin) return INVALIDA;
+    if (inicioMin === null || fimMin === null || inicioMin >= fimMin) return invalida();
     return { janela: { dias: [...dias].sort((a, b) => a - b), inicioMin, fimMin }, aviso: null };
   } catch {
-    return INVALIDA;
+    return invalida();
   }
 }
 
@@ -176,8 +181,9 @@ export function avancarUteis(janela, t0Ms, minutos) {
 
 // --- Comando /hadouken:config janela (spec v0.6.0 §4, Tarefa 4; prefixo da v0.7.0, R-C3) ---
 
-const ERRO_ARGS = 'janela inválida. Uso: /hadouken:config janela [seg-sex 9-21 | seg,qua,sex 08:30-18:00 | off]';
-const ERRO = Object.freeze({ acao: 'erro', msg: ERRO_ARGS });
+const erroArgs = () => Object.freeze({
+  acao: 'erro', msg: T('janela inválida. Uso: /hadouken:config janela [seg-sex 9-21 | seg,qua,sex 08:30-18:00 | off]'),
+});
 const ARGS_MAX = 128;
 const HORA_ARG = /^(\d{1,2})(?::(\d{2}))?$/;
 const par = (n) => String(n).padStart(2, '0');
@@ -189,6 +195,8 @@ function normalizarHora(texto) {
   return m === null ? null : `${par(Number(m[1]))}:${m[2] ?? '00'}`;
 }
 
+const diaDigitado = (nome) => (DIAS_EN.includes(nome) ? DIAS_EN.indexOf(nome) : numeroDoDia(nome));
+
 // "seg-sex", "seg,qua,sex" ou uma mistura ("seg-qua,sex") → números dos dias em
 // ordem de DIAS, sem repetição; null se algum item é desconhecido ou se um
 // intervalo a-b tem a depois de b na ordem de DIAS (sex-seg não dá a volta).
@@ -196,8 +204,8 @@ function lerDiasArg(texto) {
   const dias = new Set();
   for (const item of texto.split(',')) {
     const [de, ate, resto] = item.split('-');
-    const a = numeroDoDia(de);
-    const b = ate === undefined ? a : numeroDoDia(ate);
+    const a = diaDigitado(de);
+    const b = ate === undefined ? a : diaDigitado(ate);
     if (resto !== undefined || a === null || b === null || a > b) return null;
     for (let d = a; d <= b; d++) dias.add(d);
   }
@@ -211,21 +219,21 @@ function lerDiasArg(texto) {
 export function lerArgsJanela(texto) {
   try {
     if (texto === undefined || texto === null || texto === '') return { acao: 'mostrar' };
-    if (typeof texto !== 'string' || texto.length > ARGS_MAX) return ERRO;
+    if (typeof texto !== 'string' || texto.length > ARGS_MAX) return erroArgs();
     // NFC antes de validar: "sáb" decomposto (a + acento combinante, como o
     // macOS e alguns teclados entregam) não casaria com o `á` de numeroDoDia.
     const t = texto.normalize('NFC').trim().toLowerCase();
     if (t === '') return { acao: 'mostrar' };
     if (t === 'off') return { acao: 'remover' };
     const partes = t.split(/\s+/);
-    if (partes.length !== 2) return ERRO;
+    if (partes.length !== 2) return erroArgs();
     const dias = lerDiasArg(partes[0]);
     const horas = partes[1].split('-');
-    if (dias === null || horas.length !== 2) return ERRO;
+    if (dias === null || horas.length !== 2) return erroArgs();
     const valor = { dias, inicio: normalizarHora(horas[0]), fim: normalizarHora(horas[1]) };
-    return validarJanela(valor).janela === null ? ERRO : { acao: 'gravar', valor };
+    return validarJanela(valor).janela === null ? erroArgs() : { acao: 'gravar', valor };
   } catch {
-    return ERRO;
+    return erroArgs();
   }
 }
 
@@ -238,8 +246,8 @@ export function descreverJanela(janela) {
     for (let i = 0; i < janela.dias.length;) {
       let j = i;
       while (j + 1 < janela.dias.length && janela.dias[j + 1] === janela.dias[j] + 1) j++;
-      if (j - i >= 2) partes.push(`${DIAS[janela.dias[i]]}–${DIAS[janela.dias[j]]}`);
-      else for (let k = i; k <= j; k++) partes.push(DIAS[janela.dias[k]]);
+      if (j - i >= 2) partes.push(`${NOME_DIA[janela.dias[i]]()}–${NOME_DIA[janela.dias[j]]()}`);
+      else for (let k = i; k <= j; k++) partes.push(NOME_DIA[janela.dias[k]]());
       i = j + 1;
     }
     const hora = (min) => `${par(Math.floor(min / 60))}:${par(min % 60)}`;

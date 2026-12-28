@@ -66,11 +66,11 @@ What is expensive is letting the cache expire: the next message writes the whole
 | `Cache expired · rewrites 74k` | Expired. The next message writes 74 thousand tokens again. | Yellow |
 | `Cache 64%` | The cache was lost at some point in this session and the hit rate is low: only 64 % of what was sent came from it. | Yellow from 50 % to 79 %, red below 50 % |
 
-At the start of a session the hit rate is low with nothing lost, because the cache is still being built: the number shows, but with no warning colour. The bands change in `/hadouken:config`, Barra tab. The report shows the hit rate per project, model and session; see [1 h and 5 min cache](Usage-report#1-h-and-5-min-cache-what-ttl-means).
+At the start of a session the hit rate is low with nothing lost, because the cache is still being built: the number shows, but with no warning colour. The bands change in `/hadouken:config`, Status bar tab. The report shows the hit rate per project, model and session; see [1 h and 5 min cache](Usage-report#1-h-and-5-min-cache-what-ttl-means).
 
 ### The session id
 
-Six boxes choose what the bar shows: `barra.mostrar.projeto`, `modelo`, `ctx`, `cache`, `sessao` and `versao`, in the panel (Barra tab) or through `/hadouken:config barra.mostrar.<part> liga|desliga`. Project, model, context and cache come on; the **session** and the hadouken **version** come off. With no key in `config.json`, the default applies. Without the model box, the effort goes too.
+Six boxes choose what the bar shows: `barra.mostrar.projeto`, `modelo`, `ctx`, `cache`, `sessao` and `versao`, in the panel (Status bar tab) or through `/hadouken:config barra.mostrar.<part> liga|desliga`. Project, model, context and cache come on; the **session** and the hadouken **version** come off. With no key in `config.json`, the default applies. Without the model box, the effort goes too.
 
 When on, the bar gets the whole `session_id`, with no label and no colour, after the guard, health and the routing mark, at the end of the bottom line. With the version on, the bar starts with `≡≡≡◉ HADOUKEN N.N.N` (the blue `≡≡≡◉` is the hadouken energy ball), and the folder name goes if it already has "hadouken" in it, so it does not repeat. The id helps you find the session through `claude -r` or in the project files. With no valid id in what Claude Code sends, the segment disappears. The guard, health and the routing mark have no box: they follow the switches they already have.
 
@@ -78,7 +78,7 @@ When on, the bar gets the whole `session_id`, with no label and no colour, after
 
 ### Language
 
-The bar and [Hadouken Ensina](Hadouken-Ensina-en) come in Portuguese or English. By default they follow the system: Portuguese if it is in Portuguese, English for anything else. To choose, use the Geral tab of the panel or of the VS Code window, or type:
+Since v1.0.1, everything hadouken shows on screen comes in Portuguese or English: the bar, [Hadouken Ensina](Hadouken-Ensina-en), the settings, the notices, the reports and the command replies. Command names, the words you type (`liga`, `padrao`) and the PR check on GitHub stay in Portuguese. By default they follow the system: Portuguese if it is in Portuguese, English for anything else. To choose, use the General tab of the panel or of the VS Code window, or type:
 
 | To | Type |
 |---|---|

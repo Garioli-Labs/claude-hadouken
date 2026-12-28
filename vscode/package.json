@@ -1,7 +1,7 @@
 {
   "name": "claude-hadouken-painel",
-  "displayName": "Claude Hadouken: painel de uso",
-  "description": "5h, semana e Fable do plano Claude na barra de status, sem gastar tokens.",
+  "displayName": "%extensao.nome%",
+  "description": "%extensao.descricao%",
   "publisher": "gariolilabs",
   "version": "0.0.0",
   "license": "MIT",
@@ -9,7 +9,7 @@
   "main": "./extension.cjs",
   "activationEvents": ["onStartupFinished", "onWebviewPanel:claudeHadouken.ensina"],
   "contributes": {
-    "commands": [{ "command": "claudeHadouken.atualizarUso", "title": "Claude Hadouken: atualizar uso agora" }, { "command": "claudeHadouken.abrirJanela", "title": "Claude Hadouken: abrir a janela" }, { "command": "claudeHadouken.abrirEnsina", "title": "Hadouken Ensina" }, { "command": "claudeHadouken.conta", "title": "Claude Hadouken: conta desta janela" }],
+    "commands": [{ "command": "claudeHadouken.atualizarUso", "title": "%comando.atualizarUso%" }, { "command": "claudeHadouken.abrirJanela", "title": "%comando.abrirJanela%" }, { "command": "claudeHadouken.abrirEnsina", "title": "%comando.abrirEnsina%" }, { "command": "claudeHadouken.conta", "title": "%comando.conta%" }],
     "icons": {
       "hadouken-0": { "description": "hadouken: parado", "default": { "fontPath": "./icones/hadouken.woff", "fontCharacter": "\\E001" } },
       "hadouken-1": { "description": "hadouken: carga", "default": { "fontPath": "./icones/hadouken.woff", "fontCharacter": "\\E002" } },

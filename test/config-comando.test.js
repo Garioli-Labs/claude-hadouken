@@ -1,3 +1,4 @@
+import './em-portugues.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -114,7 +115,7 @@ test('executar limites: padrao-tudo não mexe em booleano (B7, M6)', async () =>
   const home = novoHome();
   fs.writeFileSync(arquivoConfig(home), JSON.stringify({ guarda: { ligada: false, teto5h: 70 } }));
   const texto = await executarPedidoConfig({ dir: home, comando: 'limites', args: 'padrao', agoraMs: AGORA, superficie: 'terminal' });
-  assert.equal(texto, msg.PADRAO_LIMITES);
+  assert.equal(texto, msg.PADRAO_LIMITES());
   const depois = lerArquivo(home);
   assert.equal(depois.guarda.ligada, false);
   assert.equal(depois.guarda.teto5h, undefined);
@@ -126,7 +127,7 @@ test('executar config: padrao-tudo restaura tudo menos aprendizado.ligado', asyn
     guarda: { ligada: false, teto5h: 70 }, roteamento: { negarN1: false }, aprendizado: { ligado: false },
   }));
   const texto = await executarPedidoConfig({ dir: home, comando: 'config', args: 'padrao', agoraMs: AGORA, superficie: 'terminal' });
-  assert.equal(texto, msg.CONFIG_PADRAO_TUDO);
+  assert.equal(texto, msg.CONFIG_PADRAO_TUDO());
   assert.deepEqual(lerArquivo(home), { aprendizado: { ligado: false } });
 });
 
@@ -200,10 +201,10 @@ test('executar: argumento nunca volta no texto', async () => {
 
 test('executar: pedidos que redirecionam', async () => {
   const home = novoHome();
-  assert.equal(await executarPedidoConfig({ dir: home, comando: 'limites', args: 'guarda.ligada desliga', agoraMs: AGORA, superficie: 'terminal' }), msg.USAR_CONFIG);
-  assert.equal(await executarPedidoConfig({ dir: home, comando: 'config', args: 'aprendizado.ligado desliga', agoraMs: AGORA, superficie: 'terminal' }), msg.USAR_APRENDER);
-  assert.equal(await executarPedidoConfig({ dir: home, comando: 'config', args: 'guarda.teto5h 12345', agoraMs: AGORA, superficie: 'terminal' }), msg.CONFIG_INVALIDO);
-  assert.equal(await executarPedidoConfig({ dir: home, comando: 'limites', args: 'guarda.teto5h 12345', agoraMs: AGORA, superficie: 'terminal' }), msg.INVALIDO);
+  assert.equal(await executarPedidoConfig({ dir: home, comando: 'limites', args: 'guarda.ligada desliga', agoraMs: AGORA, superficie: 'terminal' }), msg.USAR_CONFIG());
+  assert.equal(await executarPedidoConfig({ dir: home, comando: 'config', args: 'aprendizado.ligado desliga', agoraMs: AGORA, superficie: 'terminal' }), msg.USAR_APRENDER());
+  assert.equal(await executarPedidoConfig({ dir: home, comando: 'config', args: 'guarda.teto5h 12345', agoraMs: AGORA, superficie: 'terminal' }), msg.CONFIG_INVALIDO());
+  assert.equal(await executarPedidoConfig({ dir: home, comando: 'limites', args: 'guarda.teto5h 12345', agoraMs: AGORA, superficie: 'terminal' }), msg.INVALIDO());
   assert.ok(!fs.existsSync(arquivoConfig(home)));
 });
 
@@ -255,13 +256,13 @@ test('executar: afrouxar fora de terminal, desktop e vscode recusa sem gravar; a
       ['config', 'guarda.teto5h 95'], ['limites', 'guarda.teto7d 100'], ['config', 'guarda.teto5h padrao'], ['config', 'padrao'],
       ['config', 'protecoes.arquivos desliga'], ['config', 'agentes varredor opus'], ['config', 'janela seg-sex 9-21'],
     ]) {
-      assert.equal(await rodarAqui(comando, args), msg.RECUSADO_SUPERFICIE, `${superficie} ${comando} ${args}`);
+      assert.equal(await rodarAqui(comando, args), msg.RECUSADO_SUPERFICIE(), `${superficie} ${comando} ${args}`);
     }
     assert.equal(fs.readFileSync(arquivoConfig(home), 'utf8'), antes, String(superficie));
     assert.deepEqual(fs.readdirSync(home).filter((n) => n.startsWith('config.json.bak-')), []);
     assert.match(await rodarAqui('limites', 'guarda.teto5h 70'), /agora é/, `${superficie} aperta`);
     assert.equal(lerArquivo(home).guarda.teto5h, 70);
-    assert.equal(await rodarAqui('config', 'janela off'), msg.RECUSADO_SUPERFICIE, `${superficie} janela off afrouxa (§3.4)`);
+    assert.equal(await rodarAqui('config', 'janela off'), msg.RECUSADO_SUPERFICIE(), `${superficie} janela off afrouxa (§3.4)`);
     assert.match(await rodarAqui('config', 'agentes busca padrao'), /padrão/);
     assert.match(await rodarAqui('config', 'agentes'), /Paleta efetiva/);
     assert.match(await rodarAqui('config', ''), /configuração atual/);
@@ -287,7 +288,7 @@ test('executar em mobile: agente que só aperta passa (opus·xhigh → opus, des
   const rodarAqui = (args) => executarPedidoConfig({ dir: home, comando: 'config', args, agoraMs: AGORA, superficie: 'mobile' });
   assert.match(await rodarAqui('agentes busca opus low'), /busca: haiku·low → opus·low/);
   assert.match(await rodarAqui('agentes varredor off'), /desligado/);
-  assert.equal(await rodarAqui('agentes varredor on'), msg.RECUSADO_SUPERFICIE);
+  assert.equal(await rodarAqui('agentes varredor on'), msg.RECUSADO_SUPERFICIE());
   assert.match(await rodarAqui('agentes busca haiku'), /busca/);
 });
 
@@ -295,10 +296,10 @@ test('executar em mobile (bridge): busca opus → fable recusa; janela off recus
   const home = novoHome();
   fs.writeFileSync(arquivoConfig(home), JSON.stringify({ agentes: { busca: { model: 'opus' } } }));
   const em = (superficie, args) => executarPedidoConfig({ dir: home, comando: 'config', args, agoraMs: AGORA, superficie });
-  assert.equal(await em('mobile', 'agentes busca fable'), msg.RECUSADO_SUPERFICIE);
+  assert.equal(await em('mobile', 'agentes busca fable'), msg.RECUSADO_SUPERFICIE());
   assert.equal(lerArquivo(home).agentes.busca.model, 'opus');
   assert.match(await em('terminal', 'janela seg-sex 9-21'), /janela/);
-  assert.equal(await em('mobile', 'janela off'), msg.RECUSADO_SUPERFICIE);
+  assert.equal(await em('mobile', 'janela off'), msg.RECUSADO_SUPERFICIE());
   assert.ok(lerArquivo(home).janela);
   assert.match(await em('terminal', 'janela off'), /janela removida|sem janela/i);
   assert.match(await em('terminal', 'agentes busca fable'), /busca/);
@@ -309,15 +310,15 @@ test('executar em mobile: religar agente desligado (on, padrao) recusa; no termi
   const home = novoHome();
   const em = (superficie, args) => executarPedidoConfig({ dir: home, comando: 'config', args, agoraMs: AGORA, superficie });
   assert.match(await em('terminal', 'agentes auditor off'), /desligado/);
-  assert.equal(await em('mobile', 'agentes auditor on'), msg.RECUSADO_SUPERFICIE);
-  assert.equal(await em('mobile', 'agentes auditor padrao'), msg.RECUSADO_SUPERFICIE);
+  assert.equal(await em('mobile', 'agentes auditor on'), msg.RECUSADO_SUPERFICIE());
+  assert.equal(await em('mobile', 'agentes auditor padrao'), msg.RECUSADO_SUPERFICIE());
   assert.deepEqual(lerArquivo(home).agentes, { auditor: { ativo: false } });
   assert.match(await em('terminal', 'agentes auditor on'), /auditor/);
   assert.ok(!('agentes' in lerArquivo(home)));
 });
 
 test('RECUSADO_SUPERFICIE: texto fixo sem eco', () => {
-  assert.equal(msg.RECUSADO_SUPERFICIE, 'hadouken: nada mudado. Afrouxar só vale no terminal, no Desktop ou no VS Code; daqui só dá para apertar.');
+  assert.equal(msg.RECUSADO_SUPERFICIE(), 'hadouken: nada mudado. Afrouxar só vale no terminal, no Desktop ou no VS Code; daqui só dá para apertar.');
 });
 
 // --- Tarefa 2.3: hook de hadouken:config; limites delega -------------------
@@ -341,7 +342,7 @@ test('config: protecoes.arquivos desliga grava', () => {
 test('config: aprendizado.ligado desliga → USAR_APRENDER, arquivo intacto (T15)', () => {
   const home = novoHome();
   const s = saida(rodar(scriptConfig, expansao('config', 'aprendizado.ligado desliga'), home));
-  assert.equal(s.reason, msg.USAR_APRENDER);
+  assert.equal(s.reason, msg.USAR_APRENDER());
   assert.ok(!fs.existsSync(arquivoConfig(home)));
 });
 
@@ -349,11 +350,11 @@ test('config: CLAUDE_CODE_ENTRYPOINT=sdk-cli → CONFIG_RECUSADO_ENTRYPOINT (T2)
   const home = novoHome();
   const a = saida(rodar(scriptConfig, expansao('config', 'guarda.teto5h 80'), home, { CLAUDE_CODE_ENTRYPOINT: 'sdk-cli' }));
   assert.equal(a.decision, 'block');
-  assert.equal(a.reason, msg.CONFIG_RECUSADO_ENTRYPOINT);
+  assert.equal(a.reason, msg.CONFIG_RECUSADO_ENTRYPOINT());
   const b = saida(rodar(scriptConfig, expansao('config', 'guarda.teto5h 80', { command_source: 'skill_tool' }), home));
-  assert.equal(b.reason, msg.CONFIG_RECUSADO_ORIGEM);
+  assert.equal(b.reason, msg.CONFIG_RECUSADO_ORIGEM());
   const c = saida(rodar(scriptConfig, expansao('config', 'guarda.teto5h 80', { expansion_type: 'mcp_prompt' }), home));
-  assert.equal(c.reason, msg.CONFIG_RECUSADO_ORIGEM);
+  assert.equal(c.reason, msg.CONFIG_RECUSADO_ORIGEM());
   assert.ok(!fs.existsSync(arquivoConfig(home)));
 });
 
@@ -361,7 +362,7 @@ test('config: argumento inválido nunca volta no texto; outro comando: silêncio
   const home = novoHome();
   const r = rodar(scriptConfig, expansao('config', '<script>alert(1)</script>'), home);
   const s = saida(r);
-  assert.equal(s.reason, msg.CONFIG_INVALIDO);
+  assert.equal(s.reason, msg.CONFIG_INVALIDO());
   assert.ok(!r.stdout.includes('<script>'));
   const outro = rodar(scriptConfig, expansao('config', '', { command_name: 'hadouken:liberar' }), home);
   assert.equal(outro.status, 0);
@@ -373,14 +374,14 @@ const scriptLimites = path.join(repo, 'src', 'hooks', 'limites.js');
 test('limites: guarda.ligada desliga → USAR_CONFIG, arquivo intacto (T10)', () => {
   const home = novoHome();
   const s = saida(rodar(scriptLimites, expansao('limites', 'guarda.ligada desliga'), home));
-  assert.equal(s.reason, msg.USAR_CONFIG);
+  assert.equal(s.reason, msg.USAR_CONFIG());
   assert.ok(!fs.existsSync(arquivoConfig(home)));
 });
 
 test('limites: padrao → PADRAO_LIMITES', () => {
   const home = novoHome();
   const s = saida(rodar(scriptLimites, expansao('limites', 'padrao'), home));
-  assert.equal(s.reason, msg.PADRAO_LIMITES);
+  assert.equal(s.reason, msg.PADRAO_LIMITES());
 });
 
 test('skill e hooks.json de hadouken:config', () => {
@@ -405,7 +406,7 @@ test('config: command_args que não é texto vale como vazio e mostra a tabela (
   const vazio = saida(rodar(scriptConfig, expansao('config', ''), home));
   const numero = saida(rodar(scriptConfig, expansao('config', 5), home));
   assert.equal(numero.reason, vazio.reason);
-  assert.notEqual(numero.reason, msg.CONFIG_INVALIDO);
+  assert.notEqual(numero.reason, msg.CONFIG_INVALIDO());
 });
 
 // Outro gravador com a trava de config.json.lock (recente: mtime == agoraMs).
@@ -473,24 +474,24 @@ test('executar: gravação recusada pela validação, pela trava e por falha res
   // mudou: outro gravador segura a trava.
   const ocupado = novoHome();
   segurarTrava(ocupado);
-  assert.equal(await executarEm(ocupado, 'guarda.teto5h 90'), msg.MUDOU);
-  assert.equal(await executarEm(ocupado, 'guarda.teto5h padrao'), msg.MUDOU);
+  assert.equal(await executarEm(ocupado, 'guarda.teto5h 90'), msg.MUDOU());
+  assert.equal(await executarEm(ocupado, 'guarda.teto5h padrao'), msg.MUDOU());
   // erro: config.json que não abre nunca é sobrescrito.
   const quebrado = novoHome();
   fs.writeFileSync(arquivoConfig(quebrado), '{ não é json');
-  assert.equal(await executarEm(quebrado, 'guarda.teto5h 90'), msg.NAO_GRAVADO);
+  assert.equal(await executarEm(quebrado, 'guarda.teto5h 90'), msg.NAO_GRAVADO());
   assert.equal(fs.readFileSync(arquivoConfig(quebrado), 'utf8'), '{ não é json');
 });
 
 test('executar: agentes e janela com a trava ocupada → MUDOU; config.json ilegível → texto de não gravado (comando.js:109-127)', async () => {
   const ocupado = novoHome();
   segurarTrava(ocupado);
-  assert.equal(await executarEm(ocupado, 'agentes varredor opus'), msg.MUDOU);
-  assert.equal(await executarEm(ocupado, 'janela seg-sex 9-21'), msg.MUDOU);
+  assert.equal(await executarEm(ocupado, 'agentes varredor opus'), msg.MUDOU());
+  assert.equal(await executarEm(ocupado, 'janela seg-sex 9-21'), msg.MUDOU());
   const quebrado = novoHome();
   fs.writeFileSync(arquivoConfig(quebrado), '{ não é json');
-  assert.equal(await executarEm(quebrado, 'agentes varredor opus'), msg.AGENTES_NAO_GRAVADO);
-  assert.equal(await executarEm(quebrado, 'janela seg-sex 9-21'), msg.JANELA_NAO_GRAVADA);
+  assert.equal(await executarEm(quebrado, 'agentes varredor opus'), msg.AGENTES_NAO_GRAVADO());
+  assert.equal(await executarEm(quebrado, 'janela seg-sex 9-21'), msg.JANELA_NAO_GRAVADA());
   assert.equal(fs.readFileSync(arquivoConfig(quebrado), 'utf8'), '{ não é json');
 });
 
@@ -499,7 +500,7 @@ test('executar: afrouxar sem aperto do aprendizado não leva o aviso de aperto d
   fs.writeFileSync(arquivoConfig(home), JSON.stringify({ guarda: { teto5h: 80 } }));
   const r = await executarEm(home, 'guarda.teto5h 95');
   assert.equal(r, msg.gravado(ITEM['guarda.teto5h'], 95, false));
-  assert.ok(!r.includes(msg.AFROUXADO));
+  assert.ok(!r.includes(msg.AFROUXADO()));
 });
 
 test('limites: command_args que não é texto vale como vazio e mostra a tabela (hooks/limites.js:25)', () => {
@@ -511,11 +512,11 @@ test('limites: command_args que não é texto vale como vazio e mostra a tabela 
 });
 
 test('mensagens: textos fixos e a forma da tabela, linha a linha (mensagens.js:17-20, 53-64)', async () => {
-  assert.equal(msg.USAR_CONFIG, 'hadouken: nada mudado. Liga e desliga: use /hadouken:config <item> liga|desliga.');
-  assert.equal(msg.USAR_APRENDER, 'hadouken: nada mudado. Para o aprendizado, use /hadouken:aprender ligar|desligar.');
-  assert.equal(msg.PADRAO_LIMITES, 'hadouken: limites voltaram ao padrão; para voltar também guarda e proteções: /hadouken:config padrao');
-  assert.match(msg.PROJETO_SEM_PASTA, /na sessão, no computador/);
-  assert.equal(msg.CONFIG_PADRAO_TUDO, 'hadouken: tudo voltou ao padrão, menos o aprendizado (/hadouken:aprender) e o que você desligou só num projeto (/hadouken:config projeto).');
+  assert.equal(msg.USAR_CONFIG(), 'hadouken: nada mudado. Liga e desliga: use /hadouken:config <item> liga|desliga.');
+  assert.equal(msg.USAR_APRENDER(), 'hadouken: nada mudado. Para o aprendizado, use /hadouken:aprender ligar|desligar.');
+  assert.equal(msg.PADRAO_LIMITES(), 'hadouken: limites voltaram ao padrão; para voltar também guarda e proteções: /hadouken:config padrao');
+  assert.match(msg.PROJETO_SEM_PASTA(), /na sessão, no computador/);
+  assert.equal(msg.CONFIG_PADRAO_TUDO(), 'hadouken: tudo voltou ao padrão, menos o aprendizado (/hadouken:aprender) e o que você desligou só num projeto (/hadouken:config projeto).');
   const { lerConfiguracao } = await import('../src/config/ler.js');
   const itens = lerConfiguracao(novoHome()).itens.filter((i) => i.id === 'guarda.teto5h');
   const item = ITEM['guarda.teto5h'];
@@ -546,7 +547,7 @@ test('mensagens: textos fixos e a forma da tabela, linha a linha (mensagens.js:1
 
 test('a reserva do hook de config é o mesmo texto de NAO_GRAVADO (hooks/config.js:16)', () => {
   const t = fs.readFileSync(path.join(repo, 'src', 'hooks', 'config.js'), 'utf8');
-  assert.ok(t.includes(`const NAO_GRAVADO_RESERVA = '${msg.NAO_GRAVADO}';`));
+  assert.ok(t.includes(`const NAO_GRAVADO_RESERVA = '${msg.NAO_GRAVADO()}';`));
 });
 
 test('tabela: grupo e rótulo dos booleanos de guarda, barra e roteamento (tabela.js:34, 44-48, 55-56)', () => {
@@ -637,7 +638,7 @@ test('registro: recusa por superfície não registra (E1)', async () => {
     const home = novoHome();
     fs.writeFileSync(arquivoConfig(home), JSON.stringify(CONFIG_APERTADA));
     for (const args of ['guarda.teto5h 95', 'janela off', 'agentes varredor opus', 'padrao']) {
-      assert.equal(await executarPedidoConfig({ dir: home, comando: 'config', args, agoraMs: AGORA, superficie }), msg.RECUSADO_SUPERFICIE);
+      assert.equal(await executarPedidoConfig({ dir: home, comando: 'config', args, agoraMs: AGORA, superficie }), msg.RECUSADO_SUPERFICIE());
     }
     assert.deepEqual(afrouxadas(home), []);
     assert.equal(fs.existsSync(arquivoAviso(home)), false);
@@ -687,7 +688,7 @@ test('residuo: com CLAUDE_CODE_ENTRYPOINT=cli e a expansão digitada o hook do c
   pendenteValido(home);
   const s = saida(rodar(scriptConfig, expansao('config', 'guarda.teto5h 95'), home, { CLAUDE_CODE_ENTRYPOINT: 'cli', ...TZ }));
   assert.equal(s.decision, 'block');
-  assert.notEqual(s.reason, msg.CONFIG_RECUSADO_ENTRYPOINT);
+  assert.notEqual(s.reason, msg.CONFIG_RECUSADO_ENTRYPOINT());
   assert.equal(JSON.parse(fs.readFileSync(arquivoConfig(home), 'utf8')).guarda.teto5h, 95);
   // Consome o que leu; o afrouxamento desta própria ação (guarda.teto5h 95) fica para a próxima sessão.
   assert.ok(s.reason.startsWith(`${LINHA_PENDENTE}\n`));
@@ -729,11 +730,11 @@ test('consumo: /hadouken:limites, -p/SDK e origem que não é o comando digitado
   const l = saida(rodar(scriptLimites, expansao('limites', 'guarda.teto5h 70'), home));
   assert.doesNotMatch(l.reason, /afrouxada/);
   const sdk = saida(rodar(scriptConfig, expansao('config', ''), home, { CLAUDE_CODE_ENTRYPOINT: 'sdk-cli' }));
-  assert.equal(sdk.reason, msg.CONFIG_RECUSADO_ENTRYPOINT);
+  assert.equal(sdk.reason, msg.CONFIG_RECUSADO_ENTRYPOINT());
   const origem = saida(rodar(scriptConfig, expansao('config', '', { command_source: 'skill_tool' }), home));
-  assert.equal(origem.reason, msg.CONFIG_RECUSADO_ORIGEM);
+  assert.equal(origem.reason, msg.CONFIG_RECUSADO_ORIGEM());
   const mcp = saida(rodar(scriptConfig, expansao('config', '', { expansion_type: 'mcp_prompt' }), home));
-  assert.equal(mcp.reason, msg.CONFIG_RECUSADO_ORIGEM);
+  assert.equal(mcp.reason, msg.CONFIG_RECUSADO_ORIGEM());
   assert.equal(fs.readFileSync(arquivoAviso(home), 'utf8'), original);
 });
 
@@ -776,7 +777,7 @@ test('config projeto sem saber a pasta (Controle Remoto): diz isso e não grava'
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hdk-sem-pasta-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   for (const args of ['projeto', 'projeto catraca desliga']) {
-    assert.equal(await executarPedidoConfig({ dir, comando: 'config', args, agoraMs: Date.now(), superficie: 'mobile' }), msg.PROJETO_SEM_PASTA);
+    assert.equal(await executarPedidoConfig({ dir, comando: 'config', args, agoraMs: Date.now(), superficie: 'mobile' }), msg.PROJETO_SEM_PASTA());
   }
   assert.deepEqual(fs.readdirSync(dir), []);
 });

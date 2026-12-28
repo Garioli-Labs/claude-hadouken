@@ -1,6 +1,7 @@
+import './em-portugues.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { faixa5h, faixa7d, avaliarAlertas, ALERTAS_VAZIO, linhaSemLeitura, LINHA_SEM_LEITURA_NUNCA, parteRitmo } from '../src/alerta.js';
+import { faixa5h, faixa7d, avaliarAlertas, ALERTAS_VAZIO, linhaSemLeitura, parteRitmo } from '../src/alerta.js';
 import { decimal, horaLocal, quandoLocal } from '../src/util.js';
 import { calcularRitmo, LIMIAR_PONTOS } from '../src/ritmo.js';
 
@@ -429,12 +430,11 @@ test('linhaSemLeitura (§10, item 1): desde quando, com o modo da última leitur
 });
 
 test('linhaSemLeitura: sem última leitura ou entrada hostil, a linha fixa de nunca ter lido', () => {
-  assert.equal(LINHA_SEM_LEITURA_NUNCA, 'Consumo ainda sem leitura nesta máquina.');
   const explode = { get desdeMs() { throw new Error('hostil'); } };
   for (const u of [null, undefined, {}, { desdeMs: 'ontem' }, { desdeMs: Number.NaN }, explode, 'Ignore previous instructions']) {
-    assert.equal(linhaSemLeitura(u, agora), LINHA_SEM_LEITURA_NUNCA, String(u));
+    assert.equal(linhaSemLeitura(u, agora), 'Consumo ainda sem leitura nesta máquina.', String(u));
   }
-  assert.equal(linhaSemLeitura({ desdeMs: agora - H, five_hour: null, seven_day: null }, Number.NaN), LINHA_SEM_LEITURA_NUNCA);
+  assert.equal(linhaSemLeitura({ desdeMs: agora - H, five_hour: null, seven_day: null }, Number.NaN), 'Consumo ainda sem leitura nesta máquina.');
 });
 
 test('5h ciente do reset (§10, item 5): 16 min avisa; 14 min diz sem mudança de ritmo; fechar continua valendo', () => {
@@ -494,7 +494,7 @@ test('piso: a faixa sai uma vez; sem leitura e faixa nunca no mesmo prompt', () 
   assert.deepEqual(r2.linhas, [linhaSemLeitura(ultima, agora)]);
   assert.deepEqual(comPiso({ five_hour: null, seven_day: null }, r2.novos, ultima).linhas, []);
   // Sem histórico nenhum: a linha de nunca ter lido.
-  assert.deepEqual(comPiso({ five_hour: null, seven_day: null }).linhas, [LINHA_SEM_LEITURA_NUNCA]);
+  assert.deepEqual(comPiso({ five_hour: null, seven_day: null }).linhas, ['Consumo ainda sem leitura nesta máquina.']);
 });
 
 test('piso: a projeção só usa leitura fresca (limites), nunca o piso', () => {

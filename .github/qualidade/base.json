@@ -40,9 +40,6 @@
     "complexity": 2,
     "sonarjs/cognitive-complexity": 2
   },
-  "src/aprendizado/mensagens.js": {
-    "sonarjs/cognitive-complexity": 1
-  },
   "src/aprendizado/otlp.js": {
     "complexity": 6,
     "max-depth": 2,
@@ -269,7 +266,7 @@
     "sonarjs/cognitive-complexity": 1
   },
   "vscode/extension.cjs": {
-    "complexity": 2,
+    "complexity": 1,
     "max-lines-per-function": 1,
     "sonarjs/cognitive-complexity": 1
   },

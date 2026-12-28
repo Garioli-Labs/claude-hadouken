@@ -5,6 +5,9 @@ import { ehObjeto, idValido } from '../base.js';
 import { gravarJsonAtomico, lerJson } from '../estado.js';
 import { dirConfigClaude } from '../guarda/despacho.js';
 import { modeloDaSessao } from '../guarda/registros.js';
+import { idiomaAtual, textos } from '../idioma-textos.js';
+
+const T = textos('saude');
 
 // Contexto à vista (spec v0.8.0 §6, fatia 2): o limite em que o Claude Code
 // compacta a conversa e quantas vezes isso já aconteceu nela. O hadouken só
@@ -131,17 +134,26 @@ function janelaDaSessao({ dir, sessionId, agoraMs, cwd, env = process.env, dirCo
   });
 }
 
-const mil = (n) => (n >= JANELA_CHEIA ? `${String(Math.round(n / 10_000) / 100).replace('.', ',')} milhão` : `${Math.round(n / 1000)} mil`);
-const ORIGEM = { ambiente: 'variável CLAUDE_CODE_AUTO_COMPACT_WINDOW', modelo: 'salvo para este modelo', geral: 'autoCompactWindow no settings.json' };
-const textoJanela = (j) => (j.origem === 'desligada' ? 'compactação automática desligada'
-  : j.tokens === null ? 'limite automático do Claude Code (perto de 400 mil tokens na maioria dos modelos de 1M)'
-    : `limite de ${mil(j.tokens)}${j.tokens >= JANELA_CHEIA ? ' de' : ''} tokens (${ORIGEM[j.origem]})`);
+const ORIGEM = {
+  ambiente: () => T('variável CLAUDE_CODE_AUTO_COMPACT_WINDOW'),
+  modelo: () => T('salvo para este modelo'),
+  geral: () => T('autoCompactWindow no settings.json'),
+};
+
+function textoJanela(j) {
+  if (j.origem === 'desligada') return T('compactação automática desligada');
+  if (j.tokens === null) return T('limite automático do Claude Code (perto de 400 mil tokens na maioria dos modelos de 1M)');
+  const origem = ORIGEM[j.origem]();
+  if (j.tokens < JANELA_CHEIA) return T`limite de ${Math.round(j.tokens / 1000)} mil tokens (${origem})`;
+  const milhoes = String(Math.round(j.tokens / 10_000) / 100).replace('.', idiomaAtual() === 'pt' ? ',' : '.');
+  return T`limite de ${milhoes} milhão de tokens (${origem})`;
+}
 
 function conselho(j) {
-  if (j.tokens !== null && j.tokens >= JANELA_CHEIA) return 'O limite já é o maior. Se o assunto mudou, /clear começa limpo.';
-  if (j.origem === 'ambiente') return 'Para mudar, ajuste essa variável: com ela, o /autocompact não vale.';
-  const alvo = j.tokens !== null && j.tokens < JANELA_AUTO ? '/autocompact 400k ou /autocompact 1M' : '/autocompact 1M';
-  return `Se a entrega estiver piorando, ${alvo} aumenta o limite neste modelo. Se o assunto mudou, /clear começa limpo.`;
+  if (j.tokens !== null && j.tokens >= JANELA_CHEIA) return T('O limite já é o maior. Se o assunto mudou, /clear começa limpo.');
+  if (j.origem === 'ambiente') return T('Para mudar, ajuste essa variável: com ela, o /autocompact não vale.');
+  const alvo = j.tokens !== null && j.tokens < JANELA_AUTO ? T('/autocompact 400k ou /autocompact 1M') : '/autocompact 1M';
+  return T`Se a entrega estiver piorando, ${alvo} aumenta o limite neste modelo. Se o assunto mudou, /clear começa limpo.`;
 }
 
 // O aviso ao usuário, ou null. Da 2ª compactação automática em diante, no
@@ -156,8 +168,7 @@ export function avisoContexto(entrada) {
     const j = janelaDaSessao(entrada);
     // Sem conseguir gravar, cala: melhor que repetir a cada prompt.
     if (!gravar(dir, sessionId, { ...c, avisadoEm: agoraMs }).ok) return null;
-    return `hadouken: o Claude Code já resumiu esta conversa ${c.auto} vezes para caber no contexto; ${textoJanela(j)}. `
-      + `Cada resumo deixa detalhes para trás e gasta tempo e tokens. ${conselho(j)}`;
+    return T`hadouken: o Claude Code já resumiu esta conversa ${c.auto} vezes para caber no contexto; ${textoJanela(j)}. Cada resumo deixa detalhes para trás e gasta tempo e tokens. ${conselho(j)}`;
   } catch {
     return null;
   }
@@ -170,9 +181,11 @@ export function linhaContexto(entrada) {
   if (idValido(sessionId)) {
     const c = lerCompactacoes(dir, sessionId, agoraMs);
     const d = c.ultimaAutoEm === null ? null : new Date(c.ultimaAutoEm);
-    const ultima = d === null ? '' : `, última às ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    partes.push(`${c.auto === 1 ? '1 compactação automática' : `${c.auto} compactações automáticas`} nesta conversa${ultima}`);
+    const hora = d === null ? null : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    const ultima = hora === null ? '' : T`, última às ${hora}`;
+    const vezes = c.auto === 1 ? T('1 compactação automática nesta conversa') : T`${c.auto} compactações automáticas nesta conversa`;
+    partes.push(`${vezes}${ultima}`);
   }
-  partes.push('/autocompact mostra e muda');
+  partes.push(T('/autocompact mostra e muda'));
   return partes.join(' · ');
 }

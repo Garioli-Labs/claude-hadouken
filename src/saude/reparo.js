@@ -2,6 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { gravarJsonAtomico, lerJson } from '../estado.js';
 import { anexarEvento } from '../guarda/registros.js';
+import { textos } from '../idioma-textos.js';
+
+const T = textos('saude');
 
 // Autorreparo dos JSON de estado (spec v0.5.5 §6.C). Arquivo regular que não
 // é JSON vai para quarentena, `<nome>.corrompido-<AAAA-MM-DD-HHmm>`, com no
@@ -90,7 +93,7 @@ function guardarParaAvisar(dir, nomes) {
   } catch { /* sem aviso; o /hadouken:saude ainda mostra */ }
 }
 
-const listaNomes = (n) => (n.length === 1 ? n[0] : `${n.slice(0, -1).join(', ')} e ${n.at(-1)}`);
+const listaNomes = (n) => (n.length === 1 ? n[0] : T`${n.slice(0, -1).join(', ')} e ${n.at(-1)}`);
 
 // O texto ao usuário, ou null. Só avisa se conseguiu apagar o arquivo (senão
 // avisaria em toda sessão). Nunca lança.
@@ -104,11 +107,13 @@ export function avisoReparos(dir) {
     const outros = nomes.filter((n) => n !== 'config.json');
     const linhas = [];
     if (outros.length > 0) {
-      const um = outros.length === 1;
-      linhas.push(`hadouken: ${listaNomes(outros)} ${um ? 'estava corrompido; foi posto' : 'estavam corrompidos; foram postos'} de lado (cópia .corrompido-<data> na pasta de dados) e o padrão seguro vale no lugar. /hadouken:saude mostra os detalhes.`);
+      const lista = listaNomes(outros);
+      linhas.push(outros.length === 1
+        ? T`hadouken: ${lista} estava corrompido; foi posto de lado (cópia .corrompido-<data> na pasta de dados) e o padrão seguro vale no lugar. /hadouken:saude mostra os detalhes.`
+        : T`hadouken: ${lista} estavam corrompidos; foram postos de lado (cópia .corrompido-<data> na pasta de dados) e o padrão seguro vale no lugar. /hadouken:saude mostra os detalhes.`);
     }
     if (nomes.includes('config.json')) {
-      linhas.push('hadouken: config.json estava corrompido: a configuração voltou ao padrão (guarda e proteções ligadas). O arquivo antigo ficou na pasta de dados como config.json.corrompido-<data>, se quiser recuperar algum ajuste.');
+      linhas.push(T('hadouken: config.json estava corrompido: a configuração voltou ao padrão (guarda e proteções ligadas). O arquivo antigo ficou na pasta de dados como config.json.corrompido-<data>, se quiser recuperar algum ajuste.'));
     }
     return linhas.length > 0 ? linhas.join('\n') : null;
   } catch {

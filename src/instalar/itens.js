@@ -1,23 +1,27 @@
+import { textos } from '../idioma-textos.js';
+
+const T = textos('consumo');
+
 // Itens do resumo do instalador (spec v0.5.2 §7). Rótulos fixos deste
 // projeto; nenhum texto de fora (saída do claude, winget, brew, pip) entra.
 export const item = Object.freeze({
   ok: (nome, detalhe) => ({ nome, estado: 'ok', detalhe }),
-  igual: (nome) => ({ nome, estado: 'igual', detalhe: 'já estava' }),
+  igual: (nome) => ({ nome, estado: 'igual', detalhe: T('já estava') }),
   pulado: (nome, motivo) => ({ nome, estado: 'pulado', detalhe: motivo }),
   falhou: (nome, motivo, conserto) => ({ nome, estado: 'falhou', detalhe: motivo, conserto }),
   // v0.5.9: skill de terceiro que falta; não é falha.
-  sugerido: (nome, comando) => ({ nome, estado: 'sugerido', detalhe: 'sugerido', conserto: comando }),
+  sugerido: (nome, comando) => ({ nome, estado: 'sugerido', detalhe: T('sugerido'), conserto: comando }),
 });
 
 export function formatarResumo(itens) {
   const linhas = itens.map((i) => {
     if (i.estado === 'igual') return `= ${i.nome}: ${i.detalhe}`;
-    if (i.estado === 'sugerido') return `○ ${i.nome}: sugerido (rode ${i.conserto})`;
-    if (i.estado === 'pulado') return `– ${i.nome}: pulado (${i.detalhe})`;
-    if (i.estado === 'falhou') return `✗ ${i.nome}: falhou (${i.detalhe}${i.conserto ? `; ${i.conserto}` : ''})`;
+    if (i.estado === 'sugerido') return `○ ${T`${i.nome}: sugerido (rode ${i.conserto})`}`;
+    if (i.estado === 'pulado') return `– ${T`${i.nome}: pulado (${i.detalhe})`}`;
+    if (i.estado === 'falhou') return `✗ ${i.conserto ? T`${i.nome}: falhou (${i.detalhe}; ${i.conserto})` : T`${i.nome}: falhou (${i.detalhe})`}`;
     return `✓ ${i.nome}: ${i.detalhe}`;
   });
-  linhas.push('', 'Abra uma sessão nova do Claude Code.');
+  linhas.push('', T('Abra uma sessão nova do Claude Code.'));
   return linhas.join('\n');
 }
 

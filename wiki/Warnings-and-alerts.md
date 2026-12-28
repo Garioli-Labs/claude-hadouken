@@ -108,7 +108,7 @@ With the projection close, you get the projection notice (see below), and the re
 
 ### Every line, as the code produces it
 
-The numbers below are examples; the text is fixed.
+The numbers below are examples; the text is fixed. The second column is what a system in Portuguese shows. In English the lines say the same as the third column, sometimes in slightly different words.
 
 | Situation | Line you receive | In English |
 |---|---|---|
@@ -171,7 +171,7 @@ The file is `~/.claude/hadouken/resumo.json` (or the `HADOUKEN_HOME` folder; wit
 | `nivel` | `atencao` (attention) from 80%; `urgente` (urgent) from 90%, or when Claude stopped at the limit. |
 | `em` | When it was written. With no change, it is rewritten every 5 min while a session is open. |
 
-Hadouken only writes the file: it opens no port, uses no network and takes no orders from whoever reads it. The text comes from fixed sentences (in Portuguese) and numbers; project names, prompts and answers never go in. After you turn it off, the file goes away at the next status bar update.
+Hadouken only writes the file: it opens no port, uses no network and takes no orders from whoever reads it. The text comes from fixed sentences, in your [language](Status-bar#language), and numbers; project names, prompts and answers never go in. After you turn it off, the file goes away at the next status bar update.
 
 If you write the program that reads it: open, read and close quickly. On Windows, a file kept open without `FILE_SHARE_DELETE` blocks writing until it is released.
 
