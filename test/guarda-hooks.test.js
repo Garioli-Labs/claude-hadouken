@@ -1194,10 +1194,10 @@ test('barra: sem marca diz "sem guarda nesta sessão"; marcada e disparada diz a
   registrar(home, 's1');
   const r1 = rodarBarra(barraDe('s1', 86), home);
   assert.equal(r1.status, 0);
-  assert.ok(r1.stdout.endsWith(' │ sem guarda nesta sessão'), r1.stdout);
+  assert.ok(r1.stdout.endsWith('\nsem guarda nesta sessão'), r1.stdout);
   rodar('prompt-submit.js', promptDe('s1', 'oi'), home);
   const r2 = rodarBarra(barraDe('s1', 86), home);
-  assert.ok(r2.stdout.endsWith(' │ guarda: 7d'), r2.stdout);
+  assert.ok(r2.stdout.endsWith('\nguarda: 7d'), r2.stdout);
   assert.ok(fs.existsSync(path.join(home, ARQ_GUARDA)));
 });
 
@@ -1208,19 +1208,19 @@ test('barra: sessão Fable mostra a contagem e a semana do Fable (E2, E7); liber
   registrarDespachoFable(home, Date.now() - 60_000);
   const fable = { id: 'claude-fable-5-1', display_name: 'Fable 5.1' };
   const r = rodarBarra(barraDe('s1', 40, fable), home);
-  assert.ok(r.stdout.endsWith(' │ Fable 1/4 em 5h · sem leitura oficial'), r.stdout);
+  assert.ok(r.stdout.endsWith('\nFable 1/4 em 5h · sem leitura oficial'), r.stdout);
   const lido = new Date(Date.now() - 60_000).toISOString();
   fs.writeFileSync(path.join(home, 'uso-oficial.json'), JSON.stringify({
     versao: 1, lidoEm: lido, sessao: null, semana: null,
     modelos: { fable: { pct: 57, resetsAtMs: Date.now() + 48 * H } }, estado: { motivo: 'ok', em: lido }, bloqueado: null,
   }));
   const rOficial = rodarBarra(barraDe('s1', 40, fable), home);
-  assert.ok(rOficial.stdout.endsWith(' │ Fable 1/4 em 5h · semana Fable 57%'), rOficial.stdout);
+  assert.ok(rOficial.stdout.endsWith('\nFable 1/4 em 5h · semana Fable 57%'), rOficial.stdout);
   fs.rmSync(path.join(home, 'uso-oficial.json'));
   const agora = Date.now();
   gravarLiberacao(home, montarLiberacao({ pedido: lerPedido('2h', PADRAO_GUARDA), agoraMs: agora, usado7d: 40, travas: travasVazias(), config: PADRAO_GUARDA, sessionId: 's1', id: 'abcdef01' }));
   const r2 = rodarBarra(barraDe('s1', 40), home);
-  assert.match(r2.stdout, / │ liberada até .+ · liberação sem origem$/);
+  assert.match(r2.stdout, /\nliberada até .+ · liberação sem origem$/);
 });
 
 // M3 e M4 da revisão final da parte 1.
@@ -1240,13 +1240,13 @@ test('barra: a liberação aparece ao lado da trava que ela não cobre; erro de 
   gravarLiberacao(home, montarLiberacao({ pedido: lerPedido('2h', PADRAO_GUARDA), agoraMs: agora, usado7d: 40, travas: travasVazias(), config: PADRAO_GUARDA, sessionId: 's1', id: 'abcdef02' }));
   anexarEvento(home, 'liberacao', 'abcdef02', agora);
   const r = rodarBarra(barraDe('s1', 40), home);
-  assert.match(r.stdout, / │ guarda: Fable · liberada até [^·]+$/);
+  assert.match(r.stdout, /\nguarda: Fable · liberada até [^·]+$/);
   // Há 1 min: dentro da janela.
   anexarEvento(home, 'erro', 'P4', agora - 60_000);
-  assert.match(rodarBarra(barraDe('s1', 40), home).stdout, / │ guarda: Fable · guarda com erro · liberada até [^·]+$/);
+  assert.match(rodarBarra(barraDe('s1', 40), home).stdout, /\nguarda: Fable · guarda com erro · liberada até [^·]+$/);
   // Liberação vencida (2h pedidas há 3 h) não aparece.
   gravarLiberacao(home, montarLiberacao({ pedido: lerPedido('2h', PADRAO_GUARDA), agoraMs: agora - 3 * H, usado7d: 40, travas: travasVazias(), config: PADRAO_GUARDA, sessionId: 's1', id: 'abcdef03' }));
-  assert.match(rodarBarra(barraDe('s1', 40), home).stdout, / │ guarda: Fable · guarda com erro$/);
+  assert.match(rodarBarra(barraDe('s1', 40), home).stdout, /\nguarda: Fable · guarda com erro$/);
 });
 
 test('dentroDeSubagente (spec v0.4.0 §10, item 3): agent_id, ou a pasta subagents no caminho', () => {

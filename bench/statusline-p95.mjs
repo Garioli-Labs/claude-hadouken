@@ -145,8 +145,8 @@ try {
   // the only escapes the bar may carry (the fixed colour codes). E6: the bar is
   // the session line only; since v0.4.0 it ends with the guard segment, which
   // the fixture's 7d forecast (from estado.json) sets to "guarda: 7d" (G2);
-  // since v0.9.9 the project folder opens the line.
-  const LINHA_BARRA = `proj x \u2502 Opus 5.5\u00b7high \u2502 ctx \u25b0\u25b0\u25b0\u25b0\u25b0\u25b0\u25b1\u25b1 restam 138k \u2502 cache 97% \u2502 guarda: 7d`;
+  // since v0.9.10 the bar has two lines: model and project, then the session.
+  const LINHA_BARRA = `Opus 5.5 \u00b7 Effort: high \u2502 proj x\nContext \u25b0\u25b0\u25b0\u25b0\u25b0\u25b0\u25b1\u25b1 \u00b7 138k to auto-compact \u2502 Cache 97% \u2502 guarda: 7d`;
   const CORES_FIXAS = /\x1b\[(?:3[123]|0)m/g;
   let barra = '';
   const barraCerta = (nome) => (out) => {

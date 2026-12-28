@@ -1,9 +1,10 @@
+import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { apagar, lerStdin, dirDados } from './base.js';
 import { sessaoAtiva, renovarSessao } from './ativas.js';
 
 // Script da statusline: o Claude Code o executa a cada atualização da barra,
-// com o JSON da sessão no stdin. Imprime uma linha (ou nada) e sai sempre com
+// com o JSON da sessão no stdin. Imprime até duas linhas (ou nada) e sai sempre com
 // código 0, sem stack trace.
 //
 // Toda sessão aberta roda este script, registrada ou não (spec 8.2), então o
@@ -107,7 +108,7 @@ async function principal() {
   try {
     saude = (await import('./saude/barra.js')).saudeNaBarra(dirDados(), agoraMs);
   } catch { /* sem o segmento */ }
-  process.stdout.write(formatarBarra({ entrada, cor, guarda, versao, marca, faixas, partes, sessao: entrada.session_id, saude: saude.barra, agoraMs, largura: Number(process.env.COLUMNS) }));
+  process.stdout.write(formatarBarra({ entrada, cor, guarda, versao, marca, faixas, partes, sessao: entrada.session_id, casa: homedir(), saude: saude.barra, agoraMs, largura: Number(process.env.COLUMNS) }));
   // v0.9.3: desligado, só apaga o resumo que tiver ficado, e só se for do
   // hadouken. Configuração que não deu para ler (undefined) não mexe em nada.
   const dir = dirDados();

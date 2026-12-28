@@ -1,12 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="536" height="87" viewBox="0 0 536 87" role="img" aria-label="Barra de status do claude-hadouken: projeto loja; Opus 5.5·high; 126 mil tokens de contexto restantes, e cache 92%, os dois em verde.">
-  <title>Barra de status do claude-hadouken: projeto loja; Opus 5.5·high; 126 mil tokens de contexto restantes, e cache 92%, os dois em verde.</title>
-  <rect x="0.5" y="0.5" width="535" height="86" rx="8" fill="#0D1117" stroke="#30363D"/>
-  <path d="M0.5 34 V8.5 a8 8 0 0 1 8 -8 H527.5 a8 8 0 0 1 8 8 V34 Z" fill="#161B22" stroke="#30363D"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="469" height="108" viewBox="0 0 469 108" role="img" aria-label="Barra de status do claude-hadouken, em duas linhas: Opus 5.5 · Effort: high e projeto loja; embaixo, 126 mil tokens de contexto restantes, e Cache 92%, os dois em verde.">
+  <title>Barra de status do claude-hadouken, em duas linhas: Opus 5.5 · Effort: high e projeto loja; embaixo, 126 mil tokens de contexto restantes, e Cache 92%, os dois em verde.</title>
+  <rect x="0.5" y="0.5" width="468" height="107" rx="8" fill="#0D1117" stroke="#30363D"/>
+  <path d="M0.5 34 V8.5 a8 8 0 0 1 8 -8 H460.5 a8 8 0 0 1 8 8 V34 Z" fill="#161B22" stroke="#30363D"/>
   <circle cx="18" cy="17" r="5" fill="#484F58"/>
   <circle cx="34" cy="17" r="5" fill="#484F58"/>
   <circle cx="50" cy="17" r="5" fill="#484F58"/>
-  <text x="268" y="22" text-anchor="middle" font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="12" fill="#8B949E">barra de status do Claude Code</text>
+  <text x="234.5" y="22" text-anchor="middle" font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="12" fill="#8B949E">barra de status do Claude Code</text>
   <g font-family="ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="14">
-    <text x="20" y="65" xml:space="preserve"><tspan fill="#E6EDF3">loja │ Opus 5.5·high │ </tspan><tspan fill="#3FB950">ctx ▰▰▰▰▰▱▱▱ restam 126k</tspan><tspan fill="#E6EDF3"> │ </tspan><tspan fill="#3FB950">cache 92%</tspan></text>
+    <text x="20" y="65" xml:space="preserve"><tspan fill="#E6EDF3">Opus 5.5 · Effort: high │ loja</tspan></text>
+    <text x="20" y="86" xml:space="preserve"><tspan fill="#3FB950">Context ▰▰▰▰▰▱▱▱ · 126k to auto-compact</tspan><tspan fill="#E6EDF3"> │ </tspan><tspan fill="#3FB950">Cache 92%</tspan></text>
   </g>
 </svg>
