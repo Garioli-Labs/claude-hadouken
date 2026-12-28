@@ -211,12 +211,13 @@ test('vscode/package.json: o manifesto do plano, sem dependências', () => {
     license: 'MIT',
     engines: { vscode: '^1.90.0' },
     main: './extension.cjs',
-    activationEvents: ['onStartupFinished'],
+    activationEvents: ['onStartupFinished', 'onWebviewPanel:claudeHadouken.ensina'],
     // Os ícones (v0.5.4) são conferidos no teste da fonte, mais abaixo.
     contributes: {
       commands: [
         { command: 'claudeHadouken.atualizarUso', title: 'Claude Hadouken: atualizar uso agora' },
         { command: 'claudeHadouken.abrirJanela', title: 'Claude Hadouken: abrir a janela' },
+        { command: 'claudeHadouken.abrirEnsina', title: 'Hadouken Ensina' },
         { command: 'claudeHadouken.conta', title: 'Claude Hadouken: conta desta janela' },
       ],
       icons: p.contributes.icons,
@@ -225,12 +226,12 @@ test('vscode/package.json: o manifesto do plano, sem dependências', () => {
   assert.doesNotMatch(PACOTE, /\r/);
 });
 
-test('vscode/extension.cjs: sintaxe válida e só require de vscode e de módulos node:', () => {
+test('vscode/extension.cjs: sintaxe válida e só require de vscode, de módulos node: e do painel de ensino', () => {
   const r = spawnSync(process.execPath, ['--check', path.join(repo, 'vscode', 'extension.cjs')], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   const requires = [...EXTENSAO.matchAll(/require\(\s*(['"])([^'"]+)\1\s*\)/g)].map((m) => m[2]);
   assert.ok(requires.includes('vscode'));
-  for (const m of requires) assert.ok(m === 'vscode' || m.startsWith('node:'), m);
+  for (const m of requires) assert.ok(m === 'vscode' || m === './ensina.cjs' || m.startsWith('node:'), m);
   assert.doesNotMatch(EXTENSAO, /\r/);
 });
 

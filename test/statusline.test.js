@@ -35,6 +35,8 @@ const novoHome = () => {
   homes.push(h);
   return h;
 };
+// O idioma já guardado: sem ele, a primeira barra grava o desta máquina.
+const emIngles = (home) => fs.writeFileSync(path.join(home, 'idioma.json'), '{"v":1,"sistema":"en"}');
 after(() => { for (const h of homes) fs.rmSync(h, { recursive: true, force: true }); });
 
 // registrarSessao usa dirDados(), que lê HADOUKEN_HOME na hora da chamada.
@@ -207,6 +209,7 @@ test('renovação: a barra renova registro de mais de 1 h e deixa o recente', ()
 
 test('cores: só os códigos fixos, e nenhuma com NO_COLOR', () => {
   const home = novoHome();
+  emIngles(home);
   registrar(home, 's1');
   const stdin = JSON.stringify(entradaValida({ effort: { level: 'high' }, context_window: { used_percentage: 31 }, prompt_cache: { hit_ratio: 0.9749 } }));
   const COLORIDA = 'Opus 5.5 · Effort: high\n\x1b[32mContext ▰▰▰▰▰▰▱▱ · 69% left\x1b[0m │ \x1b[32mCache 97%\x1b[0m';
@@ -229,6 +232,7 @@ test('cores: só os códigos fixos, e nenhuma com NO_COLOR', () => {
 
 test('COLUMNS chega à barra: estreita sai sem barrinha; a validade do cache usa o relógio', () => {
   const home = novoHome();
+  emIngles(home);
   registrar(home, 's1');
   const vence = Math.floor(Date.now() / 1000) + 1800;
   const stdin = JSON.stringify(entradaValida({ context_window: { used_percentage: 31, total_input_tokens: 62_000 }, prompt_cache: { warm: true, expires_at: vence, hit_ratio: 0.97 } }));
@@ -426,6 +430,7 @@ function arvore(raiz) {
 function homePovoado() {
   const home = novoHome();
   registrar(home, 'outra');
+  emIngles(home);
   fs.writeFileSync(path.join(home, 'estado.json'), '{"versao":1}');
   fs.mkdirSync(path.join(home, 'bin'));
   fs.writeFileSync(path.join(home, 'bin', 'statusline.mjs'), 'await import("file:///x/src/statusline.js");\n');

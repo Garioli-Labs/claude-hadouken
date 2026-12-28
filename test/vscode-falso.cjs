@@ -7,7 +7,7 @@
 // `executados` ficam em `estado`.
 function criar() {
   const estado = {
-    itens: [],
+    itens: [], editores: [], serializadores: new Map(), mostrados: [], novoPainel,
     paineis: [],
     criacoesDePainel: 0,
     mensagens: [],
@@ -37,8 +37,9 @@ function criar() {
   function novoPainel(tipo, titulo, coluna, opcoes) {
     const ouvintesMsg = [];
     const ouvintesFim = [];
+    const ouvintesVista = [];
     const painel = {
-      tipo, titulo, coluna, opcoes, revelado: 0, descartado: false, enviadas: [],
+      tipo, titulo, coluna, opcoes, visible: true, revelado: 0, descartado: false, enviadas: [],
       webview: {
         html: '',
         cspSource: 'vscode-resource:',
@@ -47,6 +48,8 @@ function criar() {
         onDidReceiveMessage(fn) { ouvintesMsg.push(fn); return { dispose() {} }; },
       },
       reveal() { painel.revelado++; },
+      onDidChangeViewState(fn) { ouvintesVista.push(fn); return { dispose() {} }; },
+      mudarVista(visivel) { painel.visible = visivel; for (const fn of ouvintesVista) fn(); },
       onDidDispose(fn) { ouvintesFim.push(fn); return { dispose() {} }; },
       dispose() {
         if (painel.descartado) return;
@@ -71,7 +74,13 @@ function criar() {
         return { fsPath: p, path: p, toString: () => p };
       },
     },
+    Range: class { constructor(a, b, c, d) { this.start = { line: a, character: b }; this.end = { line: c, character: d }; } },
     window: {
+      get visibleTextEditors() { return estado.editores; },
+      onDidChangeVisibleTextEditors() { return { dispose() {} }; },
+      createTextEditorDecorationType(o) { return { ...o, dispose() {} }; },
+      registerWebviewPanelSerializer(tipo, s) { estado.serializadores.set(tipo, s); return { dispose() {} }; },
+      showTextDocument(doc, opcoes) { estado.mostrados.push({ doc, opcoes }); return Promise.resolve(); },
       createStatusBarItem(id, alinhamento, prioridade) {
         const item = novoItem(id, alinhamento, prioridade);
         estado.itens.push(item);
@@ -108,6 +117,10 @@ function criar() {
     },
     ConfigurationTarget: { Global: 1, Workspace: 2, WorkspaceFolder: 3 },
     workspace: {
+      openTextDocument(uri) {
+        const linhas = require('node:fs').readFileSync(uri.fsPath, 'utf8').split('\n');
+        return Promise.resolve({ uri, lineCount: linhas.length, getText: () => linhas.join('\n'), lineAt: (i) => ({ text: linhas[i] }) });
+      },
       get workspaceFolders() { return estado.pastas; },
       getConfiguration(secao) {
         return {

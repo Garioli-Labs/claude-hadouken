@@ -1,4 +1,4 @@
-import { dentroDeSubagente, emitirContexto, rodarHook } from './comum.js';
+import { dentroDeSubagente, emitirContexto, rodarHook, tentar, textoCheio } from './comum.js';
 import { dirDados } from '../base.js';
 
 // Hook SessionStart com o índice de práticas (v0.9.0). Entrada própria, e não
@@ -7,15 +7,23 @@ import { dirDados } from '../base.js';
 // Nas outras origens (retomar, bifurcar) o índice pode já estar na conversa.
 const SEM_HISTORICO = ['startup', 'clear', 'compact'];
 
-rodarHook(async (entrada) => {
-  if (entrada?.hook_event_name !== 'SessionStart' || dentroDeSubagente(entrada)) return;
-  const { configQualidade } = await import('../config/ler.js');
-  const { praticas, cards } = configQualidade(dirDados(), entrada.cwd);
-  if (!praticas) return;
+async function indice(entrada, { praticas, cards }) {
+  if (!praticas) return null;
   if (!SEM_HISTORICO.includes(entrada.source)) {
     const { indiceNaConversa } = await import('../praticas/registro.js');
-    if (indiceNaConversa(entrada.transcript_path)) return;
+    if (indiceNaConversa(entrada.transcript_path)) return null;
   }
-  const { indicePrincipal } = await import('../praticas/indice.js');
-  emitirContexto('SessionStart', indicePrincipal(cards));
+  return (await import('../praticas/indice.js')).indicePrincipal(cards);
+}
+
+rodarHook(async (entrada) => {
+  if (entrada?.hook_event_name !== 'SessionStart' || dentroDeSubagente(entrada)) return;
+  const dir = dirDados();
+  const { configQualidade } = await import('../config/ler.js');
+  const config = configQualidade(dir, entrada.cwd);
+  // v1.0.0: conversa nova ou resumida enquanto o painel Hadouken Ensina está aberto.
+  const ensina = await tentar(async () => (dir === null || config.cards === 'desligado' ? null
+    : (await import('../ensina/aberto.js')).avisoAoClaude({ dir, entrada, agoraMs: Date.now(), semMemoria: true })));
+  const partes = [await indice(entrada, config), ensina].filter(textoCheio);
+  if (partes.length > 0) emitirContexto('SessionStart', partes.join('\n'));
 }, undefined, undefined, undefined, { prazoMs: 4_000 });

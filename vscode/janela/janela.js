@@ -11,7 +11,7 @@
   const $ = (id) => document.getElementById(id);
 
   const GRUPOS = [
-    ['guarda', 'Guarda'], ['barra', 'Barra'], ['alertas', 'Alertas'], ['qualidade', 'Qualidade'],
+    ['geral', 'Geral'], ['guarda', 'Guarda'], ['barra', 'Barra'], ['alertas', 'Alertas'], ['qualidade', 'Qualidade'],
     ['aprendizado', 'Aprendizado'], ['painel', 'Painel'], ['roteamento', 'Roteamento'],
     ['protecoes', 'Proteções'], ['saude', 'Saúde'],
   ];
@@ -311,7 +311,7 @@
       const painel = criar('div', { role: 'tabpanel', id: `painel-${grupo}`, 'aria-labelledby': `aba-${grupo}`, 'data-grupo': grupo, tabindex: '0' });
       if (grupo === 'aprendizado') painelAprendizado(painel);
       else {
-        for (const i of itens().filter((x) => x.grupo === grupo)) painel.append(CAMPOS[i.tipo](i));
+        for (const i of itens().filter((x) => x.grupo === grupo && Object.hasOwn(CAMPOS, x.tipo))) painel.append(CAMPOS[i.tipo](i));
         if (grupo === 'roteamento') tabelaRoteamento(painel);
         if (grupo === 'saude') painel.prepend(criar('p', { class: 'dica' }, 'Aqui ficam só os ajustes: faixas de RAM e temperatura e o liga-desliga de cada peça. O estado do PC fica lá em cima, em "PC agora".'));
       }
@@ -530,6 +530,7 @@
   });
   $('atualizar-uso').addEventListener('click', () => vscode.postMessage({ tipo: 'atualizarUso' }));
   $('atualizar-hadouken').addEventListener('click', () => vscode.postMessage({ tipo: 'atualizarHadouken' }));
+  $('abrir-ensina').addEventListener('click', () => vscode.postMessage({ tipo: 'abrirEnsina' }));
   $('trocar-conta').addEventListener('click', () => vscode.postMessage({ tipo: 'conta' }));
 
   vscode.postMessage({ tipo: 'pronto' });

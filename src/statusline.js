@@ -100,7 +100,7 @@ async function principal() {
   try {
     ({ faixas, partes, resumoLocal, idioma: escolha } = (await import('./config/ler.js')).barraDaConfig(dirDados()));
   } catch { /* faixas e partes de sempre */ }
-  const [{ idiomaEfetivo }, { textosDaBarra }] = await Promise.all([import('./idioma.js'), import('./textos-barra.js')]);
+  const [{ guardarIdiomaDoSistema, idiomaEfetivo, semIdiomaGuardado }, { textosDaBarra }] = await Promise.all([import('./idioma.js'), import('./textos-barra.js')]);
   const idioma = idiomaEfetivo(dirDados(), escolha);
   const textos = textosDaBarra(idioma);
   // A guarda lê a janela de 7 dias do estado.json recém-gravado, não da barra.
@@ -121,6 +121,7 @@ async function principal() {
     const { valor } = lerJson(`${dir}/resumo.json`, 16 * 1024);
     if (valor?.v === 1 && valor.limites && Array.isArray(valor.avisos)) apagar(`${dir}/resumo.json`);
   }
+  if (dir !== null && semIdiomaGuardado(dir)) guardarIdiomaDoSistema(dir);
   await saude.depois();
 }
 

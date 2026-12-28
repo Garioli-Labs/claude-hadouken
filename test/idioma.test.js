@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { detectarIdioma, guardarIdiomaDoSistema, idiomaEfetivo } from '../src/idioma.js';
+import { detectarIdioma, guardarIdiomaDoSistema, idiomaEfetivo, semIdiomaGuardado } from '../src/idioma.js';
 import { textosDaBarra } from '../src/textos-barra.js';
 import { formatarBarra } from '../src/formato.js';
 import { segmentoBarra } from '../src/guarda/mensagens.js';
@@ -35,8 +35,10 @@ test('idioma do computador: português só para pt; o resto é inglês; LANG é 
 test('a barra lê o idioma guardado; escolha da pessoa vence; arquivo ruim cai na reserva', (t) => {
   const d = pasta(t);
   assert.equal(idiomaEfetivo(d, 'sistema', EN), 'en');
+  assert.equal(semIdiomaGuardado(d), true);
   guardarIdiomaDoSistema(d, () => 'pt');
   assert.equal(idiomaEfetivo(d, 'sistema', EN), 'pt');
+  assert.equal(semIdiomaGuardado(d), false);
   assert.equal(idiomaEfetivo(d, undefined, EN), 'pt');
   assert.equal(idiomaEfetivo(d, 'en', EN), 'en');
   guardarIdiomaDoSistema(d, () => 'en');

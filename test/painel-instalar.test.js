@@ -332,12 +332,13 @@ test('instalarPainel: a janela e a fonte vão no .vsix; sem a fonte, fonte-ausen
   const janela = path.join(raiz, 'vscode', 'janela');
   fs.mkdirSync(janela);
   for (const n of ['index.html', 'janela.css', 'janela.js', 'logo.svg', 'OFL.txt', 'LEIAME.md']) fs.writeFileSync(path.join(janela, n), `conteúdo de ${n}`);
+  fs.writeFileSync(path.join(raiz, 'vscode', 'ensina.cjs'), '');
   fs.writeFileSync(path.join(janela, 'pixel.woff2'), Buffer.from('wOF2fonte', 'latin1'));
   const { executar } = executarFalso();
   const dir = novoTmp();
   assert.deepEqual(await instalarPainel({ perfis: [], dir, raizPlugin: raiz, agoraMs: Date.now(), achar: () => '/usr/bin/code', executar, plataforma: 'linux' }), { ok: true, motivo: 'ok' });
   const bytes = fs.readFileSync(arqPainel(dir, nomeVsix('9.8.7')));
-  for (const n of ['icones/hadouken.woff', 'janela/index.html', 'janela/janela.css', 'janela/janela.js', 'janela/logo.svg', 'janela/OFL.txt', 'janela/pixel.woff2']) {
+  for (const n of ['ensina.cjs', 'icones/hadouken.woff', 'janela/index.html', 'janela/janela.css', 'janela/janela.js', 'janela/logo.svg', 'janela/OFL.txt', 'janela/pixel.woff2']) {
     assert.ok(bytes.includes(Buffer.from(`extension/${n}`)), n);
   }
   assert.ok(!bytes.includes(Buffer.from('LEIAME.md')), 'nome fora da lista fica de fora');

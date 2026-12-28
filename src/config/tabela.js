@@ -71,9 +71,11 @@ export const ITENS = Object.freeze([
   booleano('qualidade.cardsCurtos', ['qualidade', 'cardsCurtos'], 'qualidade', 'Cards de uma linha só', false),
   booleano('qualidade.catraca', ['qualidade', 'catraca'], 'qualidade', 'Avisar quando o código piora', true),
   booleano('qualidade.modelos', ['qualidade', 'modelos'], 'qualidade', 'Avisar agente em modelo antigo', true),
-  // v1.0.0: o idioma da barra e do Hadouken Ensina; 'sistema' segue o do computador.
+  // v1.0.0: o idioma da barra e do Hadouken Ensina; 'sistema' segue o do
+  // computador. Grupo próprio: a janela da 0.9 não o desenha, e assim não mostra
+  // uma lista como se fosse um interruptor.
   opcao({
-    id: 'geral.idioma', caminho: ['geral', 'idioma'], grupo: 'painel', rotulo: 'Idioma da barra e do Hadouken Ensina',
+    id: 'geral.idioma', caminho: ['geral', 'idioma'], grupo: 'geral', rotulo: 'Idioma da barra e do Hadouken Ensina',
     opcoes: Object.freeze({ sistema: 'o do sistema', pt: 'português', en: 'inglês' }), padrao: 'sistema',
   }),
   booleano('painel.avisarVersaoNova', ['painel', 'avisarVersaoNova'], 'painel', 'Avisar versão nova', true),

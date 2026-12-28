@@ -105,7 +105,7 @@ const chamar = (m, nome) => Promise.resolve().then(() => (typeof m[nome] === 'fu
 
 // Spec vscode §4.4: só esta lista de mensagens da janela, cada uma com a forma
 // conferida; o resto é ignorado.
-const TIPOS_MENSAGEM = new Set(['pronto', 'salvar', 'voltarPadrao', 'desfazer', 'atualizarUso', 'atualizarHadouken', 'ligarAprendizado', 'desligarAprendizado', 'ligarLeve', 'desligarLeve', 'conta']);
+const TIPOS_MENSAGEM = new Set(['pronto', 'salvar', 'voltarPadrao', 'desfazer', 'atualizarUso', 'atualizarHadouken', 'ligarAprendizado', 'desligarAprendizado', 'ligarLeve', 'desligarLeve', 'conta', 'abrirEnsina']);
 const CHAVE_CONFIG = /^[a-zA-Z0-9.]{1,60}$/;
 const VALOR_OPCAO = /^[a-z]{1,20}$/;
 const VERSAO_CONFIG = /^([0-9a-f]{16}|ausente)$/;
@@ -581,6 +581,7 @@ function activate(ctx) {
             break;
           }
           case 'atualizarUso': await vscode.commands.executeCommand(COMANDO); break;
+          case 'abrirEnsina': await vscode.commands.executeCommand('claudeHadouken.abrirEnsina'); return;
           case 'conta': await vscode.commands.executeCommand(COMANDO_CONTA); return;
           case 'atualizarHadouken': await abrirTerminalAtualizar(m); return;
           case 'ligarAprendizado': await chamar(m, 'ligarAprendizado'); break;
@@ -597,14 +598,14 @@ function activate(ctx) {
       }
     };
 
-    const montarHtml = (painel) => {
+    const montarHtml = (painel, nomes = { html: 'index.html', css: 'janela.css', js: 'janela.js' }) => {
       const base = ctx.extensionUri;
       const uri = (...partes) => String(painel.webview.asWebviewUri(vscode.Uri.joinPath(base, ...partes)));
       const nonce = crypto.randomBytes(18).toString('base64');
       const fonte = painel.webview.cspSource;
       const csp = `default-src 'none'; img-src ${fonte} data:; style-src ${fonte}; script-src 'nonce-${nonce}'; font-src ${fonte}`;
-      const modelo = fs.readFileSync(path.join(base.fsPath, 'janela', 'index.html'), 'utf8');
-      const trocas = { csp, nonce, css: uri('janela', 'janela.css'), js: uri('janela', 'janela.js'), bola: uri('janela', 'bola.svg') };
+      const modelo = fs.readFileSync(path.join(base.fsPath, 'janela', nomes.html), 'utf8');
+      const trocas = { csp, nonce, css: uri('janela', nomes.css), js: uri('janela', nomes.js), bola: uri('janela', 'bola.svg') };
       return modelo.replace(/\{\{(csp|nonce|css|js|bola)\}\}/g, (_, k) => trocas[k]);
     };
 
@@ -718,6 +719,11 @@ function activate(ctx) {
       }
     }));
     ctx.subscriptions.push(vscode.commands.registerCommand(COMANDO_JANELA, abrirJanela));
+    try {
+      require('./ensina.cjs').criarEnsina({ ctx, carregar, montarHtml });
+    } catch {
+      // sem o Hadouken Ensina; a barra e a janela continuam
+    }
 
     // Conta desta janela (v0.5.9). O processo da extensão é um por janela:
     // pôr o CLAUDE_CONFIG_DIR nele leva o painel para os dados da conta.

@@ -206,3 +206,26 @@ export async function resumoRoteamento7d() {
     return null;
   }
 }
+
+// v1.0.0: o painel Hadouken Ensina (ensina/api.js).
+export async function ensinaEstado(opcoes) {
+  try {
+    return (await import('../ensina/api.js')).estadoEnsina(opcoes);
+  } catch {
+    return null;
+  }
+}
+
+export async function ensinaSabida(id, saber) {
+  try {
+    return (await import('../ensina/api.js')).marcarSabida(id, saber);
+  } catch {
+    return false;
+  }
+}
+
+export async function ensinaFechar(janela) {
+  try {
+    (await import('../ensina/api.js')).fecharEnsina(janela);
+  } catch { /* o aviso de aberto vence sozinho */ }
+}

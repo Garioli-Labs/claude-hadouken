@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{{csp}}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="{{css}}">
+<title>Hadouken Ensina</title>
+</head>
+<body>
+<header class="cabecalho"><img class="bola" id="bola" src="{{bola}}" alt=""><h1>Hadouken Ensina</h1></header>
+<main>
+  <p id="anuncio" class="so-leitor" role="status"></p>
+  <div id="aviso" class="aviso" role="status" hidden><span id="aviso-texto"></span><button id="desfazer" class="leve" type="button"></button></div>
+  <article id="licao" hidden>
+    <p class="onde"><code id="arquivo"></code><span id="quando"></span></p>
+    <h2 id="titulo"></h2>
+    <p id="porque"></p>
+    <div id="troca" class="troca">
+      <div id="lado-antes"><b id="r-antes"></b><code id="antes"></code></div>
+      <div class="depois"><b id="r-depois"></b><code id="depois"></code></div>
+    </div>
+    <dl><dt id="r-nao"></dt><dd id="nao"></dd><dt id="r-fonte"></dt><dd id="fonte"></dd></dl>
+    <div class="acoes"><button id="ver" type="button"></button><button id="sei" class="leve" type="button"></button></div>
+  </article>
+  <p id="vazio" class="vazio" hidden></p>
+  <details id="anteriores" open hidden><summary id="r-lista"></summary><ul id="lista"></ul></details>
+  <button id="todas" class="leve" type="button" hidden></button>
+</main>
+<script nonce="{{nonce}}" src="{{js}}"></script>
+</body>
+</html>

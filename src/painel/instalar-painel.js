@@ -249,6 +249,8 @@ function extrasDoPainel(raizPlugin) {
   const woff = lerBytes(path.join(raizPlugin, 'vscode', 'icones', 'hadouken.woff'));
   if (woff === null || woff.subarray(0, 4).toString('latin1') !== 'wOFF') return { motivo: 'fonte-ausente' };
   const extras = [{ nome: 'extension/icones/hadouken.woff', dados: woff }];
+  const ensina = lerBytes(path.join(raizPlugin, 'vscode', 'ensina.cjs'));
+  if (ensina !== null) extras.push({ nome: 'extension/ensina.cjs', dados: ensina });
   const pasta = path.join(raizPlugin, 'vscode', 'janela');
   let nomes = [];
   try {

@@ -172,7 +172,7 @@ test('Enter numa lista de opções grava a próxima, e a última volta à primei
   let valor = 'pt'
   const v = stubs(on, {
     cli: (argv) => {
-      if (comando(argv) !== 'gravar') return lerCom([{ ...ITEM_SESSAO, id: 'geral.idioma', grupo: 'painel', rotulo: 'Idioma', tipo: 'opcao', opcoes, padrao: 'sistema', valor }])
+      if (comando(argv) !== 'gravar') return lerCom([{ ...ITEM_SESSAO, id: 'geral.idioma', grupo: 'geral', rotulo: 'Idioma', tipo: 'opcao', opcoes, padrao: 'sistema', valor }])
       valor = corpo(argv).mudancas['geral.idioma']
       return { ok: true, versao: 'v1', desfazer: { antes: {}, versaoDepois: 'v1', ate: 1 }, afrouxou: [] }
     },

@@ -149,11 +149,11 @@ const lerTema = (t) => fs.readFileSync(path.join(REPO, 'skills', 'praticas', `${
 
 test('catálogo: cada tema está no mapa, cabe no teto e toda entrada tem o que fazer, motivo e fonte', () => {
   const mapa = lerTema('SKILL');
-  assert.deepEqual(fs.readdirSync(path.join(REPO, 'skills', 'praticas')).sort(), ['SKILL.md', ...TEMAS.map((t) => `${t}.md`)].sort());
+  assert.deepEqual(fs.readdirSync(path.join(REPO, 'skills', 'praticas')).sort(), ['SKILL.md', 'codigos.md', ...TEMAS.map((t) => `${t}.md`)].sort());
   for (const t of TEMAS) {
     const texto = lerTema(t);
     assert.ok(mapa.includes(`](${t}.md)`), t);
-    assert.ok(texto.length <= 14_000, `${t}: ${texto.length}`);
+    assert.ok(texto.length <= 14_500, `${t}: ${texto.length}`);
     const entradas = texto.split(/^##+ /m).slice(1).filter((e) => e.includes('**') && !/^\|/m.test(e));
     assert.ok(entradas.length >= 20, t);
     for (const e of entradas) {

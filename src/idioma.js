@@ -29,7 +29,10 @@ const gravado = (dir) => {
   return r.ok && IDIOMAS.includes(r.valor?.sistema) ? r.valor.sistema : null;
 };
 
-// No início da sessão, depois da saída do gancho.
+// No início da sessão, depois da saída do gancho; e pela barra, depois de
+// escrita, só enquanto não houver nada guardado.
+export const semIdiomaGuardado = (dir) => gravado(dir) === null;
+
 export function guardarIdiomaDoSistema(dir, detectar = detectarIdioma) {
   const sistema = detectar();
   if (gravado(dir) !== sistema) gravarJsonAtomico(path.join(dir, ARQ_IDIOMA), { v: 1, sistema });
