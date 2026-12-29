@@ -51,7 +51,10 @@ test('marketplace: cada terceiro com fonte url/git-subdir, sha de 40 hex e sem v
   for (const p of terceiros) {
     // O sha é do robô (kit-atualizar): sobe a cada versão nova do terceiro.
     const { sha: _a, ...fonte } = p.source;
-    const { sha: _b, ...esperada } = TERCEIROS[p.name];
+    let { sha: _b, ...esperada } = TERCEIROS[p.name];
+    // Depois do sha fixado em 2026, o fullstack mudou para a pasta plugin/: o
+    // robô troca a fonte junto com o sha.
+    if (p.name === 'fullstack-dev-skills' && p.source.sha !== 'b803b6ace895a7f8ea619414b59fbdf2aa548a34') esperada = { ...esperada, source: 'git-subdir', path: 'plugin' };
     assert.deepEqual(fonte, esperada, p.name);
     assert.match(p.source.sha, /^[0-9a-f]{40}$/, p.name);
     assert.equal(p.version, undefined, `${p.name}: a versão vem do plugin.json do terceiro`);
@@ -131,8 +134,8 @@ test('rea: desligado por padrão, MIT, e o .mcp.json abre o lançador com node',
     command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/lancar.mjs'] } } });
 });
 
-test('hadouken: plugin.json, package.json e marketplace em 1.0.5', () => {
-  assert.equal(ler('.claude-plugin/plugin.json').version, '1.0.5');
-  assert.equal(ler('package.json').version, '1.0.5');
-  assert.equal(ler('.claude-plugin/marketplace.json').plugins.find((p) => p.name === 'hadouken').version, '1.0.5');
+test('hadouken: plugin.json, package.json e marketplace em 1.0.6', () => {
+  assert.equal(ler('.claude-plugin/plugin.json').version, '1.0.6');
+  assert.equal(ler('package.json').version, '1.0.6');
+  assert.equal(ler('.claude-plugin/marketplace.json').plugins.find((p) => p.name === 'hadouken').version, '1.0.6');
 });

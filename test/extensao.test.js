@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // Spec v0.5.3 VS Code §3 (Task 9): a logo animada (no próprio item e em loop
 // desde a v0.5.8), os
@@ -670,4 +671,65 @@ test('conta: sem pasta aberta, só avisa', async (t) => {
   } finally {
     m.fim();
   }
+});
+
+// Um `git` que só grava uma marca. No Windows é uma cópia do node com um
+// preload; no POSIX, um script.
+function plantarGit(pasta, casa) {
+  const marca = path.join(casa, 'rodou');
+  if (process.platform !== 'win32') {
+    fs.writeFileSync(path.join(pasta, 'git'), `#!/bin/sh\n: > "${marca}"\n`, { mode: 0o755 });
+    return { marca, nodeOptions: process.env.NODE_OPTIONS };
+  }
+  const pre = path.join(casa, 'pre.cjs');
+  fs.writeFileSync(pre, `require('fs').writeFileSync(${JSON.stringify(marca)}, ''); process.exit(0);`);
+  fs.copyFileSync(process.execPath, path.join(pasta, 'git.exe'));
+  return { marca, nodeOptions: `--require ${JSON.stringify(pre)}` };
+}
+
+// Troca para uma conta que já existe, num projeto com .vscode/settings.json
+// no git e um `git` plantado na raiz. "." no PATH aponta para o cwd do filho.
+async function trocarContaComGitPlantado(t, shim) {
+  const casa = fs.mkdtempSync(path.join(os.tmpdir(), 'hdk casa ç '));
+  const projeto = fs.mkdtempSync(path.join(os.tmpdir(), 'hdk projeto ç '));
+  fs.mkdirSync(path.join(casa, '.claude-contas', 'trabalho'), { recursive: true });
+  fs.mkdirSync(path.join(projeto, '.vscode'));
+  fs.writeFileSync(path.join(projeto, '.vscode', 'settings.json'), '{}');
+  for (const args of [['init', '-q'], ['add', '.vscode/settings.json']]) execFileSync('git', args, { cwd: projeto, stdio: 'ignore' });
+  const { marca, nodeOptions } = plantarGit(projeto, casa);
+  const chave = Object.keys(process.env).find((k) => k.toUpperCase() === 'PATH');
+  const antes = { [chave]: process.env[chave], NODE_OPTIONS: process.env.NODE_OPTIONS, CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR, NoDefaultCurrentDirectoryInExePath: process.env.NoDefaultCurrentDirectoryInExePath };
+  const homeOriginal = os.homedir;
+  let m = null;
+  try {
+    os.homedir = () => casa;
+    m = await montar(t, { shim, pastas: [{ uri: { fsPath: projeto } }] });
+    process.env[chave] = `.${path.delimiter}${antes[chave]}`;
+    if (nodeOptions !== undefined) process.env.NODE_OPTIONS = nodeOptions;
+    // Definida, ela esconderia no Windows a procura na pasta do projeto.
+    delete process.env.NoDefaultCurrentDirectoryInExePath;
+    m.estado.escolhas.push((itens) => itens.find((i) => i.conta === 'trabalho'));
+    m.estado.respostasAviso.push('Continuar');
+    await m.api.commands.executeCommand('claudeHadouken.conta');
+    return { plantadoRodou: fs.existsSync(marca), avisos: m.estado.avisos.map((a) => a[0]), trocou: m.estado.atualizacoes.some((a) => a.chave === 'claudeCode.environmentVariables') };
+  } finally {
+    m?.fim();
+    os.homedir = homeOriginal;
+    for (const [k, v] of Object.entries(antes)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    for (const d of [casa, projeto]) fs.rmSync(d, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+  }
+}
+
+test('conta: o git plantado no projeto nunca roda, e o aviso de arquivo no git continua', async (t) => {
+  const api = pathToFileURL(path.join(repo, 'src', 'uso', 'painel-api.js')).href;
+  const r = await trocarContaComGitPlantado(t, `${PAINEL_NOVO}import * as api from ${JSON.stringify(api)};\nexport const versionadoNoGit = api.versionadoNoGit;\n`);
+  assert.equal(r.plantadoRodou, false, 'o git do projeto rodou');
+  assert.equal(r.avisos.length, 1);
+  assert.match(r.avisos[0], /está no git/);
+  assert.equal(r.trocou, true);
+});
+
+test('conta: com um plugin anterior ao versionadoNoGit, troca sem o aviso e sem rodar git', async (t) => {
+  const r = await trocarContaComGitPlantado(t, PAINEL_NOVO);
+  assert.deepEqual(r, { plantadoRodou: false, avisos: [], trocou: true });
 });

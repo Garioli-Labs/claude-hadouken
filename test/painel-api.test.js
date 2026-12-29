@@ -21,7 +21,7 @@ after(() => {
 const NOMES = [
   'estadoPainel', 'talvezAtualizar', 'lerConfiguracao', 'validar', 'gravarConfiguracao', 'voltarAoPadrao', 'desfazer',
   'talvezConsultarVersao', 'estadoVersao', 'comandoAtualizar', 'ultimoEvento', 'ligarAprendizado', 'desligarAprendizado',
-  'resumoRoteamento7d', 'estadoSaude', 'barraSaude', 'mudarModo', 'raizDoPlugin',
+  'resumoRoteamento7d', 'estadoSaude', 'barraSaude', 'mudarModo', 'raizDoPlugin', 'versionadoNoGit',
 ];
 
 test('painel-api exporta os nomes da spec §2.2, todos funções', async () => {

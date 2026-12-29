@@ -205,15 +205,15 @@ function valoresDe(cfg, chave) {
   const i = typeof cfg.inspect === 'function' ? cfg.inspect(chave) : undefined;
   return i !== undefined ? { ws: i.workspaceValue, global: i.globalValue } : { ws: cfg.get(chave), global: undefined };
 }
-// .vscode/settings.json versionado no git? Nunca lança; sem git, false.
-function versionadoNoGit(pasta) {
-  return new Promise((resolve) => {
-    try {
-      require('node:child_process').execFile('git', ['ls-files', '--error-unmatch', '.vscode/settings.json'], { cwd: pasta, timeout: 3_000, windowsHide: true }, (erro) => resolve(erro === null));
-    } catch {
-      resolve(false);
-    }
-  });
+// .vscode/settings.json versionado no git? Quem roda o git é o plugin, que não
+// executa um plantado no projeto. Nunca rejeita; sem o plugin, ou com um
+// anterior a esta função, false.
+async function versionadoNoGit(m, pasta) {
+  try {
+    return typeof m?.versionadoNoGit === 'function' && (await m.versionadoNoGit(pasta)) === true;
+  } catch {
+    return false;
+  }
 }
 
 // Estado do módulo, dividido entre as ativações do mesmo processo.
@@ -603,7 +603,7 @@ function activate(ctx) {
           if (nome === null || contas.includes(nome)) return;
           pasta = path.join(raiz, nome);
         }
-        if (await versionadoNoGit(pastas[0].uri.fsPath)) {
+        if (await versionadoNoGit(await carregar(false), pastas[0].uri.fsPath)) {
           const r = await vscode.window.showWarningMessage(t.noGit, { modal: true }, t.continuar);
           if (r !== t.continuar) return;
         }

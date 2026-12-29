@@ -4,9 +4,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  aplicarLancar, aplicarMarketplace, aplicarPluginJson, aplicarTestado, aplicarVersaoRea, compararVersoes, conferirTerceiro, decidir, lerSkill, lerTerceiro,
-  montarRetrato, OFICIAIS, pastasDeSkills, proibidos, shaDoOficial, subirPatch, TERCEIROS, tituloIssue, tituloRecusa, xyz,
+  aplicarLancar, aplicarMarketplace, aplicarPluginJson, aplicarTestado, aplicarVersaoRea, compararVersoes, conferirTerceiro, decidir, lerSkill, lerTerceiro, lerTodos,
+  montarRetrato, OFICIAIS, pastasDeSkills, resumoRevisao, shaDoOficial, subirPatch, TERCEIROS, tituloIssue, tituloRecusa, xyz,
 } from '../.github/scripts/kit-atualizar.mjs';
+import { motivosDoTexto, resumirMotivos } from '../.github/scripts/kit-trava.mjs';
 import { ENGINES_REA, VERSAO_REA } from '../rea/lancar.mjs';
 
 // Robô semanal (spec v0.5.2, peça 3): funções puras, sem rede, e o workflow
@@ -27,7 +28,10 @@ test('TERCEIROS bate com as entradas do marketplace', () => {
     assert.ok(s, nome);
     // Issue #2: a fonte é a URL HTTPS completa do mesmo repo.
     assert.equal(s.url, `https://github.com/${t.repo}.git`, nome);
-    assert.equal(t.manifesto, s.path ? `${s.path}/.claude-plugin/plugin.json` : '.claude-plugin/plugin.json', nome);
+    // O fullstack mudou para a pasta plugin/ depois do sha fixado: até o robô
+    // subir a versão nova, com aprovação, a entrada segue na raiz.
+    const antigo = nome === 'fullstack-dev-skills' && s.sha === 'b803b6ace895a7f8ea619414b59fbdf2aa548a34';
+    assert.equal(antigo ? '.claude-plugin/plugin.json' : t.manifesto, s.path ? `${s.path}/.claude-plugin/plugin.json` : '.claude-plugin/plugin.json', nome);
     assert.ok(Object.hasOwn(testado.dependencias, `${nome}@claude-hadouken`), nome);
   }
 });
@@ -83,12 +87,104 @@ const ARVORE = [
   'plugins/p/.mcp.json', 'plugins/p/bin/ferramenta',
 ];
 
-test('proibidos: hooks, servidores MCP/LSP e bin na raiz do plugin, pelo arquivo ou pelo plugin.json', () => {
-  assert.deepEqual(proibidos({ arvore: ARVORE, raiz: '', manifesto: { name: 'a' } }), []);
-  assert.deepEqual(proibidos({ arvore: ARVORE, raiz: 'plugins/p', manifesto: {} }), ['.mcp.json', 'bin/', 'hooks/']);
-  assert.deepEqual(proibidos({ arvore: ['.lsp.json'], raiz: '', manifesto: { hooks: './h.json', mcpServers: {}, lspServers: {} } }),
-    ['.lsp.json', 'plugin.json hooks', 'plugin.json lspServers', 'plugin.json mcpServers']);
-  assert.deepEqual(proibidos({ arvore: [], raiz: '', manifesto: null }), ['sem plugin.json']);
+// A conferência inteira de um terceiro, com o GitHub trocado por um leitor de
+// mentira. arquivos: caminho → texto; links: caminho → destino.
+function conferir({ nome = 'mattpocock-skills', manifesto = { name: 'x', version: '1.0.0' }, arquivos = {}, links = {}, submodulos = [] }) {
+  const skill = nome === 'poka-yoke' ? 'plugins/poka-yoke/skills/a/SKILL.md' : 'skills/a/SKILL.md';
+  const textos = { [skill]: '---\nname: a\n---\nTexto.\n', ...arquivos };
+  const tree = [
+    ...Object.keys(textos).map((p) => ({ path: p, mode: '100644', type: 'blob' })),
+    ...Object.keys(links).map((p) => ({ path: p, mode: '120000', type: 'blob', sha: p })),
+    ...submodulos.map((p) => ({ path: p, mode: '160000', type: 'commit' })),
+  ];
+  const lerFalso = async (url) => {
+    if (url.includes('/git/trees/')) return JSON.stringify({ tree });
+    if (url.includes('/git/blobs/')) return links[url.split('/git/blobs/')[1]];
+    return textos[decodeURIComponent(url.split(`${SHA_A}/`)[1])];
+  };
+  return conferirTerceiro(nome, { sha: SHA_A, manifesto }, lerFalso).then((c) => c.motivos);
+}
+
+test('trava: só skills, comandos e agentes passam; o que está fora da raiz do plugin não conta', async () => {
+  assert.deepEqual(await conferir({}), []);
+  assert.deepEqual(await conferir({ arquivos: { 'scripts/x.py': '', 'docs/hooks/a.md': '', 'src/bin/x': '', 'commands/c.md': 'Faça.', 'agents/g.md': '---\nname: g\ntools: Bash\n---\n' } }), []);
+  assert.deepEqual(await conferir({ nome: 'poka-yoke', arquivos: { 'hooks/hooks.json': '{}' }, submodulos: ['fora'] }), []);
+});
+
+test('trava: cada lugar que o Claude Code carrega sozinho é recusado, com qualquer maiúscula', async () => {
+  const casos = {
+    'hooks/hooks.json': 'hooks/', 'Hooks/hooks.json': 'hooks/', 'monitors/monitors.json': 'monitors/', 'bin/git': 'bin/', 'workflows/w.js': 'workflows/',
+    'output-styles/o.md': 'output-styles/', 'themes/t.json': 'themes/', 'settings.json': 'settings.json', 'Settings.JSON': 'settings.json', '.mcp.json': '.mcp.json', '.lsp.json': '.lsp.json',
+  };
+  for (const [arquivo, motivo] of Object.entries(casos)) assert.deepEqual(await conferir({ arquivos: { [arquivo]: '' } }), [motivo], arquivo);
+  assert.deepEqual(await conferir({ nome: 'poka-yoke', arquivos: { 'plugins/poka-yoke/hooks/h.json': '' } }), ['hooks/']);
+});
+
+test('trava: plugin.json só com chaves conhecidas e caminhos dentro da raiz', async () => {
+  for (const k of ['hooks', 'mcpServers', 'lspServers', 'monitors', 'experimental', 'userConfig', 'novidade']) {
+    assert.deepEqual(await conferir({ manifesto: { name: 'x', [k]: {} } }), [`plugin.json ${k}`], k);
+  }
+  assert.deepEqual(await conferir({ manifesto: null }), ['sem plugin.json']);
+  assert.deepEqual(await conferir({ manifesto: { 'a\n::x $(id)': 1 } }), ['plugin.json a???x???id?']);
+  for (const ruim of ['../fora', './a/../../b', '/etc', 'skills', 7, null, { a: { content: '!`id`' } }, { a: { source: './a.md', allowedTools: ['Bash'] } }]) {
+    assert.deepEqual(await conferir({ manifesto: { commands: ruim } }), ['plugin.json commands com caminho inválido'], JSON.stringify(ruim));
+  }
+  assert.deepEqual(await conferir({ manifesto: { skills: ['./skills/', './extra'], commands: { 'a:b': { source: './cmd/b.md' } } } }), []);
+});
+
+test('trava: o texto de skills, comandos e agentes é conferido onde quer que o plugin.json os ponha', async () => {
+  const ruim = '---\nname: a\nhooks:\n  Stop: []\n---\n';
+  for (const [arquivo, manifesto] of [
+    ['skills/b/SKILL.md', {}], ['skills/eng/b/skill.md', {}], ['Skills/b/SKILL.md', {}], ['SKILL.md', {}], ['commands/x/c.md', {}], ['agents/g.md', {}],
+    ['.claude/skills/b/SKILL.md', { skills: './.claude/skills/' }], ['cmd/b.md', { commands: { b: { source: './cmd/b.md' } } }], ['ag/g.md', { agents: ['./ag/g.md'] }],
+  ]) assert.deepEqual(await conferir({ manifesto, arquivos: { [arquivo]: ruim } }), [`hooks em ${arquivo}`], arquivo);
+  assert.deepEqual(await conferir({ arquivos: { 'commands/c.md': 'Estado: !`git status`' } }), ['comando embutido em commands/c.md']);
+});
+
+test('trava: hooks, ferramentas além de leitura, comando embutido e frontmatter que não dá para ler', () => {
+  const m = (fm, corpo = '') => motivosDoTexto(`---\n${fm}\n---\n${corpo}`, 's').map((x) => x.replace(/ em s$/, ''));
+  for (const ok of ['name: a', 'allowed-tools: Read, Grep, Glob', 'allowed-tools: [Read, "Grep"]', 'allowed-tools:\n  - Read\n  - Glob', 'allowed-tools:\n- Read', 'allowed-tools:', 'description: >\n  usa hooks: e Bash\n\n  fim', '# hooks: x\nname: a']) {
+    assert.deepEqual(m(ok), [], ok);
+  }
+  for (const t of ['Bash', 'Read, Bash(git:*)', '[Read, Bash]', '\n  - Read\n  - Bash', '\n- Bash', '>\n  Bash', '*']) assert.deepEqual(m(`allowed-tools: ${t}`), ['allowed-tools'], t);
+  assert.deepEqual(m('allowed_tools: Bash'), ['allowed-tools']);
+  for (const h of ['hooks:', '"hooks": {}', "'Hooks' : x", 'name: a\rhooks: {}']) assert.deepEqual(m(h), ['hooks'], h);
+  assert.deepEqual(m('mcpServers: {}\npermissionMode: bypassPermissions'), ['mcpServers', 'permissionMode']);
+  for (const f of ['{hooks: {}}', '"ho\\u006fks": {}', '? hooks', '  hooks: {}', '<<: *a', '!!str hooks: {}']) assert.deepEqual(m(f), ['frontmatter ilegível'], f);
+  for (const t of ['---\nname: a\n', '\n---\nhooks: {}\n---\n']) assert.deepEqual(motivosDoTexto(t, 's'), ['frontmatter ilegível em s'], t);
+  assert.deepEqual(motivosDoTexto('\uFEFF---\nhooks: {}\n---\n', 's'), ['hooks em s']);
+  for (const c of ['!`id`', 'a !`id`', '```!\nid\n```', '  ````! \nid']) assert.deepEqual(m('name: a', c), ['comando embutido'], c);
+  for (const c of ['cuidado!', '`a!`', '`!x`', '```js\n!a\n```']) assert.deepEqual(m('name: a', c), [], c);
+});
+
+test('trava: submódulo e link que sai da raiz ou está entre as skills são recusados; o inofensivo passa', async () => {
+  assert.deepEqual(await conferir({ submodulos: ['vendor/x'] }), ['submódulo vendor/x']);
+  assert.deepEqual(await conferir({ links: { 'AGENTS.md': 'CLAUDE.md', 'g/d/s.csv': '../../src/s.csv' } }), []);
+  for (const d of ['../x', '/etc/passwd', 'C:/x', '..\\x', 'a/../../x']) assert.deepEqual(await conferir({ links: { 'l': d } }), ['link l'], d);
+  assert.deepEqual(await conferir({ nome: 'poka-yoke', links: { 'plugins/poka-yoke/l': '../../hooks' } }), ['link l']);
+  for (const l of ['skills/z', 'Commands', 'agents/g.md']) assert.deepEqual(await conferir({ links: { [l]: 'x' } }), [`link ${l}`], l);
+  assert.deepEqual(await conferir({ manifesto: { skills: './a/b/' }, links: { a: 'x' } }), ['link a']);
+  assert.deepEqual(await conferir({ links: { hooks: 'x' } }), ['hooks/']);
+});
+
+test('trava: os quatro terceiros fixados em 29/12/2026 passam (árvore reduzida e frontmatter real)', async () => {
+  const fixados = JSON.parse(ler('test/dados/kit-robo/terceiros.json'));
+  assert.deepEqual(Object.keys(fixados).sort(), Object.keys(TERCEIROS).sort());
+  for (const [nome, t] of Object.entries(fixados)) {
+    const lerFalso = async (url) => {
+      if (url.includes('/git/trees/')) return JSON.stringify({ tree: t.arvore });
+      return url.includes('/git/blobs/') ? t.blobs[url.split('/git/blobs/')[1]] : t.textos[decodeURIComponent(url.split(`${t.sha}/`)[1])];
+    };
+    const c = await conferirTerceiro(nome, t, lerFalso, nome === 'poka-yoke' ? 'plugins/poka-yoke' : '');
+    assert.deepEqual(c.motivos, [], nome);
+    assert.ok(c.retrato.skills.length > 0, nome);
+  }
+});
+
+test('recusa: o título fica dentro do limite do GitHub', () => {
+  assert.equal(resumirMotivos(['a', 'b']), 'a, b');
+  assert.equal(resumirMotivos(['a', 'b', 'c', 'd']), 'a, b e mais 2');
+  assert.ok(tituloRecusa(Array(9).fill('x'.repeat(200))).length <= 250);
 });
 
 test('pastasDeSkills: skills/<x>/ mais o campo skills (pasta da skill ou pasta de skills, texto ou lista); só com SKILL.md', () => {
@@ -172,6 +268,47 @@ test('aplicarMarketplace: troca o sha do terceiro e as versões do kit e do REA;
   assert.throws(() => aplicarMarketplace(ler('.claude-plugin/marketplace.json'), { terceiros: [{ nome: 'nao-existe', sha: SHA_A }], rea: null }, { kit: '1.1.1' }));
 });
 
+test('aplicarMarketplace: a fonte acompanha a pasta do terceiro', () => {
+  const fonte = (nome) => {
+    const m = JSON.parse(aplicarMarketplace(ler('.claude-plugin/marketplace.json'), { terceiros: [{ nome, sha: SHA_A }], rea: null }, { kit: '9.9.9' }));
+    return m.plugins.find((p) => p.name === nome).source;
+  };
+  assert.deepEqual(fonte('fullstack-dev-skills'), { source: 'git-subdir', url: 'https://github.com/jeffallan/claude-skills.git', path: 'plugin', sha: SHA_A });
+  assert.deepEqual(fonte('poka-yoke'), { source: 'git-subdir', url: 'https://github.com/rainmanjam/poka-yoke.git', path: 'plugins/poka-yoke', sha: SHA_A });
+  assert.deepEqual(fonte('mattpocock-skills'), { source: 'url', url: 'https://github.com/mattpocock/skills.git', sha: SHA_A });
+});
+
+test('lerTodos: plugin.json sumido ou inválido vira aviso; falha passageira fica só na nota', async () => {
+  const com = async (resposta) => {
+    const r = await lerTodos(async (url) => {
+      if (url.includes('/commits/HEAD')) return SHA_A;
+      if (url.includes('claude-plugins-official')) return JSON.stringify({ plugins: [{ name: 'superpowers', source: { url: 'https://github.com/obra/superpowers.git', sha: SHA_A } }] });
+      return url.includes('/jeffallan/') ? resposta() : '{"version":"1.0.0"}';
+    });
+    assert.equal(r.terceiros['poka-yoke'].versao, '1.0.0', 'a falha de um não atrapalha os outros');
+    return r;
+  };
+  const falha = (status) => () => { throw Object.assign(new Error(`HTTP ${status}`), { status }); };
+  assert.deepEqual((await com(falha(404))).avisos, ['fullstack-dev-skills (HTTP 404)']);
+  assert.deepEqual((await com(() => '<html>')).avisos, ['fullstack-dev-skills (plugin.json inválido)']);
+  assert.deepEqual((await com(() => '[]')).avisos, ['fullstack-dev-skills (plugin.json inválido)']);
+  assert.deepEqual((await com(() => '{"version":";x"}')).avisos, ['fullstack-dev-skills (plugin.json sem versão)']);
+  for (const passageira of [falha(403), falha(429), falha(500), () => { throw new Error('rede'); }]) {
+    const r = await com(passageira);
+    assert.deepEqual(r.avisos, []);
+    assert.equal(r.notas.length, 1);
+    assert.equal(r.terceiros['fullstack-dev-skills'], null);
+  }
+  assert.deepEqual((await com(() => '{"version":"1.0.0"}')).notas, []);
+});
+
+test('workflow: terceiro ilegível vira issue, uma por título aberta', () => {
+  assert.match(WF, /aviso: \$\{\{ steps\.robo\.outputs\.aviso \}\}/);
+  const j = WF.split(/^ {2}avisar-leitura:$/m)[1];
+  assert.match(j, /if: needs\.preparar\.outputs\.aviso != ''/);
+  assert.match(j, /--state open/);
+});
+
 test('aplicarTestado, aplicarLancar e aplicarPluginJson', () => {
   const t = JSON.parse(aplicarTestado(ler('test/dados/kit-robo/testado.json'), DECISAO));
   assert.equal(t.dependencias['mattpocock-skills@claude-hadouken'], '1.4.0');
@@ -213,8 +350,8 @@ test('workflow: cada job declara as próprias permissões, e só o necessário',
   const jobs = WF.split(/^jobs:$/m)[1].split(/^ {2}(?=[a-z-]+:$)/m).slice(1);
   const perm = Object.fromEntries(jobs.map((j) => [j.split(':')[0], /permissions:\n((?: {6}.+\n)+)/.exec(j)?.[1].trim().split(/\n\s*/) ?? null]));
   assert.deepEqual(perm, {
-    preparar: ['contents: write'], testar: ['contents: read'], qualidade: ['contents: read'], publicar: ['contents: write'],
-    avisar: ['issues: write'], 'avisar-recusa': ['issues: write'],
+    preparar: ['contents: write'], testar: ['contents: read'], qualidade: ['contents: read'], publicar: ['contents: write', 'actions: read'],
+    avisar: ['issues: write'], 'avisar-recusa': ['issues: write'], 'avisar-leitura': ['issues: write'],
   });
 });
 
@@ -241,10 +378,30 @@ test('workflow: a main exige catraca e testes pelo nome, e o robô os roda no co
   // dele têm os mesmos nomes e rodam no mesmo commit do ramo.
   assert.match(WF, /testar:\n(?: {4}.*\n)*? {4}name: test \(\$\{\{ matrix\.os \}\}, \$\{\{ matrix\.node \}\}\)/);
   const q = WF.split(/^ {2}qualidade:$/m)[1].split(/^ {2}[a-z-]+:$/m)[0];
-  assert.match(q, /ref: \$\{\{ needs\.preparar\.outputs\.ramo \}\}/);
+  assert.match(q, /ref: \$\{\{ needs\.preparar\.outputs\.commit \}\}/);
   assert.match(q, /npm ci --prefix \.github\/qualidade/);
   assert.match(q, /node \.github\/qualidade\/medir\.mjs/);
   assert.match(WF, /needs\.qualidade\.result == 'failure'/);
+});
+
+test('workflow: publicar espera a aprovação, confere que ela existe antes de qualquer push e publica o commit testado', () => {
+  const p = WF.split(/^ {2}publicar:$/m)[1].split(/^ {2}[a-z-]+:$/m)[0];
+  assert.match(p, /^ {4}environment: publicar-kit$/m);
+  assert.ok(p.indexOf('required_reviewers') > 0 && p.indexOf('required_reviewers') < p.indexOf('git push'));
+  assert.match(p, /if ! \[\[ "\$n" =~ \^\[1-9\]\[0-9\]\*\$ \]\]; then\n[^\n]*\n\s+exit 1/);
+  assert.doesNotMatch(p, /FETCH_HEAD/);
+  assert.match(p, /git push -q "\$ORIGEM" "\$COMMIT:refs\/heads\/main"/);
+  assert.doesNotMatch(WF, /ref: \$\{\{ needs\.preparar\.outputs\.ramo/);
+  assert.match(WF, /commit: \$\{\{ steps\.empurrar\.outputs\.commit \}\}/);
+});
+
+test('resumoRevisao: versões, commit e comparação de cada terceiro; no npm, a data', () => {
+  const t = resumoRevisao(DECISAO, { 'mattpocock-skills': SHA_B }, '2026-12-01T10:00:00.000Z');
+  assert.ok(t.includes(`mattpocock-skills 1.3.1 → 1.4.0, commit \`${SHA_A}\`: [comparar](https://github.com/mattpocock/skills/compare/${SHA_B}...${SHA_A})`));
+  assert.ok(t.includes('rea-agents 6.1.0 → 6.2.0, no npm em 2026-12-01T10:00:00.000Z'));
+  const sem = resumoRevisao(DECISAO, {}, '](http://mau) texto');
+  assert.ok(sem.includes(`[commit](https://github.com/mattpocock/skills/commit/${SHA_A})`));
+  assert.ok(sem.includes('data desconhecida') && !sem.includes('mau'));
 });
 
 test('workflow: nenhum ${{ }} dentro de run', () => {

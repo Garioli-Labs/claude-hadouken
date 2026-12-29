@@ -220,7 +220,8 @@ The complete plugin has four subprojects, each with its own spec, plan and revie
 - **v1.0.2** = the texts that were still only in Portuguese: the installers (`install.sh` and `install.ps1`), the `/hadouken:instalar` questions, the result of running `/hadouken:catraca-ci` again and the icon names in VS Code.
 - **v1.0.3** = a faster bar on Windows: its code now comes in a single file instead of more than thirty opened on every refresh. What the bar shows does not change.
 - **v1.0.4** = the bar labels the model: `Model: Opus 5.6 · Effort: medium` (in Portuguese, `Modelo: Opus 5.6 · Esforço: médio`).
-- **v1.0.5** (this one) = a lighter package: the development plans left the download, and the threat model got its own page in `docs/seguranca/`. Nothing changes in use.
+- **v1.0.5** = a lighter package: the development plans left the download, and the threat model got its own page in `docs/seguranca/`. Nothing changes in use.
+- **v1.0.6** (this one) = security fixes: switching accounts in VS Code uses only the git installed on the system, never one that comes with the open project; the kit's page audit opens Chromium with the sandbox on; and `SECURITY.md` now lists the new version check.
 
 ### Breaking changes in 0.8.0
 
