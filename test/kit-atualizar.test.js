@@ -350,13 +350,13 @@ test('workflow: cada job declara as próprias permissões, e só o necessário',
   const jobs = WF.split(/^jobs:$/m)[1].split(/^ {2}(?=[a-z-]+:$)/m).slice(1);
   const perm = Object.fromEntries(jobs.map((j) => [j.split(':')[0], /permissions:\n((?: {6}.+\n)+)/.exec(j)?.[1].trim().split(/\n\s*/) ?? null]));
   assert.deepEqual(perm, {
-    preparar: ['contents: write'], testar: ['contents: read'], qualidade: ['contents: read'], publicar: ['contents: write', 'actions: read'],
+    preparar: ['contents: write'], testar: ['contents: read'], qualidade: ['contents: read'], publicar: ['contents: write', 'actions: read', 'statuses: write'],
     avisar: ['issues: write'], 'avisar-recusa': ['issues: write'], 'avisar-leitura': ['issues: write'],
   });
 });
 
 test('workflow: ações fixadas por sha, checkout sem credencial guardada, cache do setup-node desligado', () => {
-  const usos = [...WF.matchAll(/uses: (\S+)/g)].map((m) => m[1]);
+  const usos = [...WF.matchAll(/\buses: (\S+)/g)].map((m) => m[1]);
   assert.ok(usos.length >= 4);
   for (const u of usos) assert.match(u, /@[0-9a-f]{40}$/, u);
   assert.equal([...WF.matchAll(/actions\/checkout@/g)].length, [...WF.matchAll(/persist-credentials: false/g)].length);
@@ -375,7 +375,8 @@ test('workflow: a main exige catraca e testes pelo nome, e o robô os roda no co
   // A regra da main (ruleset "main: catraca e testes") pede as checagens
   // "qualidade" e "test (<sistema>, <node>)" no commit. O robô avança a main
   // pelo GITHUB_TOKEN, que não pode ser exceção da regra: por isso os jobs
-  // dele têm os mesmos nomes e rodam no mesmo commit do ramo.
+  // dele têm os mesmos nomes e testam o commit do ramo; o publicar registra o
+  // resultado nesse commit.
   assert.match(WF, /testar:\n(?: {4}.*\n)*? {4}name: test \(\$\{\{ matrix\.os \}\}, \$\{\{ matrix\.node \}\}\)/);
   const q = WF.split(/^ {2}qualidade:$/m)[1].split(/^ {2}[a-z-]+:$/m)[0];
   assert.match(q, /ref: \$\{\{ needs\.preparar\.outputs\.commit \}\}/);
@@ -393,6 +394,18 @@ test('workflow: publicar espera a aprovação, confere que ela existe antes de q
   assert.match(p, /git push -q "\$ORIGEM" "\$COMMIT:refs\/heads\/main"/);
   assert.doesNotMatch(WF, /ref: \$\{\{ needs\.preparar\.outputs\.ramo/);
   assert.match(WF, /commit: \$\{\{ steps\.empurrar\.outputs\.commit \}\}/);
+});
+
+test('workflow: publicar registra no commit as checagens que a main exige, depois da aprovação e antes do push', () => {
+  const p = WF.split(/^ {2}publicar:$/m)[1].split(/^ {2}[a-z-]+:$/m)[0];
+  const [aprovacao, registro, push] = ['required_reviewers', 'registrar qualidade', 'git push'].map((t) => p.indexOf(t));
+  assert.ok(aprovacao > 0 && aprovacao < registro && registro < push);
+  assert.match(p, /statuses\/\$COMMIT"/);
+  // A mesma matriz do testar: só se registra o que rodou.
+  const [, sistemas] = /os: \[([^\]]+)\]/.exec(WF);
+  const [, nodes] = /node: \[([^\]]+)\]/.exec(WF);
+  assert.ok(p.includes(`for os in ${sistemas.replaceAll(',', '')}; do`));
+  assert.ok(p.includes(`for node in ${nodes.replaceAll(',', '')}; do registrar "test ($os, $node)"; done`));
 });
 
 test('resumoRevisao: versões, commit e comparação de cada terceiro; no npm, a data', () => {
