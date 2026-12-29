@@ -172,5 +172,5 @@ jobs:
         run: |
           n=$(gh issue list --state all --limit 500 --json title --jq '[.[] | select(.title == $ENV.RECUSA)] | length')
           if [ "$n" = 0 ]; then
-            gh issue create --title "$RECUSA" --body "O robô não sobe esta versão: no sha novo, o terceiro ganhou algo além de skills (hooks, servidor MCP/LSP ou bin), ou o rea-agents mudou o engines do Node. O kit fica no que foi testado. Revise e suba à mão, se for o caso."
+            gh issue create --title "$RECUSA" --body "O robô não sobe esta versão: no sha novo, o terceiro ganhou algo que roda código fora do uso normal de uma skill (o motivo está no título), ou o rea-agents mudou o engines do Node. O kit fica no que foi testado. Revise e suba à mão, se for o caso."
           fi

@@ -9,14 +9,15 @@
 // de 40 hex chegam aos arquivos, ao título e às saídas.
 //
 // Revisão final, Important 4 (decisão do mantenedor: trava + recusa): no sha
-// novo, o terceiro que ganhar hooks, servidor MCP/LSP ou bin é recusado (fica
-// no sha testado e abre issue), porque o kit só aceita skills; o que passa tem
+// novo, o terceiro que ganhar algo que roda código fora de uma skill
+// (kit-trava.mjs) é recusado: fica no sha testado e abre issue. O que passa tem
 // o retrato das skills regerado em test/dados/<nome>.json, e a suíte do ramo
 // confere o fluxo contra ele. rea-agents com outro engines também é recusado.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ENGINES_REA } from '../../rea/lancar.mjs';
+import { linksParaFora, motivosDoTexto, proibidos, resumirMotivos, textosDosComponentes } from './kit-trava.mjs';
 
 export const TERCEIROS = Object.freeze({
   'mattpocock-skills': { repo: 'mattpocock/skills', manifesto: '.claude-plugin/plugin.json' },
@@ -80,21 +81,7 @@ export function decidir(testado, lidos) {
 }
 
 export function tituloRecusa(recusas) {
-  return `robô: recusado ${recusas.join('; ')}`;
-}
-
-// A trava: o que, na raiz do plugin do terceiro, roda código fora de uma
-// skill. arvore: os caminhos do repositório no sha novo.
-export function proibidos({ arvore, raiz, manifesto }) {
-  if (manifesto === null || typeof manifesto !== 'object') return ['sem plugin.json'];
-  const base = raiz ? `${raiz}/` : '';
-  const motivos = [];
-  for (const [nome, pasta] of [['hooks/', true], ['bin/', true], ['.mcp.json', false], ['.lsp.json', false]]) {
-    const alvo = base + nome;
-    if (arvore.some((c) => (pasta ? c === alvo.slice(0, -1) || c.startsWith(alvo) : c === alvo))) motivos.push(nome);
-  }
-  for (const chave of ['hooks', 'mcpServers', 'lspServers']) if (Object.hasOwn(manifesto, chave)) motivos.push(`plugin.json ${chave}`);
-  return motivos.sort();
+  return `robô: recusado ${recusas.join('; ')}`.slice(0, 250);
 }
 
 // As pastas de skill do terceiro, como o Claude Code acha: skills/<x>/ e,
@@ -213,6 +200,17 @@ export async function lerTerceiro(nome, ler = pedir) {
   return { sha, versao: typeof m.version === 'string' ? m.version : null, manifesto: m };
 }
 
+// Lugar e plugin.json primeiro; o texto só é baixado se eles passam.
+async function travar({ repo, sha, entradas, raiz, manifesto }, ler) {
+  const motivos = proibidos({ entradas, raiz, manifesto });
+  if (motivos.length > 0) return motivos;
+  motivos.push(...await linksParaFora({ entradas, raiz }, (blob) => ler(`https://api.github.com/repos/${repo}/git/blobs/${blob}`, 'application/vnd.github.raw+json')));
+  for (const c of textosDosComponentes({ entradas, raiz, manifesto })) {
+    motivos.push(...motivosDoTexto(await ler(`https://raw.githubusercontent.com/${repo}/${sha}/${c.split('/').map(encodeURIComponent).join('/')}`, 'text/plain'), c));
+  }
+  return motivos;
+}
+
 // No sha novo: a árvore inteira, a trava e, passando, o retrato das skills.
 export async function conferirTerceiro(nome, { sha, manifesto }, ler = pedir) {
   const { repo, manifesto: rel } = ACOMPANHADOS[nome];
@@ -220,8 +218,10 @@ export async function conferirTerceiro(nome, { sha, manifesto }, ler = pedir) {
   const a = JSON.parse(await ler(`https://api.github.com/repos/${repo}/git/trees/${sha}?recursive=1`, 'application/vnd.github+json'));
   if (a.truncated === true || !Array.isArray(a.tree)) return { motivos: ['árvore truncada'] };
   const arvore = a.tree.map((e) => e?.path).filter((c) => typeof c === 'string');
-  const motivos = Object.hasOwn(OFICIAIS, nome) ? [] : proibidos({ arvore, raiz, manifesto });
-  if (motivos.length > 0) return { motivos };
+  if (!Object.hasOwn(OFICIAIS, nome)) {
+    const motivos = await travar({ repo, sha, entradas: a.tree, raiz, manifesto }, ler);
+    if (motivos.length > 0) return { motivos };
+  }
   const skills = [];
   for (const pasta of pastasDeSkills({ arvore, raiz, manifesto })) {
     skills.push(lerSkill(await ler(`https://raw.githubusercontent.com/${repo}/${sha}/${pasta}/SKILL.md`, 'text/plain'), pasta));
@@ -270,7 +270,7 @@ async function main() {
     const c = await conferirTerceiro(t.nome, lidos.terceiros[t.nome]).catch((e) => { notas.push(`${t.nome} no sha novo: ${e.message}`); return null; });
     if (c === null || c.motivos.length > 0) {
       decisao.terceiros = decisao.terceiros.filter((x) => x !== t);
-      if (c) decisao.recusas.push(`${t.nome} ${t.para} (${c.motivos.join(', ')})`);
+      if (c) decisao.recusas.push(`${t.nome} ${t.para} (${resumirMotivos(c.motivos)})`);
     } else {
       retratos[t.nome] = c.retrato;
     }
