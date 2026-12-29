@@ -59,9 +59,9 @@ jobs:
           git push --force -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$RAMO"
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-  # Os nomes "test (...)" e "qualidade" são os que a regra da main exige: o
-  # GITHUB_TOKEN não pode ser exceção dela, então as checagens precisam estar
-  # no próprio commit que o publicar põe na main.
+  # Os nomes "test (...)" e "qualidade" são os que a regra da main exige. O
+  # GitHub liga estes jobs ao commit da main em que o robô começou, não ao do
+  # ramo: o publicar registra o resultado no commit que põe na main.
   testar:
     name: test (${{ matrix.os }}, ${{ matrix.node }})
     needs: preparar
@@ -117,6 +117,7 @@ jobs:
     permissions:
       contents: write
       actions: read
+      statuses: write
     steps:
       # O GitHub cria sem proteção um ambiente que não existe: sem revisor
       # obrigatório, ou sem conseguir ler, nada é publicado.
@@ -134,6 +135,22 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # Este job só roda com testar e qualidade verdes neste commit (needs).
+      - name: Registrar no commit as checagens que passaram
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMMIT: ${{ needs.preparar.outputs.commit }}
+        run: |
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          registrar() {
+            gh api "repos/$GITHUB_REPOSITORY/statuses/$COMMIT" --silent -f state=success -f context="$1" \
+              -f description='Passou na execução do robô' -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          }
+          registrar qualidade
+          for os in ubuntu-latest windows-latest macos-latest; do
+            for node in 20 22 24; do registrar "test ($os, $node)"; done
+          done
       - name: Merge rápido na main, tag e release
         shell: bash
         env:

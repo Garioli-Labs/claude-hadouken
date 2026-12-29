@@ -1,7 +1,7 @@
 {
   "fonte": "github.com/jeffallan/claude-skills",
-  "commit": "b803b6ace895a7f8ea619414b59fbdf2aa548a34",
-  "versao": "0.4.20",
+  "commit": "2a775921812cc1621a104c29adc2a72d0d243b9d",
+  "versao": "0.7.1",
   "skills": [
     {
       "nome": "angular-architect",
@@ -88,6 +88,14 @@
       "soUsuario": false
     },
     {
+      "nome": "firebase-expert",
+      "soUsuario": false
+    },
+    {
+      "nome": "flask-expert",
+      "soUsuario": false
+    },
+    {
       "nome": "flutter-expert",
       "soUsuario": false
     },
@@ -156,6 +164,10 @@
       "soUsuario": false
     },
     {
+      "nome": "nuxt-expert",
+      "soUsuario": false
+    },
+    {
       "nome": "pandas-pro",
       "soUsuario": false
     },
@@ -165,6 +177,10 @@
     },
     {
       "nome": "playwright-expert",
+      "soUsuario": false
+    },
+    {
+      "nome": "playwright-recording-processor",
       "soUsuario": false
     },
     {
