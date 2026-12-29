@@ -72,7 +72,8 @@ except Exception as e:
     assert.equal(r.pedidos.length, 1, String(valor));
     assert.equal(r.pedidos[0].chromium_sandbox, true, String(valor));
     assert.doesNotMatch(JSON.stringify(r.pedidos) + r.flags, /no-sandbox/, String(valor));
-    assert.match(r.erro, /YU_UX_SEM_SANDBOX=1/);
+    // No começo: o resumo da auditoria corta a mensagem.
+    assert.match(r.erro, /^o sandbox do Chromium .{0,130}YU_UX_SEM_SANDBOX=1/);
   }
   const sem = rodar('1');
   assert.equal(sem.pedidos[0].chromium_sandbox, false);

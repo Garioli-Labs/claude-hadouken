@@ -197,12 +197,13 @@ def flags_do_chrome() -> str:
 
 
 def dica_sandbox(erro) -> str:
-    """O que fazer quando foi o sandbox que impediu o Chromium de abrir."""
+    """O que fazer quando foi o sandbox que impediu o Chromium de abrir. Vai
+    no comeco da mensagem: o resumo da auditoria corta o fim."""
     if sem_sandbox() or "sandbox" not in str(erro).lower():
         return ""
-    return (" O sandbox do Chromium nao funciona neste ambiente (comum em "
-            "conteiner ou como root). So o usuario pode decidir desliga-lo, "
-            "com YU_UX_SEM_SANDBOX=1 e paginas em que confia.")
+    return ("o sandbox do Chromium nao abre aqui: conteiner, root ou Ubuntu "
+            "23.10+. O usuario decide: liberar no sistema ou "
+            "YU_UX_SEM_SANDBOX=1. ")
 
 
 def abrir_chromium(p):
@@ -212,7 +213,7 @@ def abrir_chromium(p):
         return p.chromium.launch(chromium_sandbox=not sem_sandbox(),
                                  args=["--disable-dev-shm-usage"])
     except Exception as exc:
-        raise RuntimeError("%s%s" % (exc, dica_sandbox(exc))) from exc
+        raise RuntimeError("%s%s" % (dica_sandbox(exc), exc)) from exc
 
 
 def new_page(browser, width, height, dark=False, extra_ctx=None):
