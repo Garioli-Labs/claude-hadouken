@@ -1,4 +1,6 @@
 import { randomBytes } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import nucleo from './nucleo.cjs';
 
 // O Hadouken no Orca (v1.1.0): o uso na barra de status e as duas telas, as
@@ -190,7 +192,9 @@ export default function activate(orca) {
     const projeto = await projetoEmFoco();
     const arquivo = projeto === null ? null : arquivoDaPasta(licoes.find((l) => l.chave === chave)?.caminho, [projeto.pasta]);
     if (arquivo === null) return [{ tipo: 'sem-arquivo' }];
-    await orca.host.call('editor.open', { workspaceId: projeto.id, path: arquivo });
+    // O Orca só abre caminho relativo ao projeto, com barra normal.
+    const relativo = path.relative(fs.realpathSync.native(projeto.pasta), arquivo).split(path.sep).join('/');
+    await orca.host.call('editor.open', { workspaceId: projeto.id, path: relativo });
     return [];
   };
 

@@ -57,7 +57,7 @@ async function ligar(t, { shim = PAINEL, idioma = 'pt', hdk = {}, projeto } = {}
     'statusBar.update': (p) => { e.barra.push(p); return { ok: true }; },
     'workspace.readContext': () => e.foco,
     'workspace.list': () => { e.listas++; return { workspaces: e.projetos }; },
-    'editor.open': (p) => { if (e.recusar) throw new Error('action_failed'); e.abertos.push(p); return { opened: true }; },
+    'editor.open': (p) => { if (e.recusar) throw new Error('action_failed'); if (path.isAbsolute(p.path) || p.path.includes('\\')) throw new Error('invalid_params'); e.abertos.push(p); return { opened: true }; },
   };
   const orca = {
     log: (m) => e.registros.push(m),
@@ -185,7 +185,8 @@ test('mensagem malformada não faz nada, e respostas ao mesmo tempo não se mist
 
 test('ensina: lições da pasta em foco, abrir no código e "já sei"', async (t) => {
   const projeto = temp(t, 'hdk orca projeto ç ');
-  const arquivo = path.join(projeto, 'soma.js');
+  fs.mkdirSync(path.join(projeto, 'src'));
+  const arquivo = path.join(projeto, 'src', 'soma.js');
   const fora = path.join(temp(t, 'hdk orca fora '), 'segredo.js');
   for (const a of [arquivo, fora]) fs.writeFileSync(a, 'x');
   const licoes = [{ chave: 'a', caminho: arquivo }, { chave: 'b', caminho: fora }];
@@ -196,7 +197,7 @@ test('ensina: lições da pasta em foco, abrir no código e "já sei"', async (t
   assert.equal(e.listas, 1, 'a pasta de um projeto é procurada uma vez');
 
   assert.deepEqual(await tipos('ensina', { tipo: 'ver', chave: 'a' }), []);
-  assert.deepEqual(e.abertos, [{ workspaceId: 'w1', path: fs.realpathSync.native(arquivo) }]);
+  assert.deepEqual(e.abertos, [{ workspaceId: 'w1', path: 'src/soma.js' }], 'relativo ao projeto, como o Orca exige');
   assert.deepEqual(await tipos('ensina', { tipo: 'ver', chave: 'b' }), ['sem-arquivo'], 'fora do projeto');
   assert.deepEqual(await tipos('ensina', { tipo: 'ver', chave: 'nenhuma' }), ['sem-arquivo']);
   e.recusar = true;
