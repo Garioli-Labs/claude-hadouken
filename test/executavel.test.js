@@ -8,6 +8,7 @@ import path from 'node:path';
 import { lerOrigin } from '../src/consumo.js';
 import { resolverExecutavel } from '../src/executavel.js';
 import { criarExecutorGh } from '../src/github.js';
+import { versionadoNoGit } from '../src/versionado.js';
 
 // Sequestro de executável (fix round 1 da Task 10, Critical 1): o libuv do
 // Node 20 no Windows procura um nome solto no cwd do filho antes do PATH, o
@@ -163,6 +164,33 @@ test('lerOrigin com o git de verdade no PATH: o git plantado no repo nunca roda'
   const r = await com({ PATH: juntar(...RELATIVAS, process.env[chavePath()]), nodeOptions: c.nodeOptions }, () => lerOrigin(repo));
   assert.deepEqual(c.rodaram(), []);
   assert.deepEqual(r, ['real/repo']);
+});
+
+test('versionadoNoGit: responde pelo git do PATH, sem rodar o plantado nem o fsmonitor do projeto', { skip: !temGit && 'git ausente' }, async () => {
+  const c = cenario();
+  const repo = novoTmp('hdk repo ç ');
+  const git = (...args) => execFileSync('git', args, { cwd: repo, stdio: 'ignore' });
+  for (const n of ['dentro.json', 'fora.json']) fs.writeFileSync(path.join(repo, n), '{}');
+  git('init', '-q');
+  git('add', 'dentro.json');
+  const vigia = c.criar(novoTmp('hdk vigia '), 'vigia').replaceAll('\\', '/');
+  git('config', 'core.fsmonitor', `"${vigia}"`);
+  c.criar(repo, 'git');
+  const PATH = juntar(...RELATIVAS, process.env[chavePath()]);
+  const perguntar = (pasta, arquivo) => com({ PATH, nodeOptions: c.nodeOptions }, () => versionadoNoGit(pasta, arquivo));
+  assert.equal(await perguntar(repo, 'dentro.json'), true);
+  assert.equal(await perguntar(repo, 'fora.json'), false);
+  assert.equal(await perguntar(novoTmp('hdk sem git '), 'dentro.json'), false);
+  for (const ruim of ['relativo', '', null]) assert.equal(await perguntar(ruim, 'dentro.json'), false, String(ruim));
+  assert.deepEqual(c.rodaram(), []);
+});
+
+test('versionadoNoGit: sem git fora do projeto, nada roda e a resposta é false', async () => {
+  const c = cenario();
+  const repo = novoTmp('hdk repo ç ');
+  c.criar(repo, 'git');
+  assert.equal(await com({ PATH: juntar(...RELATIVAS), nodeOptions: c.nodeOptions }, () => versionadoNoGit(repo, 'x')), false);
+  assert.deepEqual(c.rodaram(), []);
 });
 
 test('lerOrigin: sem git fora do repo, nada roda e o origin fica vazio', async () => {
