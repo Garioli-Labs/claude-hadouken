@@ -477,7 +477,8 @@ test('shim executa a statusline de verdade para sessão registrada (caminho com 
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stderr, '');
   // E6: a barra fica só com a sessão.
-  assert.equal(r.stdout, '—');
+  // O rótulo segue o idioma da máquina.
+  assert.match(r.stdout, /^Modelo?: —$/);
 });
 
 // E4: a extensão do VS Code carrega <dirDados>/bin/painel.mjs por import()
