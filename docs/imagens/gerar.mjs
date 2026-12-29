@@ -37,6 +37,8 @@ const { formatarMarkdown } = await import('../../src/relatorio.js');
 const { estadoPainel } = await import('../../src/uso/painel.js');
 
 const PASTA = path.dirname(fileURLToPath(import.meta.url));
+// Outra pasta de saída, para o teste não tocar nas imagens do repo.
+const SAIDA = process.argv[2] ?? PASTA;
 const epoch = (iso) => Date.parse(iso) / 1000;
 
 const AGORA_MS = Date.parse('2026-09-26T12:00:00-03:00');
@@ -117,7 +119,7 @@ ${corpo}
 }
 
 function gravar(nome, svg) {
-  writeFileSync(path.join(PASTA, nome), svg, { encoding: 'utf8' });
+  writeFileSync(path.join(SAIDA, nome), svg, { encoding: 'utf8' });
   console.log(`gravado docs/imagens/${nome}`);
 }
 
@@ -217,8 +219,8 @@ function painel({ p5 = 42, p7 = 59, fable = 71, comEstado = true, comUso = true,
 // com o plugin nesta máquina), lido da própria extensão: ela faz
 // require('vscode'), então não dá para importá-la aqui.
 const fonteExtensao = readFileSync(path.join(PASTA, '..', '..', 'vscode', 'extension.cjs'), 'utf8');
-const TEXTO_SEM_MODULO = /^const TEXTO_SEM_MODULO = '([^'\n]+)';$/m.exec(fonteExtensao)?.[1];
-if (TEXTO_SEM_MODULO === undefined) throw new Error('TEXTO_SEM_MODULO não encontrado em vscode/extension.cjs');
+const TEXTO_SEM_MODULO = /^ +semModulo: '([^'\n]+)',$/m.exec(fonteExtensao)?.[1];
+if (TEXTO_SEM_MODULO === undefined) throw new Error('semModulo não encontrado em vscode/extension.cjs');
 
 // Cores do tema Dark Modern do VS Code: barra de status, fundo de aviso e de
 // erro dos itens (statusBarItem.warningBackground e errorBackground, que a
@@ -509,7 +511,7 @@ const relatorio = {
 };
 
 const markdown = formatarMarkdown(relatorio);
-writeFileSync(path.join(PASTA, 'relatorio-exemplo.md'), `${markdown}\n`, { encoding: 'utf8' });
+writeFileSync(path.join(SAIDA, 'relatorio-exemplo.md'), `${markdown}\n`, { encoding: 'utf8' });
 console.log('gravado docs/imagens/relatorio-exemplo.md');
 
 // Alinha as tabelas markdown (só espaços a mais, como o terminal as mostra

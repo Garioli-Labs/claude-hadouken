@@ -180,7 +180,7 @@ Mudanças de config bloqueadas: 3.
 | **Despachos negados** | Despachos de subagente negados pela P1; entre parênteses, os negados por custo (G5). |
 | **Prompts bloqueados**, **Trocas de modelo bloqueadas** | Os prompts barrados numa sessão Fable (P2) e as trocas para o Fable barradas (P3). |
 | **Liberações** | As liberações dadas por `/hadouken:liberar` e, entre parênteses, os pedidos recusados (de uma sessão `-p`, de uma agenda, de uma sessão `claude` filha, ou com um argumento fora da gramática). Abaixo, uma linha por liberação, com o prazo e o escopo (até 20). |
-| **Despachos de modelo ou effort desconhecido** | Despachos cujo modelo ou effort a guarda não conseguiu saber (veja R1 e os agentes de plugin no [SECURITY.md](https://github.com/Garioli-Labs/claude-hadouken/blob/main/SECURITY.md)). |
+| **Despachos de modelo ou effort desconhecido** | Despachos cujo modelo ou effort a guarda não conseguiu saber (veja R1 e os agentes de plugin no [modelo de ameaças](https://github.com/Garioli-Labs/claude-hadouken/blob/main/docs/seguranca/modelo-de-ameacas.md)). |
 | **Sessões claude filhas negadas** | As sessões `claude` filhas negadas pela P4. |
 | **Escritas negadas na pasta de dados** | As edições que a P5 negou na pasta de dados do hadouken. |
 | **Edições negadas nos settings e no plugin** | As edições que a P5 negou nos `settings.json` e `settings.local.json` do usuário, nos settings de projeto que mexem nos hooks e nos arquivos do próprio plugin. Uma edição do `settings.json` do usuário conta duas vezes (veja [A guarda de consumo](Guarda-de-consumo#a-guarda-de-consumo)). |

@@ -1,5 +1,5 @@
 // Regras da catraca de qualidade: as mesmas da medição da v0.8.3
-// (docs/superpowers/specs/2026-12-20-v083-codigo-melhor-design.md). Tudo é
+// (spec da v0.8.3, no histórico do git). Tudo é
 // "warn": quem decide se piorou é o medir.mjs, comparando com base.json.
 import js from '@eslint/js';
 import sonarjs from 'eslint-plugin-sonarjs';

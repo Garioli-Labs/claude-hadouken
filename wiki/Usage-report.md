@@ -182,7 +182,7 @@ Mudanças de config bloqueadas: 3.
 | **Despachos negados** (dispatches denied) | Subagent dispatches denied by P1; in brackets, those denied for cost (G5). |
 | **Prompts bloqueados**, **Trocas de modelo bloqueadas** (prompts blocked, model switches blocked) | Prompts stopped in a Fable session (P2) and switches to Fable stopped (P3). |
 | **Liberações** (releases) | Releases given by `/hadouken:liberar` and, in brackets, refused requests (from a `-p` session, from a schedule, from a child `claude` session, or with an argument outside the grammar). Below, one line per release, with its duration and scope (up to 20). |
-| **Despachos de modelo ou effort desconhecido** (dispatches with an unknown model or effort) | Dispatches whose model or effort the guard could not tell (see R1 and plugin agents in [SECURITY.md](https://github.com/Garioli-Labs/claude-hadouken/blob/main/SECURITY.md)). |
+| **Despachos de modelo ou effort desconhecido** (dispatches with an unknown model or effort) | Dispatches whose model or effort the guard could not tell (see R1 and plugin agents in [threat model](https://github.com/Garioli-Labs/claude-hadouken/blob/main/docs/seguranca/threat-model.md)). |
 | **Sessões claude filhas negadas** (child claude sessions denied) | Child `claude` sessions denied by P4. |
 | **Escritas negadas na pasta de dados** (writes denied in the data folder) | Edits P5 denied in hadouken's data folder. |
 | **Edições negadas nos settings e no plugin** (edits denied in settings and the plugin) | Edits P5 denied in the user's `settings.json` and `settings.local.json`, in project settings that touch the hooks, and in the plugin's own files. An edit of the user's `settings.json` counts twice (see [The usage guard](Usage-guard#the-usage-guard)). |
