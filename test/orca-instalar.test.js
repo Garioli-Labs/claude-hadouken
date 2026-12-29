@@ -10,6 +10,7 @@ import { orca as comandoOrca } from '../src/comandos.js';
 import { instalarTudo, lerOpcoes } from '../src/instalar-tudo.js';
 import { acharOrca, arqInstalado, comandoAprovar, instalarNoOrca, pastaOrca, removerDoOrca } from '../src/orca/instalar.js';
 import { versaoDoPlugin } from '../src/painel/instalar-painel.js';
+import { esperarVez } from '../src/painel/vez.js';
 
 // Instalar, atualizar e tirar o plugin do Orca (v1.1.0), com a CLI dele falsa.
 
@@ -47,6 +48,41 @@ test('achar: a pasta de cada sistema; no Linux, nunca o leitor de tela', () => {
   assert.equal(acharOrca({ PATH: '/usr/bin' }, 'linux', com('/usr/bin/orca')), null);
   assert.equal(acharOrca({ PATH: '/usr/bin' }, 'linux', com('/usr/bin/orca-ide')), '/usr/bin/orca-ide');
   assert.equal(acharOrca({}, 'freebsd', com('')), null);
+  assert.equal(acharOrca({ PATH: '.:rel' }, 'linux', { casa: '/home/x', existe: () => true }), '/home/x/.local/bin/orca-ide', 'pasta relativa do PATH não vale');
+});
+
+test('achar: uma pasta com o nome do programa não é o programa', (t) => {
+  const casa = temp(t);
+  const exe = path.posix.join(casa, '.local', 'bin', 'orca-ide');
+  assert.equal(acharOrca({}, 'linux', { casa }), null);
+  fs.mkdirSync(exe, { recursive: true });
+  assert.equal(acharOrca({}, 'linux', { casa }), null);
+  fs.rmdirSync(exe);
+  fs.writeFileSync(exe, '');
+  assert.equal(acharOrca({}, 'linux', { casa }), exe);
+});
+
+test('instalar: falha depois de instalado mantém a versão que o Orca aceitou', async (t) => {
+  const dir = temp(t);
+  await instalarNoOrca({ dir, raizPlugin, ...orcaFalso({ update: ok }) });
+  await instalarNoOrca({ dir, raizPlugin, ...orcaFalso({ update: erro('runtime_unavailable') }) });
+  assert.equal(registro(dir), versao);
+  fs.writeFileSync(arqInstalado(dir), '{"versao":7}');
+  await instalarNoOrca({ dir, raizPlugin, ...orcaFalso({ update: erro('runtime_unavailable') }) });
+  assert.equal(registro(dir), null, 'registro estragado não vira versão');
+});
+
+test('instalar e remover: outra instalação em andamento, plugin sem versão e CLI que nem abre', async (t) => {
+  const dir = temp(t);
+  const nunca = { exe: '/orca', executar: () => { throw new Error('x'); } };
+  assert.deepEqual(await instalarNoOrca({ dir, raizPlugin: temp(t), ...nunca }), { ok: false, motivo: 'plugin-invalido' });
+  assert.deepEqual(await instalarNoOrca({ dir, raizPlugin, ...nunca }), { ok: false, motivo: 'erro' });
+  assert.deepEqual(await removerDoOrca({ dir: null, ...nunca }), { ok: false, motivo: 'sem-pasta' });
+  const vez = await esperarVez(pastaOrca(dir));
+  const espera = { maxMs: 1, passoMs: 1 };
+  assert.deepEqual(await instalarNoOrca({ dir, raizPlugin, espera, ...nunca }), { ok: false, motivo: 'ocupado' });
+  assert.deepEqual(await removerDoOrca({ dir, espera, ...nunca }), { ok: false, motivo: 'ocupado' });
+  vez.soltar();
 });
 
 test('primeira vez: pede a aprovação, dá o comando e nunca aprova sozinho', async (t) => {
@@ -83,8 +119,8 @@ test('Orca fechado, plugins desligados, versão recusada e resposta sem sentido'
   }
   assert.equal((await instalarNoOrca({ dir, raizPlugin, ...orcaFalso({ update: [null, 'texto'] }) })).motivo, 'erro');
   assert.equal((await instalarNoOrca({ dir, raizPlugin, ...orcaFalso({ update: [Object.assign(new Error('x'), { killed: true }), ''] }) })).motivo, 'tempo');
-  assert.equal((await instalarNoOrca({ dir, raizPlugin, exe: null })).motivo, 'sem-orca');
-  assert.equal((await instalarNoOrca({ dir: null, raizPlugin })).motivo, 'sem-pasta');
+  assert.deepEqual(await instalarNoOrca({ dir, raizPlugin, exe: null }), { ok: false, motivo: 'sem-orca' });
+  assert.deepEqual(await instalarNoOrca({ dir: null, raizPlugin }), { ok: false, motivo: 'sem-pasta' });
 });
 
 test('atualizar em segundo plano: não instala em quem não tem', async (t) => {
@@ -98,7 +134,7 @@ test('remover: tira do Orca e apaga a pasta; com o Orca fechado, fica tudo', asy
   await instalarNoOrca({ dir, raizPlugin, ...orcaFalso({ update: ok }) });
   assert.equal((await removerDoOrca({ dir, ...orcaFalso({ uninstall: erro('runtime_unavailable') }) })).motivo, 'orca-fechado');
   assert.equal(registro(dir), versao);
-  assert.equal((await removerDoOrca({ dir, ...orcaFalso({ uninstall: ok }) })).ok, true);
+  assert.deepEqual(await removerDoOrca({ dir, ...orcaFalso({ uninstall: ok }) }), { ok: true, motivo: 'ok' });
   assert.equal(fs.existsSync(pastaOrca(dir)), false);
   assert.equal((await removerDoOrca({ dir, ...orcaFalso({ uninstall: erro('plugin_not_found') }) })).ok, true, 'já tinha saído');
 });

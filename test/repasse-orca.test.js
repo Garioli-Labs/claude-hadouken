@@ -7,7 +7,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { aplicarStatusline, consultarStatusline, planejarStatusline, removerStatusline } from '../src/configuracao.js';
-import { INTERVALO_MS, ehBarraDoOrca, scriptDoOrca } from '../src/repasse-orca.js';
+import { INTERVALO_MS, barraDoOrcaGuardada, ehBarraDoOrca, guardarBarraDoOrca, scriptDoOrca } from '../src/repasse-orca.js';
 
 // A barra do Hadouken no lugar da do Orca (v1.1.0): a entrada chega ao script
 // dele, que alimenta o medidor de uso, e a barra nunca espera por isso.
@@ -83,6 +83,23 @@ test('repasse: não roda fora do Orca, sem limites na entrada, nem duas vezes se
   assert.ok(await esperar(() => fs.existsSync(recebido(casa))), 'passado o intervalo, volta a enviar');
 });
 
+test('repasse: apaga a entrada de painéis parados há mais de um dia, e relógio que voltou não prende o envio', async (t) => {
+  const casa = casaFalsa(t, COPIA);
+  const dados = path.join(casa, 'dados', 'orca');
+  const pane = 'p:'.repeat(100);
+  const doPainel = `${'p_'.repeat(40)}.json`;
+  fs.mkdirSync(dados, { recursive: true });
+  const h = 3600_000;
+  for (const [nome, idade] of [['velho.json', 25 * h], ['de-hoje.json', 23 * h], [doPainel, -h]]) {
+    fs.writeFileSync(path.join(dados, nome), 'antes');
+    const quando = new Date(Date.now() - idade);
+    fs.utimesSync(path.join(dados, nome), quando, quando);
+  }
+  rodar(casa, ENTRADA, { ORCA_PANE_KEY: pane });
+  assert.ok(await esperar(() => fs.existsSync(recebido(casa))), 'data no futuro não conta como envio recente');
+  assert.deepEqual(fs.readdirSync(dados).sort(), ['de-hoje.json', doPainel].sort());
+});
+
 test('repasse: script lento ou ausente não segura a barra', (t) => {
   const lento = rodar(casaFalsa(t, DEMORA), ENTRADA);
   assert.deepEqual([lento.status, lento.stdout, lento.stderr], [0, '', '']);
@@ -107,13 +124,25 @@ const INVOLUCRO = 'if [ -z "${HOME-}" ]; then exit 0; else case "${OSTYPE-}" in 
 test('ehBarraDoOrca: as formas dele, e nada que a pessoa tenha montado em volta', () => {
   for (const command of [DIRETA, INVOLUCRO]) assert.ok(ehBarraDoOrca({ type: 'command', command }), command);
   for (const v of [
-    null, 'texto', {}, { type: 'command' }, { type: 'command', command: `${DIRETA} && minha-barra` }, { type: 'command', command: `minha-barra ${DIRETA}` },
+    null, 'texto', {}, { type: 'command' }, { type: 'outro', command: DIRETA }, { type: 'command', command: `${DIRETA} && minha-barra` }, { type: 'command', command: `minha-barra ${DIRETA}` },
     { type: 'command', command: `${INVOLUCRO}; minha-barra` }, { type: 'command', command: `minha-barra; ${INVOLUCRO}` },
     { type: 'command', command: `${INVOLUCRO}; ${INVOLUCRO}` },
     { type: 'command', command: INVOLUCRO.replace('then exit 0;', 'then minha-barra;') },
     { type: 'command', command: INVOLUCRO.replace(' ;; esac', '; minha-barra ;; esac') },
     { type: 'command', command: DIRETA.replace('claude-statusline', 'outra') }, { type: 'command', command: DIRETA, args: ['x'] },
   ]) assert.equal(ehBarraDoOrca(v), false, JSON.stringify(v));
+});
+
+test('barra guardada: a que a pessoa escolheu depois apaga a do Orca; uma antiga do Hadouken, não', (t) => {
+  const dir = path.join(casaFalsa(t, null), 'dados');
+  const doOrca = { type: 'command', command: DIRETA };
+  assert.equal(barraDoOrcaGuardada(dir), null);
+  guardarBarraDoOrca(dir, doOrca);
+  guardarBarraDoOrca(dir, { type: 'command', command: 'node C:/x/hadouken/src/statusline.js' });
+  assert.deepEqual(barraDoOrcaGuardada(dir), doOrca);
+  guardarBarraDoOrca(dir, { type: 'command', command: 'minha-barra' });
+  assert.equal(barraDoOrcaGuardada(dir), null);
+  assert.doesNotThrow(() => guardarBarraDoOrca(dir, undefined));
 });
 
 test('instalar por cima da barra do Orca não é conflito, e remover a devolve', (t) => {
