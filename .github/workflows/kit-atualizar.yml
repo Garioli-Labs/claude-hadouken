@@ -195,3 +195,27 @@ jobs:
           if [ "$n" = 0 ]; then
             gh issue create --title "$RECUSA" --body "O robô não sobe esta versão: no sha novo, o terceiro ganhou algo que roda código fora do uso normal de uma skill (o motivo está no título), ou o rea-agents mudou o engines do Node. O kit fica no que foi testado. Revise e suba à mão, se for o caso."
           fi
+
+  avisar-leitura:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: preparar
+    if: needs.preparar.outputs.aviso != ''
+    permissions:
+      issues: write
+    steps:
+      - name: Abrir issue por terceiro ilegível (sem duplicar uma aberta)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          AVISO: ${{ needs.preparar.outputs.aviso }}
+        run: |
+          IFS=';' read -ra ITENS <<< "$AVISO"
+          for item in "${ITENS[@]}"; do
+            export TITULO="robô: não consigo ler $item"
+            n=$(gh issue list --state open --limit 500 --json title --jq '[.[] | select(.title == $ENV.TITULO)] | length')
+            if [ "$n" = 0 ]; then
+              gh issue create --title "$TITULO" --body "O robô não acompanha mais este terceiro: o plugin.json não está onde ele procura, ou não dá para ler. O kit fica no que foi testado. Confira se o terceiro mudou de pasta e corrija TERCEIROS em .github/scripts/kit-atualizar.mjs. Execução: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            fi
+          done

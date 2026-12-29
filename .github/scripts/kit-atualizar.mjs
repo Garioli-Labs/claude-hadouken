@@ -22,7 +22,7 @@ import { linksParaFora, motivosDoTexto, proibidos, resumirMotivos, textosDosComp
 export const TERCEIROS = Object.freeze({
   'mattpocock-skills': { repo: 'mattpocock/skills', manifesto: '.claude-plugin/plugin.json' },
   'poka-yoke': { repo: 'rainmanjam/poka-yoke', manifesto: 'plugins/poka-yoke/.claude-plugin/plugin.json' },
-  'fullstack-dev-skills': { repo: 'jeffallan/claude-skills', manifesto: '.claude-plugin/plugin.json' },
+  'fullstack-dev-skills': { repo: 'jeffallan/claude-skills', manifesto: 'plugin/.claude-plugin/plugin.json' },
   'ui-ux-pro-max': { repo: 'nextlevelbuilder/ui-ux-pro-max-skill', manifesto: '.claude-plugin/plugin.json' },
 });
 // v0.9.2: o superpowers vem do marketplace oficial da Anthropic, que fixa o
@@ -130,6 +130,15 @@ export function subirPatch(v) {
 
 const json = (valor) => `${JSON.stringify(valor, null, 2)}\n`;
 
+const raizDe = (nome) => ACOMPANHADOS[nome].manifesto.split('/').slice(0, -2).join('/');
+
+// A fonte inteira, não só o sha: o terceiro pode ter mudado o plugin de pasta.
+function fonteDe(nome, sha) {
+  const url = `https://github.com/${TERCEIROS[nome].repo}.git`;
+  const raiz = raizDe(nome);
+  return raiz ? { source: 'git-subdir', url, path: raiz, sha } : { source: 'url', url, sha };
+}
+
 function entrada(m, nome) {
   const p = Array.isArray(m.plugins) ? m.plugins.find((x) => x?.name === nome) : null;
   if (!p) throw new Error(`entrada ausente no marketplace: ${nome}`);
@@ -141,7 +150,7 @@ export function aplicarMarketplace(texto, { terceiros, rea }, versoes) {
   for (const t of terceiros.filter((x) => !Object.hasOwn(OFICIAIS, x.nome))) {
     const p = entrada(m, t.nome);
     if (typeof p.source !== 'object' || p.source === null) throw new Error(`entrada sem fonte remota: ${t.nome}`);
-    p.source.sha = t.sha;
+    p.source = fonteDe(t.nome, t.sha);
   }
   entrada(m, 'hadouken-kit').version = versoes.kit;
   if (rea) entrada(m, 'hadouken-rea').version = versoes.rea;
@@ -194,7 +203,7 @@ async function pedir(url, aceitar) {
   const cabecalhos = { 'User-Agent': 'claude-hadouken-robo', Accept: aceitar };
   if (url.startsWith('https://api.github.com/') && process.env.GH_TOKEN) cabecalhos.Authorization = `Bearer ${process.env.GH_TOKEN}`;
   const r = await fetch(url, { headers: cabecalhos, signal: AbortSignal.timeout(30_000) });
-  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  if (!r.ok) throw Object.assign(new Error(`${url}: HTTP ${r.status}`), { status: r.status });
   return r.text();
 }
 
@@ -206,13 +215,40 @@ export function shaDoOficial(texto, nome) {
   return s?.url === `https://github.com/${OFICIAIS[nome].repo}.git` && typeof s.sha === 'string' && SHA.test(s.sha) ? s.sha : null;
 }
 
+// O que não se resolve sozinho na semana seguinte: vira issue. O texto é fixo,
+// porque vai para o título.
+class Ilegivel extends Error {}
+
+function lerManifesto(texto) {
+  let m = null;
+  try { m = JSON.parse(texto); } catch { /* cai na recusa abaixo */ }
+  if (m === null || typeof m !== 'object' || Array.isArray(m)) throw new Ilegivel('plugin.json inválido');
+  if (xyz(m.version) === null) throw new Ilegivel('plugin.json sem versão');
+  return m;
+}
+
+// Todos os acompanhados. notas: falha que pode ser passageira (rede, limite de
+// uso, servidor), só para o resumo. avisos: terceiro ilegível, para a issue.
+export async function lerTodos(ler = pedir) {
+  const r = { terceiros: {}, notas: [], avisos: [] };
+  for (const nome of Object.keys(ACOMPANHADOS)) {
+    r.terceiros[nome] = await lerTerceiro(nome, ler).catch((e) => {
+      r.notas.push(`${nome}: ${e.message}`);
+      if (e instanceof Ilegivel) r.avisos.push(`${nome} (${e.message})`);
+      else if (e.status === 404) r.avisos.push(`${nome} (HTTP 404)`);
+      return null;
+    });
+  }
+  return r;
+}
+
 export async function lerTerceiro(nome, ler = pedir) {
   const { repo, manifesto, indice } = ACOMPANHADOS[nome];
   const sha = indice
     ? shaDoOficial(await ler(`https://raw.githubusercontent.com/${indice}/HEAD/.claude-plugin/marketplace.json`, 'application/json'), nome)
     : (await ler(`https://api.github.com/repos/${repo}/commits/HEAD`, 'application/vnd.github.sha')).trim();
-  if (sha === null || !SHA.test(sha)) return null;
-  const m = JSON.parse(await ler(`https://raw.githubusercontent.com/${repo}/${sha}/${manifesto}`, 'application/json'));
+  if (sha === null || !SHA.test(sha)) throw new Ilegivel('sem commit');
+  const m = lerManifesto(await ler(`https://raw.githubusercontent.com/${repo}/${sha}/${manifesto}`, 'application/json'));
   return { sha, versao: typeof m.version === 'string' ? m.version : null, manifesto: m };
 }
 
@@ -228,9 +264,8 @@ async function travar({ repo, sha, entradas, raiz, manifesto }, ler) {
 }
 
 // No sha novo: a árvore inteira, a trava e, passando, o retrato das skills.
-export async function conferirTerceiro(nome, { sha, manifesto }, ler = pedir) {
-  const { repo, manifesto: rel } = ACOMPANHADOS[nome];
-  const raiz = rel.split('/').slice(0, -2).join('/');
+export async function conferirTerceiro(nome, { sha, manifesto }, ler = pedir, raiz = raizDe(nome)) {
+  const { repo } = ACOMPANHADOS[nome];
   const a = JSON.parse(await ler(`https://api.github.com/repos/${repo}/git/trees/${sha}?recursive=1`, 'application/vnd.github+json'));
   if (a.truncated === true || !Array.isArray(a.tree)) return { motivos: ['árvore truncada'] };
   const arvore = a.tree.map((e) => e?.path).filter((c) => typeof c === 'string');
@@ -272,11 +307,8 @@ async function main() {
   const arq = (rel) => path.join(raiz, rel);
   const lerArq = (rel) => fs.readFileSync(arq(rel), 'utf8');
   const testado = JSON.parse(lerArq('kit/testado.json'));
-  const lidos = { terceiros: {}, rea: null };
-  const notas = [];
-  for (const nome of Object.keys(ACOMPANHADOS)) {
-    lidos.terceiros[nome] = await lerTerceiro(nome).catch((e) => { notas.push(`${nome}: ${e.message}`); return null; });
-  }
+  const { terceiros, notas, avisos } = await lerTodos();
+  const lidos = { terceiros, rea: null };
   const npm = await pedir('https://registry.npmjs.org/rea-agents/latest', 'application/json').then((t) => JSON.parse(t), () => null);
   lidos.rea = typeof npm?.version === 'string' ? npm.version : null;
   lidos.reaEngines = typeof npm?.engines?.node === 'string' ? npm.engines.node : null;
@@ -293,7 +325,7 @@ async function main() {
   }
   const deCommit = Object.fromEntries(decisao.terceiros.map((t) => [t.nome, JSON.parse(lerArq(`test/dados/${t.nome}.json`)).commit]));
   const reaEm = decisao.rea ? await pedir('https://registry.npmjs.org/rea-agents', 'application/json').then((t) => JSON.parse(t).time?.[decisao.rea.para], () => null) : null;
-  const saidas = { mudou: 'nao', titulo: '', versao_kit: '', ramo: '', recusa: decisao.recusas.length > 0 ? tituloRecusa(decisao.recusas) : '' };
+  const saidas = { mudou: 'nao', titulo: '', versao_kit: '', ramo: '', aviso: avisos.join(';'), recusa: decisao.recusas.length > 0 ? tituloRecusa(decisao.recusas) : '' };
   if (decisao.terceiros.length > 0 || decisao.rea) {
     const versoes = gravarDecisao(raiz, decisao, retratos);
     Object.assign(saidas, { mudou: 'sim', titulo: tituloIssue(decisao), versao_kit: versoes.kit, ramo: `robo/kit-${new Date().toISOString().slice(0, 10)}` });
