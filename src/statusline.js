@@ -1,4 +1,5 @@
-import { lerStdin } from './base.js';
+import os from 'node:os';
+import { dirDados, lerStdin } from './base.js';
 import { sessaoAtiva, renovarSessao } from './ativas.js';
 
 // Script da statusline: o Claude Code o executa a cada atualização da barra,
@@ -29,6 +30,10 @@ async function principal() {
     if (v !== null && typeof v === 'object' && !Array.isArray(v)) entrada = v;
   } catch { /* entrada inválida: segue com {} */ }
   const agoraMs = Date.now();
+  // Antes do gate: o medidor do Orca vale para toda sessão, registrada ou não.
+  if (process.env.ORCA_PANE_KEY) {
+    await (await import('./repasse-orca.js')).repassarAoOrca(texto, { env: process.env, casa: os.homedir(), dir: dirDados(), agoraMs });
+  }
   // Spec 8.2: sessão que não passou pelo SessionStart do plugin (aberta antes
   // da instalação, ou sem session_id válido) fica como estava: nada impresso,
   // nada gravado.
