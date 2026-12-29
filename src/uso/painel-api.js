@@ -24,6 +24,16 @@ export async function raizDoPlugin() {
 }
 const erro = () => ({ ...ERRO });
 
+// O .vscode/settings.json da pasta aberta está no git? A extensão avisa antes
+// de gravar a conta nele.
+export async function versionadoNoGit(pasta) {
+  try {
+    return await (await import('../versionado.js')).versionadoNoGit(pasta, '.vscode/settings.json');
+  } catch {
+    return false;
+  }
+}
+
 // Quem grava por aqui sem dizer a superfície é a janela do VS Code (spec v0.7.0
 // §3.5); o CLI do painel passa a da sessão em `opcoes.superficie`.
 const superficieDe = (opcoes) => (typeof opcoes?.superficie === 'string' ? opcoes.superficie : 'vscode');
