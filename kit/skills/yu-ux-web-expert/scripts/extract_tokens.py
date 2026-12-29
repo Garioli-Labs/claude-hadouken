@@ -39,7 +39,7 @@ from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import (  # noqa: E402
-    ensure_out, goto_settled, header, import_playwright, new_page,
+    abrir_chromium, ensure_out, goto_settled, header, import_playwright, new_page,
     parse_viewports, posix, run_safe,
 )
 
@@ -308,7 +308,7 @@ def collect_from_browser(url, viewports, timeout_ms, warnings):
     data, root_vars, total = [], {}, None
     with sync_playwright() as p:
         try:
-            browser = p.chromium.launch(args=["--no-sandbox", "--disable-dev-shm-usage"])
+            browser = abrir_chromium(p)
         except Exception as exc:
             warnings.append("nao foi possivel iniciar o Chromium (%s). Rode scripts/setup.sh." % exc)
             return None, {}, None

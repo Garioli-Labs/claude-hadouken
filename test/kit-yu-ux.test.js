@@ -32,6 +32,54 @@ test('yu-ux: nenhum script grava nem instala na pasta da skill, que muda a cada 
   for (const f of ['run_axe.py', 'measure_cwv.py']) assert.match(fs.readFileSync(path.join(SCRIPTS, f), 'utf8'), /pasta_ferramentas\(\) \/ "node_modules"/, f);
 });
 
+test('yu-ux: só o _common.py abre o Chromium e decide o sandbox', () => {
+  for (const f of fs.readdirSync(SCRIPTS).filter((n) => n.endsWith('.py') && n !== '_common.py')) {
+    assert.doesNotMatch(fs.readFileSync(path.join(SCRIPTS, f), 'utf8'), /no-sandbox|chromium\.launch|chromium_sandbox/, f);
+  }
+  const skill = fs.readFileSync(path.join(SCRIPTS, '..', 'SKILL.md'), 'utf8');
+  assert.match(skill, /YU_UX_SEM_SANDBOX=1[^\n]*só[^\n]*usuário/);
+});
+
+const PYTHON = ['python3', 'python'].find((p) => spawnSync(p, ['-c', 'print(1)'], { encoding: 'utf8' }).stdout?.trim() === '1');
+
+test('yu-ux: sandbox ligado por padrão; só YU_UX_SEM_SANDBOX=1 desliga; falha explica e não tenta de novo', { skip: !PYTHON && 'sem python' }, () => {
+  const codigo = `
+import json, sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, sys.argv[1])
+from _common import abrir_chromium, flags_do_chrome
+pedidos = []
+class P:
+    class chromium:
+        @staticmethod
+        def launch(**k):
+            pedidos.append(k)
+            raise Exception("No usable sandbox!")
+try:
+    abrir_chromium(P)
+except Exception as e:
+    print(json.dumps({"pedidos": pedidos, "erro": str(e), "flags": flags_do_chrome()}))
+`;
+  const rodar = (valor) => {
+    const ambiente = { ...process.env };
+    delete ambiente.YU_UX_SEM_SANDBOX;
+    if (valor !== undefined) ambiente.YU_UX_SEM_SANDBOX = valor;
+    const r = spawnSync(PYTHON, ['-c', codigo, SCRIPTS], { env: ambiente, encoding: 'utf8' });
+    return JSON.parse(r.stdout || assert.fail(r.stderr));
+  };
+  for (const valor of [undefined, '', '0', 'true', ' 1']) {
+    const r = rodar(valor);
+    assert.equal(r.pedidos.length, 1, String(valor));
+    assert.equal(r.pedidos[0].chromium_sandbox, true, String(valor));
+    assert.doesNotMatch(JSON.stringify(r.pedidos) + r.flags, /no-sandbox/, String(valor));
+    assert.match(r.erro, /YU_UX_SEM_SANDBOX=1/);
+  }
+  const sem = rodar('1');
+  assert.equal(sem.pedidos[0].chromium_sandbox, false);
+  assert.match(sem.flags, /--no-sandbox/);
+  assert.doesNotMatch(sem.erro, /YU_UX_SEM_SANDBOX/);
+});
+
 // Debian, Ubuntu e Homebrew recusam pip no Python do sistema (PEP 668).
 test('yu-ux: com o pip recusado, o setup.sh cria um ambiente próprio e o reusa', { skip: process.platform === 'win32' && 'só fora do Windows' }, () => {
   const bin = path.join(casa, 'bin');

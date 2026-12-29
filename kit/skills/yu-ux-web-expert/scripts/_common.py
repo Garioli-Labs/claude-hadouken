@@ -182,6 +182,39 @@ def import_playwright():
         return None, ("playwright indisponivel (%s). Rode scripts/setup.sh." % exc)
 
 
+def sem_sandbox() -> bool:
+    """O sandbox do Chromium so sai com YU_UX_SEM_SANDBOX=1, escolha do usuario
+    (conteiner, root). A pagina auditada pode ser hostil."""
+    return os.environ.get("YU_UX_SEM_SANDBOX") == "1"
+
+
+def flags_do_chrome() -> str:
+    """O --chrome-flags do Lighthouse, com a mesma regra de abrir_chromium."""
+    flags = ["--headless=new", "--disable-dev-shm-usage", "--disable-gpu"]
+    if sem_sandbox():
+        flags.append("--no-sandbox")
+    return " ".join(flags)
+
+
+def dica_sandbox(erro) -> str:
+    """O que fazer quando foi o sandbox que impediu o Chromium de abrir."""
+    if sem_sandbox() or "sandbox" not in str(erro).lower():
+        return ""
+    return (" O sandbox do Chromium nao funciona neste ambiente (comum em "
+            "conteiner ou como root). So o usuario pode decidir desliga-lo, "
+            "com YU_UX_SEM_SANDBOX=1 e paginas em que confia.")
+
+
+def abrir_chromium(p):
+    """Abre o Chromium. O Playwright desliga o sandbox se ninguem pedir, por
+    isso o valor vai sempre explicito. Nunca tenta de novo sem sandbox."""
+    try:
+        return p.chromium.launch(chromium_sandbox=not sem_sandbox(),
+                                 args=["--disable-dev-shm-usage"])
+    except Exception as exc:
+        raise RuntimeError("%s%s" % (exc, dica_sandbox(exc))) from exc
+
+
 def new_page(browser, width, height, dark=False, extra_ctx=None):
     """Contexto + página com viewport e device scale coerentes com mobile real."""
     opts = {
