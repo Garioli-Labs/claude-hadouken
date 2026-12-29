@@ -221,6 +221,25 @@ test('ensina: projeto de outra máquina ou nenhum em foco não lê pasta alguma'
   assert.deepEqual(hdk.ensina.map((o) => o.pastas), [[], []]);
 });
 
+test('ensina: projeto que o Orca ainda não listava é procurado de novo', async (t) => {
+  const projeto = temp(t, 'hdk orca novo ç ');
+  const { e, tipos, hdk } = await ligar(t, { projeto });
+  const lista = e.projetos.splice(0);
+  await tipos('ensina', { tipo: 'pronto' });
+  e.projetos.push(...lista);
+  await tipos('ensina', { tipo: 'tique' });
+  assert.deepEqual(hdk.ensina.map((o) => o.pastas), [[], [projeto]]);
+});
+
+test('ensina: resposta maior que o teto do Orca perde as lições mais antigas, não todas', async (t) => {
+  const licoes = Array.from({ length: 30 }, (_, i) => ({ chave: `l${i}`, trecho: 'ç'.repeat(30_000) }));
+  const { e } = await ligar(t, { projeto: temp(t, 'hdk orca teto '), hdk: { licoes } });
+  const r = await e.telas.ensina({ tipo: 'pronto' });
+  assert.ok(Buffer.byteLength(JSON.stringify(r)) < 1024 * 1024);
+  assert.ok(r[0].licoes.length > 10);
+  assert.deepEqual(r[0].licoes, licoes.slice(0, r[0].licoes.length));
+});
+
 // --------------------------------------------------------------- adaptador
 test('adaptador: os textos existem nos dois idiomas, com as mesmas chaves', () => {
   const fonte = fs.readFileSync(path.join(raiz, 'orca', 'adaptador.js'), 'utf8');

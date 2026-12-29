@@ -38,7 +38,11 @@ test('achar: a pasta de cada sistema; no Linux, nunca o leitor de tela', () => {
   const com = (certo) => ({ casa: '/home/x', existe: (p) => p === certo });
   const win = 'C:\\Users\\x y\\AppData\\Local\\Programs\\Orca\\resources\\bin\\orca.exe';
   assert.equal(acharOrca({ LOCALAPPDATA: 'C:\\Users\\x y\\AppData\\Local' }, 'win32', com(win)), win);
-  assert.equal(acharOrca({ Path: 'D:\\Orca\\bin;.;rel' }, 'win32', com('D:\\Orca\\bin\\orca.exe')), 'D:\\Orca\\bin\\orca.exe');
+  const todos = 'C:\\Program Files\\Orca\\resources\\bin\\orca.exe';
+  assert.equal(acharOrca({ ProgramFiles: 'C:\\Program Files' }, 'win32', com(todos)), todos);
+  const noPath = 'D:\\Orca\\resources\\bin\\orca.exe';
+  assert.equal(acharOrca({ Path: 'D:\\Orca\\resources\\bin;.;rel' }, 'win32', com(noPath)), noPath);
+  assert.equal(acharOrca({ Path: 'D:\\outro' }, 'win32', com('D:\\outro\\orca.exe')), null, 'outro programa com o mesmo nome');
   assert.equal(acharOrca({}, 'darwin', com('/home/x/Applications/Orca.app/Contents/Resources/bin/orca')), '/home/x/Applications/Orca.app/Contents/Resources/bin/orca');
   assert.equal(acharOrca({ PATH: '/usr/bin' }, 'linux', com('/usr/bin/orca')), null);
   assert.equal(acharOrca({ PATH: '/usr/bin' }, 'linux', com('/usr/bin/orca-ide')), '/usr/bin/orca-ide');
@@ -99,10 +103,27 @@ test('remover: tira do Orca e apaga a pasta; com o Orca fechado, fica tudo', asy
   assert.equal((await removerDoOrca({ dir, ...orcaFalso({ uninstall: erro('plugin_not_found') }) })).ok, true, 'já tinha saído');
 });
 
+test('remover sem achar o Orca: apaga o nosso e diz que não falou com ele', async (t) => {
+  const dir = temp(t);
+  await instalarNoOrca({ dir, raizPlugin, ...orcaFalso({ update: ok }) });
+  assert.deepEqual(await removerDoOrca({ dir, exe: null }), { ok: true, motivo: 'sem-orca' });
+  assert.equal(fs.existsSync(pastaOrca(dir)), false);
+});
+
+test('remover com a pasta presa: não rejeita, diz o motivo e a próxima vez termina', async (t) => {
+  const dir = temp(t);
+  await instalarNoOrca({ dir, raizPlugin, ...orcaFalso({ update: ok }) });
+  t.mock.method(fs, 'rmSync', () => { throw Object.assign(new Error('presa'), { code: 'EPERM' }); }, { times: 1 });
+  assert.deepEqual(await removerDoOrca({ dir, ...orcaFalso({ uninstall: ok }) }), { ok: false, motivo: 'pasta-presa' });
+  assert.equal((await removerDoOrca({ dir, ...orcaFalso({ uninstall: erro('plugin_not_found') }) })).ok, true);
+  assert.equal(fs.existsSync(pastaOrca(dir)), false);
+});
+
 test('cli: orca instalar | remover, com texto para a pessoa', async () => {
   const de = (r) => ({ instalarNoOrca: async () => r, removerDoOrca: async () => r });
   assert.deepEqual(await comandoOrca(['instalar'], de({ ok: true })), { texto: 'Hadouken instalado no Orca.\n', codigo: 0 });
   assert.deepEqual(await comandoOrca(['remover'], de({ ok: true })), { texto: 'Hadouken removido do Orca.\n', codigo: 0 });
+  assert.match((await comandoOrca(['remover'], de({ ok: true, motivo: 'sem-orca' }))).texto, /^Orca não encontrado/);
   const pede = await comandoOrca(['instalar'], de({ ok: false, motivo: 'aprovar', comando: 'CMD' }));
   assert.equal(pede.codigo, 3);
   assert.match(pede.texto, /aprovação[\s\S]+\n\nCMD\n$/);
@@ -151,6 +172,7 @@ test('instalador de novo: quem já tem só atualiza, sem pergunta', async (t) =>
 
 // ------------------------------------------------------- início de sessão
 test('início de sessão: só dentro do Orca, com o plugin lá e em versão velha, tenta atualizar', async (t) => {
+  let registrado;
   const rodar = async ({ env = {}, instalado }) => {
     const dir = temp(t);
     if (instalado !== undefined) {
@@ -167,12 +189,15 @@ test('início de sessão: só dentro do Orca, com o plugin lá e em versão velh
       env: { ...limpo, HADOUKEN_HOME: dir, CLAUDE_CONFIG_DIR: dir, CLAUDE_PLUGIN_ROOT: raizPlugin, HADOUKEN_SEM_PAINEL: '1', ...env },
     });
     assert.equal(r.status, 0, r.stderr);
+    if (instalado !== undefined) registrado = JSON.parse(fs.readFileSync(arqInstalado(dir), 'utf8'));
     const arq = path.join(dir, 'disparos.txt');
     return fs.existsSync(arq) && fs.readFileSync(arq, 'utf8').includes('orca atualizar');
   };
   const velho = { versao: '0.0.1', em: '2020-01-01T00:00:00.000Z' };
   const env = { ORCA_PANE_KEY: 'aba:1' };
   assert.equal(await rodar({ env, instalado: velho }), true);
+  assert.equal(registrado.versao, '0.0.1');
+  assert.ok(Date.now() - Date.parse(registrado.em) < 60_000, 'marcada antes do disparo: outra sessão não repete');
   assert.equal(await rodar({ instalado: velho }), false, 'fora do Orca');
   assert.equal(await rodar({ env }), false, 'nunca instalou');
   assert.equal(await rodar({ env, instalado: { ...velho, versao } }), false, 'já em dia');

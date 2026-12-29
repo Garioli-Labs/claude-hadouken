@@ -96,11 +96,14 @@ async function atualizarOrca(dir, agoraMs, raizEmUso) {
   if (!process.env.ORCA_PANE_KEY) return;
   try {
     const raiz = caminhoDoAmbiente(raizEmUso);
-    const { lerJson } = await import('../estado.js');
-    const instalado = lerJson(path.join(dir, 'orca-plugin', 'instalado.json'), 4096);
+    const { gravarJsonAtomico, lerJson } = await import('../estado.js');
+    const arquivo = path.join(dir, 'orca-plugin', 'instalado.json');
+    const instalado = lerJson(arquivo, 4096);
     if (raiz === null || !instalado.ok) return;
     const plugin = lerJson(path.join(raiz, '.claude-plugin', 'plugin.json'), 64 * 1024);
     if (!plugin.ok || instalado.valor.versao === plugin.valor.version || agoraMs - Date.parse(instalado.valor.em) < 3_600_000) return;
+    // Marcada antes: outra sessão que abra agora não dispara outra vez.
+    if (!gravarJsonAtomico(arquivo, { versao: instalado.valor.versao, em: new Date(agoraMs).toISOString() }).ok) return;
     rodarSolto(dir, raiz, ['orca', 'atualizar']);
   } catch { /* fica para a próxima sessão */ }
 }

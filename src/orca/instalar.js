@@ -34,7 +34,11 @@ export function acharOrca(env = process.env, plataforma = process.platform, { ca
   const p = plataforma === 'win32' ? path.win32 : path.posix;
   const noPath = (nome) => (env.PATH ?? env.Path ?? '').split(p.delimiter).filter((d) => p.isAbsolute(d)).map((d) => p.join(d, nome));
   const candidatos = {
-    win32: () => [...(env.LOCALAPPDATA ? [p.join(env.LOCALAPPDATA, 'Programs', 'Orca', 'resources', 'bin', 'orca.exe')] : []), ...noPath('orca.exe')],
+    // No PATH, só o da pasta do app: outro programa pode se chamar orca.exe.
+    win32: () => [
+      ...[env.LOCALAPPDATA && p.join(env.LOCALAPPDATA, 'Programs'), env.ProgramFiles].filter(Boolean).map((d) => p.join(d, 'Orca', 'resources', 'bin', 'orca.exe')),
+      ...noPath('orca.exe').filter((c) => /\\resources\\bin\\orca\.exe$/i.test(c)),
+    ],
     darwin: () => ['/Applications', p.join(casa, 'Applications')].map((d) => p.join(d, 'Orca.app', 'Contents', 'Resources', 'bin', 'orca')),
     linux: () => [...noPath('orca-ide'), p.join(casa, '.local', 'bin', 'orca-ide')],
   }[plataforma]?.() ?? [];
@@ -104,11 +108,21 @@ export async function instalarNoOrca({ dir, raizPlugin, soAtualizar = false, ago
 }
 
 // Tira do Orca e apaga a pasta. Com o Orca fechado, nada muda: ele ficaria com o
-// plugin e nós sem o registro dele.
+// plugin e nós sem o registro dele. Sem achar o Orca, a pasta sai e o motivo diz
+// que ninguém falou com ele. Nunca rejeita.
 export async function removerDoOrca({ dir, exe = acharOrca(), executar = execFile, espera }) {
   if (dir === null) return { ok: false, motivo: 'sem-pasta' };
-  const r = await naVez(dir, espera, async () => (exe === null ? { ok: true } : criarRodar({ exe, cwd: pastaOrca(dir), executar })(['uninstall', CHAVE])));
-  if (!r.ok && r.motivo !== 'nao-instalado') return { ok: false, motivo: r.motivo };
-  fs.rmSync(pastaOrca(dir), { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-  return { ok: true, motivo: 'ok' };
+  const apagar = (p) => fs.rmSync(p, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  const r = await naVez(dir, espera, async () => {
+    const saiu = exe === null ? { ok: true } : await criarRodar({ exe, cwd: pastaOrca(dir), executar })(['uninstall', CHAVE]);
+    if (!saiu.ok && saiu.motivo !== 'nao-instalado') return { ok: false, motivo: saiu.motivo };
+    try {
+      for (const nome of ['plugin', 'instalado.json']) apagar(path.join(pastaOrca(dir), nome));
+    } catch {
+      return { ok: false, motivo: 'pasta-presa' };
+    }
+    return { ok: true, motivo: exe === null ? 'sem-orca' : 'ok' };
+  });
+  if (r.ok) try { apagar(pastaOrca(dir)); } catch { /* sobra uma pasta vazia */ }
+  return r;
 }

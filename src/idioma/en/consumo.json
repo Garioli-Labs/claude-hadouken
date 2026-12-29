@@ -308,6 +308,8 @@
   "os plugins estão desligados no Orca": "plugins are turned off in Orca",
   "o Orca recusou o plugin; atualize o Orca e tente de novo": "Orca refused the plugin; update Orca and try again",
   "não está instalado no Orca": "it is not installed in Orca",
+  "saiu do Orca, mas a pasta dele está em uso; feche o Orca e rode de novo": "removed from Orca, but its folder is in use; close Orca and run this again",
+  "Orca não encontrado neste PC. Apaguei os arquivos do Hadouken para ele; se o Orca ainda estiver instalado, tire o Hadouken na tela de plugins dele.": "Orca not found on this PC. Hadouken's files for it were deleted; if Orca is still installed, remove Hadouken in its plugins screen.",
   "o Orca demorou a responder": "Orca took too long to answer",
   "outra instalação está em andamento": "another installation is in progress",
   "O Orca pede a sua aprovação antes de ligar o Hadouken. Ele roda código próprio neste PC, com o acesso da sua conta, lê o caminho e o nome dos seus projetos e abre arquivos deles no Orca.": "Orca asks for your approval before turning Hadouken on. It runs its own code on this PC with your account's access, reads the paths and names of your projects, and opens their files in Orca.",

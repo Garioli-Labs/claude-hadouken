@@ -130,6 +130,7 @@ export async function orca(args, deps) {
   const { instalarNoOrca, removerDoOrca } = deps ?? await import('./orca/instalar.js');
   const { motivoOrca, textoAprovar } = await import('./orca/textos.js');
   const r = acao === 'remover' ? await removerDoOrca({ dir: dirDados() }) : await instalarNoOrca({ dir: dirDados(), raizPlugin: raizDoPlugin(), soAtualizar: acao === 'atualizar' });
+  if (r.ok && r.motivo === 'sem-orca') return { texto: `${T('Orca não encontrado neste PC. Apaguei os arquivos do Hadouken para ele; se o Orca ainda estiver instalado, tire o Hadouken na tela de plugins dele.')}\n`, codigo: 0 };
   if (r.ok) return { texto: `${acao === 'remover' ? T('Hadouken removido do Orca.') : T('Hadouken instalado no Orca.')}\n`, codigo: 0 };
   if (r.motivo === 'aprovar') return { texto: `${textoAprovar(r.comando)}\n`, codigo: 3 };
   return { texto: `${T`Não deu certo: ${motivoOrca(r.motivo)}.`}\n`, codigo: 1 };

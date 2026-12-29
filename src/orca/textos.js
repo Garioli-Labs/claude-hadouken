@@ -15,6 +15,7 @@ const MOTIVOS = Object.freeze({
   'orca-recusou': () => T('o Orca recusou o plugin; atualize o Orca e tente de novo'),
   'nao-instalado': () => T('não está instalado no Orca'),
   tempo: () => T('o Orca demorou a responder'),
+  'pasta-presa': () => T('saiu do Orca, mas a pasta dele está em uso; feche o Orca e rode de novo'),
   ocupado: () => T('outra instalação está em andamento'),
 });
 export const motivoOrca = (m) => MOTIVOS[m]?.() ?? m;

@@ -17,6 +17,7 @@ const RELOGIO_MS = 5_000;
 const PEDIDO_MIN_MS = 30_000; // o mesmo piso do VS Code entre leituras do uso
 const CONSULTA_VERSAO_TIQUES = 120;
 const ENSINA_FECHOU_MS = 10_000; // a tela pergunta a cada 2 s
+const RESPOSTA_MAX = 900_000; // o Orca recusa resposta de tela acima de 1 MiB
 const TEXTO_BARRA_MAX = 64;
 const DICA_MAX = 256;
 const TEXTOS = Object.freeze({
@@ -27,6 +28,13 @@ const TOM = Object.freeze({ __proto__: null, aviso: 'warning', erro: 'danger' })
 
 const semMarcacao = (dica) => dica.replace(/\*\*/g, '').replace(/\n{2,}/g, '\n').trim();
 const cortar = (texto, max) => (texto.length <= max ? texto : `${texto.slice(0, max - 1)}…`);
+
+// As lições vêm da mais nova para a mais antiga; as que não cabem ficam de fora.
+function licoesQueCabem(licoes) {
+  let total = 0;
+  const corte = licoes.findIndex((l) => (total += Buffer.byteLength(JSON.stringify(l))) > RESPOSTA_MAX);
+  return corte === -1 ? licoes : licoes.slice(0, corte);
+}
 
 const tentar = (f) => Promise.resolve().then(f).catch(() => null);
 
@@ -50,10 +58,10 @@ function criarProjetoEmFoco(orca) {
     if (!pastas.has(id)) {
       const { workspaces } = await orca.host.call('workspace.list', {});
       const w = workspaces.find((x) => x.id === id && (x.hostId === null || x.hostId === 'local'));
-      pastas.set(id, w === undefined ? null : w.path);
+      if (w === undefined) return null; // de outra máquina, ou ainda fora da lista
+      pastas.set(id, w.path);
     }
-    const pasta = pastas.get(id);
-    return pasta === null ? null : { id, pasta };
+    return { id, pasta: pastas.get(id) };
   };
 }
 
@@ -211,7 +219,7 @@ export default function activate(orca) {
     const projeto = await projetoEmFoco();
     const e = await m.ensinaEstado({ pastas: projeto === null ? [] : [projeto.pasta], janela, visivel: true });
     if (e === null) return [];
-    licoes = e.licoes ?? [];
+    licoes = licoesQueCabem(e.licoes ?? []);
     return [mensagemDe({ ...e, licoes })];
   };
 

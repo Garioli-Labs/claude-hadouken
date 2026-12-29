@@ -17,8 +17,8 @@ const barra = fileURLToPath(new URL('../src/statusline.js', import.meta.url));
 const NOME = WIN ? 'claude-statusline.cmd' : 'claude-statusline.sh';
 const PANE = 'aba-1:0f8fad5b-d9cb-469f-a165-70867728950e';
 
-function casaFalsa(t, corpo) {
-  const casa = fs.mkdtempSync(path.join(os.tmpdir(), 'hdk orca ç '));
+function casaFalsa(t, corpo, nome = 'hdk orca ç ') {
+  const casa = fs.mkdtempSync(path.join(os.tmpdir(), nome));
   // O script solto segura a pasta até terminar.
   t.after(() => esperar(() => { try { fs.rmSync(casa, { recursive: true, force: true }); return true; } catch { return false; } }));
   const pasta = path.join(casa, '.orca', 'agent-hooks');
@@ -53,6 +53,15 @@ test('repasse: a entrada chega inteira ao script do Orca, mesmo de sessão não 
   assert.deepEqual([r.status, r.stdout, r.stderr], [0, '', '']);
   assert.ok(await esperar(() => fs.existsSync(recebido(casa))), 'não chegou');
   assert.equal(fs.readFileSync(recebido(casa), 'utf8').trim(), ENTRADA);
+});
+
+test('repasse: pasta pessoal com sinal que o shell interpreta ainda entrega, e nada dela roda', async (t) => {
+  for (const nome of ['R&D ', 'a&mkdir achou&b ', 'a^b ', 'a%OS%b ']) {
+    const casa = casaFalsa(t, COPIA, nome);
+    rodar(casa, ENTRADA);
+    assert.ok(await esperar(() => fs.existsSync(recebido(casa))), nome);
+    assert.deepEqual(fs.readdirSync(path.dirname(recebido(casa))).sort(), [NOME, 'recebido'].sort(), nome);
+  }
 });
 
 test('repasse: não roda fora do Orca, sem limites na entrada, nem duas vezes seguidas', async (t) => {
@@ -101,6 +110,8 @@ test('ehBarraDoOrca: as formas dele, e nada que a pessoa tenha montado em volta'
     null, 'texto', {}, { type: 'command' }, { type: 'command', command: `${DIRETA} && minha-barra` }, { type: 'command', command: `minha-barra ${DIRETA}` },
     { type: 'command', command: `${INVOLUCRO}; minha-barra` }, { type: 'command', command: `minha-barra; ${INVOLUCRO}` },
     { type: 'command', command: `${INVOLUCRO}; ${INVOLUCRO}` },
+    { type: 'command', command: INVOLUCRO.replace('then exit 0;', 'then minha-barra;') },
+    { type: 'command', command: INVOLUCRO.replace(' ;; esac', '; minha-barra ;; esac') },
     { type: 'command', command: DIRETA.replace('claude-statusline', 'outra') }, { type: 'command', command: DIRETA, args: ['x'] },
   ]) assert.equal(ehBarraDoOrca(v), false, JSON.stringify(v));
 });
@@ -122,6 +133,13 @@ test('instalar por cima da barra do Orca não é conflito, e remover a devolve',
   assert.match(ler().statusLine.command, /statusline\.mjs/);
   assert.equal(consultarStatusline({ arquivo }).acao, 'ja-instalado');
   assert.equal(removerStatusline({ arquivo, agoraMs: 2 }).acao, 'remover');
+  assert.deepEqual(ler(), original);
+
+  // Trocar uma barra antiga do próprio Hadouken não esquece a do Orca.
+  aplicarStatusline({ arquivo, agoraMs: 3 });
+  fs.writeFileSync(arquivo, JSON.stringify({ ...ler(), statusLine: { type: 'command', command: 'node "C:/velho/hadouken/src/statusline.js"' } }));
+  assert.equal(aplicarStatusline({ arquivo, agoraMs: 4, substituir: true }).acao, 'substituir');
+  removerStatusline({ arquivo, agoraMs: 5 });
   assert.deepEqual(ler(), original);
 
   // Quem já não tinha a do Orca ao instalar não a ganha ao remover.
