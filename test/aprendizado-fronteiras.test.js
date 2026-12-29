@@ -60,6 +60,33 @@ test('o regex REDE pega http2, import() sem node:, worker_threads e cluster, e d
   for (const t of passa) assert.doesNotMatch(t, REDE, t);
 });
 
+// O que o plugin e a extensão rodam. Fora daqui, a rede é do robô (.github) e
+// das ferramentas que o usuário chama (yu-ux, instaladores).
+const RAIZES = ['src', 'vscode', 'hooks', 'kit/hooks', 'rea'];
+const modulos = (dir) => fs.readdirSync(dir, { withFileTypes: true, recursive: true })
+  .filter((e) => e.isFile() && /\.[cm]?js$/.test(e.name)).map((e) => path.join(e.parentPath ?? e.path, e.name));
+
+test('todo módulo com rede está declarado no SECURITY.md, em português e em inglês', () => {
+  const comRede = RAIZES.map((r) => path.join(repo, r)).filter((d) => fs.existsSync(d)).flatMap(modulos)
+    // O REDE também pega worker_threads, que não abre conexão.
+    .filter((a) => REDE.test(fs.readFileSync(a, 'utf8').replaceAll('node:worker_threads', ''))).map((a) => path.relative(repo, a).split(path.sep).join('/')).sort();
+  assert.deepEqual(comRede, ['src/aprendizado/baixar.js', 'src/atualizacao/versao.js']);
+  const politica = fs.readFileSync(path.join(repo, 'SECURITY.md'), 'utf8');
+  const secao = (inicio) => politica.split('\n').find((l) => l.startsWith(inicio)) ?? '';
+  for (const lingua of ['- **Rede:**', '- **Network:**']) {
+    for (const a of comRede) assert.ok(secao(lingua).includes(`\`${a}\``), `${lingua} ${a}`);
+    assert.ok(secao(lingua).includes('painel.avisarVersaoNova'), lingua);
+  }
+});
+
+test('o Dependabot acompanha toda pasta com package-lock.json', () => {
+  const conf = fs.readFileSync(path.join(repo, '.github', 'dependabot.yml'), 'utf8');
+  for (const pasta of ['kit/skills/yu-ux-web-expert/vendor', '.github/qualidade']) {
+    assert.ok(fs.existsSync(path.join(repo, pasta, 'package-lock.json')), pasta);
+    assert.match(conf, new RegExp(`^    directory: /${pasta.replaceAll('.', '\\.')}$`, 'm'));
+  }
+});
+
 test('§3.1: só baixar.js tem rede e só coletor.js tem processo filho', () => {
   const arquivos = listarJs(path.join(repo, 'src', 'aprendizado'));
   assert.ok(arquivos.length > 0);
