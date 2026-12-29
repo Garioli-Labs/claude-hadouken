@@ -112,17 +112,17 @@ export async function instalarNoOrca({ dir, raizPlugin, soAtualizar = false, ago
 // que ninguém falou com ele. Nunca rejeita.
 export async function removerDoOrca({ dir, exe = acharOrca(), executar = execFile, espera }) {
   if (dir === null) return { ok: false, motivo: 'sem-pasta' };
-  const apagar = (p) => fs.rmSync(p, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  const apagarPasta = (p) => fs.rmSync(p, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   const r = await naVez(dir, espera, async () => {
     const saiu = exe === null ? { ok: true } : await criarRodar({ exe, cwd: pastaOrca(dir), executar })(['uninstall', CHAVE]);
     if (!saiu.ok && saiu.motivo !== 'nao-instalado') return { ok: false, motivo: saiu.motivo };
     try {
-      for (const nome of ['plugin', 'instalado.json']) apagar(path.join(pastaOrca(dir), nome));
+      for (const nome of ['plugin', 'instalado.json']) apagarPasta(path.join(pastaOrca(dir), nome));
     } catch {
       return { ok: false, motivo: 'pasta-presa' };
     }
     return { ok: true, motivo: exe === null ? 'sem-orca' : 'ok' };
   });
-  if (r.ok) try { apagar(pastaOrca(dir)); } catch { /* sobra uma pasta vazia */ }
+  if (r.ok) try { apagarPasta(pastaOrca(dir)); } catch { /* sobra uma pasta vazia */ }
   return r;
 }
