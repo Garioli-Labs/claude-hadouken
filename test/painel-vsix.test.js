@@ -261,7 +261,7 @@ test('vscode/extension.cjs: sintaxe válida e só require de vscode, de módulos
   assert.equal(r.status, 0, r.stderr);
   const requires = [...EXTENSAO.matchAll(/require\(\s*(['"])([^'"]+)\1\s*\)/g)].map((m) => m[2]);
   assert.ok(requires.includes('vscode'));
-  for (const m of requires) assert.ok(m === 'vscode' || m === './ensina.cjs' || m.startsWith('node:'), m);
+  for (const m of requires) assert.ok(m === 'vscode' || m === './ensina.cjs' || m === './nucleo.cjs' || m.startsWith('node:'), m);
   assert.doesNotMatch(EXTENSAO, /\r/);
 });
 

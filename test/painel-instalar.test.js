@@ -56,7 +56,7 @@ function raizFalsa(versao = '9.8.7') {
   fs.mkdirSync(path.join(raiz, '.claude-plugin'));
   fs.writeFileSync(path.join(raiz, '.claude-plugin', 'plugin.json'), JSON.stringify({ name: 'claude-hadouken', version: versao }));
   fs.mkdirSync(path.join(raiz, 'vscode', 'icones'), { recursive: true });
-  for (const f of ['package.json', 'extension.cjs']) fs.copyFileSync(path.join(repo, 'vscode', f), path.join(raiz, 'vscode', f));
+  for (const f of ['package.json', 'extension.cjs', 'nucleo.cjs']) fs.copyFileSync(path.join(repo, 'vscode', f), path.join(raiz, 'vscode', f));
   fs.writeFileSync(path.join(raiz, 'vscode', 'icones', 'hadouken.woff'), WOFF_FALSO);
   return raiz;
 }
@@ -264,7 +264,7 @@ test('instalarPainel win32: a linha de comando do cmd.exe exatamente como no pla
   const lerFonte = (f) => fs.readFileSync(path.join(raiz, 'vscode', f), 'utf8');
   const esperado = montarVsix({
     versao: '9.8.7', packageJson: lerFonte('package.json'), extensionCjs: lerFonte('extension.cjs'),
-    extras: [{ nome: 'extension/icones/hadouken.woff', dados: WOFF_FALSO }],
+    extras: [{ nome: 'extension/icones/hadouken.woff', dados: WOFF_FALSO }, { nome: 'extension/nucleo.cjs', dados: Buffer.from(lerFonte('nucleo.cjs')) }],
   });
   assert.ok(Buffer.isBuffer(esperado) && bytes.equals(esperado), 'o .vsix de montarVsix com a versão do plugin');
   assert.equal(precisaInstalar({ dir, versao: '9.8.7', agoraMs: agora + 2 * H }), false, 'instalado');
@@ -340,7 +340,7 @@ test('instalarPainel: a janela e a fonte vão no .vsix; sem a fonte, fonte-ausen
   const dir = novoTmp();
   assert.deepEqual(await instalarPainel({ perfis: [], dir, raizPlugin: raiz, agoraMs: Date.now(), achar: () => '/usr/bin/code', executar, plataforma: 'linux' }), { ok: true, motivo: 'ok' });
   const bytes = fs.readFileSync(arqPainel(dir, nomeVsix('9.8.7')));
-  for (const n of ['ensina.cjs', 'icones/hadouken.woff', 'janela/index.html', 'janela/janela.css', 'janela/janela.js', 'janela/logo.svg', 'janela/OFL.txt', 'janela/pixel.woff2']) {
+  for (const n of ['ensina.cjs', 'nucleo.cjs', 'icones/hadouken.woff', 'janela/index.html', 'janela/janela.css', 'janela/janela.js', 'janela/logo.svg', 'janela/OFL.txt', 'janela/pixel.woff2']) {
     assert.ok(bytes.includes(Buffer.from(`extension/${n}`)), n);
   }
   assert.ok(!bytes.includes(Buffer.from('LEIAME.md')), 'nome fora da lista fica de fora');
@@ -364,10 +364,12 @@ test('instalarPainel: sem pasta, plugin.json ilegível ou extensão ausente falh
   let dir = novoTmp();
   assert.deepEqual(await instalarPainel({ perfis: [], dir, raizPlugin: novoTmp(), agoraMs: Date.now(), achar, executar }), { ok: false, motivo: 'plugin-invalido' });
   assert.ok(fs.existsSync(arqPainel(dir, ARQ_TENTATIVA)), 'a tentativa vem primeiro');
-  const semExtensao = raizFalsa();
-  fs.rmSync(path.join(semExtensao, 'vscode', 'extension.cjs'));
-  dir = novoTmp();
-  assert.deepEqual(await instalarPainel({ perfis: [], dir, raizPlugin: semExtensao, agoraMs: Date.now(), achar, executar }), { ok: false, motivo: 'extensao-invalida' });
+  for (const falta of ['extension.cjs', 'nucleo.cjs']) {
+    const semExtensao = raizFalsa();
+    fs.rmSync(path.join(semExtensao, 'vscode', falta));
+    dir = novoTmp();
+    assert.deepEqual(await instalarPainel({ perfis: [], dir, raizPlugin: semExtensao, agoraMs: Date.now(), achar, executar }), { ok: false, motivo: 'extensao-invalida' }, falta);
+  }
   const outraExtensao = raizFalsa();
   fs.writeFileSync(path.join(outraExtensao, 'vscode', 'package.json'), JSON.stringify({ name: 'outra', publisher: 'gariolilabs' }));
   dir = novoTmp();
