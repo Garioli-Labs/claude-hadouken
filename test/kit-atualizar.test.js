@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   aplicarLancar, aplicarMarketplace, aplicarPluginJson, aplicarTestado, aplicarVersaoRea, compararVersoes, conferirTerceiro, decidir, lerSkill, lerTerceiro,
-  montarRetrato, OFICIAIS, pastasDeSkills, shaDoOficial, subirPatch, TERCEIROS, tituloIssue, tituloRecusa, xyz,
+  montarRetrato, OFICIAIS, pastasDeSkills, resumoRevisao, shaDoOficial, subirPatch, TERCEIROS, tituloIssue, tituloRecusa, xyz,
 } from '../.github/scripts/kit-atualizar.mjs';
 import { motivosDoTexto, resumirMotivos } from '../.github/scripts/kit-trava.mjs';
 import { ENGINES_REA, VERSAO_REA } from '../rea/lancar.mjs';
@@ -306,7 +306,7 @@ test('workflow: cada job declara as próprias permissões, e só o necessário',
   const jobs = WF.split(/^jobs:$/m)[1].split(/^ {2}(?=[a-z-]+:$)/m).slice(1);
   const perm = Object.fromEntries(jobs.map((j) => [j.split(':')[0], /permissions:\n((?: {6}.+\n)+)/.exec(j)?.[1].trim().split(/\n\s*/) ?? null]));
   assert.deepEqual(perm, {
-    preparar: ['contents: write'], testar: ['contents: read'], qualidade: ['contents: read'], publicar: ['contents: write'],
+    preparar: ['contents: write'], testar: ['contents: read'], qualidade: ['contents: read'], publicar: ['contents: write', 'actions: read'],
     avisar: ['issues: write'], 'avisar-recusa': ['issues: write'],
   });
 });
@@ -334,10 +334,30 @@ test('workflow: a main exige catraca e testes pelo nome, e o robô os roda no co
   // dele têm os mesmos nomes e rodam no mesmo commit do ramo.
   assert.match(WF, /testar:\n(?: {4}.*\n)*? {4}name: test \(\$\{\{ matrix\.os \}\}, \$\{\{ matrix\.node \}\}\)/);
   const q = WF.split(/^ {2}qualidade:$/m)[1].split(/^ {2}[a-z-]+:$/m)[0];
-  assert.match(q, /ref: \$\{\{ needs\.preparar\.outputs\.ramo \}\}/);
+  assert.match(q, /ref: \$\{\{ needs\.preparar\.outputs\.commit \}\}/);
   assert.match(q, /npm ci --prefix \.github\/qualidade/);
   assert.match(q, /node \.github\/qualidade\/medir\.mjs/);
   assert.match(WF, /needs\.qualidade\.result == 'failure'/);
+});
+
+test('workflow: publicar espera a aprovação, confere que ela existe antes de qualquer push e publica o commit testado', () => {
+  const p = WF.split(/^ {2}publicar:$/m)[1].split(/^ {2}[a-z-]+:$/m)[0];
+  assert.match(p, /^ {4}environment: publicar-kit$/m);
+  assert.ok(p.indexOf('required_reviewers') > 0 && p.indexOf('required_reviewers') < p.indexOf('git push'));
+  assert.match(p, /if ! \[\[ "\$n" =~ \^\[1-9\]\[0-9\]\*\$ \]\]; then\n[^\n]*\n\s+exit 1/);
+  assert.doesNotMatch(p, /FETCH_HEAD/);
+  assert.match(p, /git push -q "\$ORIGEM" "\$COMMIT:refs\/heads\/main"/);
+  assert.doesNotMatch(WF, /ref: \$\{\{ needs\.preparar\.outputs\.ramo/);
+  assert.match(WF, /commit: \$\{\{ steps\.empurrar\.outputs\.commit \}\}/);
+});
+
+test('resumoRevisao: versões, commit e comparação de cada terceiro; no npm, a data', () => {
+  const t = resumoRevisao(DECISAO, { 'mattpocock-skills': SHA_B }, '2026-12-01T10:00:00.000Z');
+  assert.ok(t.includes(`mattpocock-skills 1.3.1 → 1.4.0, commit \`${SHA_A}\`: [comparar](https://github.com/mattpocock/skills/compare/${SHA_B}...${SHA_A})`));
+  assert.ok(t.includes('rea-agents 6.1.0 → 6.2.0, no npm em 2026-12-01T10:00:00.000Z'));
+  const sem = resumoRevisao(DECISAO, {}, '](http://mau) texto');
+  assert.ok(sem.includes(`[commit](https://github.com/mattpocock/skills/commit/${SHA_A})`));
+  assert.ok(sem.includes('data desconhecida') && !sem.includes('mau'));
 });
 
 test('workflow: nenhum ${{ }} dentro de run', () => {
