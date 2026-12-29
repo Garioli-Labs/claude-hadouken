@@ -8,6 +8,7 @@ Plugin do Claude Code que mostra o consumo real (sessão de 5 horas, semana, sem
 
 - [Barra de status](Barra-de-status)
 - [Painel e janela do VS Code](Painel-e-janela-do-VS-Code)
+- [Orca](Orca)
 - [Avisos e alertas](Avisos-e-alertas)
 - [Guarda de consumo](Guarda-de-consumo), com as proteções que você liga e desliga e o roteamento
 - [Relatório `/hadouken:consumo`](Relatorio-de-consumo)
@@ -221,7 +222,8 @@ O plugin completo tem quatro subprojetos, cada um com spec, plano e revisão pr�
 - **v1.0.3** = barra mais rápida no Windows: o código dela agora vem num arquivo só, em vez de mais de trinta abertos a cada atualização. O que aparece na barra não muda.
 - **v1.0.4** = a barra diz o que é o modelo: `Modelo: Opus 5.6 · Esforço: médio` (em inglês, `Model: Opus 5.6 · Effort: medium`).
 - **v1.0.5** = pacote mais leve: os planos de desenvolvimento saíram do download, e o modelo de ameaças ganhou página própria em `docs/seguranca/`. Nada muda no uso.
-- **v1.0.6** (esta) = correções de segurança: a troca de conta no VS Code usa só o git instalado no sistema, nunca um que venha no projeto aberto; a auditoria de páginas do kit abre o Chromium com o sandbox ligado; e o `SECURITY.md` passa a listar a consulta de versão nova.
+- **v1.0.6** = correções de segurança: a troca de conta no VS Code usa só o git instalado no sistema, nunca um que venha no projeto aberto; a auditoria de páginas do kit abre o Chromium com o sandbox ligado; e o `SECURITY.md` passa a listar a consulta de versão nova.
+- **v1.1.0** (esta) = o hadouken no [Orca](Orca): o uso na barra de status, a janela e o Hadouken Ensina na lateral, com o medidor de uso do próprio Orca funcionando junto. O aviso do Ensina passa a ficar sempre à vista, também no VS Code.
 
 ### Notas de quebra da 0.8.0
 

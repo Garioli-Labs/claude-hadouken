@@ -17,6 +17,7 @@
 - [Qualidade do código](Qualidade-do-codigo)
 - [Boas práticas](Boas-praticas)
 - [Hadouken Ensina](Hadouken-Ensina)
+- [Orca](Orca)
 - [Problemas comuns](Problemas-comuns)
 
 **English**
@@ -36,4 +37,5 @@
 - [Code quality](Code-quality)
 - [Best practices](Best-practices)
 - [Hadouken Ensina](Hadouken-Ensina-en)
+- [Orca](Orca-en)
 - [Troubleshooting](Troubleshooting)

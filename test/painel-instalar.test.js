@@ -447,7 +447,7 @@ function capturar() {
 }
 
 test('CLI painel: sem subcomando ou com outro, a linha de uso fixa e código 1, nada ecoado', async () => {
-  assert.match(linhaUso(), /\| painel instalar$/);
+  assert.match(linhaUso(), /\| painel instalar \| orca instalar\|remover$/);
   for (const argv of [['painel'], ['painel', 'desinstalar'], ['painel', '$(rm -rf ~)'], ['painel', 'INSTALAR'], ['painel', '--instalar']]) {
     const c = capturar();
     await rodarCli(argv, c);
