@@ -11,6 +11,7 @@ import { lerJson, limitesValidos, validarEstado } from '../src/estado.js';
 import { avaliarAlertas } from '../src/alerta.js';
 import { horaLocal } from '../src/util.js';
 import { marcarSessao } from '../src/guarda/registros.js';
+import { testeDeTempo } from './tempo.js';
 
 const script = fileURLToPath(new URL('../src/statusline.js', import.meta.url));
 const H = 3600_000;
@@ -353,7 +354,7 @@ function cronometrar(home, fecharStdin) {
   });
 }
 
-test('stdin que nunca fecha: a barra sai no prazo curto e ainda imprime', async () => {
+testeDeTempo('stdin que nunca fecha: a barra sai no prazo curto e ainda imprime', async () => {
   const home = novoHome();
   emIngles(home);
   registrar(home, 's1');
