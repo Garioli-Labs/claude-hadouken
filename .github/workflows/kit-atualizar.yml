@@ -2,8 +2,8 @@ name: kit-atualizar
 
 # Robô semanal do hadouken-kit (spec v0.5.2): sobe os sha dos terceiros e a
 # versão do rea-agents num ramo, roda a suíte em 3 sistemas x 3 Nodes e a catraca de qualidade e, tudo
-# verde, publica na main com tag e release. Algum vermelho: issue, nada
-# publicado. Push pelo GITHUB_TOKEN não dispara outros workflows, por isso a
+# verde, espera a aprovação do mantenedor (ambiente publicar-kit) e publica na
+# main com tag e release. Algum vermelho ou recusa: issue, nada publicado. Push pelo GITHUB_TOKEN não dispara outros workflows, por isso a
 # suíte roda aqui. ${{ }} nunca dentro de run: o texto vai por env.
 on:
   schedule:
@@ -27,6 +27,7 @@ jobs:
       titulo: ${{ steps.robo.outputs.titulo }}
       versao_kit: ${{ steps.robo.outputs.versao_kit }}
       ramo: ${{ steps.robo.outputs.ramo }}
+      commit: ${{ steps.empurrar.outputs.commit }}
       aviso: ${{ steps.robo.outputs.aviso }}
       recusa: ${{ steps.robo.outputs.recusa }}
     steps:
@@ -42,6 +43,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node .github/scripts/kit-atualizar.mjs
       - name: Empurrar o ramo do robô
+        id: empurrar
         if: steps.robo.outputs.mudou == 'sim'
         shell: bash
         env:
@@ -55,6 +57,7 @@ jobs:
           git add .claude-plugin/marketplace.json kit/.claude-plugin/plugin.json kit/testado.json rea/.claude-plugin/plugin.json rea/lancar.mjs wiki/Kit.md wiki/Kit-en.md docs/seguranca/modelo-de-ameacas.md docs/seguranca/threat-model.md test/dados/*.json
           git commit -q -m "$TITULO"
           git push --force -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$RAMO"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   # Os nomes "test (...)" e "qualidade" são os que a regra da main exige: o
   # GITHUB_TOKEN não pode ser exceção dela, então as checagens precisam estar
@@ -75,7 +78,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.preparar.outputs.ramo }}
+          ref: ${{ needs.preparar.outputs.commit }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -95,7 +98,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.preparar.outputs.ramo }}
+          ref: ${{ needs.preparar.outputs.commit }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -109,9 +112,24 @@ jobs:
     timeout-minutes: 10
     needs: [preparar, testar, qualidade]
     if: needs.preparar.outputs.mudou == 'sim' && needs.testar.result == 'success' && needs.qualidade.result == 'success'
+    # Para aqui até o mantenedor aprovar o que o resumo do preparar mostra.
+    environment: publicar-kit
     permissions:
       contents: write
+      actions: read
     steps:
+      # O GitHub cria sem proteção um ambiente que não existe: sem revisor
+      # obrigatório, ou sem conseguir ler, nada é publicado.
+      - name: Conferir que a aprovação está ligada
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          n=$(gh api "repos/$GITHUB_REPOSITORY/environments/publicar-kit" --jq '[.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]] | length')
+          if ! [[ "$n" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::O ambiente publicar-kit está sem revisor obrigatório. Nada foi publicado."
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -121,15 +139,18 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RAMO: ${{ needs.preparar.outputs.ramo }}
+          COMMIT: ${{ needs.preparar.outputs.commit }}
           VERSAO: ${{ needs.preparar.outputs.versao_kit }}
           TITULO: ${{ needs.preparar.outputs.titulo }}
         run: |
           ORIGEM="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git fetch -q origin "refs/heads/$RAMO"
+          # O commit testado e aprovado, não o que o ramo aponta agora.
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          git fetch -q origin "$COMMIT"
           # A main não andou desde o ramo: senão, nada é publicado.
-          git merge-base --is-ancestor HEAD FETCH_HEAD
-          git push -q "$ORIGEM" "FETCH_HEAD:refs/heads/main"
-          git tag "kit-v$VERSAO" FETCH_HEAD
+          git merge-base --is-ancestor HEAD "$COMMIT"
+          git push -q "$ORIGEM" "$COMMIT:refs/heads/main"
+          git tag "kit-v$VERSAO" "$COMMIT"
           git push -q "$ORIGEM" "refs/tags/kit-v$VERSAO"
           gh release create "kit-v$VERSAO" --verify-tag --title "hadouken-kit $VERSAO" --notes "$TITULO"
           git push -q "$ORIGEM" --delete "$RAMO"
@@ -152,7 +173,7 @@ jobs:
         run: |
           n=$(gh issue list --state open --limit 500 --json title --jq '[.[] | select(.title == $ENV.TITULO)] | length')
           if [ "$n" = 0 ]; then
-            gh issue create --title "$TITULO" --body "O robô preparou o ramo \`$RAMO\`, mas a suíte ou a publicação falhou, e nada foi publicado. Execução: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            gh issue create --title "$TITULO" --body "O robô preparou o ramo \`$RAMO\`, mas a suíte ou a publicação falhou, ou a aprovação foi negada, e nada foi publicado. Execução: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           fi
 
   avisar-recusa:

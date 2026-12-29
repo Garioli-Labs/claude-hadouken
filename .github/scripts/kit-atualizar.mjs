@@ -174,6 +174,22 @@ export function tituloIssue({ terceiros, rea }) {
   return `robô: ${partes.join(', ')}`;
 }
 
+// O que o mantenedor lê antes de aprovar a publicação. deCommit: nome → sha
+// testado; reaEm: a data de publicação no npm, texto de fora.
+export function resumoRevisao({ terceiros, rea }, deCommit, reaEm) {
+  const linhas = terceiros.map((t) => {
+    const de = SHA.test(deCommit[t.nome] ?? '') ? deCommit[t.nome] : null;
+    const { repo } = ACOMPANHADOS[t.nome];
+    const link = de ? `[comparar](https://github.com/${repo}/compare/${de}...${t.sha})` : `[commit](https://github.com/${repo}/commit/${t.sha})`;
+    return `- ${t.nome} ${t.de} → ${t.para}, commit \`${t.sha}\`: ${link}`;
+  });
+  if (rea) {
+    const em = /^\d{4}-\d{2}-\d{2}T[\d:.]{5,12}Z$/.test(reaEm ?? '') ? reaEm : 'data desconhecida';
+    linhas.push(`- rea-agents ${rea.de} → ${rea.para}, no npm em ${em}: [versão](https://www.npmjs.com/package/rea-agents/v/${rea.para})`);
+  }
+  return ['### Revise antes de aprovar', '', ...linhas].join('\n');
+}
+
 async function pedir(url, aceitar) {
   const cabecalhos = { 'User-Agent': 'claude-hadouken-robo', Accept: aceitar };
   if (url.startsWith('https://api.github.com/') && process.env.GH_TOKEN) cabecalhos.Authorization = `Bearer ${process.env.GH_TOKEN}`;
@@ -275,13 +291,16 @@ async function main() {
       retratos[t.nome] = c.retrato;
     }
   }
+  const deCommit = Object.fromEntries(decisao.terceiros.map((t) => [t.nome, JSON.parse(lerArq(`test/dados/${t.nome}.json`)).commit]));
+  const reaEm = decisao.rea ? await pedir('https://registry.npmjs.org/rea-agents', 'application/json').then((t) => JSON.parse(t).time?.[decisao.rea.para], () => null) : null;
   const saidas = { mudou: 'nao', titulo: '', versao_kit: '', ramo: '', recusa: decisao.recusas.length > 0 ? tituloRecusa(decisao.recusas) : '' };
   if (decisao.terceiros.length > 0 || decisao.rea) {
     const versoes = gravarDecisao(raiz, decisao, retratos);
     Object.assign(saidas, { mudou: 'sim', titulo: tituloIssue(decisao), versao_kit: versoes.kit, ramo: `robo/kit-${new Date().toISOString().slice(0, 10)}` });
   }
   const resumo = [`## kit-atualizar`, '', saidas.mudou === 'sim' ? saidas.titulo : 'nada novo', saidas.recusa, ...notas.map((n) => `- não li ${n}`)].filter((l, i) => i < 3 || l !== '').join('\n');
-  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${resumo}\n`);
+  const revisao = saidas.mudou === 'sim' ? `\n${resumoRevisao(decisao, deCommit, reaEm)}\n` : '';
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${resumo}\n${revisao}`);
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, Object.entries(saidas).map(([k, v]) => `${k}=${v}\n`).join(''));
   console.log(resumo);
 }
