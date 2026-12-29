@@ -118,6 +118,11 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
+      # Ubuntu 23.10+ blocks the user namespaces that Chromium's sandbox needs.
+      # Allowed here so the audit is tested with the sandbox on.
+      - name: Allow the Chromium sandbox
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: node --test test/kit-yu-ux.test.js
         env:
           YU_UX_TESTE: '1'

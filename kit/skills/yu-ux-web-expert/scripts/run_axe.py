@@ -28,7 +28,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import (  # noqa: E402
-    add_target_args, ensure_out, goto_settled, header, import_playwright,
+    abrir_chromium, add_target_args, ensure_out, goto_settled, header, import_playwright,
     new_page, parse_viewports, pasta_ferramentas, posix, run_safe,
 )
 
@@ -217,7 +217,7 @@ def main(args):
 
     with sync_playwright() as p:
         try:
-            browser = p.chromium.launch(args=["--no-sandbox", "--disable-dev-shm-usage"])
+            browser = abrir_chromium(p)
         except Exception as exc:
             payload["error"] = "nao foi possivel iniciar o Chromium (%s). Rode scripts/setup.sh." % exc
             return payload
