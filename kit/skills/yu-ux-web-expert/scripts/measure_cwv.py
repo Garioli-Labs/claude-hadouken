@@ -41,7 +41,7 @@ import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import (  # noqa: E402
-    ensure_out, header, pasta_ferramentas, posix, run_safe,
+    dica_sandbox, ensure_out, flags_do_chrome, header, pasta_ferramentas, posix, run_safe,
 )
 
 TOOL = "measure_cwv"
@@ -391,7 +391,7 @@ def run_profile(lh_cmd, chrome_path, url, name, rtt, cpu, throughput, form_facto
             "--throttling.requestLatencyMs=0",
             "--throttling.downloadThroughputKbps=0",
             "--throttling.uploadThroughputKbps=0",
-            "--chrome-flags=--headless=new --no-sandbox --disable-dev-shm-usage --disable-gpu",
+            "--chrome-flags=%s" % flags_do_chrome(),
         ]
         if form_factor == "mobile":
             cmd.append("--screenEmulation.mobile")
@@ -403,8 +403,8 @@ def run_profile(lh_cmd, chrome_path, url, name, rtt, cpu, throughput, form_facto
         p = subprocess.run(cmd, capture_output=True, text=True,
                            timeout=LH_TIMEOUT_S, env=env)
         if not os.path.exists(tmp) or os.path.getsize(tmp) == 0:
-            prof["error"] = ("Lighthouse nao produziu relatorio (exit %s). stderr: %s"
-                             % (p.returncode, (p.stderr or "")[-600:]))
+            prof["error"] = ("%sLighthouse nao produziu relatorio (exit %s). stderr: %s"
+                             % (dica_sandbox(p.stderr), p.returncode, (p.stderr or "")[-600:]))
             return prof
         with open(tmp, encoding="utf-8") as fh:
             lhr = json.load(fh)

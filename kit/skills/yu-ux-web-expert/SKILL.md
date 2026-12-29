@@ -94,6 +94,8 @@ Quatro coisas que decidem a qualidade da auditoria:
 
 **Script que falha não interrompe a auditoria.** Sem rede, sem Chromium, site que bloqueia headless — siga com o que dá e registre na seção "O que não pôde ser medido". Uma auditoria parcial declarada vale muito mais que uma auditoria travada.
 
+**O sandbox do navegador fica ligado.** `YU_UX_SEM_SANDBOX=1` desliga a proteção contra página hostil: só o usuário decide, nunca você. Se um script disser que o sandbox não funciona, mostre a mensagem, registre a medição como não feita e siga.
+
 **Nunca estime o que o script mede.** Contraste, LCP, peso de bundle e ordem de foco têm valor exato. Se não mediu, diga que não mediu. Um "aproximadamente 3:1" estimado no olho é pior que silêncio, porque tem cara de medição.
 
 **A auditoria termina com três coisas:** o placar, os achados priorizados e a ordem de execução — que não é a ordem de severidade. Ver § Severidade.
