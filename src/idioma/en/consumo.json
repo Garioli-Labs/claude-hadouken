@@ -1,5 +1,5 @@
 {
-  "uso: cli.js consumo [--json] | instalar [--aplicar] [--substituir] [--remover] | painel instalar": "usage: cli.js consumo [--json] | instalar [--aplicar] [--substituir] [--remover] | painel instalar",
+  "uso: cli.js consumo [--json] | instalar [--aplicar] [--substituir] [--remover] | painel instalar | orca instalar|remover": "usage: cli.js consumo [--json] | instalar [--aplicar] [--substituir] [--remover] | painel instalar | orca instalar|remover",
   "instalar: ainda não disponível": "instalar: not available yet",
   "erro interno ({0})": "internal error ({0})",
   "não deu para conferir agora": "could not check right now",
@@ -301,5 +301,24 @@
   "Manter a barra atual (recomendado)": "Keep the current bar (recommended)",
   "Substituir a barra atual": "Replace the current bar",
   "Sim, atualizar": "Yes, update",
-  "Não atualizar": "Do not update"
+  "Não atualizar": "Do not update",
+  "rode node ~/.claude/hadouken/bin/cli.mjs orca instalar": "run node ~/.claude/hadouken/bin/cli.mjs orca instalar",
+  "Orca não encontrado neste PC": "Orca not found on this PC",
+  "o Orca está fechado; abra o Orca e tente de novo": "Orca is closed; open Orca and try again",
+  "os plugins estão desligados no Orca": "plugins are turned off in Orca",
+  "o Orca recusou o plugin; atualize o Orca e tente de novo": "Orca refused the plugin; update Orca and try again",
+  "não está instalado no Orca": "it is not installed in Orca",
+  "saiu do Orca, mas a pasta dele está em uso; feche o Orca e rode de novo": "removed from Orca, but its folder is in use; close Orca and run this again",
+  "Orca não encontrado neste PC. Apaguei os arquivos do Hadouken para ele; se o Orca ainda estiver instalado, tire o Hadouken na tela de plugins dele.": "Orca not found on this PC. Hadouken's files for it were deleted; if Orca is still installed, remove Hadouken in its plugins screen.",
+  "o Orca demorou a responder": "Orca took too long to answer",
+  "outra instalação está em andamento": "another installation is in progress",
+  "O Orca pede a sua aprovação antes de ligar o Hadouken. Ele roda código próprio neste PC, com o acesso da sua conta, lê o caminho e o nome dos seus projetos e abre arquivos deles no Orca.": "Orca asks for your approval before turning Hadouken on. It runs its own code on this PC with your account's access, reads the paths and names of your projects, and opens their files in Orca.",
+  "Para aprovar, rode com o Orca aberto:": "To approve, run this with Orca open:",
+  "Hadouken removido do Orca.": "Hadouken removed from Orca.",
+  "Hadouken instalado no Orca.": "Hadouken installed in Orca.",
+  "Não deu certo: {0}.": "It did not work: {0}.",
+  "painel no Orca": "panel in Orca",
+  "Achei o Orca neste PC. Instalar o painel do Hadouken nele? [S/n] ": "Orca found on this PC. Install the Hadouken panel in it? [Y/n] ",
+  "instalado": "installed",
+  "falta a sua aprovação; o comando está acima": "waiting for your approval; the command is above"
 }

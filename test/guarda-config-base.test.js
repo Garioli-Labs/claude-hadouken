@@ -447,6 +447,9 @@ function rodar(c, script, entrada, argsNode = []) {
 }
 const SAIDA_INICIO = { systemMessage: 'Consumo ainda sem leitura nesta máquina.', hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: REGRA } };
 function inicio(c, { id = 's1', cwd = c.projeto, source = 'startup', argsNode } = {}) {
+  // Três inícios lentos na mesma pasta acrescentam o aviso de lentidão, que não
+  // é o assunto daqui: num PC cheio, a contagem recomeça a cada início.
+  fs.rmSync(path.join(c.dados, 'tetos.json'), { force: true });
   const r = rodar(c, 'session-start.js', { session_id: id, hook_event_name: 'SessionStart', source, cwd, model: 'claude-opus-5' }, argsNode);
   // A saída do SessionStart não muda com a fotografia.
   assert.equal(r.status, 0, r.stderr);

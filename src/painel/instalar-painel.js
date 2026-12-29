@@ -254,7 +254,10 @@ const ARQ_JANELA = /^([a-z-]{1,20}\.(html|css|js|svg)|pixel\.woff2|OFL\.txt)$/;
 function extrasDoPainel(raizPlugin) {
   const woff = lerBytes(path.join(raizPlugin, 'vscode', 'icones', 'hadouken.woff'));
   if (woff === null || woff.subarray(0, 4).toString('latin1') !== 'wOFF') return { motivo: 'fonte-ausente' };
-  const extras = [{ nome: 'extension/icones/hadouken.woff', dados: woff }];
+  // Sem o núcleo a extensão não carrega.
+  const nucleo = lerBytes(path.join(raizPlugin, 'vscode', 'nucleo.cjs'));
+  if (nucleo === null) return { motivo: 'extensao-invalida' };
+  const extras = [{ nome: 'extension/icones/hadouken.woff', dados: woff }, { nome: 'extension/nucleo.cjs', dados: nucleo }];
   const ensina = lerBytes(path.join(raizPlugin, 'vscode', 'ensina.cjs'));
   if (ensina !== null) extras.push({ nome: 'extension/ensina.cjs', dados: ensina });
   for (const n of ['package.nls.json', 'package.nls.pt-br.json']) {

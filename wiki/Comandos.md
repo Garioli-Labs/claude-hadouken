@@ -32,6 +32,15 @@ Todos respondem por um hook, antes do modelo: não gastam tokens. Os que mudam a
 | `Claude Hadouken: abrir a janela` | Abre a [janela do hadouken](Painel-e-janela-do-VS-Code#a-janela-do-hadouken), com todas as configurações. O clique no logo da barra de status faz o mesmo. |
 | `Claude Hadouken: atualizar uso agora` | Lê o `/usage` na hora. O clique no item de uso faz o mesmo. |
 
+## No Orca
+
+No terminal, fora do Claude Code. Detalhes em [Orca](Orca).
+
+| Comando | O que faz |
+|---|---|
+| `node ~/.claude/hadouken/bin/cli.mjs orca instalar` | Instala ou atualiza o hadouken no Orca. |
+| `node ~/.claude/hadouken/bin/cli.mjs orca remover` | Tira o hadouken do Orca. |
+
 ## Agentes que o Claude usa
 
 O hadouken traz dez agentes prontos, cada um com o modelo e o effort mais baratos que dão conta do serviço. A skill `roteamento` diz ao Claude qual escolher, e o [roteamento](Guarda-de-consumo#roteamento-de-modelo-e-effort) confere o despacho. O modelo e o effort da tabela são o padrão do arquivo de cada agente; o `/hadouken:config agentes` muda.

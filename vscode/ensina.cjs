@@ -7,50 +7,11 @@
 
 const vscode = require('vscode');
 const crypto = require('node:crypto');
-const fs = require('node:fs');
-const path = require('node:path');
+const { ID_LICAO, arquivoDaPasta, localizar, mensagemDe, minusculo, semEstado } = require('./nucleo.cjs');
 
 const TIPO = 'claudeHadouken.ensina';
 const COMANDO_ENSINA = 'claudeHadouken.abrirEnsina';
 const RELOGIO_MS = 2_000;
-const CAMINHO_MAX = 1_000;
-const ID = /^[a-z0-9-]{2,60}$/;
-
-const minusculo = (p) => (process.platform === 'win32' ? p.toLowerCase() : p);
-function dentroDe(pasta, alvo) {
-  const rel = path.relative(minusculo(pasta), minusculo(alvo));
-  return rel !== '' && rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
-}
-
-// O caminho real de um arquivo destas pastas, ou null. A forma é recusada antes
-// de tocar o disco: abrir um caminho de rede já manda a credencial do Windows
-// para o servidor dele.
-function arquivoDaPasta(caminho, pastas) {
-  if (typeof caminho !== 'string' || caminho.length > CAMINHO_MAX || caminho.includes('\0')) return null;
-  const forma = process.platform === 'win32' ? /^[A-Za-z]:[\\/][^:]*$/ : /^\/[^/]/;
-  if (!forma.test(caminho) || !pastas.some((p) => dentroDe(p, path.resolve(caminho)))) return null;
-  try {
-    const real = fs.realpathSync.native(caminho);
-    const dentro = pastas.some((p) => dentroDe(fs.realpathSync.native(p), real));
-    return dentro && fs.statSync(real).isFile() ? real : null;
-  } catch {
-    return null;
-  }
-}
-
-// A primeira linha (de zero) onde o trecho está agora: outra edição pode tê-lo
-// empurrado. A mais perto de onde ele nasceu; -1 quando já mudou.
-function localizar(texto, licao) {
-  if (typeof licao.depois !== 'string' || licao.depois === '') return -1;
-  const linhas = texto.split(/\r?\n/);
-  const trecho = licao.depois.split('\n');
-  const bate = (i) => trecho.every((l, k) => linhas[i + k]?.startsWith(l));
-  let melhor = -1;
-  for (let i = 0; i + trecho.length <= linhas.length; i += 1) {
-    if (bate(i) && (melhor === -1 || Math.abs(i + 1 - licao.inicio) < Math.abs(melhor + 1 - licao.inicio))) melhor = i;
-  }
-  return melhor;
-}
 
 const opcoesDe = (ctx) => ({ enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(ctx.extensionUri, 'janela')] });
 const criarMarca = (ctx) => vscode.window.createTextEditorDecorationType({ gutterIconPath: vscode.Uri.joinPath(ctx.extensionUri, 'janela', 'bola.svg'), gutterIconSize: 'contain' });
@@ -79,10 +40,6 @@ async function abrirNoTrecho(licao, pastas) {
   await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.One, selection: new vscode.Range(de, 0, ate, doc.lineAt(ate).text.length) });
   return true;
 }
-
-// Sem o plugin, ou com um anterior ao painel (a extensão pode se atualizar antes).
-const semEstado = (m) => (m ? 'plugin-antigo' : 'sem-plugin');
-const mensagemDe = (e) => (typeof e === 'string' ? { tipo: e } : { tipo: 'licoes', idioma: e.idioma, licoes: e.licoes, escondidas: e.escondidas });
 
 function criarEnsina({ ctx, carregar, montarHtml }) {
   const janela = `${process.pid}-${crypto.randomBytes(4).toString('hex')}`;
@@ -132,7 +89,7 @@ function criarEnsina({ ctx, carregar, montarHtml }) {
     try {
       if (msg?.tipo === 'pronto') enviado = '';
       else if (msg?.tipo === 'ver') return await mostrarCodigo(msg.chave);
-      else if (msg?.tipo === 'saber' && typeof msg.saber === 'boolean' && ID.test(msg.id)) await (await carregar(false))?.ensinaSabida?.(msg.id, msg.saber);
+      else if (msg?.tipo === 'saber' && typeof msg.saber === 'boolean' && ID_LICAO.test(msg.id)) await (await carregar(false))?.ensinaSabida?.(msg.id, msg.saber);
       else if (msg?.tipo === 'todas') await (await carregar(false))?.ensinaSabida?.(null, false);
       else return undefined;
       return await atualizar();

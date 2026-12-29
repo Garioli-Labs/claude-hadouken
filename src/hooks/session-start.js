@@ -48,6 +48,15 @@ import { registrarSessao } from '../ativas.js';
 // rótulos fixos de linha-estado.js. Nada de estado.json, do stdin, do
 // ambiente ou de um motivo de erro entra como texto.
 
+// Roda o cli.js destacado, sem ligar o hook ao fim dele.
+function rodarSolto(dir, raiz, args) {
+  const filho = spawn(process.execPath, [path.join(raiz, 'src', 'cli.js'), ...args], {
+    cwd: dir, detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, CLAUDE_PLUGIN_ROOT: raiz },
+  });
+  filho.on('error', () => {});
+  filho.unref();
+}
+
 // Dispara `node <raiz>/src/cli.js painel instalar` destacado quando a versão
 // do plugin ainda não está instalada no VS Code e não houve tentativa na
 // última hora (precisaInstalar). A tentativa é marcada aqui, antes do
@@ -74,18 +83,29 @@ async function dispararPainel(dir, agoraMs, raizEmUso) {
     const versao = versaoDoPlugin(raiz);
     if (versao === null || !precisaInstalar({ dir, versao, agoraMs })) return;
     if (!marcarTentativa({ dir, agoraMs }).ok) return;
-    const filho = spawn(process.execPath, [path.join(raiz, 'src', 'cli.js'), 'painel', 'instalar'], {
-      cwd: dir,
-      detached: true,
-      stdio: 'ignore',
-      windowsHide: true,
-      env: { ...process.env, CLAUDE_PLUGIN_ROOT: raiz },
-    });
-    filho.on('error', () => {});
-    filho.unref();
+    rodarSolto(dir, raiz, ['painel', 'instalar']);
   } catch {
     // sem painel nesta sessão; a barra e o contexto não mudam
   }
+}
+
+// O painel do Orca (v1.1.0) acompanha a versão do plugin. Só dentro de um
+// terminal dele, onde ele está aberto, e só em quem o instalou; uma tentativa por
+// hora, como o painel do VS Code. Melhor esforço: nunca lança.
+async function atualizarOrca(dir, agoraMs, raizEmUso) {
+  if (!process.env.ORCA_PANE_KEY) return;
+  try {
+    const raiz = caminhoDoAmbiente(raizEmUso);
+    const { gravarJsonAtomico, lerJson } = await import('../estado.js');
+    const arquivo = path.join(dir, 'orca-plugin', 'instalado.json');
+    const instalado = lerJson(arquivo, 4096);
+    if (raiz === null || !instalado.ok) return;
+    const plugin = lerJson(path.join(raiz, '.claude-plugin', 'plugin.json'), 64 * 1024);
+    if (!plugin.ok || instalado.valor.versao === plugin.valor.version || agoraMs - Date.parse(instalado.valor.em) < 3_600_000) return;
+    // Marcada antes: outra sessão que abra agora não dispara outra vez.
+    if (!gravarJsonAtomico(arquivo, { versao: instalado.valor.versao, em: new Date(agoraMs).toISOString() }).ok) return;
+    rodarSolto(dir, raiz, ['orca', 'atualizar']);
+  } catch { /* fica para a próxima sessão */ }
 }
 
 // otel/coletor.pid como arquivo regular (lstat; link não conta): com o
@@ -298,6 +318,7 @@ rodarHook(async (entrada) => {
   // Fora do teto de tempo: roda no máximo uma vez por hora, até a versão entrar,
   // e a pausa de 24 h atrasava a atualização da extensão.
   if (shims.ok && comPainel) await dispararPainel(dir, agoraMs, raizEmUso);
+  if (shims.ok) await atualizarOrca(dir, agoraMs, raizEmUso);
   tetos.fechar();
   await saude.depois();
   // O passo registra os próprios erros; um import que falha só pula o passo.

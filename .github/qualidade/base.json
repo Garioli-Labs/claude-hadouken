@@ -266,7 +266,6 @@
     "sonarjs/cognitive-complexity": 1
   },
   "vscode/extension.cjs": {
-    "complexity": 1,
     "max-lines-per-function": 1,
     "sonarjs/cognitive-complexity": 1
   },

@@ -1,0 +1,20 @@
+{
+  "manifestVersion": 2,
+  "id": "hadouken",
+  "name": "Hadouken",
+  "version": "0.0.0",
+  "description": "Claude Code usage limits, Hadouken settings and the Hadouken Ensina lessons, beside your project.",
+  "engines": { "orca": ">=1.4.291" },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "worker.mjs",
+  "contributes": {
+    "panels": [
+      { "id": "limites", "title": "Hadouken", "icon": "zap", "entry": "telas/index.html" },
+      { "id": "ensina", "title": "Hadouken Ensina", "icon": "book", "entry": "telas/ensina.html" }
+    ],
+    "commands": [{ "id": "atualizar", "title": "Hadouken: update usage now" }],
+    "statusBarItems": [{ "id": "uso", "text": "Hadouken", "icon": "zap", "command": "atualizar" }]
+  },
+  "capabilities": [{ "kind": "workspace:read" }, { "kind": "workspace:write" }]
+}

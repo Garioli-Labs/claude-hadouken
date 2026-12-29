@@ -11,6 +11,8 @@ import { lerJson } from './estado.js';
 import { textos } from './idioma-textos.js';
 import { descobrirIdioma } from './idioma.js';
 import { instalarPainel, versaoDoPlugin } from './painel/instalar-painel.js';
+import { acharOrca, arqInstalado, instalarNoOrca } from './orca/instalar.js';
+import { consertoOrca, motivoOrca, textoAprovar } from './orca/textos.js';
 import { sincronizarShims } from './shim.js';
 import { ligarAtualizacao, marketplaceConhecido } from './instalar/atualizacao-auto.js';
 import { conferirSugeridas, criarClaude, passoDedup, passoKit, passoMatt } from './instalar/claude-cli.js';
@@ -106,7 +108,8 @@ function pastaConfig(ambiente) {
 
 async function passo(itens, nome, f) {
   try {
-    itens.push(await f());
+    const i = await f();
+    if (i !== null) itens.push(i);
   } catch {
     itens.push(item.falhou(nome, 'erro-interno', deNovo()));
   }
@@ -156,6 +159,26 @@ async function passoPainel({ dir, raizPlugin, agoraMs, ambiente, instalar }) {
   if (r.ok) return item.ok(nome, T('instalado; recarregue a janela do VS Code'));
   if (r.motivo === 'sem-vscode') return item.pulado(nome, semVscode());
   return item.falhou(nome, r.motivo, consertoPainel());
+}
+
+// Só para quem tem o Orca (v1.1.0); sem ele, null e o resumo nem o cita. Com
+// --sim e sem terminal ninguém escolheu, e ele fica de fora até a pessoa pedir.
+async function passoOrca({ dir, raizPlugin, agoraMs, opcoes, perguntar, achar, instalar, escrever }) {
+  const exe = achar();
+  if (exe === null) return null;
+  const nome = T('painel no Orca');
+  const antes = dir === null ? { ok: false } : lerJson(arqInstalado(dir), 4096);
+  if (antes.ok && antes.valor?.versao === versaoDoPlugin(raizPlugin)) return item.igual(nome);
+  const quer = antes.ok || (!opcoes.sim && await perguntar(T('Achei o Orca neste PC. Instalar o painel do Hadouken nele? [S/n] '), true));
+  if (!quer) return item.pulado(nome, consertoOrca());
+  const r = await instalar({ dir, raizPlugin, agoraMs, exe });
+  if (r.ok) return item.ok(nome, T('instalado'));
+  if (r.motivo === 'aprovar') {
+    escrever(`\n${textoAprovar(r.comando)}\n`);
+    return item.pulado(nome, T('falta a sua aprovação; o comando está acima'));
+  }
+  if (r.motivo === 'orca-fechado') return item.pulado(nome, `${motivoOrca(r.motivo)}: ${consertoOrca()}`);
+  return item.falhou(nome, motivoOrca(r.motivo), consertoOrca());
 }
 
 // Ligado por padrão, sem perguntar (spec v0.5.3 VS Code §7). Não liga com
@@ -260,7 +283,7 @@ export async function instalarTudo(o) {
   } = o;
   const {
     instalar = instalarPainel, sincronizar = sincronizarShims, aplicar = aplicarStatusline, ligarAuto = ligarAtualizacao,
-    aprendizado = null, spawnar = spawn, existe = (p) => fs.existsSync(p), casa = casaPadrao(),
+    aprendizado = null, spawnar = spawn, acharOrcaNoPc = acharOrca, instalarOrca = instalarNoOrca, escrever = (t) => process.stdout.write(t), existe = (p) => fs.existsSync(p), casa = casaPadrao(),
   } = deps;
   const itens = [];
   const dir = dirDados();
@@ -297,6 +320,7 @@ export async function instalarTudo(o) {
   await passo(itens, T('arquivos da barra'), () => passoShims({ raizPlugin, sincronizar }));
   await passo(itens, T('barra'), () => passoBarra({ settings, opcoes, perguntar, agoraMs: agoraMs + 1, aplicar }));
   await passo(itens, T('item do VS Code'), () => passoPainel({ dir, raizPlugin, agoraMs, ambiente, instalar }));
+  await passo(itens, T('painel no Orca'), () => passoOrca({ dir, raizPlugin, agoraMs, opcoes, perguntar, achar: () => acharOrcaNoPc(ambiente, plataforma), instalar: instalarOrca, escrever }));
   await passo(itens, T('aprendizado'), () => passoAprendizado({ dir, settings, opcoes, agoraMs: agoraMs + 2, ambiente, aprendizado }));
   if (!opcoes.semExtras) {
     const bash = deps.bash !== undefined ? deps.bash : acharBash({ ambiente, plataforma, existe });

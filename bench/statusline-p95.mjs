@@ -160,11 +160,29 @@ try {
   const shim = path.join(home, DIR_BIN, 'statusline.mjs');
   const registrada = JSON.stringify(entrada(uuid(0)));
   const naoRegistrada = JSON.stringify(entrada('nao-registrada'));
+  // Inside Orca the bar also hands its input to Orca's own script, at most once
+  // every 16 s per pane. The usual run finds a recent hand-off; the other row
+  // pays for one every time, so it has no target.
+  const casaOrca = { HOME: home, USERPROFILE: home };
+  const carimbo = path.join(home, 'orca', 'recent.json');
+  fs.mkdirSync(path.dirname(carimbo), { recursive: true });
+  const comEnvioRecente = () => {
+    fs.writeFileSync(carimbo, '{}');
+    return { ...casaOrca, ORCA_PANE_KEY: 'recent' };
+  };
+  let aba = 0;
+  const comEnvio = () => ({ ...casaOrca, ORCA_PANE_KEY: `new-${aba++}` });
+  const hooksOrca = path.join(home, '.orca', 'agent-hooks');
+  fs.mkdirSync(hooksOrca, { recursive: true });
+  fs.writeFileSync(path.join(hooksOrca, 'claude-statusline.cmd'), '@echo off\r\nexit /b 0\r\n');
+  fs.writeFileSync(path.join(hooksOrca, 'claude-statusline.sh'), '#!/bin/sh\nexit 0\n');
   const cenarios = [
     { id: 'registrada', nome: 'registered (full path)', argv: [script], stdin: registrada, conferir: barraCerta('registered'), alvo: true },
     { id: 'nao-registrada', nome: 'unregistered (gate only)', argv: [script], stdin: naoRegistrada, conferir: semSaida('unregistered'), alvo: true },
     { id: 'registrada-shim', nome: 'registered via shim', argv: [shim], stdin: registrada, conferir: barraCerta('registered via shim'), alvo: true },
     { id: 'nao-registrada-shim', nome: 'unregistered via shim', argv: [shim], stdin: naoRegistrada, conferir: semSaida('unregistered via shim'), alvo: true },
+    { id: 'registrada-orca', nome: 'registered, inside Orca', argv: [script], stdin: registrada, conferir: barraCerta('registered, inside Orca'), alvo: true, env: comEnvioRecente },
+    { id: 'registrada-orca-envio', nome: 'same, sending to Orca', argv: [script], stdin: registrada, conferir: barraCerta('same, sending to Orca'), alvo: false, env: comEnvio },
     { id: 'node-vazio', nome: 'bare node -e ""', argv: ['-e', ''], stdin: '', conferir: () => {}, alvo: false },
   ];
 
@@ -176,8 +194,9 @@ try {
   fs.writeFileSync(path.join(home, 'idioma.json'), JSON.stringify({ v: 1, sistema: 'en' }));
   const env = { ...process.env, HADOUKEN_HOME: home, HADOUKEN_SAUDE_DISPARAR: '0' };
   function rodar(c) {
+    const envDoCaso = { ...env, ...c.env?.() };
     const t0 = process.hrtime.bigint();
-    const r = spawnSync(process.execPath, c.argv, { input: c.stdin, env, encoding: 'utf8' });
+    const r = spawnSync(process.execPath, c.argv, { input: c.stdin, env: envDoCaso, encoding: 'utf8' });
     const ms = Number(process.hrtime.bigint() - t0) / 1e6;
     if (r.status !== 0 || r.stderr !== '') throw new Error(`${c.nome}: status ${r.status}, stderr ${JSON.stringify(r.stderr)}`);
     c.conferir(r.stdout);
@@ -243,5 +262,17 @@ try {
     console.log(`target (spec 9) on ${process.platform}: p95 <= ${ALVO_P95_MS} ms for the status line rows; reported, not asserted`);
   }
 } finally {
-  fs.rmSync(home, { recursive: true, force: true });
+  // The script handed to Orca may still hold the folder for a moment.
+  for (let i = 0; ; i++) {
+    try {
+      fs.rmSync(home, { recursive: true, force: true });
+      break;
+    } catch (e) {
+      if (i === 40) {
+        console.error(`left behind: ${home} (${e.code})`);
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  }
 }

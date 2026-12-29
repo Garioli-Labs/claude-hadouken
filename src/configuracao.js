@@ -6,6 +6,7 @@ import path from 'node:path';
 import {
   apagar, caminhoDoAmbiente, dirDados, ehObjeto, erroComCodigo, esperar, fechar, origemDados, RENOMEAR_ESPERA_MS, RENOMEAR_TENTATIVAS, renomearDeNovo, varrerTmpVelhos,
 } from './base.js';
+import { barraDoOrcaGuardada, ehBarraDoOrca, guardarBarraDoOrca } from './repasse-orca.js';
 import { DIR_BIN } from './shim.js';
 
 // Instalador da barra (spec 8.1 S7 e 8.2; task-11-security.md). Grava só a
@@ -240,6 +241,9 @@ function plano(settings, proposto) {
   const existe = Object.hasOwn(settings, CHAVE) && settings[CHAVE] !== undefined;
   const atual = existe ? settings[CHAVE] : null;
   if (!existe) return { acao: 'instalar', atual, proposto };
+  // A do Orca não mostra nada; só alimenta o medidor dele, o que a nossa também
+  // faz (repasse-orca.js). Trocá-la não tira barra nenhuma de ninguém.
+  if (ehBarraDoOrca(atual)) return { acao: 'instalar', atual, proposto };
   if (!ehNossa(atual, proposto.command)) return { acao: 'conflito', atual, proposto };
   // A nossa sem refreshInterval (instalada pela v0.3.x ou antes): 'atualizar',
   // que só acrescenta a chave e mantém o resto da statusLine do usuário. Com
@@ -656,6 +660,7 @@ export function aplicarStatusline(opcoes) {
     if (c.acao === 'conflito' && opcoes.substituir !== true) return falha('conflito');
     const bloqueio = bloqueioDeEscrita(c.lido);
     if (bloqueio !== null) return bloqueio;
+    if (c.acao !== 'atualizar') guardarBarraDoOrca(dirDados(), c.atual);
     const g = gravar(c.arquivo, c.lido, { ...c.settings, [CHAVE]: c.proposto }, c.agoraMs);
     if (!g.ok) return g;
     return { ok: true, acao: c.acao === 'conflito' ? 'substituir' : c.acao, backup: g.backup };
@@ -664,7 +669,8 @@ export function aplicarStatusline(opcoes) {
   }
 }
 
-// Desinstala: tira a statusLine só se for exatamente a nossa, com backup.
+// Desinstala: tira a statusLine só se for exatamente a nossa, com backup, e
+// devolve a do Orca se era ela que estava no lugar.
 // Outra barra: 'outra-barra', nada tocado. Sem statusLine ou sem arquivo:
 // { ok: true, acao: 'nao-instalado', backup: null }.
 export function removerStatusline(opcoes) {
@@ -676,7 +682,8 @@ export function removerStatusline(opcoes) {
     const bloqueio = bloqueioDeEscrita(c.lido);
     if (bloqueio !== null) return bloqueio;
     const { [CHAVE]: _removida, ...resto } = c.settings;
-    const g = gravar(c.arquivo, c.lido, resto, c.agoraMs);
+    const doOrca = barraDoOrcaGuardada(dirDados());
+    const g = gravar(c.arquivo, c.lido, doOrca === null ? resto : { ...c.settings, [CHAVE]: doOrca }, c.agoraMs);
     return g.ok ? { ok: true, acao: 'remover', backup: g.backup } : g;
   } catch {
     return falha('erro-interno');

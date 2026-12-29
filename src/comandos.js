@@ -25,7 +25,7 @@ import { jsonSeguro, REGRA_JSON_SEGURO } from './util.js';
 
 const T = textos('consumo');
 
-export const uso = () => T('uso: cli.js consumo [--json] | instalar [--aplicar] [--substituir] [--remover] | painel instalar');
+export const uso = () => T('uso: cli.js consumo [--json] | instalar [--aplicar] [--substituir] [--remover] | painel instalar | orca instalar|remover');
 export const naoDisponivel = () => T('instalar: ainda não disponível');
 const FLAGS_INSTALAR = new Set(['--aplicar', '--substituir', '--remover']);
 const URL_INSTALAR = new URL('./instalar-cli.js', import.meta.url).href;
@@ -97,6 +97,8 @@ export async function instalar(args, opcoes) {
   return { texto: '', codigo: null };
 }
 
+const raizDoPlugin = () => caminhoDoAmbiente(process.env.CLAUDE_PLUGIN_ROOT) ?? path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+
 // Motivo de falha do instalador do painel que pode sair no stdout: minúsculas
 // e hífen, como os da lista fixa de instalar-painel.js; qualquer outro vira
 // 'erro'.
@@ -114,15 +116,27 @@ export async function painel(args, opcoes) {
   const instalarPainel = typeof opcoes?.instalarPainel === 'function'
     ? opcoes.instalarPainel
     : (await import('./painel/instalar-painel.js')).instalarPainel;
-  const raizPlugin = caminhoDoAmbiente(process.env.CLAUDE_PLUGIN_ROOT)
-    ?? path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-  const r = await instalarPainel({ dir: dirDados(), raizPlugin, agoraMs: Date.now() });
+  const r = await instalarPainel({ dir: dirDados(), raizPlugin: raizDoPlugin(), agoraMs: Date.now() });
   if (r?.ok === true) return { texto: '{"ok":true}\n', codigo: 0 };
   const motivo = typeof r?.motivo === 'string' && MOTIVO_PAINEL.test(r.motivo) ? r.motivo : 'erro';
   return { texto: `${JSON.stringify({ ok: false, motivo })}\n`, codigo: 1 };
 }
 
-const COMANDOS = Object.freeze({ __proto__: null, consumo, instalar: (args) => instalar(args), painel: (args) => painel(args) });
+// `orca instalar | remover` (v1.1.0), para a pessoa; `orca atualizar` é o que o
+// início de sessão dispara em segundo plano, e não instala em quem não tem.
+export async function orca(args, deps) {
+  const acao = Array.isArray(args) ? args[0] : undefined;
+  if (!['instalar', 'remover', 'atualizar'].includes(acao)) return { texto: `${uso()}\n`, codigo: 1 };
+  const { instalarNoOrca, removerDoOrca } = deps ?? await import('./orca/instalar.js');
+  const { motivoOrca, textoAprovar } = await import('./orca/textos.js');
+  const r = acao === 'remover' ? await removerDoOrca({ dir: dirDados() }) : await instalarNoOrca({ dir: dirDados(), raizPlugin: raizDoPlugin(), soAtualizar: acao === 'atualizar' });
+  if (r.ok && r.motivo === 'sem-orca') return { texto: `${T('Orca não encontrado neste PC. Apaguei os arquivos do Hadouken para ele; se o Orca ainda estiver instalado, tire o Hadouken na tela de plugins dele.')}\n`, codigo: 0 };
+  if (r.ok) return { texto: `${acao === 'remover' ? T('Hadouken removido do Orca.') : T('Hadouken instalado no Orca.')}\n`, codigo: 0 };
+  if (r.motivo === 'aprovar') return { texto: `${textoAprovar(r.comando)}\n`, codigo: 3 };
+  return { texto: `${T`Não deu certo: ${motivoOrca(r.motivo)}.`}\n`, codigo: 1 };
+}
+
+const COMANDOS = Object.freeze({ __proto__: null, consumo, instalar: (args) => instalar(args), painel: (args) => painel(args), orca: (args) => orca(args) });
 
 // Escreve no stdout e resolve no callback da escrita (ou num erro do stdout,
 // ou no teto de 10 s). Nunca rejeita.
