@@ -15,12 +15,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const repo = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const pastas = [];
 after(() => { for (const d of pastas) fs.rmSync(d, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }); });
-const FORA = new Set(['.git', 'node_modules', '.superpowers', 'docs']);
+const FORA = new Set(['.git', 'node_modules', '.superpowers', 'docs/superpowers']);
+const fica = (rel) => !FORA.has(rel.split(path.sep)[0]) && !FORA.has(rel.split(path.sep).slice(0, 2).join('/'));
 
 test('o ramo do robô passa nos testes do kit e do REA', { timeout: 180_000 }, async () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'hdk robo '));
   pastas.push(d);
-  fs.cpSync(repo, d, { recursive: true, filter: (o) => !FORA.has(path.relative(repo, o).split(path.sep)[0]) });
+  fs.cpSync(repo, d, { recursive: true, filter: (o) => fica(path.relative(repo, o)) });
   const m = await import(pathToFileURL(path.join(d, '.github', 'scripts', 'kit-atualizar.mjs')).href);
   const ler = (rel) => JSON.parse(fs.readFileSync(path.join(d, rel), 'utf8'));
   const sha = 'a'.repeat(40);
