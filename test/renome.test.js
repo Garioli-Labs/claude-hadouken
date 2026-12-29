@@ -48,7 +48,7 @@ test('os hooks dos comandos casam com hadouken:liberar, hadouken:aprender, hadou
 
 test('nenhum texto do plugin cita o nome antigo como comando ou id', () => {
   const pastas = ['src', 'skills', 'kit', 'hooks', 'rea', 'bench', 'wiki'];
-  const soltos = ['README.md', 'README.en.md', 'SECURITY.md', 'install.sh', 'install.ps1'];
+  const soltos = ['README.md', 'README.en.md', 'SECURITY.md', 'docs/seguranca/modelo-de-ameacas.md', 'docs/seguranca/threat-model.md', 'install.sh', 'install.ps1'];
   const arquivos = [...soltos];
   const andar = (d) => {
     for (const e of fs.readdirSync(path.join(repo, d), { withFileTypes: true })) {

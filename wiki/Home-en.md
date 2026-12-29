@@ -219,7 +219,8 @@ The complete plugin has four subprojects, each with its own spec, plan and revie
 - **v1.0.1** = everything on screen follows the system language: the settings window (terminal and VS Code), the notices, the guard blocks, the reports and the command replies. Command names and the words you type (`liga`, `padrao`) stay the same. The VS Code extension install is fixed too: two sessions open at once no longer fight over it, and a slow install no longer leaves it out for 24 h.
 - **v1.0.2** = the texts that were still only in Portuguese: the installers (`install.sh` and `install.ps1`), the `/hadouken:instalar` questions, the result of running `/hadouken:catraca-ci` again and the icon names in VS Code.
 - **v1.0.3** = a faster bar on Windows: its code now comes in a single file instead of more than thirty opened on every refresh. What the bar shows does not change.
-- **v1.0.4** (this one) = the bar labels the model: `Model: Opus 5.6 · Effort: medium` (in Portuguese, `Modelo: Opus 5.6 · Esforço: médio`).
+- **v1.0.4** = the bar labels the model: `Model: Opus 5.6 · Effort: medium` (in Portuguese, `Modelo: Opus 5.6 · Esforço: médio`).
+- **v1.0.5** (this one) = a lighter package: the development plans left the download, and the threat model got its own page in `docs/seguranca/`. Nothing changes in use.
 
 ### Breaking changes in 0.8.0
 

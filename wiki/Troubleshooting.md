@@ -53,7 +53,7 @@ You can delete the folder at any time; it is recreated on the next session, with
 
 **The honest limit:** no plugin can stop code that **already runs as your OS user**. A malicious skill that got that far can change any of your files, including `settings.json` and the plugin itself. What `hadouken` guarantees is that it does not widen that power, and that it restores its own scripts on every new session.
 
-The full threat model, the environment variables and how to report a vulnerability privately are in [SECURITY.md](https://github.com/Garioli-Labs/claude-hadouken/blob/main/SECURITY.md) (bilingual). Do not open a public issue for vulnerabilities.
+The environment variables and how to report a vulnerability privately are in [SECURITY.md](https://github.com/Garioli-Labs/claude-hadouken/blob/main/SECURITY.md), with the link to the full threat model (bilingual). Do not open a public issue for vulnerabilities.
 
 ---
 

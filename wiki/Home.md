@@ -219,7 +219,8 @@ O plugin completo tem quatro subprojetos, cada um com spec, plano e revisão pr�
 - **v1.0.1** = tudo o que aparece na tela segue o idioma do sistema: a janela de configuração (no terminal e no VS Code), os avisos, os bloqueios da guarda, os relatórios e as respostas dos comandos. O nome dos comandos e as palavras que você digita (`liga`, `padrao`) continuam os mesmos. Corrigida também a instalação da extensão do VS Code: duas sessões abertas ao mesmo tempo não brigam mais pela instalação, e a lentidão dela não a deixa mais de fora por 24 h.
 - **v1.0.2** = os textos que ainda saíam só em português: os instaladores (`install.sh` e `install.ps1`), as perguntas do `/hadouken:instalar`, o resultado do `/hadouken:catraca-ci` rodado de novo e o nome dos ícones no VS Code.
 - **v1.0.3** = barra mais rápida no Windows: o código dela agora vem num arquivo só, em vez de mais de trinta abertos a cada atualização. O que aparece na barra não muda.
-- **v1.0.4** (esta) = a barra diz o que é o modelo: `Modelo: Opus 5.6 · Esforço: médio` (em inglês, `Model: Opus 5.6 · Effort: medium`).
+- **v1.0.4** = a barra diz o que é o modelo: `Modelo: Opus 5.6 · Esforço: médio` (em inglês, `Model: Opus 5.6 · Effort: medium`).
+- **v1.0.5** (esta) = pacote mais leve: os planos de desenvolvimento saíram do download, e o modelo de ameaças ganhou página própria em `docs/seguranca/`. Nada muda no uso.
 
 ### Notas de quebra da 0.8.0
 

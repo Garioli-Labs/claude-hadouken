@@ -53,7 +53,7 @@ Pode apagar a pasta a qualquer momento; ela é recriada na próxima sessão, sem
 
 **O limite honesto:** nenhum plugin impede código que **já roda como o seu usuário do sistema**. Uma skill maliciosa que chegou a esse ponto pode alterar qualquer arquivo seu, inclusive o `settings.json` e o próprio plugin. O que o `hadouken` garante é não ampliar esse poder e restaurar os próprios scripts a cada sessão nova.
 
-O modelo de ameaças completo, as variáveis de ambiente e como relatar uma vulnerabilidade de forma privada estão no [SECURITY.md](https://github.com/Garioli-Labs/claude-hadouken/blob/main/SECURITY.md). Não abra issue pública para vulnerabilidades.
+As variáveis de ambiente e como relatar uma vulnerabilidade de forma privada estão no [SECURITY.md](https://github.com/Garioli-Labs/claude-hadouken/blob/main/SECURITY.md), com o link para o modelo de ameaças completo. Não abra issue pública para vulnerabilidades.
 
 ---
 

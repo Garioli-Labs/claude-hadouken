@@ -240,7 +240,7 @@ export function gravarDecisao(raiz, decisao, retratos) {
     versoes.rea = subirPatch(JSON.parse(lerArq('rea/.claude-plugin/plugin.json')).version);
     fs.writeFileSync(arq('rea/lancar.mjs'), aplicarLancar(lerArq('rea/lancar.mjs'), decisao.rea.para));
     fs.writeFileSync(arq('rea/.claude-plugin/plugin.json'), aplicarPluginJson(lerArq('rea/.claude-plugin/plugin.json'), versoes.rea));
-    for (const rel of ['wiki/Kit.md', 'wiki/Kit-en.md', 'SECURITY.md', 'rea/.claude-plugin/plugin.json', 'rea/lancar.mjs']) {
+    for (const rel of ['wiki/Kit.md', 'wiki/Kit-en.md', 'docs/seguranca/modelo-de-ameacas.md', 'docs/seguranca/threat-model.md', 'rea/.claude-plugin/plugin.json', 'rea/lancar.mjs']) {
       fs.writeFileSync(arq(rel), aplicarVersaoRea(lerArq(rel), decisao.rea.de, decisao.rea.para));
     }
   }
