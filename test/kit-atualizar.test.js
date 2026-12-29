@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  aplicarLancar, aplicarMarketplace, aplicarPluginJson, aplicarTestado, aplicarVersaoRea, compararVersoes, conferirTerceiro, decidir, lerSkill, lerTerceiro,
+  aplicarLancar, aplicarMarketplace, aplicarPluginJson, aplicarTestado, aplicarVersaoRea, compararVersoes, conferirTerceiro, decidir, lerSkill, lerTerceiro, lerTodos,
   montarRetrato, OFICIAIS, pastasDeSkills, resumoRevisao, shaDoOficial, subirPatch, TERCEIROS, tituloIssue, tituloRecusa, xyz,
 } from '../.github/scripts/kit-atualizar.mjs';
 import { motivosDoTexto, resumirMotivos } from '../.github/scripts/kit-trava.mjs';
@@ -28,7 +28,10 @@ test('TERCEIROS bate com as entradas do marketplace', () => {
     assert.ok(s, nome);
     // Issue #2: a fonte é a URL HTTPS completa do mesmo repo.
     assert.equal(s.url, `https://github.com/${t.repo}.git`, nome);
-    assert.equal(t.manifesto, s.path ? `${s.path}/.claude-plugin/plugin.json` : '.claude-plugin/plugin.json', nome);
+    // O fullstack mudou para a pasta plugin/ depois do sha fixado: até o robô
+    // subir a versão nova, com aprovação, a entrada segue na raiz.
+    const antigo = nome === 'fullstack-dev-skills' && s.sha === 'b803b6ace895a7f8ea619414b59fbdf2aa548a34';
+    assert.equal(antigo ? '.claude-plugin/plugin.json' : t.manifesto, s.path ? `${s.path}/.claude-plugin/plugin.json` : '.claude-plugin/plugin.json', nome);
     assert.ok(Object.hasOwn(testado.dependencias, `${nome}@claude-hadouken`), nome);
   }
 });
@@ -172,7 +175,7 @@ test('trava: os quatro terceiros fixados em 29/12/2026 passam (árvore reduzida 
       if (url.includes('/git/trees/')) return JSON.stringify({ tree: t.arvore });
       return url.includes('/git/blobs/') ? t.blobs[url.split('/git/blobs/')[1]] : t.textos[decodeURIComponent(url.split(`${t.sha}/`)[1])];
     };
-    const c = await conferirTerceiro(nome, t, lerFalso);
+    const c = await conferirTerceiro(nome, t, lerFalso, nome === 'poka-yoke' ? 'plugins/poka-yoke' : '');
     assert.deepEqual(c.motivos, [], nome);
     assert.ok(c.retrato.skills.length > 0, nome);
   }
@@ -265,6 +268,47 @@ test('aplicarMarketplace: troca o sha do terceiro e as versões do kit e do REA;
   assert.throws(() => aplicarMarketplace(ler('.claude-plugin/marketplace.json'), { terceiros: [{ nome: 'nao-existe', sha: SHA_A }], rea: null }, { kit: '1.1.1' }));
 });
 
+test('aplicarMarketplace: a fonte acompanha a pasta do terceiro', () => {
+  const fonte = (nome) => {
+    const m = JSON.parse(aplicarMarketplace(ler('.claude-plugin/marketplace.json'), { terceiros: [{ nome, sha: SHA_A }], rea: null }, { kit: '9.9.9' }));
+    return m.plugins.find((p) => p.name === nome).source;
+  };
+  assert.deepEqual(fonte('fullstack-dev-skills'), { source: 'git-subdir', url: 'https://github.com/jeffallan/claude-skills.git', path: 'plugin', sha: SHA_A });
+  assert.deepEqual(fonte('poka-yoke'), { source: 'git-subdir', url: 'https://github.com/rainmanjam/poka-yoke.git', path: 'plugins/poka-yoke', sha: SHA_A });
+  assert.deepEqual(fonte('mattpocock-skills'), { source: 'url', url: 'https://github.com/mattpocock/skills.git', sha: SHA_A });
+});
+
+test('lerTodos: plugin.json sumido ou inválido vira aviso; falha passageira fica só na nota', async () => {
+  const com = async (resposta) => {
+    const r = await lerTodos(async (url) => {
+      if (url.includes('/commits/HEAD')) return SHA_A;
+      if (url.includes('claude-plugins-official')) return JSON.stringify({ plugins: [{ name: 'superpowers', source: { url: 'https://github.com/obra/superpowers.git', sha: SHA_A } }] });
+      return url.includes('/jeffallan/') ? resposta() : '{"version":"1.0.0"}';
+    });
+    assert.equal(r.terceiros['poka-yoke'].versao, '1.0.0', 'a falha de um não atrapalha os outros');
+    return r;
+  };
+  const falha = (status) => () => { throw Object.assign(new Error(`HTTP ${status}`), { status }); };
+  assert.deepEqual((await com(falha(404))).avisos, ['fullstack-dev-skills (HTTP 404)']);
+  assert.deepEqual((await com(() => '<html>')).avisos, ['fullstack-dev-skills (plugin.json inválido)']);
+  assert.deepEqual((await com(() => '[]')).avisos, ['fullstack-dev-skills (plugin.json inválido)']);
+  assert.deepEqual((await com(() => '{"version":";x"}')).avisos, ['fullstack-dev-skills (plugin.json sem versão)']);
+  for (const passageira of [falha(403), falha(429), falha(500), () => { throw new Error('rede'); }]) {
+    const r = await com(passageira);
+    assert.deepEqual(r.avisos, []);
+    assert.equal(r.notas.length, 1);
+    assert.equal(r.terceiros['fullstack-dev-skills'], null);
+  }
+  assert.deepEqual((await com(() => '{"version":"1.0.0"}')).notas, []);
+});
+
+test('workflow: terceiro ilegível vira issue, uma por título aberta', () => {
+  assert.match(WF, /aviso: \$\{\{ steps\.robo\.outputs\.aviso \}\}/);
+  const j = WF.split(/^ {2}avisar-leitura:$/m)[1];
+  assert.match(j, /if: needs\.preparar\.outputs\.aviso != ''/);
+  assert.match(j, /--state open/);
+});
+
 test('aplicarTestado, aplicarLancar e aplicarPluginJson', () => {
   const t = JSON.parse(aplicarTestado(ler('test/dados/kit-robo/testado.json'), DECISAO));
   assert.equal(t.dependencias['mattpocock-skills@claude-hadouken'], '1.4.0');
@@ -307,7 +351,7 @@ test('workflow: cada job declara as próprias permissões, e só o necessário',
   const perm = Object.fromEntries(jobs.map((j) => [j.split(':')[0], /permissions:\n((?: {6}.+\n)+)/.exec(j)?.[1].trim().split(/\n\s*/) ?? null]));
   assert.deepEqual(perm, {
     preparar: ['contents: write'], testar: ['contents: read'], qualidade: ['contents: read'], publicar: ['contents: write', 'actions: read'],
-    avisar: ['issues: write'], 'avisar-recusa': ['issues: write'],
+    avisar: ['issues: write'], 'avisar-recusa': ['issues: write'], 'avisar-leitura': ['issues: write'],
   });
 });
 
