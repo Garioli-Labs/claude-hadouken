@@ -10,7 +10,7 @@ const agoraS = agoraMs / 1000;
 const em = (min) => agoraS + min * 60;
 const base = { model: { display_name: 'Opus 5.6' }, effort: { level: 'high' } };
 const barra = (extra, op = {}) => formatarBarra({ entrada: { ...base, ...extra }, cor: false, agoraMs, ...op });
-const cache = (c, op) => barra({ prompt_cache: c }, op).replace('Opus 5.6 · Effort: high', '').replace(/^\n/, '');
+const cache = (c, op) => barra({ prompt_cache: c }, op).replace('Model: Opus 5.6 · Effort: high', '').replace(/^\n/, '');
 const quente = { warm: true, ttl: '1h', expires_at: em(40), hit_ratio: 0.95, recache_tokens_if_cold: 112_400 };
 
 test('ctx é contagem regressiva: tokens que faltam até o resumo automático', () => {
@@ -29,14 +29,14 @@ test('ctx é contagem regressiva: tokens que faltam até o resumo automático', 
 });
 
 test('sem dado, o segmento some em vez de mostrar —', () => {
-  assert.equal(barra({}), 'Opus 5.6 · Effort: high');
-  assert.equal(barra({ context_window: { used_percentage: null }, prompt_cache: { hit_ratio: null } }), 'Opus 5.6 · Effort: high');
+  assert.equal(barra({}), 'Model: Opus 5.6 · Effort: high');
+  assert.equal(barra({ context_window: { used_percentage: null }, prompt_cache: { hit_ratio: null } }), 'Model: Opus 5.6 · Effort: high');
 });
 
 test('cache saudável mostra só o acerto', () => {
   assert.equal(cache(quente), `Cache 95%`);
   // Sem acerto e longe de vencer, não há o que dizer; perto, a validade aparece sozinha.
-  assert.equal(barra({ prompt_cache: { ...quente, hit_ratio: null } }), 'Opus 5.6 · Effort: high');
+  assert.equal(barra({ prompt_cache: { ...quente, hit_ratio: null } }), 'Model: Opus 5.6 · Effort: high');
   assert.equal(cache({ ...quente, hit_ratio: null, expires_at: em(8) }), 'Cache expires in 8 min');
 });
 
@@ -64,7 +64,7 @@ test('sem validade (Claude Code antigo ou resposta sem cache) fica o acerto', ()
   assert.equal(cache({ warm: false, expires_at: null, hit_ratio: 0.3 }), 'Cache 30%');
   // Validade em outra unidade ou absurda: não inventa hora.
   for (const v of ['x', NaN, -1, 0, agoraMs, em(25 * 60)]) assert.equal(cache({ hit_ratio: 0.95, expires_at: v }), 'Cache 95%', String(v));
-  assert.equal(formatarBarra({ entrada: { ...base, prompt_cache: quente }, cor: false }), 'Opus 5.6 · Effort: high\nCache 95%');
+  assert.equal(formatarBarra({ entrada: { ...base, prompt_cache: quente }, cor: false }), 'Model: Opus 5.6 · Effort: high\nCache 95%');
 });
 
 test('o vencimento aparece só quando falta pouco, em minutos', () => {
@@ -77,21 +77,21 @@ test('o vencimento aparece só quando falta pouco, em minutos', () => {
 
 test('projeto: nome da pasta no fim da linha de cima, limpo, e some com a caixa desligada', () => {
   const com = (workspace, op) => barra({ workspace }, op);
-  assert.equal(com({ project_dir: 'E:\\Meus Projetos\\loja', current_dir: 'E:\\outra' }), 'Opus 5.6 · Effort: high │ Project: loja');
-  assert.equal(com({ project_dir: '/home/ana/loja/' }), 'Opus 5.6 · Effort: high │ Project: loja');
-  assert.equal(com({ current_dir: '/home/ana/api' }), 'Opus 5.6 · Effort: high │ Project: api');
-  assert.equal(com({ project_dir: '/x/a│b\x1b[31m▰' }), 'Opus 5.6 · Effort: high │ Project: a b');
-  assert.equal(com({ project_dir: `/x/${'n'.repeat(40)}` }), `Opus 5.6 · Effort: high │ Project: ${'n'.repeat(24)}`);
-  for (const w of [undefined, null, {}, { project_dir: 5 }, { project_dir: '/' }]) assert.equal(com(w), 'Opus 5.6 · Effort: high', JSON.stringify(w));
-  assert.equal(com({ project_dir: '/x/loja' }, { partes: { projeto: false } }), 'Opus 5.6 · Effort: high');
+  assert.equal(com({ project_dir: 'E:\\Meus Projetos\\loja', current_dir: 'E:\\outra' }), 'Model: Opus 5.6 · Effort: high │ Project: loja');
+  assert.equal(com({ project_dir: '/home/ana/loja/' }), 'Model: Opus 5.6 · Effort: high │ Project: loja');
+  assert.equal(com({ current_dir: '/home/ana/api' }), 'Model: Opus 5.6 · Effort: high │ Project: api');
+  assert.equal(com({ project_dir: '/x/a│b\x1b[31m▰' }), 'Model: Opus 5.6 · Effort: high │ Project: a b');
+  assert.equal(com({ project_dir: `/x/${'n'.repeat(40)}` }), `Model: Opus 5.6 · Effort: high │ Project: ${'n'.repeat(24)}`);
+  for (const w of [undefined, null, {}, { project_dir: 5 }, { project_dir: '/' }]) assert.equal(com(w), 'Model: Opus 5.6 · Effort: high', JSON.stringify(w));
+  assert.equal(com({ project_dir: '/x/loja' }, { partes: { projeto: false } }), 'Model: Opus 5.6 · Effort: high');
 });
 
 test('terminal estreito: cada linha corta o seu; a de cima perde o rótulo e depois o projeto', () => {
   const dados = { workspace: { project_dir: `/x/${'p'.repeat(20)}` }, context_window: { used_percentage: 56 } };
-  const cima = `Opus 5.6 · Effort: high │ Project: ${'p'.repeat(20)}`;
+  const cima = `Model: Opus 5.6 · Effort: high │ Project: ${'p'.repeat(20)}`;
   const baixo = 'Context ▰▰▰▰▱▱▱▱ · 44% left';
   assert.equal(barra(dados, { largura: cima.length + 4 }), `${cima}\n${baixo}`);
-  const curta = cima.replace('Project: ', '');
+  const curta = cima.replace('Model: ', '').replace('Project: ', '');
   for (const largura of [cima.length + 3, curta.length + 4]) assert.equal(barra(dados, { largura }), `${curta}\n${baixo}`);
   assert.equal(barra(dados, { largura: curta.length + 3 }), `Opus 5.6 · Effort: high\n${baixo}`);
 });
@@ -99,44 +99,44 @@ test('terminal estreito: cada linha corta o seu; a de cima perde o rótulo e dep
 // Relato de 27/12: sessão aberta na pasta do usuário mostrava o nome da pasta.
 test('na pasta do usuário vale o nome da sessão; em pasta de projeto, a pasta', () => {
   const com = (project_dir, session_name, casa) => barra({ workspace: { project_dir }, session_name }, { casa });
-  assert.equal(com('C:\\Users\\ana', 'Loja nova', 'C:\\Users\\ana'), 'Opus 5.6 · Effort: high │ Project: Loja nova');
-  assert.equal(com('c:/users/ANA/', 'Loja nova', 'C:\\Users\\ana'), 'Opus 5.6 · Effort: high │ Project: Loja nova');
-  assert.equal(com('/home/ana', 'a│b\x1b[31m▰', '/home/ana'), 'Opus 5.6 · Effort: high │ Project: a b');
-  assert.equal(com('/home/ana', 'n'.repeat(60), '/home/ana'), `Opus 5.6 · Effort: high │ Project: ${'n'.repeat(40)}`);
-  for (const n of [undefined, null, '', 5, {}]) assert.equal(com('/home/ana', n, '/home/ana'), 'Opus 5.6 · Effort: high', String(n));
-  assert.equal(com('/home/ana/loja', 'Outro nome', '/home/ana'), 'Opus 5.6 · Effort: high │ Project: loja');
-  for (const c of [undefined, null, 5, '']) assert.equal(com('/home/ana', 'x', c), 'Opus 5.6 · Effort: high │ Project: ana', String(c));
+  assert.equal(com('C:\\Users\\ana', 'Loja nova', 'C:\\Users\\ana'), 'Model: Opus 5.6 · Effort: high │ Project: Loja nova');
+  assert.equal(com('c:/users/ANA/', 'Loja nova', 'C:\\Users\\ana'), 'Model: Opus 5.6 · Effort: high │ Project: Loja nova');
+  assert.equal(com('/home/ana', 'a│b\x1b[31m▰', '/home/ana'), 'Model: Opus 5.6 · Effort: high │ Project: a b');
+  assert.equal(com('/home/ana', 'n'.repeat(60), '/home/ana'), `Model: Opus 5.6 · Effort: high │ Project: ${'n'.repeat(40)}`);
+  for (const n of [undefined, null, '', 5, {}]) assert.equal(com('/home/ana', n, '/home/ana'), 'Model: Opus 5.6 · Effort: high', String(n));
+  assert.equal(com('/home/ana/loja', 'Outro nome', '/home/ana'), 'Model: Opus 5.6 · Effort: high │ Project: loja');
+  for (const c of [undefined, null, 5, '']) assert.equal(com('/home/ana', 'x', c), 'Model: Opus 5.6 · Effort: high │ Project: ana', String(c));
   // O nome da sessão é escolha da pessoa: aparece mesmo citando o hadouken.
-  assert.equal(barra({ workspace: { project_dir: '/home/ana' }, session_name: 'Ajuste no hadouken' }, { casa: '/home/ana', versao: '1.2.3', partes: { versao: true } }), '≡≡≡◉ HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high │ Project: Ajuste no hadouken');
+  assert.equal(barra({ workspace: { project_dir: '/home/ana' }, session_name: 'Ajuste no hadouken' }, { casa: '/home/ana', versao: '1.2.3', partes: { versao: true } }), '≡≡≡◉ HADOUKEN 1.2.3 │ Model: Opus 5.6 · Effort: high │ Project: Ajuste no hadouken');
 });
 
 test('ordem: hadouken, modelo e projeto em cima; ctx e cache embaixo', () => {
   const tudo = { workspace: { project_dir: '/x/loja' }, context_window: { used_percentage: 50, total_input_tokens: 200_000 }, prompt_cache: quente };
-  assert.equal(barra(tudo, { versao: '1.2.3', partes: { versao: true } }), '≡≡≡◉ HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high │ Project: loja\nContext ▰▰▰▰▱▱▱▱ · 200k to auto-compact │ Cache 95%');
+  assert.equal(barra(tudo, { versao: '1.2.3', partes: { versao: true } }), '≡≡≡◉ HADOUKEN 1.2.3 │ Model: Opus 5.6 · Effort: high │ Project: loja\nContext ▰▰▰▰▱▱▱▱ · 200k to auto-compact │ Cache 95%');
 });
 
 test('projeto com hadouken no nome não repete a marca da versão', () => {
   const com = (pasta, op) => barra({ workspace: { project_dir: `/x/${pasta}` } }, op);
   const versao = { versao: '1.2.3', partes: { versao: true } };
-  for (const p of ['Claude Hadouken', 'claude-hadouken']) assert.equal(com(p, versao), '≡≡≡◉ HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high', p);
-  assert.equal(com('loja', versao), '≡≡≡◉ HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high │ Project: loja');
-  assert.equal(com('Claude Hadouken'), 'Opus 5.6 · Effort: high │ Project: Claude Hadouken');
+  for (const p of ['Claude Hadouken', 'claude-hadouken']) assert.equal(com(p, versao), '≡≡≡◉ HADOUKEN 1.2.3 │ Model: Opus 5.6 · Effort: high', p);
+  assert.equal(com('loja', versao), '≡≡≡◉ HADOUKEN 1.2.3 │ Model: Opus 5.6 · Effort: high │ Project: loja');
+  assert.equal(com('Claude Hadouken'), 'Model: Opus 5.6 · Effort: high │ Project: Claude Hadouken');
 });
 
 test('símbolo: em azul na frente da versão; sem a caixa da versão, some', () => {
   const op = { versao: '1.2.3', partes: { versao: true }, cor: true };
-  assert.equal(barra({}, op), '\x1b[38;5;25m≡\x1b[38;5;26m≡\x1b[38;5;33m≡\x1b[38;5;39m◉\x1b[0m HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high');
+  assert.equal(barra({}, op), '\x1b[38;5;25m≡\x1b[38;5;26m≡\x1b[38;5;33m≡\x1b[38;5;39m◉\x1b[0m HADOUKEN 1.2.3 │ Model: Opus 5.6 · Effort: high');
   assert.ok(!barra({}, { ...op, partes: {} }).includes('◉'));
 });
 
 test('largura: o símbolo entra na conta e um emoji vale duas colunas', () => {
   const op = { versao: '1.2.3', partes: { versao: true } };
   const com = (nome, largura) => barra({ workspace: { project_dir: `/x/${nome}` } }, { ...op, largura });
-  const cheia = '≡≡≡◉ HADOUKEN 1.2.3 │ Opus 5.6 · Effort: high │ Project: loja';
+  const cheia = '≡≡≡◉ HADOUKEN 1.2.3 │ Model: Opus 5.6 · Effort: high │ Project: loja';
   assert.equal(com('loja', cheia.length + 4), cheia);
-  assert.equal(com('loja', cheia.length + 3), cheia.replace('Project: ', ''));
+  assert.equal(com('loja', cheia.length + 3), cheia.replace('Model: ', '').replace('Project: ', ''));
   assert.equal(com('📁aj', cheia.length + 4), cheia.replace('loja', '📁aj'));
-  assert.equal(com('📁aj', cheia.length + 3), cheia.replace('Project: loja', '📁aj'));
+  assert.equal(com('📁aj', cheia.length + 3), cheia.replace('Model: ', '').replace('Project: loja', '📁aj'));
 });
 
 test('cor do cache: verde, amarelo perto de vencer ou vencido, vermelho no acerto baixo', () => {
@@ -156,18 +156,20 @@ test('cor do cache: verde, amarelo perto de vencer ou vencido, vermelho no acert
 test('terminal estreito: sai a barrinha; número e aviso nunca', () => {
   const extra = { context_window: { used_percentage: 56, total_input_tokens: 112_000 }, prompt_cache: quente };
   const baixo = 'Context ▰▰▰▰▱▱▱▱ · 88k to auto-compact │ Cache 95%';
-  const cheia = `Opus 5.6 · Effort: high\n${baixo}`;
-  const minima = 'Opus 5.6 · Effort: high\nContext 88k │ Cache 95%';
+  const cheia = `Model: Opus 5.6 · Effort: high\n${baixo}`;
+  const minima = 'Model: Opus 5.6 · Effort: high\nContext 88k │ Cache 95%';
   const com = (largura, op) => barra(extra, { largura, ...op });
   for (const l of [undefined, null, 0, NaN, 'x', baixo.length + 4]) assert.equal(com(l), cheia, String(l));
   assert.equal(com(baixo.length + 3), minima);
-  assert.equal(com(10), minima);
-  assert.equal(com(10, { guarda: 'guarda: 7d' }), `${minima} │ guarda: 7d`);
+  // Estreito demais até para o rótulo do modelo: fica só o nome.
+  const semRotulo = minima.replace('Model: ', '');
+  assert.equal(com(10), semRotulo);
+  assert.equal(com(10, { guarda: 'guarda: 7d' }), `${semRotulo} │ guarda: 7d`);
   // As cores não ocupam coluna.
   assert.ok(com(baixo.length + 4, { cor: true }).includes('▰'));
 });
 
 test('versão fora do padrão; quem marcou a caixa continua vendo', () => {
-  assert.equal(barra({}, { versao: '0.9.8' }), 'Opus 5.6 · Effort: high');
-  assert.equal(barra({}, { versao: '0.9.8', partes: { versao: true } }), '≡≡≡◉ HADOUKEN 0.9.8 │ Opus 5.6 · Effort: high');
+  assert.equal(barra({}, { versao: '0.9.8' }), 'Model: Opus 5.6 · Effort: high');
+  assert.equal(barra({}, { versao: '0.9.8', partes: { versao: true } }), '≡≡≡◉ HADOUKEN 0.9.8 │ Model: Opus 5.6 · Effort: high');
 });

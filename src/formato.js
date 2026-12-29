@@ -196,8 +196,8 @@ export function formatarBarra(opcoes) {
     // Num terminal estreito, a linha que não couber perde o projeto (a de cima)
     // ou a barrinha e o "até auto-compactar" (a de baixo).
     const cheiaOuCurta = (monta) => (cabe(monta(true)) ? monta(true) : monta(false));
-    // Antes de perder o projeto, a de cima perde só o rótulo dele.
-    const comRotulo = junta([marcaVersao, modelo, projeto && `${t.projeto}: ${projeto}`]);
+    // Antes de perder o projeto, a de cima perde só os rótulos.
+    const comRotulo = junta([marcaVersao, modelo && `${t.modelo}: ${modelo}`, projeto && `${t.projeto}: ${projeto}`]);
     const onde = cabe(comRotulo) ? comRotulo : cheiaOuCurta((tudo) => junta([marcaVersao, modelo, tudo && projeto]));
     const como = cheiaOuCurta((tudo) => {
       const ctx = marcada(caixas, 'ctx') ? segmentoCtx(e.context_window, faixasCtx(faixas), tudo, t) : null;

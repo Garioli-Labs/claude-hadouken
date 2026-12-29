@@ -86,6 +86,7 @@ const QUANDO_PT = Object.freeze({
 });
 
 const PT = Object.freeze({
+  modelo: 'Modelo',
   esforco: 'Esforço',
   esforcos: Object.freeze({ low: 'baixo', medium: 'médio', high: 'alto', xhigh: 'muito alto', max: 'máximo' }),
   projeto: 'Projeto',
@@ -120,6 +121,7 @@ const MESES_EN = Object.freeze(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul',
 const DIAS_EN = Object.freeze(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
 
 const EN = Object.freeze({
+  modelo: 'Model',
   esforco: 'Effort',
   esforcos: Object.freeze({ low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' }),
   projeto: 'Project',
@@ -3370,7 +3372,7 @@ function formatarBarra(opcoes) {
     const cabe = (texto) => !(numeroFinito(largura) && largura > 0) || colunas(texto) <= largura - FOLGA_COLUNAS;
     const junta = (segmentos) => segmentos.filter(Boolean).join(SEPARADOR);
     const cheiaOuCurta = (monta) => (cabe(monta(true)) ? monta(true) : monta(false));
-    const comRotulo = junta([marcaVersao, modelo, projeto && `${t.projeto}: ${projeto}`]);
+    const comRotulo = junta([marcaVersao, modelo && `${t.modelo}: ${modelo}`, projeto && `${t.projeto}: ${projeto}`]);
     const onde = cabe(comRotulo) ? comRotulo : cheiaOuCurta((tudo) => junta([marcaVersao, modelo, tudo && projeto]));
     const como = cheiaOuCurta((tudo) => {
       const ctx = marcada(caixas, 'ctx') ? segmentoCtx(e.context_window, faixasCtx(faixas), tudo, t) : null;

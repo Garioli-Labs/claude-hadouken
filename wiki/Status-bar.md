@@ -7,21 +7,21 @@
 The bar shows only what belongs to **this session**, in two lines: the top one says **where you are**, the bottom one **how the session is doing**. The pieces are separated by `│`:
 
 ```text
-Opus 5.5 · Effort: high │ Project: loja
+Model: Opus 5.5 · Effort: high │ Project: loja
 Context ▰▰▰▰▰▱▱▱ · 126k to auto-compact │ Cache 92%
 ```
 
 On a system in Portuguese, the texts come in Portuguese (see [Language](#language)):
 
 ```text
-Opus 5.5 · Esforço: alto │ Projeto: loja
+Modelo: Opus 5.5 · Esforço: alto │ Projeto: loja
 Contexto ▰▰▰▰▰▱▱▱ · 126k até auto-compactar │ Cache 92%
 ```
 
 | # | Segment | What it means | Where the number comes from | Colour | What to do |
 |---|---|---|---|---|---|
 | 0 | `Project: loja` | The **project**: the name of the folder the session was opened in. If it was opened in your user folder, the session's name shows instead (the one from `/rename`, or the automatic title). | Claude Code sends it to the bar. | No colour. | With several windows open, check this is the right one. |
-| 1 | `Opus 5.5 · Effort: high` | Model and effort level of **this session**. | Claude Code sends it to the bar on every refresh. | No colour. | Check it before a big task: is this the model and effort you wanted? |
+| 1 | `Model: Opus 5.5 · Effort: high` | Model and effort level of **this session**. | Claude Code sends it to the bar on every refresh. | No colour. | Check it before a big task: is this the model and effort you wanted? |
 | 2 | `Context ▰▰▰▰▰▱▱▱ · 126k to auto-compact` | Countdown: **126 thousand** tokens left before the automatic summary (auto-compact). | Worked out by hadouken from the percentage and the tokens Claude Code sends. | Green with more than 30 % left, yellow from 30 % to 16 %, red at 15 % or less. | Yellow or red and about to change topic? A new session (or `/compact`) starts lighter. |
 | 3 | `Cache 92%` | **92 %** of what was sent in this session came from the cache, which costs much less. When it is about to expire, the bar also says in how many minutes. | Claude Code sends it to the bar. | Green; yellow when time is short or it has expired. | Staying on topic? Reply before it expires. Expired and the topic changed? Open a new session. |
 
@@ -33,7 +33,7 @@ The room left in the context also comes as a bar of 8 squares that empties like 
 
 - The maths rounds to the nearest square, with two guards: with 1 % or more left, at least one square stays, and the bar is only completely full at 100 % left.
 - The bar is the same number in another shape: the tokens left are written next to it, and the colour comes from the number, never from the bar.
-- In a narrow terminal, each line shrinks on its own: the top one drops the project name and the bottom one the little bar. Numbers and notices are never cut.
+- In a narrow terminal, each line shrinks on its own: the top one drops the labels (`Model:` and `Project:`), then the project name, and the bottom one the little bar. Numbers and notices are never cut.
 
 ### 1. Model·effort
 
@@ -74,7 +74,7 @@ Six boxes choose what the bar shows: `barra.mostrar.projeto`, `modelo`, `ctx`, `
 
 When on, the bar gets the whole `session_id`, with no label and no colour, after the guard, health and the routing mark, at the end of the bottom line. With the version on, the bar starts with `≡≡≡◉ HADOUKEN N.N.N` (the blue `≡≡≡◉` is the hadouken energy ball), and the folder name goes if it already has "hadouken" in it, so it does not repeat. The id helps you find the session through `claude -r` or in the project files. With no valid id in what Claude Code sends, the segment disappears. The guard, health and the routing mark have no box: they follow the switches they already have.
 
-![Status bar with the session id and the version on: HADOUKEN 0.9.10; Opus 5.5 · Effort: high; project loja; Context 126k; Cache 92%; the whole session id](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-sessao.svg)
+![Status bar with the session id and the version on: HADOUKEN 0.9.10; Model: Opus 5.5 · Effort: high; project loja; Context 126k; Cache 92%; the whole session id](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-sessao.svg)
 
 ### Language
 

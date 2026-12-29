@@ -12,6 +12,7 @@ export const QUANDO_PT = Object.freeze({
 });
 
 const PT = Object.freeze({
+  modelo: 'Modelo',
   esforco: 'Esforço',
   esforcos: Object.freeze({ low: 'baixo', medium: 'médio', high: 'alto', xhigh: 'muito alto', max: 'máximo' }),
   projeto: 'Projeto',
@@ -46,6 +47,7 @@ const MESES_EN = Object.freeze(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul',
 const DIAS_EN = Object.freeze(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
 
 const EN = Object.freeze({
+  modelo: 'Model',
   esforco: 'Effort',
   esforcos: Object.freeze({ low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' }),
   projeto: 'Project',

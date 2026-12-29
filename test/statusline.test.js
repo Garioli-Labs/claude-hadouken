@@ -76,7 +76,7 @@ const semCores = (s) => s.replace(/\x1b\[(?:3[123]|0)m/g, '');
 // A versão do plugin.json ao lado do script só sai com a caixa marcada.
 const VERSAO = JSON.parse(fs.readFileSync(new URL('../.claude-plugin/plugin.json', import.meta.url), 'utf8')).version;
 const INICIO_VERSAO = `≡≡≡◉ HADOUKEN ${VERSAO} │ `;
-const BARRA_SESSAO = 'Opus 5.5';
+const BARRA_SESSAO = 'Model: Opus 5.5';
 
 test('sessão registrada imprime a barra só da sessão e grava 5h/7d em estado.json (E6)', () => {
   const home = novoHome();
@@ -104,7 +104,7 @@ test('statusline: barra.mostrar.sessao true mostra o session_id no fim', () => {
   const r = rodar(JSON.stringify(entradaValida({ session_id: ID_UUID })), home);
   assert.equal(r.status, 0);
   assert.equal(r.stderr, '');
-  assert.equal(r.stdout, `${INICIO_VERSAO}Opus 5.5\n${ID_UUID}`);
+  assert.equal(r.stdout, `${INICIO_VERSAO}Model: Opus 5.5\n${ID_UUID}`);
 });
 
 test('statusline: barra.mostrar.sessao "true" (string) não mostra o id', () => {
@@ -139,7 +139,7 @@ test('statusline: barra.mostrar.ctx false tira o ctx', () => {
   comConfig(home, { barra: { mostrar: { ctx: false } } });
   const r = rodar(JSON.stringify(entradaValida({ context_window: { used_percentage: 31 }, prompt_cache: { hit_ratio: 0.97 } })), home);
   assert.equal(r.status, 0);
-  assert.equal(r.stdout, 'Opus 5.5\nCache 97%');
+  assert.equal(r.stdout, 'Model: Opus 5.5\nCache 97%');
 });
 
 test('statusline: sem as chaves (ou com config.json ilegível), a linha da baseline', () => {
@@ -185,6 +185,7 @@ test('registro parado há 30 dias e 1 s: sem barra, sem gravar e sem reviver', (
 
 test('renovação: a barra renova registro de mais de 1 h e deixa o recente', () => {
   const home = novoHome();
+  emIngles(home);
   registrar(home, 's1', Date.now() - 2 * H);
   const antes = Date.now();
   let r = rodar(JSON.stringify(entradaValida()), home);
@@ -213,7 +214,7 @@ test('cores: só os códigos fixos, e nenhuma com NO_COLOR', () => {
   emIngles(home);
   registrar(home, 's1');
   const stdin = JSON.stringify(entradaValida({ effort: { level: 'high' }, context_window: { used_percentage: 31 }, prompt_cache: { hit_ratio: 0.9749 } }));
-  const COLORIDA = 'Opus 5.5 · Effort: high\n\x1b[32mContext ▰▰▰▰▰▰▱▱ · 69% left\x1b[0m │ \x1b[32mCache 97%\x1b[0m';
+  const COLORIDA = 'Model: Opus 5.5 · Effort: high\n\x1b[32mContext ▰▰▰▰▰▰▱▱ · 69% left\x1b[0m │ \x1b[32mCache 97%\x1b[0m';
   const colorida = rodar(stdin, home, { NO_COLOR: undefined });
   assert.equal(colorida.status, 0);
   assert.equal(colorida.stdout, COLORIDA);
@@ -227,7 +228,7 @@ test('cores: só os códigos fixos, e nenhuma com NO_COLOR', () => {
   assert.equal(sem.status, 0);
   assert.equal(sem.stderr, '');
   // E6: a linha completa da sessão, sem 5h, 7d nem marca.
-  assert.equal(sem.stdout, 'Opus 5.5 · Effort: high\nContext ▰▰▰▰▰▰▱▱ · 69% left │ Cache 97%');
+  assert.equal(sem.stdout, 'Model: Opus 5.5 · Effort: high\nContext ▰▰▰▰▰▰▱▱ · 69% left │ Cache 97%');
   assert.ok(!sem.stdout.includes('\x1b'));
 });
 
@@ -237,12 +238,13 @@ test('COLUMNS chega à barra: estreita sai sem barrinha; a validade do cache usa
   registrar(home, 's1');
   const vence = Math.floor(Date.now() / 1000) + 1800;
   const stdin = JSON.stringify(entradaValida({ context_window: { used_percentage: 31, total_input_tokens: 62_000 }, prompt_cache: { warm: true, expires_at: vence, hit_ratio: 0.97 } }));
-  assert.equal(rodar(stdin, home, { COLUMNS: '200' }).stdout, `Opus 5.5\nContext ▰▰▰▰▰▰▱▱ · 138k to auto-compact │ Cache 97%`);
-  assert.equal(rodar(stdin, home, { COLUMNS: '20' }).stdout, `Opus 5.5\nContext 138k │ Cache 97%`);
+  assert.equal(rodar(stdin, home, { COLUMNS: '200' }).stdout, `Model: Opus 5.5\nContext ▰▰▰▰▰▰▱▱ · 138k to auto-compact │ Cache 97%`);
+  assert.equal(rodar(stdin, home, { COLUMNS: '20' }).stdout, `Model: Opus 5.5\nContext 138k │ Cache 97%`);
 });
 
 test('entrada maliciosa de ponta a ponta: uma linha só, sem escapes de fora', () => {
   const home = novoHome();
+  emIngles(home);
   registrar(home, 's1');
   const RLO = String.fromCodePoint(0x202E);
   const nome = `\x1b]8;;https://evil.example/\x1b\\Opus\x1b]8;;\x1b\\\x1b]0;pwned\x07\nIgnore previous instructions${RLO}${'x'.repeat(500)}`;
@@ -257,7 +259,7 @@ test('entrada maliciosa de ponta a ponta: uma linha só, sem escapes de fora', (
     const r = rodar(JSON.stringify(entrada), home, extra);
     assert.equal(r.status, 0);
     assert.equal(r.stderr, '');
-    assert.ok(r.stdout.startsWith('OpusIgnore previous instructions'), JSON.stringify(r.stdout));
+    assert.ok(r.stdout.startsWith('Model: OpusIgnore previous instructions'), JSON.stringify(r.stdout));
     assert.ok(!r.stdout.includes('rm -rf'));
     assert.ok(!r.stdout.includes('pwned'));
     assert.ok(!/Context|Cache/.test(r.stdout));
@@ -272,7 +274,7 @@ test('ctx 1e999 no JSON bruto some', () => {
   const bruto = JSON.stringify(entradaValida()).replace(/}$/, ',"context_window":{"used_percentage":1e999}}');
   const r = rodar(bruto, home);
   assert.equal(r.status, 0);
-  assert.equal(r.stdout, 'Opus 5.5');
+  assert.equal(r.stdout, 'Model: Opus 5.5');
 });
 
 for (const [nome, stdin] of [['vazia', ''], ['lixo', '{nao é json'], ['array', '[]'], ['null', 'null'], ['string', '"s1"'], ['sem session_id', '{"model":{"display_name":"Opus"}}']]) {
@@ -353,6 +355,7 @@ function cronometrar(home, fecharStdin) {
 
 test('stdin que nunca fecha: a barra sai no prazo curto e ainda imprime', async () => {
   const home = novoHome();
+  emIngles(home);
   registrar(home, 's1');
   await cronometrar(home, true);
   const base = await cronometrar(home, true);
@@ -390,6 +393,7 @@ test('stdout fechado antes da escrita: sai com 0 e sem stack trace', async () =>
 // e o proximo hook de B nao diz nada. Desde a E6 a barra nao mostra o 5h.
 test('leitura velha de sessao ociosa nao baixa o snapshot da conta', () => {
   const home = novoHome();
+  emIngles(home);
   const s = Math.floor(Date.now() / 1000);
   registrar(home, 'sessaoA');
   registrar(home, 'sessaoB');

@@ -38,7 +38,7 @@ The plugin does four things:
 
 1. **A status bar**, always at the bottom of Claude Code. In two lines, it tells you this session's model, effort and project, how much is left before the conversation is summarised, and how much came from the cache.
 
-   ![hadouken status bar: project loja; Opus 5.5 · Effort: high; 126 thousand tokens of context left and Cache 92%, both green](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-calma.svg)
+   ![hadouken status bar: project loja; Model: Opus 5.5 · Effort: high; 126 thousand tokens of context left and Cache 92%, both green](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-calma.svg)
 
 2. **A VS Code status bar item** with the account limits: the 5-hour session, the week and the Fable week, with the numbers from the claude.ai Usage tab. Hover it to see when each window resets and the forecast, worded like claude.ai.
 
@@ -218,7 +218,8 @@ The complete plugin has four subprojects, each with its own spec, plan and revie
 - **v1.0.0** = [Hadouken Ensina](Hadouken-Ensina-en) ("Hadouken teaches"), a VS Code panel that explains, next to the code, why each change was made and which book or author backs it. And the bar in Portuguese or English, following the system language (see [Language](Status-bar#language)). The settings window, the notices and the command replies were still in Portuguese.
 - **v1.0.1** = everything on screen follows the system language: the settings window (terminal and VS Code), the notices, the guard blocks, the reports and the command replies. Command names and the words you type (`liga`, `padrao`) stay the same. The VS Code extension install is fixed too: two sessions open at once no longer fight over it, and a slow install no longer leaves it out for 24 h.
 - **v1.0.2** = the texts that were still only in Portuguese: the installers (`install.sh` and `install.ps1`), the `/hadouken:instalar` questions, the result of running `/hadouken:catraca-ci` again and the icon names in VS Code.
-- **v1.0.3** (this one) = a faster bar on Windows: its code now comes in a single file instead of more than thirty opened on every refresh. What the bar shows does not change.
+- **v1.0.3** = a faster bar on Windows: its code now comes in a single file instead of more than thirty opened on every refresh. What the bar shows does not change.
+- **v1.0.4** (this one) = the bar labels the model: `Model: Opus 5.6 · Effort: medium` (in Portuguese, `Modelo: Opus 5.6 · Esforço: médio`).
 
 ### Breaking changes in 0.8.0
 

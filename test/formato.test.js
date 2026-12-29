@@ -14,7 +14,7 @@ const limites = { five_hour: { used_percentage: 42, resets_at: agoraS + 3600 }, 
 // Barrinha da linha padrão (spec v0.2.0 §4 e §5): ctx 31 usado → sobram 6 casas.
 const BCTX = '▰▰▰▰▰▰▱▱';
 // E6 (emenda 2026-09-29): a barra do terminal fica só com a sessão.
-const LINHA = `Opus 5.5 · Effort: high\nContext ${BCTX} · 69% left │ Cache 97%`;
+const LINHA = `Model: Opus 5.5 · Effort: high\nContext ${BCTX} · 69% left │ Cache 97%`;
 const MIN = 60_000;
 
 test('E6: barra completa sem cor é modelo·effort, ctx e cache; as partes na ordem da tela', () => {
@@ -37,7 +37,7 @@ test('E6: limites, previsão e sessões ativas são aceitos e ignorados', () => 
 });
 
 test('entrada vazia não quebra', () => {
-  assert.equal(formatarBarra({ entrada: {}, limites: null, agoraMs: agora, cor: false }), '—');
+  assert.equal(formatarBarra({ entrada: {}, limites: null, agoraMs: agora, cor: false }), 'Model: —');
 });
 
 // ---------------------------------------------------------------------------
@@ -84,7 +84,7 @@ test('display_name malicioso é saneado e cortado em 40', () => {
   for (const [nome, esperado] of casos) {
     for (const cor of [false, true]) {
       const s = barra({ model: { display_name: nome } }, { cor });
-      assert.ok(s.replace(CORES_FIXAS, '').startsWith(`${esperado} · Effort: high\nContext `), JSON.stringify(s));
+      assert.ok(s.replace(CORES_FIXAS, '').startsWith(`Model: ${esperado} · Effort: high\nContext `), JSON.stringify(s));
       assertLinhaSegura(s, cor);
     }
   }
@@ -109,7 +109,7 @@ test('display_name sem os glifos da barra e da barrinha: nunca forja segmento, e
       const limpa = s.replace(CORES_FIXAS, '');
       assert.equal(limpa.split('\n').length, 2, limpa);
       assert.equal((limpa.match(/│/g) ?? []).length, 1, limpa);
-      assert.equal(limpa, `${esperado} · Effort: high\nContext ${BCTX} · 69% left │ Cache 97%`);
+      assert.equal(limpa, `Model: ${esperado} · Effort: high\nContext ${BCTX} · 69% left │ Cache 97%`);
       assert.equal((limpa.split('\n')[0].match(/·/g) ?? []).length, 1, limpa);
       assert.equal(limpa.includes('↻'), false, limpa);
       // Só a barrinha do código, a do ctx: 8 casas e nenhuma marca.
@@ -120,26 +120,26 @@ test('display_name sem os glifos da barra e da barrinha: nunca forja segmento, e
     }
   }
   const soGlifos = barra({ model: { display_name: ' │ ↻ · ▰ ▱ ┃ → ' } });
-  assert.ok(soGlifos.startsWith('— · Effort: high\nContext '), soGlifos);
+  assert.ok(soGlifos.startsWith('Model: — · Effort: high\nContext '), soGlifos);
   const semEffort = formatarBarra({ entrada: { model: { display_name: 'Opus·max' } }, cor: false });
-  assert.equal(semEffort, 'Opus max');
+  assert.equal(semEffort, 'Model: Opus max');
 });
 
 test('display_name ausente, vazio ou não-string vira —', () => {
   for (const model of [undefined, null, 'Opus', 42, {}, { display_name: 42 }, { display_name: '' }, { display_name: '\x1b[0m\n' }, { display_name: ['Opus'] }]) {
     const s = barra({ model });
-    assert.ok(s.startsWith('— · Effort: high\n'), JSON.stringify(s));
+    assert.ok(s.startsWith('Model: — · Effort: high\n'), JSON.stringify(s));
   }
 });
 
 test('effort só de lista fixa; qualquer outro valor some', () => {
   for (const nivel of ['low', 'medium', 'high', 'xhigh', 'max']) {
-    assert.ok(barra({ effort: { level: nivel } }).startsWith(`Opus 5.5 · Effort: ${nivel}\n`));
-    assert.ok(barra({ effort: nivel }).startsWith(`Opus 5.5 · Effort: ${nivel}\n`));
+    assert.ok(barra({ effort: { level: nivel } }).startsWith(`Model: Opus 5.5 · Effort: ${nivel}\n`));
+    assert.ok(barra({ effort: nivel }).startsWith(`Model: Opus 5.5 · Effort: ${nivel}\n`));
   }
   for (const effort of [{ level: "'; rm -rf ~" }, "'; rm -rf ~", 'HIGH', 'high\n', 'hi\x1b[31mgh', '', { level: 42 }, ['high'], 7, null]) {
     const s = barra({ effort });
-    assert.ok(s.startsWith('Opus 5.5\nContext '), JSON.stringify(s));
+    assert.ok(s.startsWith('Model: Opus 5.5\nContext '), JSON.stringify(s));
     assert.ok(!s.includes('rm -rf'));
     assertLinhaSegura(s, false);
   }
@@ -228,7 +228,7 @@ test('cache: cor por faixa nos limites 49/50 e 79/80, pelo piso exibido', () => 
 
 test('com cor: cada segmento colorido fecha com o código de fim; o modelo fica sem cor', () => {
   const s = formatarBarra({ entrada, cor: true });
-  assert.equal(s, `Opus 5.5 · Effort: high\n${VERDE}Context ${BCTX} · 69% left${FIM} │ ${VERDE}Cache 97%${FIM}`);
+  assert.equal(s, `Model: Opus 5.5 · Effort: high\n${VERDE}Context ${BCTX} · 69% left${FIM} │ ${VERDE}Cache 97%${FIM}`);
   assertLinhaSegura(s, true);
 });
 
@@ -240,9 +240,9 @@ test('cor só liga com true; sem cor as barrinhas ficam', () => {
 });
 
 test('formatarBarra nunca lança', () => {
-  assert.equal(formatarBarra(), '—');
-  assert.equal(formatarBarra(null), '—');
-  assert.equal(formatarBarra({ entrada: null, limites: 'x', agoraMs: 'y', cor: 'z' }), '—');
+  assert.equal(formatarBarra(), 'Model: —');
+  assert.equal(formatarBarra(null), 'Model: —');
+  assert.equal(formatarBarra({ entrada: null, limites: 'x', agoraMs: 'y', cor: 'z' }), 'Model: —');
   const armadilha = { get model() { throw new Error('getter'); } };
   assert.equal(formatarBarra({ entrada: armadilha, cor: false }), '');
   // As opções ignoradas (E6) nem são lidas: getter que lança não muda a linha.
@@ -329,8 +329,8 @@ test('B4: modelo desmarcado leva o effort junto', () => {
 });
 
 test('ctx desmarcado some; cache desmarcado some; versão desmarcada some', () => {
-  assert.equal(formatarBarra({ entrada, cor: false, partes: { ctx: false } }), `Opus 5.5 · Effort: high\nCache 97%`);
-  assert.equal(formatarBarra({ entrada, cor: false, partes: { cache: false } }), `Opus 5.5 · Effort: high\nContext ${BCTX} · 69% left`);
+  assert.equal(formatarBarra({ entrada, cor: false, partes: { ctx: false } }), `Model: Opus 5.5 · Effort: high\nCache 97%`);
+  assert.equal(formatarBarra({ entrada, cor: false, partes: { cache: false } }), `Model: Opus 5.5 · Effort: high\nContext ${BCTX} · 69% left`);
   assert.equal(formatarBarra({ entrada, cor: false, versao: '0.6.0', partes: { versao: false } }), LINHA);
 });
 

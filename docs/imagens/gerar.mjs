@@ -136,7 +136,7 @@ const barra = (entrada) => formatarBarra({ entrada, cor: true, agoraMs: AGORA_MS
 const calma = barra(sessao);
 gravar('barra-calma.svg', janela({
   titulo: 'barra de status do Claude Code',
-  descricao: 'Barra de status do claude-hadouken, em duas linhas: Opus 5.5 · Effort: high e projeto loja; embaixo, 126 mil tokens de contexto restantes, e Cache 92%, os dois em verde.',
+  descricao: 'Barra de status do claude-hadouken, em duas linhas: Model: Opus 5.5 · Effort: high e projeto loja; embaixo, 126 mil tokens de contexto restantes, e Cache 92%, os dois em verde.',
   linhas: deBarra(calma),
 }));
 
@@ -152,7 +152,7 @@ const comSessao = formatarBarra({
 });
 gravar('barra-sessao.svg', janela({
   titulo: 'barra de status com o id da sessão',
-  descricao: 'Barra de status do hadouken com as caixas "id da sessão" e "versão" marcadas: a bola de energia em azul, HADOUKEN 0.9.10; Opus 5.5 · Effort: high; projeto loja; embaixo, 126 mil tokens de contexto restantes; Cache 92%; e, no fim, o id inteiro da sessão, sem rótulo.',
+  descricao: 'Barra de status do hadouken com as caixas "id da sessão" e "versão" marcadas: a bola de energia em azul, HADOUKEN 0.9.10; Model: Opus 5.5 · Effort: high; projeto loja; embaixo, 126 mil tokens de contexto restantes; Cache 92%; e, no fim, o id inteiro da sessão, sem rótulo.',
   linhas: deBarra(comSessao),
 }));
 

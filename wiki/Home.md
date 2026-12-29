@@ -38,7 +38,7 @@ O plugin faz quatro coisas:
 
 1. **Uma barra de status**, sempre no rodapé do Claude Code. Ela diz, em duas linhas, o modelo, o effort e o projeto desta sessão, quanto falta para o resumo automático da conversa e quanto veio do cache.
 
-   ![Barra de status do hadouken: projeto loja; Opus 5.5 · Effort: high; 126 mil tokens de contexto restantes e Cache 92%, os dois em verde](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-calma.svg)
+   ![Barra de status do hadouken: projeto loja; Model: Opus 5.5 · Effort: high; 126 mil tokens de contexto restantes e Cache 92%, os dois em verde](https://raw.githubusercontent.com/Garioli-Labs/claude-hadouken/main/docs/imagens/barra-calma.svg)
 
 2. **Um item na barra de status do VS Code**, com os limites da conta: a sessão de 5 horas, a semana e a semana do Fable, com os números da aba Uso do claude.ai. Passe o mouse para ver quando cada janela reinicia e a previsão, na mesma frase do claude.ai.
 
@@ -218,7 +218,8 @@ O plugin completo tem quatro subprojetos, cada um com spec, plano e revisão pr�
 - **v1.0.0** = o [Hadouken Ensina](Hadouken-Ensina), um painel no VS Code que explica, ao lado do código, por que cada mudança foi feita e em que livro ou autor ela se apoia. E a barra em português ou inglês, no idioma do sistema (veja [Idioma](Barra-de-status#idioma)). A janela de configuração, os avisos e as respostas dos comandos ainda saíam em português.
 - **v1.0.1** = tudo o que aparece na tela segue o idioma do sistema: a janela de configuração (no terminal e no VS Code), os avisos, os bloqueios da guarda, os relatórios e as respostas dos comandos. O nome dos comandos e as palavras que você digita (`liga`, `padrao`) continuam os mesmos. Corrigida também a instalação da extensão do VS Code: duas sessões abertas ao mesmo tempo não brigam mais pela instalação, e a lentidão dela não a deixa mais de fora por 24 h.
 - **v1.0.2** = os textos que ainda saíam só em português: os instaladores (`install.sh` e `install.ps1`), as perguntas do `/hadouken:instalar`, o resultado do `/hadouken:catraca-ci` rodado de novo e o nome dos ícones no VS Code.
-- **v1.0.3** (esta) = barra mais rápida no Windows: o código dela agora vem num arquivo só, em vez de mais de trinta abertos a cada atualização. O que aparece na barra não muda.
+- **v1.0.3** = barra mais rápida no Windows: o código dela agora vem num arquivo só, em vez de mais de trinta abertos a cada atualização. O que aparece na barra não muda.
+- **v1.0.4** (esta) = a barra diz o que é o modelo: `Modelo: Opus 5.6 · Esforço: médio` (em inglês, `Model: Opus 5.6 · Effort: medium`).
 
 ### Notas de quebra da 0.8.0
 

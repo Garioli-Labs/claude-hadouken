@@ -370,7 +370,8 @@ test('sem ICU: os três hooks e a barra carregam, saem com código 0 e sem stder
   });
   ok(barra, 'statusline');
   // E6: a barra fica só com a sessão.
-  assert.equal(barra.stdout, 'Opus 5.5');
+  // O rótulo segue o idioma da máquina.
+  assert.match(barra.stdout, /^Modelo?: Opus 5\.5$/);
   const prompt = rodar('hooks/prompt-submit.js', { session_id: 's1', hook_event_name: 'UserPromptSubmit', cwd: raiz, prompt: 'oi' });
   ok(prompt, 'prompt-submit');
   // v0.8.0: o que o prompt tem a dizer sobre o consumo vai só ao usuário.

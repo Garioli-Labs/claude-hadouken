@@ -66,7 +66,7 @@ const cache = { hit_ratio: 0.96, ttl: '1h', expires_at: em(50) };
 
 test('barra em português', () => {
   const ctx = { used_percentage: 74, total_input_tokens: 148_000 };
-  assert.equal(barra({ context_window: ctx, prompt_cache: cache }), '≡≡≡◉ HADOUKEN 1.0.0 │ Opus 5.6 · Esforço: médio │ Projeto: loja\nContexto ▰▰▱▱▱▱▱▱ · 52k até auto-compactar │ Cache 96%');
+  assert.equal(barra({ context_window: ctx, prompt_cache: cache }), '≡≡≡◉ HADOUKEN 1.0.0 │ Modelo: Opus 5.6 · Esforço: médio │ Projeto: loja\nContexto ▰▰▱▱▱▱▱▱ · 52k até auto-compactar │ Cache 96%');
   assert.match(barra({ context_window: { used_percentage: 56 } }), /Contexto ▰+▱+ · 44% livre$/);
   assert.match(barra({ prompt_cache: { ...cache, expires_at: em(8) } }), /Cache 96% · vence em 8 min$/);
   assert.match(barra({ prompt_cache: { ...cache, expires_at: em(-5) }, context_window: ctx }), /Cache vencido/);
