@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 export const CATALOGO = Object.freeze({
   'hadouken@claude-hadouken': '0.5.2',
   'hadouken-kit@claude-hadouken': '1.2.0',
-  'hadouken-rea@claude-hadouken': '1.0.2',
+  'hadouken-rea@claude-hadouken': '1.0.3',
   'superpowers@claude-plugins-official': '6.4.1',
   'mattpocock-skills@claude-hadouken': '1.0.0',
   'mattpocock-skills@mattpocock': '1.3.2',
