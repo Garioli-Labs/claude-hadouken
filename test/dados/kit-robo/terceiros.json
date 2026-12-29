@@ -1,0 +1,1408 @@
+{
+ "ui-ux-pro-max": {
+  "sha": "28b3b8dee8c976df4fa3e94aed4e092ad43fcb03",
+  "manifesto": {
+   "name": "ui-ux-pro-max",
+   "description": "",
+   "version": "2.15.0",
+   "author": {},
+   "license": "MIT",
+   "keywords": [],
+   "skills": "./.claude/skills/"
+  },
+  "blobs": {
+   "1ef56d8249b22ac7c38059d5f296022708f2f5f5": "../../src/ui-ux-pro-max/data/styles.csv"
+  },
+  "arvore": [
+   {
+    "path": ".claude-plugin",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": ".claude",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": ".claude/skills/banner-design/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": ".claude/skills/brand/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": ".claude/skills/design-system/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": ".claude/skills/design/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": ".claude/skills/slides/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": ".claude/skills/ui-styling/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": ".claude/skills/ui-ux-pro-max/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": ".gitattributes",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": ".github",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": ".gitignore",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": ".releaserc.json",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "CLAUDE.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "CODE_OF_CONDUCT.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "CONTRIBUTING.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "LICENSE",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "README.az.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "README.id.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "README.ko.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "README.md",
+    "mode": "100755",
+    "type": "blob"
+   },
+   {
+    "path": "README.vi.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "README.zh.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "SECURITY.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "cli",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "docs",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "gallery",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "gallery/data/styles.csv",
+    "mode": "120000",
+    "type": "blob",
+    "sha": "1ef56d8249b22ac7c38059d5f296022708f2f5f5"
+   },
+   {
+    "path": "preview",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "projects",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "screenshots",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "scripts",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "skill.json",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "src",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "stack",
+    "mode": "040000",
+    "type": "tree"
+   }
+  ],
+  "textos": {
+   ".claude/skills/banner-design/SKILL.md": "---\nname: banner-design\ndescription: \"Design banners for social media, ads, website \nargument-hint: \"[platform] [style] [dimensions]\"\nlicense: MIT\nmetadata:\n  author: claudekit\n  version: \"1.0.0\"\n---\n",
+   ".claude/skills/brand/SKILL.md": "---\nname: brand\ndescription: Brand voice, visual identity, messaging framewo\nargument-hint: \"[update|review|create] [args]\"\nmetadata:\n  author: claudekit\n  version: \"1.0.0\"\n---\n",
+   ".claude/skills/design-system/SKILL.md": "---\nname: design-system\ndescription: Token architecture, component specifications, a\nargument-hint: \"[component or token]\"\nlicense: MIT\nmetadata:\n  author: claudekit\n  version: \"1.0.0\"\n---\n",
+   ".claude/skills/design/SKILL.md": "---\nname: design\ndescription: \"Comprehensive design skill: brand identity, de\nargument-hint: \"[design-type] [context]\"\nlicense: MIT\nmetadata:\n  author: claudekit\n  version: \"2.1.0\"\n---\n",
+   ".claude/skills/slides/SKILL.md": "---\nname: slides\ndescription: Create strategic HTML presentations with Chart.\nargument-hint: \"[topic] [slide-count]\"\nmetadata:\n  author: claudekit\n  version: \"1.0.0\"\n---\n",
+   ".claude/skills/ui-styling/SKILL.md": "---\nname: ui-styling\ndescription: Create beautiful, accessible user interfaces wi\nargument-hint: \"[component or layout]\"\nlicense: MIT\nmetadata:\n  author: claudekit\n  version: \"1.0.0\"\n---\n",
+   ".claude/skills/ui-ux-pro-max/SKILL.md": "---\nname: ui-ux-pro-max\ndescription: \"UI/UX design intelligence for web, mobile, and\n---\n"
+  }
+ },
+ "poka-yoke": {
+  "sha": "726a575e3d48d07d908abfcbb192cae09671fff2",
+  "manifesto": {
+   "name": "poka-yoke",
+   "displayName": "Poka-Yoke",
+   "description": "",
+   "version": "0.2.0",
+   "author": {},
+   "homepage": "https://github.com/rainmanjam/poka-yoke",
+   "repository": "https://github.com/rainmanjam/poka-yoke",
+   "license": "MIT",
+   "keywords": []
+  },
+  "blobs": {},
+  "arvore": [
+   {
+    "path": "plugins/poka-yoke/.claude-plugin",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "plugins/poka-yoke/.codex-plugin",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "plugins/poka-yoke/.cursor-plugin",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "plugins/poka-yoke/.devin-plugin",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "plugins/poka-yoke/.grok-plugin",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "plugins/poka-yoke/.hermes-plugin",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "plugins/poka-yoke/.kimi-plugin",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "plugins/poka-yoke/.kiro",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "plugins/poka-yoke/.qoder-plugin",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "plugins/poka-yoke/LICENSE",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "plugins/poka-yoke/README.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "plugins/poka-yoke/SECURITY.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "plugins/poka-yoke/assets",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "plugins/poka-yoke/plugin.json",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "plugins/poka-yoke/references",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "plugins/poka-yoke/scripts",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "plugins/poka-yoke/skills",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "plugins/poka-yoke/skills/agent-guardrails/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "plugins/poka-yoke/skills/audit/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "plugins/poka-yoke/skills/authz/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "plugins/poka-yoke/skills/data/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "plugins/poka-yoke/skills/design/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "plugins/poka-yoke/skills/guardrails/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "plugins/poka-yoke/skills/llm/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "plugins/poka-yoke/skills/ops/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "plugins/poka-yoke/skills/poka-yoke/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "plugins/poka-yoke/skills/retro/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "plugins/poka-yoke/skills/ux/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   }
+  ],
+  "textos": {
+   "plugins/poka-yoke/skills/agent-guardrails/SKILL.md": "---\nname: agent-guardrails\ndescription: >-\n  Stop an AI agent damaging your repo: PreToolUse hooks, per\n---\n",
+   "plugins/poka-yoke/skills/audit/SKILL.md": "---\nname: audit\ndescription: >-\n  Find footguns in code that already exists: swappable argum\n---\n",
+   "plugins/poka-yoke/skills/authz/SKILL.md": "---\nname: authz\ndescription: >-\n  Multi-tenant isolation, IDOR and row-level security. Use t\n---\n",
+   "plugins/poka-yoke/skills/data/SKILL.md": "---\nname: data\ndescription: >-\n  Pipelines, warehouses, dbt models and metrics, where failu\n---\n",
+   "plugins/poka-yoke/skills/design/SKILL.md": "---\nname: design\ndescription: >-\n  Design APIs, schemas, types and state machines so misuse c\n---\n",
+   "plugins/poka-yoke/skills/guardrails/SKILL.md": "---\nname: guardrails\ndescription: >-\n  Pre-commit hooks, CI gates, lint rules, database constrain\n---\n",
+   "plugins/poka-yoke/skills/llm/SKILL.md": "---\nname: llm\ndescription: >-\n  AI features you ship to users: structured output, tool sch\n---\n",
+   "plugins/poka-yoke/skills/ops/SKILL.md": "---\nname: ops\ndescription: >-\n  Deploys, schema migrations, rollback and infrastructure. U\n---\n",
+   "plugins/poka-yoke/skills/poka-yoke/SKILL.md": "---\nname: poka-yoke\ndescription: >-\n  Mistake-proofing for anything: code, config, a schema, a p\n---\n",
+   "plugins/poka-yoke/skills/retro/SKILL.md": "---\nname: retro\ndescription: >-\n  Turn a bug, outage or repeated mistake into a device that \n---\n",
+   "plugins/poka-yoke/skills/ux/SKILL.md": "---\nname: ux\ndescription: >-\n  Forms, destructive actions and flows users get wrong. Use \n---\n"
+  }
+ },
+ "mattpocock-skills": {
+  "sha": "4ae2317ddb22b046e26455e4f9c9b3aaaf62212d",
+  "manifesto": {
+   "name": "mattpocock-skills",
+   "version": "1.3.2",
+   "description": "",
+   "author": {},
+   "homepage": "https://www.aihero.dev/s/skills-newsletter",
+   "repository": "https://github.com/mattpocock/skills",
+   "license": "MIT",
+   "keywords": [],
+   "skills": [
+    "./skills/engineering/ask-matt",
+    "./skills/engineering/diagnosing-bugs",
+    "./skills/engineering/grill-with-docs",
+    "./skills/engineering/triage",
+    "./skills/engineering/improve-codebase-architecture",
+    "./skills/engineering/setup-matt-pocock-skills",
+    "./skills/engineering/tdd",
+    "./skills/engineering/to-spec",
+    "./skills/engineering/to-tickets",
+    "./skills/engineering/wayfinder",
+    "./skills/engineering/implement",
+    "./skills/engineering/implement-spec",
+    "./skills/engineering/prototype",
+    "./skills/engineering/research",
+    "./skills/engineering/domain-modeling",
+    "./skills/engineering/codebase-design",
+    "./skills/engineering/code-review",
+    "./skills/engineering/pr",
+    "./skills/engineering/retro",
+    "./skills/engineering/wizard",
+    "./skills/productivity/grill-me",
+    "./skills/productivity/grilling",
+    "./skills/productivity/handoff",
+    "./skills/productivity/teach",
+    "./skills/productivity/to-questionnaire",
+    "./skills/productivity/wait-what",
+    "./skills/productivity/writing-for-agents"
+   ]
+  },
+  "blobs": {
+   "681311eb9cf453d0faddf3aacaec7357e97ba8e9": "CLAUDE.md"
+  },
+  "arvore": [
+   {
+    "path": ".agents",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": ".changeset",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": ".claude-plugin",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": ".github",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": ".gitignore",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": ".out-of-scope",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "AGENTS.md",
+    "mode": "120000",
+    "type": "blob",
+    "sha": "681311eb9cf453d0faddf3aacaec7357e97ba8e9"
+   },
+   {
+    "path": "CHANGELOG.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "CLAUDE.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "CONTRIBUTING.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "GLOSSARY.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "LICENSE",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "README.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "SCOPE.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "docs",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "package-lock.json",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "package.json",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "scripts",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "skills",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "skills/engineering/ask-matt/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/engineering/code-review/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/engineering/codebase-design/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/engineering/diagnosing-bugs/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/engineering/domain-modeling/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/engineering/grill-with-docs/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/engineering/implement-spec/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/engineering/implement/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/engineering/improve-codebase-architecture/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/engineering/pr/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/engineering/prototype/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/engineering/research/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/engineering/retro/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/engineering/setup-matt-pocock-skills/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/engineering/tdd/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/engineering/to-spec/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/engineering/to-tickets/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/engineering/triage/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/engineering/wayfinder/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/engineering/wizard/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/in-progress/chief-of-staff/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/in-progress/claude-handoff/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/in-progress/loop-me/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/in-progress/setup-ts-deep-modules/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/in-progress/software-factory/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/in-progress/writing-beats/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/in-progress/writing-fragments/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/in-progress/writing-shape/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/misc/git-guardrails-claude-code/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/misc/migrate-to-shoehorn/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/misc/scaffold-exercises/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/misc/setup-pre-commit/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/productivity/grill-me/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/productivity/grilling/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/productivity/handoff/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/productivity/teach/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/productivity/to-questionnaire/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/productivity/wait-what/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/productivity/writing-for-agents/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   }
+  ],
+  "textos": {
+   "skills/engineering/ask-matt/SKILL.md": "---\nname: ask-matt\ndescription: Ask which skill or flow fits your situation. A \ndisable-model-invocation: true\n---\n",
+   "skills/engineering/code-review/SKILL.md": "---\nname: code-review\ndescription: \"Review the changes since a fixed point (commit\n---\n",
+   "skills/engineering/codebase-design/SKILL.md": "---\nname: codebase-design\ndescription: Shared vocabulary for designing deep modules. U\n---\n",
+   "skills/engineering/diagnosing-bugs/SKILL.md": "---\nname: diagnosing-bugs\ndescription: Diagnosis loop for hard bugs and performance re\n---\n",
+   "skills/engineering/domain-modeling/SKILL.md": "---\nname: domain-modeling\ndescription: Build and sharpen a project's domain model. Use\n---\n",
+   "skills/engineering/grill-with-docs/SKILL.md": "---\nname: grill-with-docs\ndescription: A relentless interview to sharpen a plan or des\ndisable-model-invocation: true\n---\n",
+   "skills/engineering/implement-spec/SKILL.md": "---\nname: implement-spec\ndescription: \"Implement the result of /to-spec and /to-ticke\ndisable-model-invocation: true\n---\n",
+   "skills/engineering/implement/SKILL.md": "---\nname: implement\ndescription: \"Implement a piece of work based on a spec or s\ndisable-model-invocation: true\n---\n",
+   "skills/engineering/improve-codebase-architecture/SKILL.md": "---\nname: improve-codebase-architecture\ndescription: Scan a codebase for deepening opportunities, pr\ndisable-model-invocation: true\n---\n",
+   "skills/engineering/pr/SKILL.md": "---\nname: pr\ndescription: \"Use when writing a PR body.\"\nmetadata:\n  credits:\n    skill: show-me\n    author: Dex Horthy\n    organisation: Humanlayer\n    url: \"https://github.com/humanlayer/skills/blob/main/plu\n---\n",
+   "skills/engineering/prototype/SKILL.md": "---\nname: prototype\ndescription: Build a throwaway prototype to answer a design \n---\n",
+   "skills/engineering/research/SKILL.md": "---\nname: research\ndescription: Investigate a question against high-trust prima\n---\n",
+   "skills/engineering/retro/SKILL.md": "---\nname: retro\ndescription: \"Conduct a retrospective on a coding session.\"\ndisable-model-invocation: true\n---\n",
+   "skills/engineering/setup-matt-pocock-skills/SKILL.md": "---\nname: setup-matt-pocock-skills\ndescription: \"Configure this repo for the engineering skills\ndisable-model-invocation: true\n---\n",
+   "skills/engineering/tdd/SKILL.md": "---\nname: tdd\ndescription: Test-driven development. Use when the user want\n---\n",
+   "skills/engineering/to-spec/SKILL.md": "---\nname: to-spec\ndescription: \"Turn the current conversation into a spec and \ndisable-model-invocation: true\n---\n",
+   "skills/engineering/to-tickets/SKILL.md": "---\nname: to-tickets\ndescription: Break a plan, spec, or the current conversation\ndisable-model-invocation: true\n---\n",
+   "skills/engineering/triage/SKILL.md": "---\nname: triage\ndescription: Move issues and external PRs through a state ma\ndisable-model-invocation: true\n---\n",
+   "skills/engineering/wayfinder/SKILL.md": "---\nname: wayfinder\ndescription: Plan a huge chunk of work (more than one agent \ndisable-model-invocation: true\n---\n",
+   "skills/engineering/wizard/SKILL.md": "---\nname: wizard\ndescription: Generate an interactive bash wizard that walks \n---\n",
+   "skills/in-progress/chief-of-staff/SKILL.md": "---\nname: chief-of-staff\ndescription: Pursue a long-running goal in a single session \ndisable-model-invocation: true\n---\n",
+   "skills/in-progress/claude-handoff/SKILL.md": "---\nname: claude-handoff\ndescription: Hand the current conversation off to a fresh ba\nargument-hint: \"What will the next session be used for?\"\ndisable-model-invocation: true\n---\n",
+   "skills/in-progress/loop-me/SKILL.md": "---\nname: loop-me\ndescription: Grill me about specs for the workflows I want t\ndisable-model-invocation: true\nargument-hint: \"A workflow to design, or nothing to go find \n---\n",
+   "skills/in-progress/setup-ts-deep-modules/SKILL.md": "---\nname: setup-ts-deep-modules\ndescription: Wire dependency-cruiser into a TypeScript repo \ndisable-model-invocation: true\n---\n",
+   "skills/in-progress/software-factory/SKILL.md": "---\nname: software-factory\ndescription: Shared language for designing a software factor\ndisable-model-invocation: true\n---\n",
+   "skills/in-progress/writing-beats/SKILL.md": "---\nname: writing-beats\ndescription: Writing, exploit; assemble raw material into a \ndisable-model-invocation: true\n---\n",
+   "skills/in-progress/writing-fragments/SKILL.md": "---\nname: writing-fragments\ndescription: \"Writing, explore: mine raw fragments, no struc\ndisable-model-invocation: true\n---\n",
+   "skills/in-progress/writing-shape/SKILL.md": "---\nname: writing-shape\ndescription: \"Writing, exploit: shape raw material into an a\ndisable-model-invocation: true\n---\n",
+   "skills/misc/git-guardrails-claude-code/SKILL.md": "---\nname: git-guardrails-claude-code\ndescription: Set up Claude Code hooks to block dangerous git\n---\n",
+   "skills/misc/migrate-to-shoehorn/SKILL.md": "---\nname: migrate-to-shoehorn\ndescription: Migrate test files from `as` type assertions to\n---\n",
+   "skills/misc/scaffold-exercises/SKILL.md": "---\nname: scaffold-exercises\ndescription: Create exercise directory structures with secti\n---\n",
+   "skills/misc/setup-pre-commit/SKILL.md": "---\nname: setup-pre-commit\ndescription: Set up Husky pre-commit hooks with lint-staged \n---\n",
+   "skills/productivity/grill-me/SKILL.md": "---\nname: grill-me\ndescription: A relentless interview to sharpen a plan or des\ndisable-model-invocation: true\n---\n",
+   "skills/productivity/grilling/SKILL.md": "---\nname: grilling\ndescription: Grill the user relentlessly about a plan, decis\n---\n",
+   "skills/productivity/handoff/SKILL.md": "---\nname: handoff\ndescription: Compact the current conversation into a handoff\nargument-hint: \"What will the next session be used for?\"\ndisable-model-invocation: true\n---\n",
+   "skills/productivity/teach/SKILL.md": "---\nname: teach\ndescription: Teach the user a new skill or concept, within t\ndisable-model-invocation: true\nargument-hint: \"What would you like to learn about?\"\n---\n",
+   "skills/productivity/to-questionnaire/SKILL.md": "---\nname: to-questionnaire\ndescription: Turn a decision you can't fully answer into a q\ndisable-model-invocation: true\n---\n",
+   "skills/productivity/wait-what/SKILL.md": "---\nname: wait-what\ndescription: \"Stop. That last message did not land: re-pitch\ndisable-model-invocation: true\n---\n",
+   "skills/productivity/writing-for-agents/SKILL.md": "---\nname: writing-for-agents\ndescription: Writing documents for agents. Use when creating\n---\n"
+  }
+ },
+ "fullstack-dev-skills": {
+  "sha": "b803b6ace895a7f8ea619414b59fbdf2aa548a34",
+  "manifesto": {
+   "name": "fullstack-dev-skills",
+   "version": "0.4.20",
+   "description": "",
+   "author": {},
+   "homepage": "https://jeffallan.github.io/claude-skills/",
+   "documentationUrl": "https://jeffallan.github.io/claude-skills/",
+   "supportUrl": "https://github.com/jeffallan/claude-skills/issues",
+   "privacyPolicyUrl": "https://jeffallan.github.io/claude-skills/privacy/",
+   "license": "MIT",
+   "repository": "https://github.com/jeffallan/claude-skills",
+   "keywords": [],
+   "skills": "./skills/",
+   "commands": "./commands/"
+  },
+  "blobs": {},
+  "arvore": [
+   {
+    "path": ".astro",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": ".claude-plugin",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": ".claude",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": ".editorconfig",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": ".git-blame-ignore-revs",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": ".github",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": ".gitignore",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": ".pre-commit-config.yaml",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": ".prettierignore",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": ".prettierrc",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": ".serena",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "CHANGELOG.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "CLAUDE.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "CONTRIBUTING.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "LICENSE",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "MODELCLAUDE.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "Makefile",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "QUICKSTART.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "README.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "ROADMAP.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "SKILLS_GUIDE.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "assets",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "commands",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "commands/common-ground.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "commands/project/discovery/approve-synthesis.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "commands/project/discovery/create-epic-discovery.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "commands/project/discovery/synthesize-discovery.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "commands/project/execution/complete-ticket.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "commands/project/execution/execute-ticket.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "commands/project/planning/create-epic-plan.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "commands/project/planning/create-implementation-plan.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "commands/project/retrospectives/complete-epic.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "commands/project/retrospectives/complete-sprint.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "docs",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "pyproject.toml",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "pyrightconfig.json",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "references",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "research",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "ruff.toml",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "scripts",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "site",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "skills",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "skills/angular-architect/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/api-designer/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/architecture-designer/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/atlassian-mcp/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/chaos-engineer/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/cli-developer/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/cloud-architect/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/code-documenter/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/code-reviewer/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/cpp-pro/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/csharp-developer/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/database-optimizer/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/debugging-wizard/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/devops-engineer/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/django-expert/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/django-storages-s3/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/dotnet-core-expert/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/embedded-systems/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/fastapi-expert/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/feature-forge/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/fine-tuning-expert/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/flutter-expert/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/fullstack-guardian/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/game-developer/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/golang-pro/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/graphql-architect/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/java-architect/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/javascript-pro/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/kotlin-specialist/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/kubernetes-specialist/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/laravel-specialist/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/legacy-modernizer/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/mcp-developer/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/microservices-architect/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/ml-pipeline/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/monitoring-expert/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/nestjs-expert/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/nextjs-developer/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/pandas-pro/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/php-pro/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/playwright-expert/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/postgres-pro/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/prompt-engineer/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/python-pro/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/rag-architect/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/rails-expert/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/react-expert/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/react-native-expert/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/rust-engineer/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/salesforce-developer/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/secure-code-guardian/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/security-reviewer/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/shopify-expert/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/spark-engineer/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/spec-miner/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/spring-boot-engineer/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/sql-pro/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/sre-engineer/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/swift-expert/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/terraform-engineer/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/test-master/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/the-fool/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/typescript-pro/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/vue-expert-js/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/vue-expert/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/websocket-engineer/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "skills/wordpress-pro/SKILL.md",
+    "mode": "100644",
+    "type": "blob"
+   },
+   {
+    "path": "specs",
+    "mode": "040000",
+    "type": "tree"
+   },
+   {
+    "path": "version.json",
+    "mode": "100644",
+    "type": "blob"
+   }
+  ],
+  "textos": {
+   "commands/common-ground.md": "---\nname: common-ground\ndescription: Surface and validate Claude's hidden assumption\nargument-hint: \"[--list] [--check] [--graph]\"\n---\n",
+   "commands/project/discovery/approve-synthesis.md": "---\nname: approve-synthesis\ndescription: Approve synthesis findings and create implement\nargument-hint: <synthesis-url> [--decision=<id>:<value>...]\n---\n",
+   "commands/project/discovery/create-epic-discovery.md": "---\nname: create-epic-discovery\ndescription: Create a discovery document for research/custom\nargument-hint: <epic-key>\n---\n",
+   "commands/project/discovery/synthesize-discovery.md": "---\nname: synthesize-discovery\ndescription: Synthesize discovery findings into a consolidat\nargument-hint: <source-url> [source-url...] [--target=<epic-\n---\n",
+   "commands/project/execution/complete-ticket.md": "---\nname: complete-ticket\ndescription: 'Complete a ticket after execution - transition\nargument-hint: \"[ticket-key] (optional if context available)\n---\n",
+   "commands/project/execution/execute-ticket.md": "---\nname: execute-ticket\ndescription: Execute a Jira ticket following its implementat\nargument-hint: <ticket-key>\n---\n",
+   "commands/project/planning/create-epic-plan.md": "---\nname: create-epic-plan\ndescription: Create an epic planning document by analyzing J\nargument-hint: <epic-key>\n---\n",
+   "commands/project/planning/create-implementation-plan.md": "---\nname: create-implementation-plan\ndescription: Generate an implementation plan from a planning\nargument-hint: <overview-doc-url>\n---\n",
+   "commands/project/retrospectives/complete-epic.md": "---\nname: complete-epic\ndescription: Complete an epic after all tickets are executed\nargument-hint: <epic-key>\n---\n",
+   "commands/project/retrospectives/complete-sprint.md": "---\nname: complete-sprint\ndescription: Generate comprehensive sprint retrospective fro\nargument-hint: <sprint-number-or-folder-path>\n---\n",
+   "skills/angular-architect/SKILL.md": "---\nname: angular-architect\ndescription: Generates Angular 17+ standalone components, co\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: frontend\n  triggers: Angular, Angular 17, standalone components, sign\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: typescript-pro, test-master\n---\n",
+   "skills/api-designer/SKILL.md": "---\nname: api-designer\ndescription: Use when designing REST or GraphQL APIs, creati\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: api-architecture\n  triggers: API design, REST API, OpenAPI, API specification\n  role: architect\n  scope: design\n  output-format: specification\n  related-skills: graphql-architect, fastapi-expert, nestjs-\n---\n",
+   "skills/architecture-designer/SKILL.md": "---\nname: architecture-designer\ndescription: Use when designing new high-level system archit\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.1\"\n  domain: api-architecture\n  triggers: architecture, system design, design pattern, mic\n  role: expert\n  scope: design\n  output-format: document\n  related-skills: fullstack-guardian, devops-engineer, secur\n---\n",
+   "skills/atlassian-mcp/SKILL.md": "---\nname: atlassian-mcp\ndescription: Integrates with Atlassian products to manage pr\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.2.0\"\n  domain: platform\n  triggers: Jira, Confluence, Atlassian, MCP, tickets, issue\n  role: expert\n  scope: implementation\n  output-format: code\n  related-skills: mcp-developer, api-designer, security-revi\n---\n",
+   "skills/chaos-engineer/SKILL.md": "---\nname: chaos-engineer\ndescription: Designs chaos experiments, creates failure inje\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: devops\n  triggers: chaos engineering, resilience testing, failure i\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: sre-engineer, devops-engineer, kubernetes-\n---\n",
+   "skills/cli-developer/SKILL.md": "---\nname: cli-developer\ndescription: Use when building CLI tools, implementing argum\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: devops\n  triggers: CLI, command-line, terminal app, argument parsin\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: devops-engineer\n---\n",
+   "skills/cloud-architect/SKILL.md": "---\nname: cloud-architect\ndescription: Designs cloud architectures, creates migration \nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: infrastructure\n  triggers: AWS, Azure, GCP, Google Cloud, cloud migration, \n  role: architect\n  scope: infrastructure\n  output-format: architecture\n  related-skills: devops-engineer, kubernetes-specialist, te\n---\n",
+   "skills/code-documenter/SKILL.md": "---\nname: code-documenter\ndescription: Generates, formats, and validates technical doc\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: quality\n  triggers: documentation, docstrings, OpenAPI, Swagger, JSD\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: spec-miner, fullstack-guardian, code-revie\n---\n",
+   "skills/code-reviewer/SKILL.md": "---\nname: code-reviewer\ndescription: Analyzes code diffs and files to identify bugs,\nlicense: MIT\nallowed-tools: Read, Grep, Glob\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: quality\n  triggers: code review, PR review, pull request, review cod\n  role: specialist\n  scope: review\n  output-format: report\n  related-skills: security-reviewer, test-master, architectu\n---\n",
+   "skills/cpp-pro/SKILL.md": "---\nname: cpp-pro\ndescription: Writes, optimizes, and debugs C++ applications \nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: language\n  triggers: C++, C++20, C++23, modern C++, template metaprog\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: rust-engineer, embedded-systems\n---\n",
+   "skills/csharp-developer/SKILL.md": "---\nname: csharp-developer\ndescription: \"Use when building C# applications with .NET 8+\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: language\n  triggers: C#, .NET, ASP.NET Core, Blazor, Entity Framework\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: api-designer, database-optimizer, devops-e\n---\n",
+   "skills/database-optimizer/SKILL.md": "---\nname: database-optimizer\ndescription: Optimizes database queries and improves perform\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.1\"\n  domain: infrastructure\n  triggers: database optimization, slow query, query perform\n  role: specialist\n  scope: optimization\n  output-format: analysis-and-code\n  related-skills: devops-engineer, postgres-pro, graphql-arc\n---\n",
+   "skills/debugging-wizard/SKILL.md": "---\nname: debugging-wizard\ndescription: Parses error messages, traces execution flow th\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: quality\n  triggers: debug, error, bug, exception, traceback, stack t\n  role: specialist\n  scope: analysis\n  output-format: analysis\n  related-skills: test-master, fullstack-guardian, monitorin\n---\n",
+   "skills/devops-engineer/SKILL.md": "---\nname: devops-engineer\ndescription: Creates Dockerfiles, configures CI/CD pipelines\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.2.0\"\n  domain: devops\n  triggers: DevOps, CI/CD, deployment, Docker, Kubernetes, T\n  role: engineer\n  scope: implementation\n  output-format: code\n  related-skills: terraform-engineer, kubernetes-specialist,\n---\n",
+   "skills/django-expert/SKILL.md": "---\nname: django-expert\ndescription: \"Use when building Django web applications or R\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: backend\n  triggers: Django, DRF, Django REST Framework, Django ORM, \n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: fullstack-guardian, fastapi-expert, test-m\n---\n",
+   "skills/django-storages-s3/SKILL.md": "---\nname: django-storages-s3\ndescription: \"Use when configuring Django to store static an\nlicense: MIT\nmetadata:\n  author: https://github.com/awais786\n  version: \"1.0.0\"\n  domain: backend\n  triggers: django-storages, S3, boto3, S3Boto3Storage, STOR\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: django-expert\n---\n",
+   "skills/dotnet-core-expert/SKILL.md": "---\nname: dotnet-core-expert\ndescription: Use when building .NET 8 applications with mini\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: backend\n  triggers: .NET Core, .NET 8, ASP.NET Core, C# 12, minimal \n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: fullstack-guardian, microservices-architec\n---\n",
+   "skills/embedded-systems/SKILL.md": "---\nname: embedded-systems\ndescription: Use when developing firmware for microcontrolle\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: specialized\n  triggers: embedded systems, firmware, microcontroller, RTO\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: \n---\n",
+   "skills/fastapi-expert/SKILL.md": "---\nname: fastapi-expert\ndescription: \"Use when building high-performance async Pytho\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: backend\n  triggers: FastAPI, Pydantic, async Python, Python API, RES\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: fullstack-guardian, django-expert, test-ma\n---\n",
+   "skills/feature-forge/SKILL.md": "---\nname: feature-forge\ndescription: Conducts structured requirements workshops to p\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: workflow\n  triggers: requirements, specification, feature definition,\n  role: specialist\n  scope: design\n  output-format: document\n  related-skills: fullstack-guardian, spec-miner, test-maste\n---\n",
+   "skills/fine-tuning-expert/SKILL.md": "---\nname: fine-tuning-expert\ndescription: \"Use when fine-tuning LLMs, training custom mod\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: data-ml\n  triggers: fine-tuning, fine tuning, finetuning, LoRA, QLoR\n  role: expert\n  scope: implementation\n  output-format: code\n  related-skills: devops-engineer\n---\n",
+   "skills/flutter-expert/SKILL.md": "---\nname: flutter-expert\ndescription: Use when building cross-platform applications w\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: frontend\n  triggers: Flutter, Dart, widget, Riverpod, Bloc, GoRouter,\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: react-native-expert, test-master, fullstac\n---\n",
+   "skills/fullstack-guardian/SKILL.md": "---\nname: fullstack-guardian\ndescription: Builds security-focused full-stack web applicat\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.1\"\n  domain: security\n  triggers: fullstack, implement feature, build feature, cre\n  role: expert\n  scope: implementation\n  output-format: code\n  related-skills: feature-forge, test-master, devops-enginee\n---\n",
+   "skills/game-developer/SKILL.md": "---\nname: game-developer\ndescription: \"Use when building game systems, implementing U\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: specialized\n  triggers: Unity, Unreal Engine, game development, ECS arch\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: \n---\n",
+   "skills/golang-pro/SKILL.md": "---\nname: golang-pro\ndescription: Implements concurrent Go patterns using gorouti\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.1\"\n  domain: language\n  triggers: Go, Golang, goroutines, channels, gRPC, microser\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: devops-engineer, microservices-architect, \n---\n",
+   "skills/graphql-architect/SKILL.md": "---\nname: graphql-architect\ndescription: Use when designing GraphQL schemas, implementin\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: api-architecture\n  triggers: GraphQL, Apollo Federation, GraphQL schema, API \n  role: architect\n  scope: design\n  output-format: schema\n  related-skills: api-designer, microservices-architect, dat\n---\n",
+   "skills/java-architect/SKILL.md": "---\nname: java-architect\ndescription: Use when building, configuring, or debugging en\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: language\n  triggers: Spring Boot, Java, microservices, Spring Cloud, \n  role: architect\n  scope: implementation\n  output-format: code\n  related-skills: fullstack-guardian, api-designer, devops-e\n---\n",
+   "skills/javascript-pro/SKILL.md": "---\nname: javascript-pro\ndescription: Writes, debugs, and refactors JavaScript code u\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: language\n  triggers: JavaScript, ES2023, async await, Node.js, vanill\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: fullstack-guardian\n---\n",
+   "skills/kotlin-specialist/SKILL.md": "---\nname: kotlin-specialist\ndescription: Provides idiomatic Kotlin implementation patter\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: language\n  triggers: Kotlin, coroutines, Kotlin Multiplatform, KMP, J\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: test-master\n---\n",
+   "skills/kubernetes-specialist/SKILL.md": "---\nname: kubernetes-specialist\ndescription: Use when deploying or managing Kubernetes workl\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.2\"\n  domain: infrastructure\n  triggers: Kubernetes, K8s, kubectl, Helm, container orches\n  role: specialist\n  scope: infrastructure\n  output-format: manifests\n  related-skills: devops-engineer, cloud-architect, sre-engi\n---\n",
+   "skills/laravel-specialist/SKILL.md": "---\nname: laravel-specialist\ndescription: Build and configure Laravel 10+ applications, i\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: backend\n  triggers: Laravel, Eloquent, PHP framework, Laravel API, A\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: fullstack-guardian, test-master, devops-en\n---\n",
+   "skills/legacy-modernizer/SKILL.md": "---\nname: legacy-modernizer\ndescription: Designs incremental migration strategies, ident\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: specialized\n  triggers: legacy modernization, strangler fig, incremental\n  role: specialist\n  scope: architecture\n  output-format: analysis-and-code\n  related-skills: test-master, devops-engineer\n---\n",
+   "skills/mcp-developer/SKILL.md": "---\nname: mcp-developer\ndescription: Use when building, debugging, or extending MCP \nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: api-architecture\n  triggers: MCP, Model Context Protocol, MCP server, MCP cli\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: fastapi-expert, typescript-pro, security-r\n---\n",
+   "skills/microservices-architect/SKILL.md": "---\nname: microservices-architect\ndescription: Designs distributed system architectures, decom\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: api-architecture\n  triggers: microservices, service mesh, distributed systems\n  role: architect\n  scope: system-design\n  output-format: architecture\n  related-skills: devops-engineer, kubernetes-specialist, gr\n---\n",
+   "skills/ml-pipeline/SKILL.md": "---\nname: ml-pipeline\ndescription: \"Designs and implements production-grade ML pip\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: data-ml\n  triggers: ML pipeline, MLflow, Kubeflow, feature engineeri\n  role: expert\n  scope: implementation\n  output-format: code\n  related-skills: devops-engineer, kubernetes-specialist, cl\n---\n",
+   "skills/monitoring-expert/SKILL.md": "---\nname: monitoring-expert\ndescription: Configures monitoring systems, implements struc\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: devops\n  triggers: monitoring, observability, logging, metrics, tra\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: devops-engineer, debugging-wizard, archite\n---\n",
+   "skills/nestjs-expert/SKILL.md": "---\nname: nestjs-expert\ndescription: Creates and configures NestJS modules, controll\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: backend\n  triggers: NestJS, Nest, Node.js backend, TypeScript backen\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: fullstack-guardian, test-master, devops-en\n---\n",
+   "skills/nextjs-developer/SKILL.md": "---\nname: nextjs-developer\ndescription: \"Use when building Next.js 14+ applications wit\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: frontend\n  triggers: Next.js, Next.js 14, App Router, Server Componen\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: typescript-pro\n---\n",
+   "skills/pandas-pro/SKILL.md": "---\nname: pandas-pro\ndescription: Performs pandas DataFrame operations for data a\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: data-ml\n  triggers: pandas, DataFrame, data manipulation, data clean\n  role: expert\n  scope: implementation\n  output-format: code\n  related-skills: python-pro\n---\n",
+   "skills/php-pro/SKILL.md": "---\nname: php-pro\ndescription: Use when building PHP applications with modern \nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: language\n  triggers: PHP, Laravel, Symfony, Composer, PHPStan, PSR, P\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: fullstack-guardian, fastapi-expert\n---\n",
+   "skills/playwright-expert/SKILL.md": "---\nname: playwright-expert\ndescription: \"Use when writing E2E tests with Playwright, se\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: quality\n  triggers: Playwright, E2E test, end-to-end, browser testin\n  role: specialist\n  scope: testing\n  output-format: code\n  related-skills: test-master, react-expert, devops-engineer\n---\n",
+   "skills/postgres-pro/SKILL.md": "---\nname: postgres-pro\ndescription: Use when optimizing PostgreSQL queries, configu\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: infrastructure\n  triggers: PostgreSQL, Postgres, EXPLAIN ANALYZE, pg_stat, \n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: database-optimizer, devops-engineer, sre-e\n---\n",
+   "skills/prompt-engineer/SKILL.md": "---\nname: prompt-engineer\ndescription: Writes, refactors, and evaluates prompts for LL\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.2.0\"\n  domain: data-ml\n  triggers: prompt engineering, prompt optimization, chain-o\n  role: expert\n  scope: design\n  output-format: document\n  related-skills: test-master, rag-architect, debugging-wiza\n---\n",
+   "skills/python-pro/SKILL.md": "---\nname: python-pro\ndescription: Use when building Python 3.11+ applications req\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: language\n  triggers: Python development, type hints, async Python, py\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: fastapi-expert, devops-engineer\n---\n",
+   "skills/rag-architect/SKILL.md": "---\nname: rag-architect\ndescription: Designs and implements production-grade RAG sys\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: data-ml\n  triggers: RAG, retrieval-augmented generation, vector sear\n  role: architect\n  scope: system-design\n  output-format: architecture\n  related-skills: python-pro, database-optimizer, monitoring\n---\n",
+   "skills/rails-expert/SKILL.md": "---\nname: rails-expert\ndescription: Rails 7+ specialist that optimizes Active Recor\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: backend\n  triggers: Rails, Ruby on Rails, Hotwire, Turbo Frames, Tur\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: fullstack-guardian, database-optimizer\n---\n",
+   "skills/react-expert/SKILL.md": "---\nname: react-expert\ndescription: Use when building React 18+ applications in .js\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: frontend\n  triggers: React, JSX, hooks, useState, useEffect, useConte\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: fullstack-guardian, playwright-expert, tes\n---\n",
+   "skills/react-native-expert/SKILL.md": "---\nname: react-native-expert\ndescription: Builds, optimizes, and debugs cross-platform mo\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: frontend\n  triggers: React Native, Expo, mobile app, iOS, Android, cr\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: react-expert, flutter-expert, test-master\n---\n",
+   "skills/rust-engineer/SKILL.md": "---\nname: rust-engineer\ndescription: Writes, reviews, and debugs idiomatic Rust code\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: language\n  triggers: Rust, Cargo, ownership, borrowing, lifetimes, as\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: test-master\n---\n",
+   "skills/salesforce-developer/SKILL.md": "---\nname: salesforce-developer\ndescription: Writes and debugs Apex code, builds Lightning W\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: platform\n  triggers: Salesforce, Apex, Lightning Web Components, LWC,\n  role: expert\n  scope: implementation\n  output-format: code\n  related-skills: api-designer, java-architect, cloud-archit\n---\n",
+   "skills/secure-code-guardian/SKILL.md": "---\nname: secure-code-guardian\ndescription: Use when implementing authentication/authorizat\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: security\n  triggers: security, authentication, authorization, encrypt\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: fullstack-guardian, security-reviewer, arc\n---\n",
+   "skills/security-reviewer/SKILL.md": "---\nname: security-reviewer\ndescription: Identifies security vulnerabilities, generates \nlicense: MIT\nallowed-tools: Read, Grep, Glob\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.1\"\n  domain: security\n  triggers: security review, vulnerability scan, SAST, secur\n  role: specialist\n  scope: review\n  output-format: report\n  related-skills: secure-code-guardian, code-reviewer, devop\n---\n",
+   "skills/shopify-expert/SKILL.md": "---\nname: shopify-expert\ndescription: Builds and debugs Shopify themes (.liquid files\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: platform\n  triggers: Shopify, Liquid, Storefront API, Shopify Plus, H\n  role: expert\n  scope: implementation\n  output-format: code\n  related-skills: react-expert, graphql-architect, api-desig\n---\n",
+   "skills/spark-engineer/SKILL.md": "---\nname: spark-engineer\ndescription: Use when writing Spark jobs, debugging performa\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: data-ml\n  triggers: Apache Spark, PySpark, Spark SQL, distributed co\n  role: expert\n  scope: implementation\n  output-format: code\n  related-skills: python-pro, sql-pro, devops-engineer\n---\n",
+   "skills/spec-miner/SKILL.md": "---\nname: spec-miner\ndescription: \"Reverse-engineering specialist that extracts s\nlicense: MIT\nallowed-tools: Read, Grep, Glob\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: workflow\n  triggers: reverse engineer, legacy code, code analysis, un\n  role: specialist\n  scope: review\n  output-format: document\n  related-skills: feature-forge, fullstack-guardian, archite\n---\n",
+   "skills/spring-boot-engineer/SKILL.md": "---\nname: spring-boot-engineer\ndescription: Generates Spring Boot 3.x configurations, creat\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: backend\n  triggers: Spring Boot, Spring Framework, Spring Cloud, Spr\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: java-architect, database-optimizer, micros\n---\n",
+   "skills/sql-pro/SKILL.md": "---\nname: sql-pro\ndescription: Optimizes SQL queries, designs database schemas\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: language\n  triggers: SQL optimization, query performance, database de\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: devops-engineer\n---\n",
+   "skills/sre-engineer/SKILL.md": "---\nname: sre-engineer\ndescription: Defines service level objectives, creates error\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: devops\n  triggers: SRE, site reliability, SLO, SLI, error budget, i\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: devops-engineer, cloud-architect, kubernet\n---\n",
+   "skills/swift-expert/SKILL.md": "---\nname: swift-expert\ndescription: Builds iOS/macOS/watchOS/tvOS applications, imp\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: language\n  triggers: Swift, SwiftUI, iOS development, macOS developme\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: \n---\n",
+   "skills/terraform-engineer/SKILL.md": "---\nname: terraform-engineer\ndescription: Use when implementing infrastructure as code wi\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: infrastructure\n  triggers: Terraform, infrastructure as code, IaC, terrafor\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: cloud-architect, devops-engineer, kubernet\n---\n",
+   "skills/test-master/SKILL.md": "---\nname: test-master\ndescription: Generates test files, creates mocking strategie\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.1\"\n  domain: quality\n  triggers: test, testing, QA, unit test, integration test, \n  role: specialist\n  scope: testing\n  output-format: report\n  related-skills: fullstack-guardian, playwright-expert, dev\n---\n",
+   "skills/the-fool/SKILL.md": "---\nname: the-fool\ndescription: Use when challenging ideas, plans, decisions, o\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.0.0\"\n  domain: workflow\n  triggers: play the fool, devil's advocate, challenge this,\n  role: expert\n  scope: review\n  output-format: report\n  related-skills: architecture-designer, code-reviewer, feat\n---\n",
+   "skills/typescript-pro/SKILL.md": "---\nname: typescript-pro\ndescription: Implements advanced TypeScript type systems, cr\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: language\n  triggers: TypeScript, generics, type safety, conditional t\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: fullstack-guardian, api-designer\n---\n",
+   "skills/vue-expert-js/SKILL.md": "---\nname: vue-expert-js\ndescription: Creates Vue 3 components, builds vanilla JS com\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: frontend\n  triggers: Vue JavaScript, Vue without TypeScript, Vue JSDo\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: vue-expert, javascript-pro\n---\n",
+   "skills/vue-expert/SKILL.md": "---\nname: vue-expert\ndescription: Builds Vue 3 components with Composition API pa\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: frontend\n  triggers: Vue 3, Composition API, Nuxt, Pinia, Vue composa\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: typescript-pro, fullstack-guardian\n---\n",
+   "skills/websocket-engineer/SKILL.md": "---\nname: websocket-engineer\ndescription: Use when building real-time communication syste\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.1\"\n  domain: api-architecture\n  triggers: WebSocket, Socket.IO, real-time communication, b\n  role: specialist\n  scope: implementation\n  output-format: code\n  related-skills: fastapi-expert, nestjs-expert, devops-engi\n---\n",
+   "skills/wordpress-pro/SKILL.md": "---\nname: wordpress-pro\ndescription: Develops custom WordPress themes and plugins, c\nlicense: MIT\nmetadata:\n  author: https://github.com/Jeffallan\n  company: https://synergetic.solutions\n  version: \"1.1.0\"\n  domain: platform\n  triggers: WordPress, WooCommerce, Gutenberg, WordPress the\n  role: expert\n  scope: implementation\n  output-format: code\n  related-skills: php-pro, laravel-specialist, fullstack-gua\n---\n"
+  }
+ }
+}

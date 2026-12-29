@@ -5,8 +5,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   aplicarLancar, aplicarMarketplace, aplicarPluginJson, aplicarTestado, aplicarVersaoRea, compararVersoes, conferirTerceiro, decidir, lerSkill, lerTerceiro,
-  montarRetrato, OFICIAIS, pastasDeSkills, proibidos, shaDoOficial, subirPatch, TERCEIROS, tituloIssue, tituloRecusa, xyz,
+  montarRetrato, OFICIAIS, pastasDeSkills, shaDoOficial, subirPatch, TERCEIROS, tituloIssue, tituloRecusa, xyz,
 } from '../.github/scripts/kit-atualizar.mjs';
+import { motivosDoTexto, resumirMotivos } from '../.github/scripts/kit-trava.mjs';
 import { ENGINES_REA, VERSAO_REA } from '../rea/lancar.mjs';
 
 // Robô semanal (spec v0.5.2, peça 3): funções puras, sem rede, e o workflow
@@ -83,12 +84,104 @@ const ARVORE = [
   'plugins/p/.mcp.json', 'plugins/p/bin/ferramenta',
 ];
 
-test('proibidos: hooks, servidores MCP/LSP e bin na raiz do plugin, pelo arquivo ou pelo plugin.json', () => {
-  assert.deepEqual(proibidos({ arvore: ARVORE, raiz: '', manifesto: { name: 'a' } }), []);
-  assert.deepEqual(proibidos({ arvore: ARVORE, raiz: 'plugins/p', manifesto: {} }), ['.mcp.json', 'bin/', 'hooks/']);
-  assert.deepEqual(proibidos({ arvore: ['.lsp.json'], raiz: '', manifesto: { hooks: './h.json', mcpServers: {}, lspServers: {} } }),
-    ['.lsp.json', 'plugin.json hooks', 'plugin.json lspServers', 'plugin.json mcpServers']);
-  assert.deepEqual(proibidos({ arvore: [], raiz: '', manifesto: null }), ['sem plugin.json']);
+// A conferência inteira de um terceiro, com o GitHub trocado por um leitor de
+// mentira. arquivos: caminho → texto; links: caminho → destino.
+function conferir({ nome = 'mattpocock-skills', manifesto = { name: 'x', version: '1.0.0' }, arquivos = {}, links = {}, submodulos = [] }) {
+  const skill = nome === 'poka-yoke' ? 'plugins/poka-yoke/skills/a/SKILL.md' : 'skills/a/SKILL.md';
+  const textos = { [skill]: '---\nname: a\n---\nTexto.\n', ...arquivos };
+  const tree = [
+    ...Object.keys(textos).map((p) => ({ path: p, mode: '100644', type: 'blob' })),
+    ...Object.keys(links).map((p) => ({ path: p, mode: '120000', type: 'blob', sha: p })),
+    ...submodulos.map((p) => ({ path: p, mode: '160000', type: 'commit' })),
+  ];
+  const lerFalso = async (url) => {
+    if (url.includes('/git/trees/')) return JSON.stringify({ tree });
+    if (url.includes('/git/blobs/')) return links[url.split('/git/blobs/')[1]];
+    return textos[decodeURIComponent(url.split(`${SHA_A}/`)[1])];
+  };
+  return conferirTerceiro(nome, { sha: SHA_A, manifesto }, lerFalso).then((c) => c.motivos);
+}
+
+test('trava: só skills, comandos e agentes passam; o que está fora da raiz do plugin não conta', async () => {
+  assert.deepEqual(await conferir({}), []);
+  assert.deepEqual(await conferir({ arquivos: { 'scripts/x.py': '', 'docs/hooks/a.md': '', 'src/bin/x': '', 'commands/c.md': 'Faça.', 'agents/g.md': '---\nname: g\ntools: Bash\n---\n' } }), []);
+  assert.deepEqual(await conferir({ nome: 'poka-yoke', arquivos: { 'hooks/hooks.json': '{}' }, submodulos: ['fora'] }), []);
+});
+
+test('trava: cada lugar que o Claude Code carrega sozinho é recusado, com qualquer maiúscula', async () => {
+  const casos = {
+    'hooks/hooks.json': 'hooks/', 'Hooks/hooks.json': 'hooks/', 'monitors/monitors.json': 'monitors/', 'bin/git': 'bin/', 'workflows/w.js': 'workflows/',
+    'output-styles/o.md': 'output-styles/', 'themes/t.json': 'themes/', 'settings.json': 'settings.json', 'Settings.JSON': 'settings.json', '.mcp.json': '.mcp.json', '.lsp.json': '.lsp.json',
+  };
+  for (const [arquivo, motivo] of Object.entries(casos)) assert.deepEqual(await conferir({ arquivos: { [arquivo]: '' } }), [motivo], arquivo);
+  assert.deepEqual(await conferir({ nome: 'poka-yoke', arquivos: { 'plugins/poka-yoke/hooks/h.json': '' } }), ['hooks/']);
+});
+
+test('trava: plugin.json só com chaves conhecidas e caminhos dentro da raiz', async () => {
+  for (const k of ['hooks', 'mcpServers', 'lspServers', 'monitors', 'experimental', 'userConfig', 'novidade']) {
+    assert.deepEqual(await conferir({ manifesto: { name: 'x', [k]: {} } }), [`plugin.json ${k}`], k);
+  }
+  assert.deepEqual(await conferir({ manifesto: null }), ['sem plugin.json']);
+  assert.deepEqual(await conferir({ manifesto: { 'a\n::x $(id)': 1 } }), ['plugin.json a???x???id?']);
+  for (const ruim of ['../fora', './a/../../b', '/etc', 'skills', 7, null, { a: { content: '!`id`' } }, { a: { source: './a.md', allowedTools: ['Bash'] } }]) {
+    assert.deepEqual(await conferir({ manifesto: { commands: ruim } }), ['plugin.json commands com caminho inválido'], JSON.stringify(ruim));
+  }
+  assert.deepEqual(await conferir({ manifesto: { skills: ['./skills/', './extra'], commands: { 'a:b': { source: './cmd/b.md' } } } }), []);
+});
+
+test('trava: o texto de skills, comandos e agentes é conferido onde quer que o plugin.json os ponha', async () => {
+  const ruim = '---\nname: a\nhooks:\n  Stop: []\n---\n';
+  for (const [arquivo, manifesto] of [
+    ['skills/b/SKILL.md', {}], ['skills/eng/b/skill.md', {}], ['Skills/b/SKILL.md', {}], ['SKILL.md', {}], ['commands/x/c.md', {}], ['agents/g.md', {}],
+    ['.claude/skills/b/SKILL.md', { skills: './.claude/skills/' }], ['cmd/b.md', { commands: { b: { source: './cmd/b.md' } } }], ['ag/g.md', { agents: ['./ag/g.md'] }],
+  ]) assert.deepEqual(await conferir({ manifesto, arquivos: { [arquivo]: ruim } }), [`hooks em ${arquivo}`], arquivo);
+  assert.deepEqual(await conferir({ arquivos: { 'commands/c.md': 'Estado: !`git status`' } }), ['comando embutido em commands/c.md']);
+});
+
+test('trava: hooks, ferramentas além de leitura, comando embutido e frontmatter que não dá para ler', () => {
+  const m = (fm, corpo = '') => motivosDoTexto(`---\n${fm}\n---\n${corpo}`, 's').map((x) => x.replace(/ em s$/, ''));
+  for (const ok of ['name: a', 'allowed-tools: Read, Grep, Glob', 'allowed-tools: [Read, "Grep"]', 'allowed-tools:\n  - Read\n  - Glob', 'allowed-tools:\n- Read', 'allowed-tools:', 'description: >\n  usa hooks: e Bash\n\n  fim', '# hooks: x\nname: a']) {
+    assert.deepEqual(m(ok), [], ok);
+  }
+  for (const t of ['Bash', 'Read, Bash(git:*)', '[Read, Bash]', '\n  - Read\n  - Bash', '\n- Bash', '>\n  Bash', '*']) assert.deepEqual(m(`allowed-tools: ${t}`), ['allowed-tools'], t);
+  assert.deepEqual(m('allowed_tools: Bash'), ['allowed-tools']);
+  for (const h of ['hooks:', '"hooks": {}', "'Hooks' : x", 'name: a\rhooks: {}']) assert.deepEqual(m(h), ['hooks'], h);
+  assert.deepEqual(m('mcpServers: {}\npermissionMode: bypassPermissions'), ['mcpServers', 'permissionMode']);
+  for (const f of ['{hooks: {}}', '"ho\\u006fks": {}', '? hooks', '  hooks: {}', '<<: *a', '!!str hooks: {}']) assert.deepEqual(m(f), ['frontmatter ilegível'], f);
+  for (const t of ['---\nname: a\n', '\n---\nhooks: {}\n---\n']) assert.deepEqual(motivosDoTexto(t, 's'), ['frontmatter ilegível em s'], t);
+  assert.deepEqual(motivosDoTexto('\uFEFF---\nhooks: {}\n---\n', 's'), ['hooks em s']);
+  for (const c of ['!`id`', 'a !`id`', '```!\nid\n```', '  ````! \nid']) assert.deepEqual(m('name: a', c), ['comando embutido'], c);
+  for (const c of ['cuidado!', '`a!`', '`!x`', '```js\n!a\n```']) assert.deepEqual(m('name: a', c), [], c);
+});
+
+test('trava: submódulo e link que sai da raiz ou está entre as skills são recusados; o inofensivo passa', async () => {
+  assert.deepEqual(await conferir({ submodulos: ['vendor/x'] }), ['submódulo vendor/x']);
+  assert.deepEqual(await conferir({ links: { 'AGENTS.md': 'CLAUDE.md', 'g/d/s.csv': '../../src/s.csv' } }), []);
+  for (const d of ['../x', '/etc/passwd', 'C:/x', '..\\x', 'a/../../x']) assert.deepEqual(await conferir({ links: { 'l': d } }), ['link l'], d);
+  assert.deepEqual(await conferir({ nome: 'poka-yoke', links: { 'plugins/poka-yoke/l': '../../hooks' } }), ['link l']);
+  for (const l of ['skills/z', 'Commands', 'agents/g.md']) assert.deepEqual(await conferir({ links: { [l]: 'x' } }), [`link ${l}`], l);
+  assert.deepEqual(await conferir({ manifesto: { skills: './a/b/' }, links: { a: 'x' } }), ['link a']);
+  assert.deepEqual(await conferir({ links: { hooks: 'x' } }), ['hooks/']);
+});
+
+test('trava: os quatro terceiros fixados em 29/12/2026 passam (árvore reduzida e frontmatter real)', async () => {
+  const fixados = JSON.parse(ler('test/dados/kit-robo/terceiros.json'));
+  assert.deepEqual(Object.keys(fixados).sort(), Object.keys(TERCEIROS).sort());
+  for (const [nome, t] of Object.entries(fixados)) {
+    const lerFalso = async (url) => {
+      if (url.includes('/git/trees/')) return JSON.stringify({ tree: t.arvore });
+      return url.includes('/git/blobs/') ? t.blobs[url.split('/git/blobs/')[1]] : t.textos[decodeURIComponent(url.split(`${t.sha}/`)[1])];
+    };
+    const c = await conferirTerceiro(nome, t, lerFalso);
+    assert.deepEqual(c.motivos, [], nome);
+    assert.ok(c.retrato.skills.length > 0, nome);
+  }
+});
+
+test('recusa: o título fica dentro do limite do GitHub', () => {
+  assert.equal(resumirMotivos(['a', 'b']), 'a, b');
+  assert.equal(resumirMotivos(['a', 'b', 'c', 'd']), 'a, b e mais 2');
+  assert.ok(tituloRecusa(Array(9).fill('x'.repeat(200))).length <= 250);
 });
 
 test('pastasDeSkills: skills/<x>/ mais o campo skills (pasta da skill ou pasta de skills, texto ou lista); só com SKILL.md', () => {
