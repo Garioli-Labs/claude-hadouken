@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 // Spec v0.5.3 VS Code §4 (Task 10): os arquivos da janela lidos como texto.
@@ -53,6 +54,25 @@ test('janela.js: nada entra como HTML, nada de eval', () => {
   assert.match(JS, /role: 'switch'/);
   assert.match(JS, /'Home'/);
   assert.match(JS, /'End'/);
+});
+
+// Roda só o trecho que desenha os feixes, com elementos falsos: { texto, filhos }.
+function feixesDesenhados(painel) {
+  const trecho = /const FEIXES = .*;/.exec(JS)[0] + /function detalhes\(dica\) \{[\s\S]*?\n {2}\}/.exec(JS)[0] + /function montarFeixes\(\) \{[\s\S]*?\n {2}\}/.exec(JS)[0];
+  const caixa = { filhos: [], replaceChildren() { this.filhos = []; }, append(...f) { this.filhos.push(...f); } };
+  const criar = (_nome, _atributos, texto = '') => ({ texto, style: {}, filhos: [], append(...f) { this.filhos.push(...f); } });
+  vm.runInNewContext(`${trecho}\nmontarFeixes();`, {
+    $: () => caixa, criar, estado: { painel }, primeiroEstado: true, pctsAntes: {}, efeito() {},
+    textos: { feixes: { h5: 'Sessão', d7: 'Semana', fable: 'Fable' }, semLeitura: 'sem leitura' },
+  });
+  return caixa.filhos.map(({ filhos: [cab, , detalhe] }) => [...cab.filhos.map((x) => x.texto), detalhe.texto].join('|'));
+}
+
+test('v1.2.1: no plano sem a janela de 5 h, o feixe dela não aparece; sem leitura nenhuma, aparece', () => {
+  const dica = '**Semana:** 41% · reinicia dom\n\n**Fable:** 6%';
+  assert.deepEqual(feixesDesenhados({ pcts: { d7: 41, fable: 6 }, dica }), ['Semana|41%|41% · reinicia dom', 'Fable|6%|6%']);
+  assert.deepEqual(feixesDesenhados({ pcts: { h5: null, d7: 41, fable: 6 }, dica: '' }), ['Sessão|—|sem leitura', 'Semana|41%|sem leitura', 'Fable|6%|sem leitura']);
+  assert.equal(feixesDesenhados({ pcts: null, dica: '' }).length, 3);
 });
 
 test('janela.css: movimento reduzido zera animações e transições; alto contraste usa --vscode-*', () => {

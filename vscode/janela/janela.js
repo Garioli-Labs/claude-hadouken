@@ -485,6 +485,8 @@
     const pcts = p.pcts || {};
     const d = detalhes(p.dica);
     for (const chave of FEIXES) {
+      // Com leitura e sem a chave h5, o plano não tem a janela de 5 h (Ultra).
+      if (chave === 'h5' && p.pcts && p.pcts.h5 === undefined) continue;
       const rotulo = textos.feixes[chave];
       const pct = typeof pcts[chave] === 'number' ? pcts[chave] : null;
       const urgencia = pct === null ? 'calma' : pct >= 90 ? 'urgente' : pct >= 75 ? 'atencao' : 'calma';

@@ -306,6 +306,20 @@ test('limites: o PC agora, com medida, sugestão e o modo leve que l liga e desl
   assert.match(ver(), /Modo normal\./, 'sem hora de fim não há o que prometer');
 });
 
+test('v1.2.1: no plano sem a janela de 5 h, a linha dela não aparece; sem leitura nenhuma, aparece', async (t) => {
+  const dica = '**Semana (todos os modelos):** 41% · reinicia dom 06:00\n\n**Semana (Fable):** 6%';
+  const ultra = montar(t, { estadoPainel: () => ({ pcts: { d7: 41, fable: 6 }, texto: 'x', nivel: 'ok', dica }) });
+  await ultra.p.tique();
+  assert.doesNotMatch(ultra.ver(), /Sessão \(5h\)/);
+  assert.match(ultra.ver(), /Semana \(todos os modelos\) {2}41%\n █+░+\n reinicia dom 06:00\n/);
+  const pro = montar(t, { estadoPainel: () => ({ pcts: { h5: null, d7: 41, fable: 6 }, texto: 'x', nivel: 'ok', dica: '' }) });
+  await pro.p.tique();
+  assert.match(pro.ver(), /Sessão \(5h\) {2}—/);
+  const nada = montar(t, { estadoPainel: () => ({ texto: 'x', nivel: 'sem-leitura', dica: '' }) });
+  await nada.p.tique();
+  assert.match(nada.ver(), /Sessão \(5h\) {2}—/);
+});
+
 test('limites: o aviso começa em 75 e muda em 90', async (t) => {
   const { p, ver } = montar(t, { estadoPainel: () => ({ pcts: { h5: 90, d7: 75, fable: 74 }, texto: 'x', nivel: 'ok', dica: '' }) });
   await p.tique();

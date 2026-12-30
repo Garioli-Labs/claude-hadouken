@@ -85,6 +85,8 @@ function limites({ estado }, largura) {
   const barra = Math.min(30, largura - 2);
   const textoDe = detalhes(estado.painel.dica);
   for (const [chave, rotulo] of FEIXES) {
+    // Com leitura e sem a chave h5, o plano não tem a janela de 5 h (Ultra).
+    if (chave === 'h5' && estado.painel.pcts && estado.painel.pcts.h5 === undefined) continue;
     const pct = typeof estado.painel.pcts?.[chave] === 'number' ? estado.painel.pcts[chave] : null;
     const urgencia = urgenciaDe(pct);
     l.push(`${negrito(rotulo())}  ${pct === null ? '—' : `${pct}%`}${avisoDe(urgencia)}`, medidor(pct, barra, urgencia));

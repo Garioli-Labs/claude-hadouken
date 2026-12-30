@@ -12,7 +12,7 @@
       "name": "hadouken",
       "source": "./",
       "description": "Hadouken: usage on screen, usage guard, routing, reports and PC health for Claude Code.",
-      "version": "1.2.0"
+      "version": "1.2.1"
     },
     {
       "name": "hadouken-kit",
