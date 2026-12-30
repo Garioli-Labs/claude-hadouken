@@ -65,7 +65,7 @@ export function quebrar(texto, largura) {
 function medidor(pct, largura, urgencia) {
   const cheios = Math.round((Math.min(100, Math.max(0, pct ?? 0)) / 100) * largura);
   const cor = { atencao: amarelo, urgente: vermelho }[urgencia] ?? ciano;
-  return cor('▰'.repeat(cheios)) + fraco('▱'.repeat(largura - cheios));
+  return cor('█'.repeat(cheios)) + fraco('░'.repeat(largura - cheios));
 }
 const urgenciaDe = (pct) => (pct === null || pct < 75 ? 'calma' : pct < 90 ? 'atencao' : 'urgente');
 const avisoDe = (urgencia) => ({ atencao: ` · ${T('perto do limite')}`, urgente: ` · ${T('acima do limite')}` })[urgencia] ?? '';
@@ -165,6 +165,7 @@ function ensina({ licoes, ui }, largura, altura) {
 const ondeFica = (l) => (l.linha === null ? l.arquivo : `${l.arquivo}:${l.linha}`);
 
 function atalhos({ ui, estado }) {
+  if (estado === null) return [T('u tenta de novo'), T('q fecha')];
   if (ui.editando !== null) return [T('Enter grava'), T('Esc cancela')];
   const daAba = {
     limites: () => [T('u lê o uso agora'), ...({ ligar: [T('l liga o modo leve por 4 h')], desligar: [T('l volta ao normal')] }[estado?.saude?.acaoLeve] ?? [])],

@@ -17,6 +17,7 @@ const MOTIVOS = Object.freeze({
 });
 export const motivoZed = (m) => MOTIVOS[m]?.() ?? m;
 
-export const comoAbrir = (plataforma = process.platform) => T`Para abrir no Zed: ${plataforma === 'darwin' ? 'Cmd+Shift+R' : 'Alt+Shift+T'}, escolha Hadouken e tecle Enter.`;
+// Pela paleta de comandos: o Alt+Shift+T do Zed digita uma letra em alguns teclados.
+export const comoAbrir = (plataforma = process.platform) => T`Para abrir no Zed: ${plataforma === 'darwin' ? 'Cmd' : 'Ctrl'}+Shift+P, digite task spawn, tecle Enter e escolha Hadouken.`;
 export const lenteDesligada = () => T('As lições ao lado do código estão desligadas na sua configuração do Zed ("code_lens": "off"). Para vê-las, troque para "on".');
 export const oQueFicou = (arquivos) => T`Você mudou o trecho do Hadouken em ${arquivos.join(', ')}, então ele ficou como está.`;

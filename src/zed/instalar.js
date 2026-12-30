@@ -167,7 +167,9 @@ function removerJa({ dir, pastas }) {
   if (r.ajuste === true && !tirarTrecho(path.join(pastas.config, 'settings.json'), AJUSTE, criados.includes('settings.json'))) ficou.push('settings.json');
   const extensao = path.join(pastas.extensoes, 'installed', ID);
   if (!fs.lstatSync(extensao, { throwIfNoEntry: false })?.isSymbolicLink()) fs.rmSync(extensao, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-  fs.rmSync(path.join(pastas.extensoes, 'work', ID), { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  // A pasta de trabalho, vazia, fica presa enquanto o Zed aberto descarrega a
+  // extensão. Se ele demorar, ela sobra, e nada depende dela.
+  try { fs.rmSync(path.join(pastas.extensoes, 'work', ID), { recursive: true, force: true, maxRetries: 7, retryDelay: 100 }); } catch { /* fica */ }
   fs.rmSync(arqInstalado(dir), { force: true });
   return { ok: true, motivo: ficou.length > 0 ? 'ficou' : 'ok', ficou };
 }

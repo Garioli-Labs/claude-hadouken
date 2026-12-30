@@ -41,7 +41,7 @@ function montar(t, mais = {}) {
   };
   const relogio = { ms: 1_000_000 };
   const abertos = [];
-  const carregador = { carregar: async () => (mais.semPlugin ? null : m), trocarSeShimMudou() {} };
+  const carregador = { carregar: async (forcar) => (mais.semPlugin && !(forcar && mais.voltou) ? null : m), trocarSeShimMudou() {} };
   const deps = { pasta, carregador, agora: () => relogio.ms, abrir: async (...a) => { abertos.push(a); return true; } };
   const p = criarPainel({ ...deps, mudou() {} });
   const teclas = async (...nomes) => { for (const k of nomes) await p.tecla(typeof k === 'string' ? { name: k, sequence: k } : k); };
@@ -55,9 +55,9 @@ test('limites: cada janela com a medida, o aviso em texto e o detalhe sem repeti
   await p.tique();
   const tela = ver();
   assert.match(tela, /HADOUKEN 1\.2\.0/);
-  assert.match(tela, /Sessão \(5h\) {2}95% · acima do limite\n ▰{29}▱\n reinicia 12:00\n/);
-  assert.match(tela, /Semana \(todos os modelos\) {2}40%\n ▰{12}▱{18}\n \n/);
-  assert.match(tela, /Semana \(Fable\) {2}—\n ▱{30}\n sem leitura/);
+  assert.match(tela, /Sessão \(5h\) {2}95% · acima do limite\n █{29}░\n reinicia 12:00\n/);
+  assert.match(tela, /Semana \(todos os modelos\) {2}40%\n █{12}░{18}\n \n/);
+  assert.match(tela, /Semana \(Fable\) {2}—\n ░{30}\n sem leitura/);
 });
 
 test('sem o plugin: a tela diz o que fazer, e nenhuma tecla quebra', async (t) => {
@@ -66,6 +66,15 @@ test('sem o plugin: a tela diz o que fazer, e nenhuma tecla quebra', async (t) =
   assert.match(ver(), /Abra uma sessão do Claude Code/);
   for (const aba of ['', 'right', 'right']) await teclas(...[aba, 'u', 'l', 'up', 'down', 'pagedown', 'end', 'return', 'space', 'p', 'z', 's', 't'].filter(Boolean));
   assert.match(ver(), /Abra uma sessão do Claude Code/);
+});
+
+test('sem o plugin: o rodapé só oferece tentar de novo, e u tenta na hora', async (t) => {
+  const { p, ver, teclas } = montar(t, { semPlugin: true, voltou: true });
+  await p.tique();
+  await teclas('right');
+  assert.match(ver(), /começar\.\n[^←]*u tenta de novo · q fecha$/);
+  await teclas('u');
+  assert.match(ver(), /❯ Idioma do Hadouken/);
 });
 
 test('configuração: Enter liga e desliga na hora, e z desfaz', async (t) => {
@@ -80,6 +89,23 @@ test('configuração: Enter liga e desliga na hora, e z desfaz', async (t) => {
   await teclas('z');
   assert.notEqual(guardado().guarda?.ligada, false);
   assert.match(ver(), /❯ Guarda ligada +ligado[\s\S]*Desfeito/);
+});
+
+test('trocar de aba leva o aviso e o desfazer embora', async (t) => {
+  const { p, ver, teclas, guardado } = montar(t);
+  await p.tique();
+  await teclas('right', 'pagedown', 'return', 'right');
+  assert.doesNotMatch(ver(), /mais frouxo/);
+  await teclas('z');
+  assert.equal(guardado().guarda.ligada, false);
+});
+
+test('arquivo solto aberto no Zed: vale a pasta dele', async (t) => {
+  const { deps, pasta, chamadas } = montar(t);
+  const p = criarPainel({ ...deps, pasta: path.join(pasta, 'a.js'), mudou() {} });
+  await p.tique();
+  await p.tecla({ name: 'left', sequence: 'left' });
+  assert.deepEqual(chamadas.find(([n]) => n === 'ensina')[1].pastas, [pasta]);
 });
 
 test('configuração: número só grava no Enter; Esc cancela; fora da faixa diz qual é', async (t) => {
@@ -207,7 +233,7 @@ for (const [como, sair] of [['q', (e) => e.write('q')], ['Ctrl+C', (e) => e.writ
   test(`fim por ${como}: fecha o Ensina e devolve o terminal como estava`, async (t) => {
     const { deps, chamadas } = montar(t);
     const entrada = Object.assign(new PassThrough(), { isTTY: true, modos: [], setRawMode(x) { this.modos.push(x); } });
-    const saida = Object.assign(new PassThrough(), { isTTY: true, columns: 80, rows: 24 });
+    const saida = Object.assign(new PassThrough(), { isTTY: true, columns: 80, rows: 12 });
     let escrito = '';
     saida.on('data', (d) => { escrito += d; });
     const fim = rodarPainel({ ...deps, entrada, saida, env: {}, tiqueMs: 20 });
@@ -216,6 +242,7 @@ for (const [como, sair] of [['q', (e) => e.write('q')], ['Ctrl+C', (e) => e.writ
     sair(entrada);
     assert.equal(await fim, true);
     assert.equal(chamadas.at(-1)[0], 'fechar');
+    for (const quadro of escrito.split('\x1b[H').slice(1)) assert.ok(quadro.split('\r\n').length <= 11, 'a última linha do terminal fica livre');
     assert.deepEqual(entrada.modos, [true, false]);
     assert.ok(escrito.startsWith('\x1b[?1049h\x1b[?25l\x1b[?7l') && escrito.endsWith('\x1b[?7h\x1b[?25h\x1b[?1049l'));
   });

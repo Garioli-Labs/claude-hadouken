@@ -1,5 +1,7 @@
 import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import readline from 'node:readline';
 import nucleo from '../../vscode/nucleo.cjs';
 import { textos } from '../idioma-textos.js';
@@ -36,9 +38,19 @@ function abrirNoZed(arquivo, linha, exe = acharZed()) {
   });
 }
 
-// `pasta`: a do projeto aberto no Zed, ou null. `mudou`: chamado quando a tela
+// Com um arquivo solto aberto, a raiz que o Zed informa é o próprio arquivo.
+function pastaDe(raiz) {
+  try {
+    return raiz !== null && fs.statSync(raiz).isFile() ? path.dirname(raiz) : raiz;
+  } catch {
+    return raiz;
+  }
+}
+
+// `pasta`: a do projeto aberto no Zed (ou o arquivo solto), ou null. `mudou`: chamado quando a tela
 // precisa ser redesenhada.
-export function criarPainel({ pasta, mudou, carregador = criarCarregador(), abrir = abrirNoZed, agora = Date.now }) {
+export function criarPainel({ pasta: raiz, mudou, carregador = criarCarregador(), abrir = abrirNoZed, agora = Date.now }) {
+  const pasta = pastaDe(raiz);
   const janela = `zed-${process.pid}-${randomBytes(4).toString('hex')}`;
   const ui = { aba: 'limites', ajuste: null, editando: null, licao: null, aviso: null };
   const tela = { estado: null, licoes: null, versao: null, ui };
@@ -53,7 +65,7 @@ export function criarPainel({ pasta, mudou, carregador = criarCarregador(), abri
     desfazer = volta;
     ui.aviso = { texto, erro, ate: agora() + AVISO_MS };
   };
-  const pegar = async () => { carregador.trocarSeShimMudou(); return carregador.carregar(false); };
+  const pegar = async (forcar = false) => { carregador.trocarSeShimMudou(); return carregador.carregar(forcar); };
 
   const lerEstado = async (m) => {
     lidoEm = agora();
@@ -82,9 +94,9 @@ export function criarPainel({ pasta, mudou, carregador = criarCarregador(), abri
     await (await pegar())?.ensinaFechar?.(janela);
   };
 
-  const tique = async () => {
+  const tique = async (forcar = false) => {
     if (ui.aviso !== null && agora() >= ui.aviso.ate) { ui.aviso = null; desfazer = null; }
-    const m = await pegar();
+    const m = await pegar(forcar);
     if (m === null) { tela.estado = null; return; }
     if (agora() - lidoEm >= ESTADO_MS) await lerEstado(m);
     if (agora() >= proximaLeituraEm) lerUso(m, {});
@@ -94,6 +106,9 @@ export function criarPainel({ pasta, mudou, carregador = criarCarregador(), abri
   const irPara = async (aba) => {
     ui.aba = aba;
     ui.editando = null;
+    // O aviso, e o z que ele oferece, são da aba em que a mudança foi feita.
+    ui.aviso = null;
+    desfazer = null;
     if (aba !== 'ensina') await fecharEnsina();
     else if (tela.estado !== null) await lerEnsina(await pegar());
   };
@@ -232,7 +247,8 @@ export function criarPainel({ pasta, mudou, carregador = criarCarregador(), abri
     if (k.name === 'q') return false;
     const vizinha = { left: -1, right: 1, tab: k.shift ? -1 : 1 }[k.name];
     if (vizinha !== undefined) await irPara(ABAS[(ABAS.indexOf(ui.aba) + vizinha + ABAS.length) % ABAS.length]);
-    else if (k.name === 'z') await voltarAtras();
+    // Sem o plugin só há uma coisa a fazer, em qualquer aba: tentar de novo.
+    else if (tela.estado === null) { if (k.name === 'u') await tique(true); } else if (k.name === 'z') await voltarAtras();
     else {
       const daAba = TECLAS[ui.aba];
       const nome = k.name === 'enter' ? 'return' : k.name;
@@ -255,7 +271,7 @@ export async function rodarPainel({ pasta, entrada = process.stdin, saida = proc
   if (!podeAbrir({ entrada, saida, env })) return false;
   let mostrado = '';
   const desenharJa = () => {
-    const linhas = desenhar(painel.tela, { colunas: saida.columns || 80, linhas: saida.rows || 24 });
+    const linhas = desenhar(painel.tela, { colunas: saida.columns || 80, linhas: (saida.rows || 24) - 1 }); // o Zed corta a última linha ao meio
     const texto = `\x1b[H${linhas.map((l) => `${l}\x1b[K`).join('\r\n')}\x1b[J`;
     if (texto !== mostrado) saida.write(texto);
     mostrado = texto;

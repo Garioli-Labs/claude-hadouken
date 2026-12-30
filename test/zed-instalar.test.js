@@ -1,6 +1,6 @@
 import './em-portugues.js';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -127,6 +127,25 @@ test('instalar e remover: nada da pessoa muda, e o que nasceu aqui sai', async (
   assert.deepEqual([vazio.ler('tasks'), vazio.ler('settings')], [null, null]);
 });
 
+// No Windows, uma pasta que é o cwd de um processo não sai: o mesmo que o Zed
+// aberto faz com a pasta de trabalho da extensão enquanto a descarrega.
+test('remover com o Zed aberto: a pasta de trabalho presa não vira erro', async (t) => {
+  const z = pc(t, { tasks: TASKS });
+  await z.instalar();
+  const trabalho = path.join(z.pastas.extensoes, 'work', 'claude-hadouken');
+  fs.mkdirSync(trabalho, { recursive: true });
+  const preso = spawn(process.execPath, ['-e', 'console.log(1); setInterval(() => {}, 1000)'], { cwd: trabalho, stdio: ['ignore', 'pipe', 'ignore'] });
+  await new Promise((r) => { preso.stdout.once('data', r); });
+  try {
+    assert.deepEqual(await z.remover(), { ok: true, motivo: 'ok', ficou: [] });
+  } finally {
+    await new Promise((r) => { preso.once('exit', r); preso.kill(); });
+  }
+  assert.equal(z.ler('tasks'), TASKS);
+  assert.equal(fs.existsSync(z.extensao), false);
+  assert.equal(fs.existsSync(arqInstalado(z.dir)), false);
+});
+
 test('arquivo do Zed com erro: nada é escrito em lugar nenhum', async (t) => {
   for (const ruim of [{ tasks: TASKS, settings: '{ "a": ' }, { tasks: '{}', settings: SETTINGS }, { tasks: '[', settings: SETTINGS }]) {
     const c = pc(t, ruim);
@@ -239,8 +258,8 @@ test('cli: zed instalar | remover, com texto para a pessoa', async () => {
   const de = (r) => ({ instalarNoZed: async () => r, removerDoZed: async () => r });
   const bom = await comandoZed(['instalar'], de({ ok: true, motivo: 'ok' }));
   assert.deepEqual(bom, { texto: `Hadouken instalado no Zed.\n${comoAbrir()}\n`, codigo: 0 });
-  assert.match(comoAbrir('darwin'), /Cmd\+Shift\+R/);
-  assert.match(comoAbrir('linux'), /Alt\+Shift\+T/);
+  assert.match(comoAbrir('darwin'), /: Cmd\+Shift\+P/);
+  assert.match(comoAbrir('linux'), /: Ctrl\+Shift\+P/);
   assert.match((await comandoZed(['instalar'], de({ ok: true, motivo: 'lente-desligada' }))).texto, /code_lens/);
   assert.equal((await comandoZed(['remover'], de({ ok: true, motivo: 'ok' }))).texto, 'Hadouken removido do Zed.\n');
   assert.match((await comandoZed(['remover'], de({ ok: true, motivo: 'ficou', ficou: ['tasks.json'] }))).texto, /mudou o trecho do Hadouken em tasks\.json/);
