@@ -36,7 +36,7 @@ const textoDaLicao = (l) => [
 // `enviar`: recebe cada mensagem JSON-RPC a mandar. `lerLicoes(pasta)`: o estado
 // do Ensina, ou null com o painel fechado.
 export function criarServidor({ enviar, lerLicoes = (pasta) => licoesDoAberto({ pasta }) }) {
-  const abertos = new Map(); // uri → { caminho, texto }
+  const abertos = new Map(); // uri → { caminho, texto, buscado: o Zed já pediu as lições deste texto? }
   let pasta = null;
   let licoes = [];
   let mostrado = '[]';
@@ -66,7 +66,10 @@ export function criarServidor({ enviar, lerLicoes = (pasta) => licoesDoAberto({ 
       };
     },
     shutdown: () => null,
-    'textDocument/codeLens': ({ textDocument }) => lentesDe(textDocument.uri),
+    'textDocument/codeLens': ({ textDocument: { uri } }) => {
+      if (abertos.has(uri)) abertos.get(uri).buscado = true;
+      return lentesDe(uri);
+    },
     'workspace/executeCommand': ({ command, arguments: args }) => {
       const licao = command === COMANDO ? licoes.find((l) => l.chave === args?.[0]) : undefined;
       if (licao !== undefined) enviar({ method: 'window/showMessage', params: { type: 3, message: textoDaLicao(licao) } });
@@ -75,8 +78,8 @@ export function criarServidor({ enviar, lerLicoes = (pasta) => licoesDoAberto({ 
   };
   const AVISOS = {
     __proto__: null,
-    'textDocument/didOpen': ({ textDocument: d }) => abertos.set(d.uri, { caminho: caminhoDe(d.uri), texto: d.text }),
-    'textDocument/didChange': ({ textDocument: d, contentChanges }) => { if (abertos.has(d.uri)) abertos.get(d.uri).texto = contentChanges.at(-1).text; },
+    'textDocument/didOpen': ({ textDocument: d }) => abertos.set(d.uri, { caminho: caminhoDe(d.uri), texto: d.text, buscado: false }),
+    'textDocument/didChange': ({ textDocument: d, contentChanges }) => { if (abertos.has(d.uri)) Object.assign(abertos.get(d.uri), { texto: contentChanges.at(-1).text, buscado: false }); },
     'textDocument/didClose': ({ textDocument: d }) => abertos.delete(d.uri),
   };
 
@@ -95,15 +98,21 @@ export function criarServidor({ enviar, lerLicoes = (pasta) => licoesDoAberto({ 
     enviar({ id: msg.id, result });
   };
 
+  // Um arquivo restaurado atrás de outra aba: o Zed aceita o aviso, mas não busca
+  // as lições dele, nem ao mostrá-lo depois. O aviso se repete até ele buscar.
+  const faltaBuscar = () => [...abertos].some(([uri, doc]) => !doc.buscado && lentesDe(uri).length > 0);
+
   // Lê as lições e, se mudaram, pede ao Zed que as peça de novo.
   const tique = () => {
     if (pasta === null) return;
     let novas;
     try { novas = lerLicoes(pasta)?.licoes ?? []; } catch { return; }
     const texto = JSON.stringify(novas);
-    if (texto === mostrado) return;
-    mostrado = texto;
-    licoes = novas;
+    if (texto !== mostrado) {
+      mostrado = texto;
+      licoes = novas;
+      for (const doc of abertos.values()) doc.buscado = false;
+    } else if (!faltaBuscar()) return;
     pedidos += 1;
     enviar({ id: `hadouken-${pedidos}`, method: 'workspace/codeLens/refresh' });
   };

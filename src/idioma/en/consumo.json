@@ -390,7 +390,7 @@
   "Lendo o uso…": "Reading usage…",
   "Certo, não explico mais essa. z desfaz.": "Got it, I won't explain that one again. z undoes it.",
   "Desfeito.": "Undone.",
-  "O painel só abre num terminal, fora do Claude Code.": "The panel only opens in a terminal, outside Claude Code.",
+  "O painel só abre num terminal, fora do Claude Code. Se este Zed foi aberto pelo Claude Code, feche-o e abra pelo menu do sistema.": "The panel only opens in a terminal, outside Claude Code. If Claude Code opened this Zed, close it and open it from the system menu.",
   "uso: cli.js consumo [--json] | instalar [--aplicar] [--substituir] [--remover] | painel instalar | orca instalar|remover | zed instalar|remover": "usage: cli.js consumo [--json] | instalar [--aplicar] [--substituir] [--remover] | painel instalar | orca instalar|remover | zed instalar|remover",
   "Hadouken removido do Zed.": "Hadouken removed from Zed.",
   "Hadouken instalado no Zed.": "Hadouken installed in Zed.",

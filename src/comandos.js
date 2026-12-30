@@ -147,7 +147,7 @@ export async function zed(args, deps) {
   if (args[0] === 'painel') {
     const { rodarPainel } = await import('./zed/painel.js');
     if (await rodarPainel({ pasta: caminhoDoAmbiente(process.env.HADOUKEN_PROJETO) })) return { texto: '', codigo: 0 };
-    return { texto: `${T('O painel só abre num terminal, fora do Claude Code.')}\n`, codigo: 1 };
+    return { texto: `${T('O painel só abre num terminal, fora do Claude Code. Se este Zed foi aberto pelo Claude Code, feche-o e abra pelo menu do sistema.')}\n`, codigo: 1 };
   }
   if (!['instalar', 'remover', 'atualizar'].includes(args[0])) return { texto: `${uso()}\n`, codigo: 1 };
   const { instalarNoZed, removerDoZed } = deps ?? await import('./zed/instalar.js');

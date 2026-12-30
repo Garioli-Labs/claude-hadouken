@@ -48,14 +48,43 @@ test('lição: uma linha acima do trecho, onde ele estiver agora', () => {
 test('lição: só pede ao Zed para redesenhar quando algo mudou, e o painel fechado tira todas', () => {
   const estado = { valor: { licoes: [licao()] } };
   const s = montar(estado);
+  const redesenhos = () => s.enviadas.filter((m) => m.method === 'workspace/codeLens/refresh');
   s.tique();
+  s.lentes();
   s.tique();
-  assert.equal(s.enviadas.length, 1);
+  assert.equal(redesenhos().length, 1);
   estado.valor = null;
   s.tique();
-  assert.equal(s.enviadas.length, 2);
-  assert.notEqual(s.enviadas[0].id, s.enviadas[1].id);
+  s.tique();
+  assert.equal(redesenhos().length, 2);
+  assert.notEqual(redesenhos()[0].id, redesenhos()[1].id);
   assert.deepEqual(s.lentes(), []);
+});
+
+// Visto no Zed 1.33.0: reaberto com um terminal na frente, ele aceita o aviso mas
+// não busca as lições do arquivo que ainda não desenhou, nem depois de mostrá-lo.
+test('lição: enquanto o Zed não buscar a de um arquivo aberto, o aviso se repete', () => {
+  const estado = { valor: { licoes: [] } };
+  const s = montar(estado);
+  s.lentes();
+  estado.valor = { licoes: [licao()] };
+  s.enviadas.length = 0;
+  s.tique();
+  s.tique();
+  s.tique();
+  assert.equal(s.enviadas.length, 3, 'aba nunca desenhada: o pedido de antes da lição não conta');
+  assert.equal(new Set(s.enviadas.map((m) => m.id)).size, 3);
+  assert.equal(s.lentes().length, 1);
+  s.enviadas.length = 0;
+  s.tique();
+  assert.equal(s.enviadas.length, 0, 'buscou: para');
+
+  s.avisar('textDocument/didChange', { textDocument: { uri: URI }, contentChanges: [{ text: 'x\na\nb\nc' }] });
+  s.tique();
+  assert.equal(s.enviadas.length, 1, 'texto novo: a lição mudou de lugar');
+  s.avisar('textDocument/didChange', { textDocument: { uri: URI }, contentChanges: [{ text: 'outro' }] });
+  s.tique();
+  assert.equal(s.enviadas.length, 1, 'arquivo sem lição para mostrar: nada a repetir');
 });
 
 test('clique: mostra o texto inteiro; lição que saiu não mostra nada', () => {
