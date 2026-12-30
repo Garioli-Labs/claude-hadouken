@@ -7,7 +7,8 @@ import { textos } from '../idioma-textos.js';
 const T = textos('config');
 
 // O plano da conta (plano v0.5.6, decisão 3). A fonte é só o campo
-// organizationRateLimitTier do .claude.json do Claude Code: o arquivo de
+// organizationRateLimitTier do .claude.json do Claude Code (dentro de
+// oauthAccount; no topo, como a v0.5.6 esperava, só se faltar lá): o arquivo de
 // configuração, nunca o de credenciais. Só o coletor desanexado o lê (nunca
 // um hook), no máximo uma vez a cada 24 h, com teto de 8 MB, e guarda em
 // conta-plano.json apenas o rótulo. Sem plano conhecido vale 'desconhecido',
@@ -21,6 +22,9 @@ const ANTIGOS = Object.freeze({ max5: 'max', max20: 'ultra' });
 const migrar = (p) => (Object.hasOwn(ANTIGOS, p) ? ANTIGOS[p] : p);
 
 const VALE_MS = 24 * 3600_000;
+// v1.2.1: a leitura da v1 olhava só o topo e gravava 'desconhecido'; ela é
+// refeita na primeira rodada, sem esperar as 24 h.
+const V_ARQUIVO = 2;
 const TETO_BYTES = 8 * 1024 * 1024;
 const BOM = String.fromCodePoint(0xfeff);
 const PLANOS = new Set(Object.keys(ROTULO_PLANO));
@@ -38,7 +42,7 @@ export function planoDoClaude(texto) {
   try {
     if (typeof texto !== 'string') return null;
     const j = JSON.parse(texto.startsWith(BOM) ? texto.slice(1) : texto);
-    const tier = j !== null && typeof j === 'object' ? j.organizationRateLimitTier : null;
+    const tier = j?.oauthAccount?.organizationRateLimitTier ?? j?.organizationRateLimitTier;
     if (typeof tier !== 'string') return null;
     if (tier.endsWith('_max_20x') || tier.includes('ultra')) return 'ultra';
     if (tier.endsWith('_max_5x') || tier.includes('max')) return 'max';
@@ -49,20 +53,20 @@ export function planoDoClaude(texto) {
 }
 
 // deps: dir, agoraMs, arquivo (o .claude.json, ou null), ler (arquivo,
-// maxBytes) → { ok, texto }. Com conta-plano.json de menos de 24 h não lê
-// nada. Sem arquivo ou com a leitura falha, a tentativa é gravada com o plano
+// maxBytes) → { ok, texto }. Com conta-plano.json desta versão e de menos de
+// 24 h não lê nada. Sem arquivo ou com a leitura falha, a tentativa é gravada com o plano
 // de antes (ou desconhecido): o coletor roda a cada minuto e não relê 8 MB a
 // cada rodada. Devolve { lido }. Nunca lança.
 export function atualizarPlano({ dir, agoraMs = Date.now(), arquivo, ler = lerTextoSemLink }) {
   try {
     const atual = lerJson(path.join(dir, ARQ_PLANO));
     const em = atual.ok ? atual.valor?.em : null;
-    if (Number.isFinite(em) && em <= agoraMs && agoraMs - em < VALE_MS) return { lido: false };
+    if (atual.valor?.v === V_ARQUIVO && Number.isFinite(em) && em <= agoraMs && agoraMs - em < VALE_MS) return { lido: false };
     const alvo = arquivo === undefined ? arquivoClaudeJson(process.env, os.homedir()) : arquivo;
     const l = alvo === null ? null : ler(alvo, TETO_BYTES);
     const anterior = atual.ok && PLANOS.has(migrar(atual.valor?.plano)) ? migrar(atual.valor.plano) : 'desconhecido';
     const plano = l?.ok ? planoDoClaude(l.texto) ?? 'desconhecido' : anterior;
-    gravarJsonAtomico(path.join(dir, ARQ_PLANO), { v: 1, plano, em: agoraMs }, { compacto: true });
+    gravarJsonAtomico(path.join(dir, ARQ_PLANO), { v: V_ARQUIVO, plano, em: agoraMs }, { compacto: true });
     return { lido: l?.ok === true };
   } catch {
     return { lido: false };

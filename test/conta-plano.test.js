@@ -83,7 +83,7 @@ test('atualizarPlano: grava, não relê em 24 h, relê depois', () => {
   assert.deepEqual(atualizarPlano({ dir: d, agoraMs: AGORA, arquivo: '/c/.claude.json', ler }), { lido: true });
   assert.equal(planoEfetivo(d), 'ultra');
   const gravado = JSON.parse(fs.readFileSync(path.join(d, ARQ_PLANO), 'utf8'));
-  assert.deepEqual(gravado, { v: 1, plano: 'ultra', em: AGORA });
+  assert.deepEqual(gravado, { v: 2, plano: 'ultra', em: AGORA });
   assert.deepEqual(atualizarPlano({ dir: d, agoraMs: AGORA + 23 * H, arquivo: '/c/.claude.json', ler }), { lido: false });
   assert.equal(leituras, 1);
   assert.deepEqual(atualizarPlano({ dir: d, agoraMs: AGORA + 25 * H, arquivo: '/c/.claude.json', ler }), { lido: true });
@@ -103,14 +103,14 @@ test('atualizarPlano: ler que lança, falha ou arquivo null → nada lido, e a t
   let leituras = 0;
   const falha = () => { leituras++; return { ok: false, motivo: 'grande' }; };
   assert.deepEqual(atualizarPlano({ dir: d, agoraMs: AGORA, arquivo: '/c/.claude.json', ler: falha }), { lido: false });
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(d, ARQ_PLANO), 'utf8')), { v: 1, plano: 'desconhecido', em: AGORA });
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(d, ARQ_PLANO), 'utf8')), { v: 2, plano: 'desconhecido', em: AGORA });
   atualizarPlano({ dir: d, agoraMs: AGORA + H, arquivo: '/c/.claude.json', ler: falha });
   assert.equal(leituras, 1, 'a falha não relê a cada rodada do coletor');
   // Plano conhecido fica numa falha depois de 24 h; arquivo null também.
   const k = novoDir();
   fs.writeFileSync(path.join(k, ARQ_PLANO), JSON.stringify({ v: 1, plano: 'max20', em: AGORA - 25 * H }));
   assert.deepEqual(atualizarPlano({ dir: k, agoraMs: AGORA, arquivo: null, ler: () => ({ ok: true, texto: '{}' }) }), { lido: false });
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(k, ARQ_PLANO), 'utf8')), { v: 1, plano: 'ultra', em: AGORA });
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(k, ARQ_PLANO), 'utf8')), { v: 2, plano: 'ultra', em: AGORA });
 });
 
 test('atualizarPlano: lê com teto de 8 MB', () => {
@@ -139,4 +139,30 @@ test('v0.5.9: nomes novos Max e Ultra', () => {
   assert.equal(semCincoHoras('ultra', null), true);
   assert.equal(semCincoHoras('ultra', { pct: 3 }), false);
   assert.equal(semCincoHoras('max', null), false);
+});
+
+// v1.2.1: o Claude Code guarda o campo dentro de oauthAccount. O exemplo
+// claudeJson acima o repete no topo, e por isso não pegava a falta.
+const soNaConta = (tier) => JSON.stringify({ numStartups: 3, oauthAccount: { emailAddress: 'a@b.c', organizationRateLimitTier: tier } });
+
+test('v1.2.1: o plano dentro de oauthAccount é lido, nos três planos', () => {
+  assert.equal(planoDoClaude(soNaConta('default_claude_max_20x')), 'ultra');
+  assert.equal(planoDoClaude(soNaConta('default_claude_max_5x')), 'max');
+  assert.equal(planoDoClaude(soNaConta('default_claude_pro')), 'pro');
+  assert.equal(planoDoClaude(soNaConta('enterprise_x')), null);
+});
+
+test('v1.2.1: o da conta vale mais que o do topo; sem ele, vale o do topo', () => {
+  const com = (oauthAccount) => planoDoClaude(JSON.stringify({ oauthAccount, organizationRateLimitTier: 'default_claude_pro' }));
+  assert.equal(com({ organizationRateLimitTier: 'default_claude_max_20x' }), 'ultra');
+  for (const conta of [null, 'x', {}, { organizationRateLimitTier: null }]) assert.equal(com(conta), 'pro');
+});
+
+test('v1.2.1: a leitura gravada por versão anterior é refeita na hora, uma vez só', () => {
+  const d = novoDir();
+  fs.writeFileSync(path.join(d, ARQ_PLANO), JSON.stringify({ v: 1, plano: 'desconhecido', em: AGORA - H }));
+  const ler = () => ({ ok: true, texto: soNaConta('default_claude_max_20x') });
+  assert.deepEqual(atualizarPlano({ dir: d, agoraMs: AGORA, arquivo: '/c/.claude.json', ler }), { lido: true });
+  assert.equal(planoEfetivo(d), 'ultra');
+  assert.deepEqual(atualizarPlano({ dir: d, agoraMs: AGORA + H, arquivo: '/c/.claude.json', ler }), { lido: false });
 });

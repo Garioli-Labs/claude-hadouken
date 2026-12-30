@@ -224,8 +224,9 @@ O plugin completo tem quatro subprojetos, cada um com spec, plano e revisão pr�
 - **v1.0.4** = a barra diz o que é o modelo: `Modelo: Opus 5.6 · Esforço: médio` (em inglês, `Model: Opus 5.6 · Effort: medium`).
 - **v1.0.5** = pacote mais leve: os planos de desenvolvimento saíram do download, e o modelo de ameaças ganhou página própria em `docs/seguranca/`. Nada muda no uso.
 - **v1.0.6** = correções de segurança: a troca de conta no VS Code usa só o git instalado no sistema, nunca um que venha no projeto aberto; a auditoria de páginas do kit abre o Chromium com o sandbox ligado; e o `SECURITY.md` passa a listar a consulta de versão nova.
-- **v1.2.0** (esta) = o hadouken no [Zed](Zed): os limites, a configuração e o Hadouken Ensina numa aba de terminal, pelo teclado, e as lições escritas acima da linha que o Claude mudou.
 - **v1.1.0** = o hadouken no [Orca](Orca): o uso na barra de status, a janela e o Hadouken Ensina na lateral, com o medidor de uso do próprio Orca funcionando junto. O aviso do Ensina passa a ficar sempre à vista, também no VS Code.
+- **v1.2.0** = o hadouken no [Zed](Zed): os limites, a configuração e o Hadouken Ensina numa aba de terminal, pelo teclado, e as lições escritas acima da linha que o Claude mudou.
+- **v1.2.1** (esta) = o plano da conta volta a ser reconhecido. No Ultra, que não tem limite de 5 h, esse medidor some da barra do VS Code, do painel, do Orca e do Zed, em vez de dizer "sem leitura"; no Pro e no Max ele continua. Os relatórios voltam a dizer qual é o plano.
 
 ### Notas de quebra da 0.8.0
 

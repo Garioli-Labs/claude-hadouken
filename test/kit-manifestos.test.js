@@ -134,8 +134,8 @@ test('rea: desligado por padrão, MIT, e o .mcp.json abre o lançador com node',
     command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/lancar.mjs'] } } });
 });
 
-test('hadouken: plugin.json, package.json e marketplace em 1.2.0', () => {
-  assert.equal(ler('.claude-plugin/plugin.json').version, '1.2.0');
-  assert.equal(ler('package.json').version, '1.2.0');
-  assert.equal(ler('.claude-plugin/marketplace.json').plugins.find((p) => p.name === 'hadouken').version, '1.2.0');
+test('hadouken: plugin.json, package.json e marketplace em 1.2.1', () => {
+  assert.equal(ler('.claude-plugin/plugin.json').version, '1.2.1');
+  assert.equal(ler('package.json').version, '1.2.1');
+  assert.equal(ler('.claude-plugin/marketplace.json').plugins.find((p) => p.name === 'hadouken').version, '1.2.1');
 });
