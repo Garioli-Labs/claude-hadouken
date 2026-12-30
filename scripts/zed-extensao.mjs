@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Compila zed/extensao e grava zed/extensao.wasm.gz, o que vai no plugin.
+// Compila zed/extensao e grava zed/extensao.wasm.br, o que vai no plugin.
 // Precisa do Rust com o alvo wasm32-wasip2. Os caminhos deste computador saem do
 // arquivo: o repositório é público.
 import { execFileSync } from 'node:child_process';
@@ -20,7 +20,6 @@ execFileSync('cargo', ['build', '--release', '--locked', '--target', 'wasm32-was
   env: { ...process.env, CARGO_ENCODED_RUSTFLAGS: trocas.map(([de, para]) => `--remap-path-prefix=${de}=${para}`).join('\x1f') },
 });
 const wasm = fs.readFileSync(path.join(pasta, 'target', 'wasm32-wasip2', 'release', 'claude_hadouken.wasm'));
-const gz = zlib.gzipSync(wasm, { level: 9 });
-gz[9] = 255; // o byte do sistema: o mesmo arquivo em qualquer um
-fs.writeFileSync(path.join(zed, 'extensao.wasm.gz'), gz);
-console.log(`zed/extensao.wasm.gz: ${gz.length} bytes`);
+const br = zlib.brotliCompressSync(wasm); // o padrão já é o nível máximo
+fs.writeFileSync(path.join(zed, 'extensao.wasm.br'), br);
+console.log(`zed/extensao.wasm.br: ${br.length} bytes`);

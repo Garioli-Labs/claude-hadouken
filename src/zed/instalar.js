@@ -105,7 +105,7 @@ function porExtensao(raizPlugin, extensoes) {
   // Pasta de desenvolvimento (um link que a pessoa fez): não se mexe.
   if (fs.lstatSync(para, { throwIfNoEntry: false })?.isSymbolicLink()) return;
   const arquivos = {
-    'extension.wasm': zlib.gunzipSync(fs.readFileSync(path.join(de, 'extensao.wasm.gz'))),
+    'extension.wasm': zlib.brotliDecompressSync(fs.readFileSync(path.join(de, 'extensao.wasm.br'))),
     'extension.toml': fs.readFileSync(path.join(de, 'extensao', 'extension.toml')),
   };
   fs.mkdirSync(para, { recursive: true });

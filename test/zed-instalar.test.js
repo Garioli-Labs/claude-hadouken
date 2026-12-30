@@ -229,7 +229,7 @@ test('tarefa: nenhum caminho nos argumentos, que o Zed não protege com aspas', 
 });
 
 test('extensão: o arquivo é um componente wasm e não leva caminho de quem o compilou', () => {
-  const wasm = zlib.gunzipSync(fs.readFileSync(path.join(raizPlugin, 'zed', 'extensao.wasm.gz')));
+  const wasm = zlib.brotliDecompressSync(fs.readFileSync(path.join(raizPlugin, 'zed', 'extensao.wasm.br')));
   assert.equal(wasm.subarray(0, 4).toString('latin1'), '\0asm');
   assert.doesNotMatch(wasm.toString('latin1'), /[A-Za-z]:[\\/]|[\\/]Users[\\/]|\/home\/[a-z]/);
 });
