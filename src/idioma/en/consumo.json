@@ -402,6 +402,7 @@
   "Para abrir no Zed: {0}+Shift+P, digite task spawn, tecle Enter e escolha Hadouken.": "To open it in Zed: {0}+Shift+P, type task spawn, press Enter and pick Hadouken.",
   "As lições ao lado do código estão desligadas na sua configuração do Zed (\"code_lens\": \"off\"). Para vê-las, troque para \"on\".": "Lessons next to the code are off in your Zed settings (\"code_lens\": \"off\"). To see them, change it to \"on\".",
   "Você mudou o trecho do Hadouken em {0}, então ele ficou como está.": "You changed the Hadouken part of {0}, so it was left as it is.",
+  "o Zed gravou no arquivo ao mesmo tempo; tente de novo": "Zed saved the file at the same time; try again",
   "painel no Zed": "Zed panel",
   "Achei o Zed neste PC. Instalar o Hadouken nele? Acrescenta uma tarefa ao tasks.json e liga as lições ao lado do código no settings.json do Zed, com cópia dos dois. [S/n] ": "Found Zed on this PC. Install Hadouken in it? It adds a task to Zed's tasks.json and turns on lessons next to the code in its settings.json, keeping a copy of both. [Y/n] "
 }

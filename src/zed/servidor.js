@@ -3,13 +3,14 @@ import { fileURLToPath } from 'node:url';
 import nucleo from '../../vscode/nucleo.cjs';
 import { licoesDoAberto } from '../ensina/api.js';
 import { textos } from '../idioma-textos.js';
+import { limpo } from './tela.js';
 
 // As lições do Hadouken Ensina ao lado do código no Zed (v1.2.0). O Zed não deixa
 // uma extensão escrever no editor, mas mostra acima da linha o que um servidor
 // de linguagem manda (code lens): este processo é esse servidor, iniciado pela
 // extensão (zed/extensao) e falando LSP pela entrada e saída padrão.
 //
-// Só lê arquivos locais, e só há lição com o painel Ensina aberto nesta pasta.
+// Só lê arquivos locais (e apaga lição vencida), e só há lição com o painel Ensina aberto nesta pasta.
 
 const T = textos('consumo');
 const { localizar, minusculo } = nucleo;
@@ -21,7 +22,6 @@ const COMANDO = 'hadouken.licao';
 const METODO_INEXISTENTE = -32601;
 
 const cortar = (s, max) => (s.length <= max ? s : `${s.slice(0, max - 1)}…`);
-const umaLinha = (s) => s.replace(/\s+/g, ' ').trim();
 
 function caminhoDe(uri) {
   try { return path.resolve(fileURLToPath(uri)); } catch { return null; }
@@ -31,7 +31,7 @@ const textoDaLicao = (l) => [
   `${l.nome}: ${l.porque}`,
   ...(l.naoVale ? [T`Quando não vale: ${l.naoVale}`] : []),
   T`Fonte: ${l.fonte}`,
-].join('\n\n');
+].map(limpo).join('\n\n');
 
 // `enviar`: recebe cada mensagem JSON-RPC a mandar. `lerLicoes(pasta)`: o estado
 // do Ensina, ou null com o painel fechado.
@@ -52,7 +52,7 @@ export function criarServidor({ enviar, lerLicoes = (pasta) => licoesDoAberto({ 
       // primeira linha do arquivo, o Zed a deixaria fora da vista.
       const linha = comeco + Math.max(0, (l.linha ?? 0) - (l.inicio ?? 0));
       const ponto = { line: linha, character: 0 };
-      return [{ range: { start: ponto, end: ponto }, command: { title: cortar(umaLinha(`◉ ${l.nome}: ${l.porque}`), TITULO_MAX), command: COMANDO, arguments: [l.chave] } }];
+      return [{ range: { start: ponto, end: ponto }, command: { title: cortar(limpo(`◉ ${l.nome}: ${l.porque}`), TITULO_MAX), command: COMANDO, arguments: [l.chave] } }];
     });
   };
 
@@ -113,16 +113,22 @@ export function criarServidor({ enviar, lerLicoes = (pasta) => licoesDoAberto({ 
 
 // O enquadramento do LSP: "Content-Length: N", linha vazia, N bytes de JSON.
 export function criarLeitor(receber) {
-  let guardado = Buffer.alloc(0);
+  let partes = [];
+  let tamanho = 0;
+  let falta = 0; // até onde vai a mensagem em curso: antes disso, só se guarda
   return (pedaco) => {
-    guardado = Buffer.concat([guardado, pedaco]);
+    partes.push(pedaco);
+    tamanho += pedaco.length;
+    if (tamanho < falta) return;
+    let guardado = Buffer.concat(partes);
+    const guardar = (ate) => { partes = [guardado]; tamanho = guardado.length; falta = ate; };
     for (;;) {
       const fim = guardado.indexOf('\r\n\r\n');
-      if (fim === -1) return;
+      if (fim === -1) { guardar(0); return; }
       const n = Number(/^Content-Length: *(\d+)\r?$/im.exec(guardado.toString('latin1', 0, fim))?.[1]);
       if (!Number.isSafeInteger(n) || n > MENSAGEM_MAX) throw new Error('mensagem fora do LSP');
       const de = fim + 4;
-      if (guardado.length < de + n) return;
+      if (guardado.length < de + n) { guardar(de + n); return; }
       const corpo = guardado.toString('utf8', de, de + n);
       guardado = guardado.subarray(de + n);
       receber(JSON.parse(corpo));

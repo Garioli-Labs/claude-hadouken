@@ -63,7 +63,7 @@ test('clique: mostra o texto inteiro; lição que saiu não mostra nada', () => 
   s.tique();
   s.enviadas.length = 0;
   assert.equal(s.pedir('workspace/executeCommand', { command: 'hadouken.licao', arguments: ['k1'] }).result, null);
-  assert.deepEqual(s.enviadas[0], { method: 'window/showMessage', params: { type: 3, message: 'Tempo limite: Sem limite,\n espera para sempre.\n\nQuando não vale: Processo local.\n\nFonte: Release It!' } });
+  assert.deepEqual(s.enviadas[0], { method: 'window/showMessage', params: { type: 3, message: 'Tempo limite: Sem limite, espera para sempre.\n\nQuando não vale: Processo local.\n\nFonte: Release It!' } });
   s.enviadas.length = 0;
   s.pedir('workspace/executeCommand', { command: 'hadouken.licao', arguments: ['k2'] });
   assert.doesNotMatch(s.enviadas[0].params.message, /Quando não vale/);
@@ -130,4 +130,28 @@ test('de ponta a ponta: a extensão inicia, a lição chega com o painel aberto 
   await chegar((m) => m.id === 'hadouken-2');
   filho.stdin.end();
   assert.equal(await new Promise((r) => filho.on('exit', r)), 0);
+});
+
+test('lição: controle e texto invertido não chegam ao Zed', () => {
+  const s = montar({ valor: { licoes: [licao({ nome: 'a\x1b[2Jb', porque: 'c\u202ed', fonte: 'e\x07f' })] } });
+  s.tique();
+  assert.equal(s.lentes()[0].command.title, '◉ a [2Jb: c d');
+  s.pedir('workspace/executeCommand', { command: 'hadouken.licao', arguments: ['k1'] });
+  const texto = s.enviadas.find((m) => m.method === 'window/showMessage').params.message;
+  assert.doesNotMatch(texto, /[\x1b\x07\u202e]/);
+});
+
+test('mensagem grande em pedaços: cada pedaço não recopia o que já chegou', () => {
+  const lidas = [];
+  const ler = criarLeitor((m) => lidas.push(m));
+  const tudo = Buffer.from(enquadrar({ id: 1, texto: 'ç'.repeat(500_000) }) + enquadrar({ id: 2 }));
+  const juntar = Buffer.concat;
+  let copiados = 0;
+  Buffer.concat = (l, n) => { const b = juntar(l, n); copiados += b.length; return b; };
+  try {
+    for (let i = 0; i < tudo.length; i += 4096) ler(tudo.subarray(i, i + 4096));
+  } finally { Buffer.concat = juntar; }
+  assert.deepEqual(lidas.map((m) => m.id), [1, 2]);
+  assert.equal(lidas[0].texto.length, 500_000);
+  assert.ok(copiados < 3 * tudo.length, String(copiados));
 });

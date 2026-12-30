@@ -257,7 +257,8 @@ export function criarPainel({ pasta, mudou, carregador = criarCarregador(), abri
   // `k`: a tecla como o readline a entrega. Devolve false quando é para sair.
   const tecla = async (k) => {
     if (k.ctrl && k.name === 'c') return false;
-    if (k.ctrl || k.meta) return true;
+    // O Esc sozinho chega com meta.
+    if (k.ctrl || (k.meta && k.name !== 'escape')) return true;
     if (ui.editando !== null) { await editar(k); return true; }
     if (k.name === 'q') return false;
     const vizinha = { left: -1, right: 1, tab: k.shift ? -1 : 1 }[k.name];
@@ -287,7 +288,9 @@ export const podeAbrir = ({ entrada, saida, env = process.env }) => entrada.isTT
 export async function rodarPainel({ pasta, entrada = process.stdin, saida = process.stdout, env = process.env, tiqueMs = TIQUE_MS, ...deps }) {
   if (!podeAbrir({ entrada, saida, env })) return false;
   let mostrado = '';
+  let acabou = false;
   const desenharJa = () => {
+    if (acabou) return; // o terminal já foi devolvido
     const linhas = desenhar(painel.tela, { colunas: saida.columns || 80, linhas: (saida.rows || 24) - 1 }); // o Zed corta a última linha ao meio
     const texto = `\x1b[H${linhas.map((l) => `${l}\x1b[K`).join('\r\n')}\x1b[J`;
     if (texto !== mostrado) saida.write(texto);
@@ -306,7 +309,10 @@ export async function rodarPainel({ pasta, entrada = process.stdin, saida = proc
   entrada.resume();
   let relogio;
   await new Promise((resolve) => {
-    entrada.on('keypress', (_, k) => naFila(async () => { if (!await painel.tecla(k)) resolve(); }));
+    entrada.on('keypress', (_, k) => {
+      if (k.ctrl && k.name === 'c') resolve(); // não espera a fila
+      else naFila(async () => { if (!await painel.tecla(k)) resolve(); });
+    });
     for (const evento of ['end', 'close', 'error']) entrada.once(evento, resolve);
     for (const sinal of ['SIGTERM', 'SIGHUP']) process.once(sinal, resolve);
     saida.on('error', resolve);
@@ -320,6 +326,7 @@ export async function rodarPainel({ pasta, entrada = process.stdin, saida = proc
     relogio = setInterval(tique, tiqueMs);
     tique();
   });
+  acabou = true;
   clearInterval(relogio);
   await painel.fechar().catch(() => {});
   entrada.setRawMode(false);

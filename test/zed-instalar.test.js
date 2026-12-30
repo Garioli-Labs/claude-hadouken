@@ -332,3 +332,118 @@ test('início de sessão: quem tem o Hadouken no Zed em versão velha tenta atua
   assert.equal(rodar({ ...velho, versao }).disparou, false);
   assert.equal(rodar({ ...velho, em: new Date().toISOString() }).disparou, false);
 });
+
+// O que a auditoria da v1.2.0 achou.
+const registro = (c) => JSON.parse(fs.readFileSync(arqInstalado(c.dir), 'utf8'));
+const recusar = (t, nome) => {
+  const renomear = fs.renameSync;
+  return t.mock.method(fs, 'renameSync', (de, para) => { if (para.endsWith(nome)) throw Object.assign(new Error('x'), { code: 'EPERM' }); renomear(de, para); });
+};
+
+test('instalação que falha no meio não conta como feita, e a próxima completa', async (t) => {
+  const c = pc(t, { tasks: TASKS, settings: SETTINGS });
+  const mock = recusar(t, 'settings.json');
+  assert.equal((await c.instalar()).motivo, 'sem-permissao');
+  assert.equal(registro(c).versao, null);
+  mock.mock.restore();
+  assert.equal((await c.instalar({ soAtualizar: true })).ok, true);
+  assert.equal(lerJsonc(c.ler('settings')).valor.code_lens, 'on');
+  assert.equal(registro(c).versao, versao);
+  await c.remover();
+  assert.deepEqual([c.ler('tasks'), c.ler('settings')], [TASKS, SETTINGS]);
+});
+
+test('atualização que falha deixa a tarefa antiga no lugar e a versão antiga no registro', async (t) => {
+  const c = pc(t, { tasks: TASKS });
+  await c.instalar();
+  const velha = tarefaDoZed({ dir: c.dir, env: {} }).replace('"center"', '"dock"');
+  const com = inserir(TASKS, velha, '[');
+  fs.writeFileSync(c.arq.tasks, com);
+  fs.writeFileSync(arqInstalado(c.dir), JSON.stringify({ ...registro(c), versao: '0.0.1', tarefa: velha }));
+  const mock = recusar(t, 'tasks.json');
+  assert.equal((await c.instalar({ soAtualizar: true })).motivo, 'sem-permissao');
+  assert.equal(mock.mock.callCount() >= 3, true, 'o rename passageiro é tentado de novo');
+  assert.deepEqual([c.ler('tasks'), registro(c).versao], [com, '0.0.1']);
+  mock.mock.restore();
+  assert.equal((await c.instalar({ soAtualizar: true })).ok, true);
+  assert.deepEqual(lerJsonc(c.ler('tasks')).valor.map((x) => x.reveal_target), ['center', undefined]);
+});
+
+test('atualização: tarefa antiga e extensão que a pessoa apagou não voltam', async (t) => {
+  const c = pc(t, { tasks: TASKS });
+  await c.instalar();
+  fs.writeFileSync(c.arq.tasks, TASKS);
+  fs.writeFileSync(arqInstalado(c.dir), JSON.stringify({ ...registro(c), versao: '0.0.1', tarefa: '{ "label": "velha" }' }));
+  fs.rmSync(c.extensao, { recursive: true });
+  assert.equal((await c.instalar({ soAtualizar: true })).ok, true);
+  assert.deepEqual([c.ler('tasks'), fs.existsSync(c.extensao), registro(c).versao], [TASKS, false, versao]);
+  assert.equal((await c.instalar()).ok, true);
+  assert.equal(fs.existsSync(c.extensao), true, 'pedido pela pessoa, volta');
+});
+
+test('remover com arquivo do Zed quebrado: não diz que removeu, e dá para tentar de novo', async (t) => {
+  for (const nome of ['settings', 'tasks']) {
+    const c = pc(t, { tasks: TASKS, settings: SETTINGS });
+    await c.instalar();
+    const certo = c.ler(nome);
+    fs.writeFileSync(c.arq[nome], `${certo}}`);
+    const antes = [c.ler('tasks'), c.ler('settings')];
+    assert.deepEqual(await c.remover(), { ok: false, motivo: 'arquivo-ilegivel' });
+    assert.deepEqual([c.ler('tasks'), c.ler('settings'), fs.existsSync(c.extensao)], [...antes, true]);
+    fs.writeFileSync(c.arq[nome], certo);
+    assert.equal((await c.remover()).ok, true);
+    assert.deepEqual([c.ler('tasks'), c.ler('settings')], [TASKS, SETTINGS]);
+  }
+});
+
+test('o mesmo ajuste mais fundo é da pessoa: fica, e não atrapalha tirar o nosso', async (t) => {
+  const dela = '{\n  "windows": { "code_lens": "on" }\n}\n';
+  const c = pc(t, { settings: dela });
+  await c.instalar();
+  assert.deepEqual(await c.remover(), { ok: true, motivo: 'ok', ficou: [] });
+  assert.equal(c.ler('settings'), dela);
+  await c.instalar();
+  fs.writeFileSync(c.arq.settings, dela);
+  assert.deepEqual(await c.remover(), { ok: true, motivo: 'ok', ficou: [] });
+  assert.equal(c.ler('settings'), dela);
+});
+
+test('ajuste que a pessoa trocou depois fica, e é dito', async (t) => {
+  const c = pc(t, { settings: SETTINGS });
+  await c.instalar();
+  fs.writeFileSync(c.arq.settings, c.ler('settings').replace('"on"', '"menu"'));
+  assert.deepEqual(await c.remover(), { ok: true, motivo: 'ficou', ficou: ['settings.json'] });
+});
+
+test('arquivo fora de UTF-8 não é tocado', async (t) => {
+  const c = pc(t, { tasks: TASKS });
+  const bytes = Buffer.from('{ /* configura\xe7\xe3o */ "a": 1 }', 'latin1');
+  fs.writeFileSync(c.arq.settings, bytes);
+  assert.deepEqual(await c.instalar(), { ok: false, motivo: 'arquivo-ilegivel' });
+  assert.deepEqual([fs.readFileSync(c.arq.settings), c.ler('tasks')], [bytes, TASKS]);
+});
+
+test('a cópia é a de antes da última mudança, e gravação do Zed no meio não se perde', async (t) => {
+  const c = pc(t, { settings: SETTINGS });
+  await c.instalar();
+  await c.remover();
+  const nova = '{ "novo": 1 }';
+  fs.writeFileSync(c.arq.settings, nova);
+  await c.instalar();
+  assert.equal(fs.readFileSync(path.join(pastaZed(c.dir), 'settings.json.antes'), 'utf8'), nova);
+  await c.remover();
+  const escrever = fs.writeFileSync;
+  t.mock.method(fs, 'writeFileSync', (arq, ...resto) => { escrever(arq, ...resto); if (/settings\.json\.hadouken-/.test(arq)) escrever(c.arq.settings, '{ "do": "zed" }'); });
+  assert.equal((await c.instalar()).motivo, 'mudou');
+  assert.equal(c.ler('settings'), '{ "do": "zed" }');
+});
+
+test('duas contas no mesmo Zed: remover de uma não tira a extensão da outra', async (t) => {
+  const c = pc(t, { tasks: TASKS });
+  await c.instalar();
+  const outra = path.join(c.dir, '..', 'conta 2');
+  await c.instalar({ dir: outra });
+  const antes = [c.ler('tasks'), c.ler('settings')];
+  assert.equal((await removerDoZed({ dir: outra, pastas: c.pastas, env: {} })).ok, true);
+  assert.deepEqual([c.ler('tasks'), c.ler('settings'), fs.existsSync(c.extensao)], [...antes, true]);
+});

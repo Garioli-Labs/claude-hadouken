@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { codigoErro, ehObjeto, RENOMEAR_TRANSITORIOS } from '../base.js';
+import { codigoErro, ehObjeto, esperar, RENOMEAR_ESPERA_MS, RENOMEAR_TRANSITORIOS, renomearDeNovo } from '../base.js';
 import { gravarJsonAtomico, lerJson } from '../estado.js';
 import { versaoDoPlugin } from '../painel/instalar-painel.js';
 import { esperarVez } from '../painel/vez.js';
@@ -16,8 +16,8 @@ import { inserir, lerJsonc, tirar } from './jsonc.js';
 //
 // <dirDados>/zed/instalado.json   { versao, em, tarefa, ajuste, criados }: os
 //                                 trechos como foram escritos e os arquivos que
-//                                 não existiam
-// <dirDados>/zed/*.antes          a cópia de cada arquivo antes da primeira mudança
+//                                 não existiam. versao null: não chegou ao fim
+// <dirDados>/zed/*.antes          a cópia de cada arquivo antes da última mudança
 
 const ID = 'claude-hadouken';
 const AJUSTE = '"code_lens": "on"';
@@ -46,58 +46,66 @@ export function tarefaDoZed({ dir, env = process.env }) {
   return JSON.stringify(tarefa, null, 2);
 }
 
+const UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+// null: não existe. Fora de UTF-8 não é tocado: regravar trocaria as letras.
 function lerTexto(arquivo) {
+  let bytes;
   try {
     if (fs.statSync(arquivo).size > ARQUIVO_MAX) throw falha('arquivo-ilegivel');
-    return fs.readFileSync(arquivo, 'utf8');
+    bytes = fs.readFileSync(arquivo);
   } catch (e) {
     if (e.code === 'ENOENT') return null;
     throw e;
   }
+  try { return UTF8.decode(bytes); } catch { throw falha('arquivo-ilegivel'); }
 }
 
-// Troca o arquivo inteiro de uma vez. Um link (dotfiles) continua link.
-function gravarTexto(arquivo, texto) {
+function renomear(de, para) {
+  for (let n = 1; ; n += 1) {
+    try { fs.renameSync(de, para); return; } catch (e) { if (!renomearDeNovo(e, n)) throw e; }
+    esperar(RENOMEAR_ESPERA_MS);
+  }
+}
+
+// Guarda a cópia e troca o arquivo inteiro de uma vez. `antes`: o que foi lido;
+// se o Zed gravou nesse meio-tempo, nada muda. Um link (dotfiles) continua link.
+function trocar(dir, arquivo, antes, depois) {
+  if (antes !== null) fs.writeFileSync(path.join(pastaZed(dir), `${path.basename(arquivo)}.antes`), antes, { mode: 0o600 });
   let alvo = arquivo;
   try { alvo = fs.realpathSync(arquivo); } catch { fs.mkdirSync(path.dirname(arquivo), { recursive: true }); }
   const tmp = `${alvo}.hadouken-${process.pid}.tmp`;
   try {
     const modo = fs.statSync(alvo, { throwIfNoEntry: false })?.mode;
-    fs.writeFileSync(tmp, texto, modo === undefined ? {} : { mode: modo & 0o777 });
-    fs.renameSync(tmp, alvo);
+    fs.writeFileSync(tmp, depois, modo === undefined ? {} : { mode: modo & 0o777 });
+    if (lerTexto(alvo) !== antes) throw falha('mudou');
+    renomear(tmp, alvo);
   } finally {
     fs.rmSync(tmp, { force: true });
   }
 }
 
-function guardarCopia(dir, arquivo, texto) {
-  const copia = path.join(pastaZed(dir), `${path.basename(arquivo)}.antes`);
-  if (!fs.existsSync(copia)) fs.writeFileSync(copia, texto, { mode: 0o600 });
-}
-
-// Põe o trecho e devolve se o arquivo nasceu agora.
-function porTrecho(dir, arquivo, trecho, abre) {
+// Põe o trecho e devolve se o arquivo nasceu agora. `velho`: o trecho nosso que
+// sai na mesma gravação, para nunca faltar um dos dois.
+function porTrecho(dir, arquivo, trecho, abre, velho = null) {
   const antes = lerTexto(arquivo);
-  const depois = inserir(antes ?? '', trecho, abre);
+  const depois = inserir(velho === null ? (antes ?? '') : tirar(antes, velho), trecho, abre);
   if (depois === null) throw falha('arquivo-ilegivel');
-  if (antes !== null) guardarCopia(dir, arquivo, antes);
-  gravarTexto(arquivo, depois);
+  trocar(dir, arquivo, antes, depois);
   return antes === null;
 }
 
-// Tira o trecho. Arquivo que nasceu aqui e ficou vazio sai junto. Devolve false
-// quando a pessoa mudou o trecho: ele fica como ela deixou.
-function tirarTrecho(arquivo, trecho, nasceuAqui) {
+// Tira o trecho. Arquivo que nasceu aqui e ficou vazio sai junto. `sobrou`: diz,
+// pelo conteúdo, se o nosso ainda está lá. Devolve false quando a pessoa mudou o
+// trecho: ele fica como ela deixou.
+function tirarTrecho(dir, arquivo, trecho, nasceuAqui, sobrou) {
   const antes = lerTexto(arquivo);
   if (antes === null) return true;
   const depois = tirar(antes, trecho);
-  if (depois === null) return !JSON.stringify(lerJsonc(antes).valor ?? null).includes(ID_DO_TRECHO(trecho));
+  if (depois === null) return !sobrou(lerJsonc(antes).valor);
   if (nasceuAqui && /^\s*(\[\s*\]|\{\s*\})\s*$/.test(depois)) fs.rmSync(fs.realpathSync(arquivo));
-  else gravarTexto(arquivo, depois);
+  else trocar(dir, arquivo, antes, depois);
   return true;
 }
-// O que ainda denuncia o nosso trecho num arquivo que a pessoa editou.
-const ID_DO_TRECHO = (trecho) => (trecho === AJUSTE ? '"code_lens":"on"' : '["cli.mjs","zed","painel"]');
 
 function porExtensao(raizPlugin, extensoes) {
   const de = path.join(raizPlugin, 'zed');
@@ -118,20 +126,27 @@ function porExtensao(raizPlugin, extensoes) {
 const temTarefa = (valor) => Array.isArray(valor) && valor.some((t) => ehObjeto(t) && Array.isArray(t.args) && t.args.join(' ') === 'cli.mjs zed painel');
 const lerRegistro = (dir) => { const r = lerJson(arqInstalado(dir), 64 * 1024); return r.ok && ehObjeto(r.valor) ? r.valor : null; };
 
+const arquivosDoZed = (pastas) => ({ tasks: path.join(pastas.config, 'tasks.json'), settings: path.join(pastas.config, 'settings.json') });
+
+// O que há nos dois arquivos, lido antes de qualquer escrita: um que nem o Zed
+// lê interrompe com tudo como estava.
+function lerOsDois({ tasks, settings }) {
+  const lidos = [tasks, settings].map((a) => lerJsonc(lerTexto(a) ?? ''));
+  if (!lidos.every((l) => l.ok)) throw falha('arquivo-ilegivel');
+  return { tasks: lidos[0].valor, settings: lidos[1].valor };
+}
+
 // Põe a tarefa, ou troca a que uma versão anterior pôs. `r`: o registro.
-function porTarefa({ dir, env, tasks, r, soAtualizar, nasceu, anotar }) {
-  const tarefa = tarefaDoZed({ dir, env });
-  if (r.tarefa !== null && r.tarefa !== tarefa && tirar(lerTexto(tasks) ?? '', r.tarefa) !== null) {
-    gravarTexto(tasks, tirar(lerTexto(tasks), r.tarefa));
-  }
-  // Registro perdido com a nossa tarefa ainda lá: volta a ser nossa.
-  if (r.tarefa === null && tirar(lerTexto(tasks) ?? '', tarefa) !== null) { r.tarefa = tarefa; anotar(); }
-  // Na atualização, tarefa que a pessoa apagou não volta.
-  if (!temTarefa(lerJsonc(lerTexto(tasks) ?? '').valor) && (!soAtualizar || r.tarefa !== tarefa)) {
-    nasceu('tasks.json', porTrecho(dir, tasks, tarefa, '['));
-    r.tarefa = tarefa;
-    anotar();
-  }
+// `por`: falso na atualização, em que a tarefa que a pessoa apagou não volta.
+function porTarefa({ dir, tarefa, tasks, r, por, nasceu, anotar }) {
+  const texto = lerTexto(tasks) ?? '';
+  const velha = r.tarefa !== null && r.tarefa !== tarefa && tirar(texto, r.tarefa) !== null ? r.tarefa : null;
+  // Registro perdido, ou parado no meio, com a tarefa já lá: volta a ser nossa.
+  const jaLa = tirar(texto, tarefa) !== null;
+  if (velha === null && !jaLa && (!por || temTarefa(lerJsonc(texto).valor))) return;
+  if (!jaLa) nasceu('tasks.json', porTrecho(dir, tasks, tarefa, '[', velha));
+  r.tarefa = tarefa;
+  anotar();
 }
 
 function instalarJa({ dir, raizPlugin, soAtualizar, agoraMs, pastas, env }) {
@@ -139,42 +154,50 @@ function instalarJa({ dir, raizPlugin, soAtualizar, agoraMs, pastas, env }) {
   if (versao === null) return { ok: false, motivo: 'plugin-invalido' };
   const antes = lerRegistro(dir);
   if (soAtualizar && antes === null) return { ok: false, motivo: 'nao-instalado' };
-  const tasks = path.join(pastas.config, 'tasks.json');
-  const settings = path.join(pastas.config, 'settings.json');
-  // Os dois são lidos antes de qualquer escrita: um arquivo que nem o Zed lê
-  // interrompe com tudo como estava.
-  const [doTasks, doSettings] = [tasks, settings].map((a) => lerJsonc(lerTexto(a) ?? ''));
-  if (!doTasks.ok || !doSettings.ok || !Array.isArray(doTasks.valor ?? []) || !ehObjeto(doSettings.valor ?? {})) return { ok: false, motivo: 'arquivo-ilegivel' };
+  const { tasks, settings } = arquivosDoZed(pastas);
+  const ha = lerOsDois({ tasks, settings });
+  if (!Array.isArray(ha.tasks ?? []) || !ehObjeto(ha.settings ?? {})) return { ok: false, motivo: 'arquivo-ilegivel' };
 
-  const r = { versao, em: new Date(agoraMs).toISOString(), tarefa: antes?.tarefa ?? null, ajuste: antes?.ajuste ?? false, criados: Array.isArray(antes?.criados) ? antes.criados : [] };
-  // Gravado a cada passo: se algo falhar no meio, o remover sabe o que tirar.
+  const r = { versao: null, em: new Date(agoraMs).toISOString(), tarefa: null, ajuste: false, criados: [], ...antes };
+  r.em = new Date(agoraMs).toISOString();
+  // O que a pessoa apagou só não volta quando uma instalação chegou ao fim.
+  const por = !soAtualizar || r.versao === null;
+  // Gravado a cada passo: se algo falhar no meio, o remover sabe o que tirar. A
+  // versão entra só no fim, para a próxima vez tentar de novo o que faltou.
   const anotar = () => { if (!gravarJsonAtomico(arqInstalado(dir), r).ok) throw falha('escrita'); };
   const nasceu = (nome, sim) => { if (sim) r.criados = [...new Set([...r.criados, nome])]; };
   anotar();
-  porExtensao(raizPlugin, pastas.extensoes);
-
-  porTarefa({ dir, env, tasks, r, soAtualizar, nasceu, anotar });
-  const lente = doSettings.valor?.code_lens;
-  if (lente === undefined && !soAtualizar) {
+  if (por || fs.existsSync(path.join(pastas.extensoes, 'installed', ID))) porExtensao(raizPlugin, pastas.extensoes);
+  porTarefa({ dir, tarefa: tarefaDoZed({ dir, env }), tasks, r, por, nasceu, anotar });
+  const lente = ha.settings?.code_lens;
+  if (lente === undefined && por) {
     nasceu('settings.json', porTrecho(dir, settings, AJUSTE, '{'));
     r.ajuste = true;
-    anotar();
   }
+  r.versao = versao;
+  anotar();
   return { ok: true, motivo: lente === 'off' ? 'lente-desligada' : 'ok' };
+}
+
+function tirarExtensao(extensoes) {
+  const extensao = path.join(extensoes, 'installed', ID);
+  if (!fs.lstatSync(extensao, { throwIfNoEntry: false })?.isSymbolicLink()) fs.rmSync(extensao, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  // A pasta de trabalho, vazia, fica presa enquanto o Zed aberto descarrega a
+  // extensão. Se ele demorar, ela sobra, e nada depende dela.
+  try { fs.rmSync(path.join(extensoes, 'work', ID), { recursive: true, force: true, maxRetries: 7, retryDelay: 100 }); } catch { /* fica */ }
 }
 
 function removerJa({ dir, pastas }) {
   const r = lerRegistro(dir);
   if (r === null) return { ok: false, motivo: 'nao-instalado' };
+  const { tasks, settings } = arquivosDoZed(pastas);
+  const ha = lerOsDois({ tasks, settings });
   const criados = Array.isArray(r.criados) ? r.criados : [];
   const ficou = [];
-  if (typeof r.tarefa === 'string' && !tirarTrecho(path.join(pastas.config, 'tasks.json'), r.tarefa, criados.includes('tasks.json'))) ficou.push('tasks.json');
-  if (r.ajuste === true && !tirarTrecho(path.join(pastas.config, 'settings.json'), AJUSTE, criados.includes('settings.json'))) ficou.push('settings.json');
-  const extensao = path.join(pastas.extensoes, 'installed', ID);
-  if (!fs.lstatSync(extensao, { throwIfNoEntry: false })?.isSymbolicLink()) fs.rmSync(extensao, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-  // A pasta de trabalho, vazia, fica presa enquanto o Zed aberto descarrega a
-  // extensão. Se ele demorar, ela sobra, e nada depende dela.
-  try { fs.rmSync(path.join(pastas.extensoes, 'work', ID), { recursive: true, force: true, maxRetries: 7, retryDelay: 100 }); } catch { /* fica */ }
+  if (typeof r.tarefa === 'string' && !tirarTrecho(dir, tasks, r.tarefa, criados.includes('tasks.json'), temTarefa)) ficou.push('tasks.json');
+  if (r.ajuste === true && !tirarTrecho(dir, settings, AJUSTE, criados.includes('settings.json'), (v) => v?.code_lens !== undefined)) ficou.push('settings.json');
+  // Tarefa que não é desta pasta de dados: outra conta usa a mesma extensão.
+  if (r.tarefa !== null || !temTarefa(ha.tasks)) tirarExtensao(pastas.extensoes);
   fs.rmSync(arqInstalado(dir), { force: true });
   return { ok: true, motivo: ficou.length > 0 ? 'ficou' : 'ok', ficou };
 }

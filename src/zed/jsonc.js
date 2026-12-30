@@ -66,15 +66,36 @@ export function inserir(texto, trecho, abre) {
   return `${texto.slice(0, onde + 1)}${fim}  ${novo}${vazio ? fim : ','}${texto.slice(onde + 1)}`;
 }
 
-// Tira o trecho que inserir pôs. null quando ele não está lá como foi escrito.
+// Onde começa cada item do primeiro nível da lista (ou do objeto).
+function itensDoTopo(texto) {
+  const json = soJson(texto);
+  const comecos = [];
+  let nivel = 0;
+  let espera = false; // o próximo sinal, se não fechar, começa um item
+  for (let i = 0; i < json.length; i += 1) {
+    const c = json[i];
+    if (/\s/.test(c)) continue;
+    if (c === ']' || c === '}') nivel -= 1;
+    else if (espera) comecos.push(i);
+    espera = false;
+    if (c === '"') i = fimDoTexto(json, i);
+    else if (c === '[' || c === '{') {
+      nivel += 1;
+      espera = nivel === 1;
+    } else if (c === ',') espera = nivel === 1;
+  }
+  return comecos;
+}
+
+// Tira o trecho que inserir pôs. null quando ele não está lá, no primeiro nível,
+// como foi escrito: o mesmo texto mais fundo, ou num comentário, é da pessoa.
 export function tirar(texto, trecho) {
   const fim = texto.includes('\r\n') ? '\r\n' : '\n';
   const novo = trecho.split('\n').join(`${fim}  `);
-  const de = texto.indexOf(novo);
-  if (de === -1 || texto.indexOf(novo, de + 1) !== -1) return null;
+  const achados = itensDoTopo(texto).filter((i) => texto.startsWith(novo, i));
+  if (achados.length !== 1) return null;
+  const [de] = achados;
   const inicio = de - (/\r?\n[ \t]*$/.exec(texto.slice(0, de))?.[0].length ?? 0);
-  const resto = texto.slice(de + novo.length).replace(/^[ \t]*,/, '');
-  const saida = texto.slice(0, inicio) + resto;
-  // Um trecho igual dentro de um comentário, por exemplo, não é o nosso.
-  return lerJsonc(saida).ok && JSON.stringify(lerJsonc(saida).valor) !== JSON.stringify(lerJsonc(texto).valor) ? saida : null;
+  const saida = texto.slice(0, inicio) + texto.slice(de + novo.length).replace(/^[ \t]*,/, '');
+  return lerJsonc(saida).ok ? saida : null;
 }

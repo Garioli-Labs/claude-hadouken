@@ -247,3 +247,31 @@ for (const [como, sair] of [['q', (e) => e.write('q')], ['Ctrl+C', (e) => e.writ
     assert.ok(escrito.startsWith('\x1b[?1049h\x1b[?25l\x1b[?7l') && escrito.endsWith('\x1b[?7h\x1b[?25h\x1b[?1049l'));
   });
 }
+
+// Bytes de verdade: o readline entrega o Esc sozinho com meta ligado.
+test('teclado de verdade: Esc cancela a edição, e Ctrl+C sai sem esperar o que está em curso', async (t) => {
+  const { deps } = montar(t);
+  const entrada = Object.assign(new PassThrough(), { isTTY: true, setRawMode() {} });
+  const saida = Object.assign(new PassThrough(), { isTTY: true, columns: 100, rows: 40 });
+  let escrito = '';
+  saida.on('data', (d) => { escrito += d; });
+  const ate = async (re) => { for (let n = 0; !re.test(escrito.split('\x1b[H').at(-1).replace(/\x1b\[[\d;?]*[A-Za-z]/g, '')); n += 1) { assert.ok(n < 500, `nunca apareceu ${re}`); await new Promise((r) => { setTimeout(r, 10); }); } };
+  let soltar;
+  const fim = rodarPainel({ ...deps, abrir: () => new Promise((r) => { soltar = r; }), entrada, saida, env: {}, tiqueMs: 20 });
+  t.after(() => entrada.destroy()); // se algo falhar, o painel fecha
+  await ate(/[█░]/);
+  for (const [bytes, chega] of [['\x1b[C', /❯/], ['\x1b[6~\x1b[B\x1b[B\x1b[B', /❯ Teto da janela de 5 h/]]) { entrada.write(bytes); await ate(chega); }
+  entrada.write('\r');
+  await ate(/▏/);
+  entrada.write('\x1b');
+  await ate(/❯ Teto da janela de 5 h +90%/);
+  entrada.write('\x1b[C');
+  await ate(/Tempo limite/);
+  entrada.write('\r');
+  while (soltar === undefined) await new Promise((r) => { setTimeout(r, 10); });
+  entrada.write('\x03');
+  assert.equal(await fim, true);
+  soltar(true);
+  await new Promise((r) => { setTimeout(r, 30); });
+  assert.ok(escrito.endsWith('\x1b[?1049l'), 'nada é escrito depois de devolver o terminal');
+});

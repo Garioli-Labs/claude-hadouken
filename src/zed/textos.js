@@ -13,6 +13,7 @@ const MOTIVOS = Object.freeze({
   'nao-instalado': () => T('não está instalado no Zed'),
   'arquivo-ilegivel': () => T('o settings.json ou o tasks.json do Zed está com erro; conserte o arquivo no Zed e tente de novo. Nada foi mudado'),
   'sem-permissao': () => T('não deu para gravar nos arquivos do Zed; feche o Zed e tente de novo'),
+  mudou: () => T('o Zed gravou no arquivo ao mesmo tempo; tente de novo'),
   ocupado: () => T('outra instalação está em andamento'),
 });
 export const motivoZed = (m) => MOTIVOS[m]?.() ?? m;
