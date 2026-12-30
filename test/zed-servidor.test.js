@@ -1,0 +1,133 @@
+import './em-portugues.js';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { avisarAberto, avisarFechado, avisoAoClaude } from '../src/ensina/aberto.js';
+import { criarLeitor, criarServidor, enquadrar } from '../src/zed/servidor.js';
+
+// As lições no código do Zed (v1.2.0): o servidor que a extensão inicia.
+
+const cli = fileURLToPath(new URL('../src/cli.js', import.meta.url));
+const PASTA = path.join(os.tmpdir(), 'projeto ç');
+const ARQUIVO = path.join(PASTA, 'src', 'api.js');
+const URI = pathToFileURL(ARQUIVO).href;
+const licao = (mais = {}) => ({ chave: 'k1', id: 'tempo-limite', nome: 'Tempo limite', porque: 'Sem limite,\n espera para sempre.', naoVale: 'Processo local.', fonte: 'Release It!', caminho: ARQUIVO, inicio: 1, linha: 2, depois: 'a\nb\nc', ...mais });
+
+function montar(estado) {
+  const enviadas = [];
+  const s = criarServidor({ enviar: (m) => enviadas.push(m), lerLicoes: () => estado.valor });
+  const pedir = (method, params) => { s.receber({ id: 7, method, params }); return enviadas.at(-1); };
+  const avisar = (method, params) => s.receber({ method, params });
+  pedir('initialize', { workspaceFolders: [{ uri: pathToFileURL(PASTA).href }] });
+  avisar('textDocument/didOpen', { textDocument: { uri: URI, text: 'a\nb\nc\n' } });
+  enviadas.length = 0;
+  return { ...s, enviadas, pedir, avisar, lentes: (uri = URI) => pedir('textDocument/codeLens', { textDocument: { uri } }).result };
+}
+
+test('lição: uma linha acima do trecho, onde ele estiver agora', () => {
+  const s = montar({ valor: { licoes: [licao()] } });
+  assert.deepEqual(s.lentes(), []);
+  s.tique();
+  assert.equal(s.enviadas.at(-1).method, 'workspace/codeLens/refresh');
+  const [l] = s.lentes();
+  assert.deepEqual(l.range, { start: { line: 1, character: 0 }, end: { line: 1, character: 0 } });
+  assert.deepEqual(l.command, { title: '◉ Tempo limite: Sem limite, espera para sempre.', command: 'hadouken.licao', arguments: ['k1'] });
+  s.avisar('textDocument/didChange', { textDocument: { uri: URI }, contentChanges: [{ text: 'x\nx\na\nb\nc' }] });
+  assert.equal(s.lentes()[0].range.start.line, 3);
+  s.avisar('textDocument/didChange', { textDocument: { uri: URI }, contentChanges: [{ text: 'outro' }] });
+  assert.deepEqual(s.lentes(), [], 'trecho que já mudou não tem onde ficar');
+  assert.deepEqual(s.lentes(pathToFileURL(path.join(PASTA, 'outro.js')).href), []);
+  s.avisar('textDocument/didClose', { textDocument: { uri: URI } });
+  assert.deepEqual(s.lentes(), []);
+});
+
+test('lição: só pede ao Zed para redesenhar quando algo mudou, e o painel fechado tira todas', () => {
+  const estado = { valor: { licoes: [licao()] } };
+  const s = montar(estado);
+  s.tique();
+  s.tique();
+  assert.equal(s.enviadas.length, 1);
+  estado.valor = null;
+  s.tique();
+  assert.equal(s.enviadas.length, 2);
+  assert.notEqual(s.enviadas[0].id, s.enviadas[1].id);
+  assert.deepEqual(s.lentes(), []);
+});
+
+test('clique: mostra o texto inteiro; lição que saiu não mostra nada', () => {
+  const s = montar({ valor: { licoes: [licao(), licao({ chave: 'k2', naoVale: '' })] } });
+  s.tique();
+  s.enviadas.length = 0;
+  assert.equal(s.pedir('workspace/executeCommand', { command: 'hadouken.licao', arguments: ['k1'] }).result, null);
+  assert.deepEqual(s.enviadas[0], { method: 'window/showMessage', params: { type: 3, message: 'Tempo limite: Sem limite,\n espera para sempre.\n\nQuando não vale: Processo local.\n\nFonte: Release It!' } });
+  s.enviadas.length = 0;
+  s.pedir('workspace/executeCommand', { command: 'hadouken.licao', arguments: ['k2'] });
+  assert.doesNotMatch(s.enviadas[0].params.message, /Quando não vale/);
+  s.enviadas.length = 0;
+  s.pedir('workspace/executeCommand', { command: 'hadouken.licao', arguments: ['k9'] });
+  s.pedir('workspace/executeCommand', { command: 'outro', arguments: ['k1'] });
+  assert.equal(s.enviadas.length, 2, 'só as duas respostas');
+});
+
+test('título longo é cortado; pedido desconhecido ou torto tem resposta', () => {
+  const s = montar({ valor: { licoes: [licao({ porque: 'x'.repeat(400) })] } });
+  s.tique();
+  assert.equal(s.lentes()[0].command.title.length, 160);
+  assert.equal(s.pedir('textDocument/hover', {}).error.code, -32601);
+  assert.equal(s.pedir('textDocument/codeLens', {}).result, null);
+  assert.doesNotThrow(() => s.avisar('textDocument/didOpen', {}));
+  const antes = s.enviadas.length;
+  s.receber({ id: 'hadouken-1', result: null });
+  s.receber(null);
+  assert.equal(s.enviadas.length, antes);
+});
+
+test('leitor: mensagem partida, duas juntas e acento contado em bytes', () => {
+  const lidas = [];
+  const ler = criarLeitor((m) => lidas.push(m.method));
+  const bytes = Buffer.from(enquadrar({ method: 'ação' }) + enquadrar({ method: 'b' }));
+  for (const b of bytes) ler(Buffer.from([b]));
+  ler(bytes);
+  assert.deepEqual(lidas, ['ação', 'b', 'ação', 'b']);
+  assert.throws(() => ler(Buffer.from('Tamanho: 3\r\n\r\nabc')));
+});
+
+test('de ponta a ponta: a extensão inicia, a lição chega com o painel aberto e o processo acaba com o Zed', async (t) => {
+  const raiz = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'hdk zed ç ')));
+  t.after(() => fs.rmSync(raiz, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  const [dir, pasta, transcript] = ['dados', 'proj', 'conversa.jsonl'].map((x) => path.join(raiz, x));
+  const arquivo = path.join(pasta, 'src', 'api.js');
+  fs.mkdirSync(dir);
+  fs.mkdirSync(path.dirname(arquivo), { recursive: true });
+  fs.writeFileSync(transcript, '');
+  avisarAberto(dir, { janela: 'zed-1', pastas: [pasta], agoraMs: Date.now() });
+  avisoAoClaude({ dir, entrada: { session_id: 's1', transcript_path: transcript, cwd: pasta }, agoraMs: Date.now() - 1_000, env: {} });
+  const em = new Date().toISOString();
+  fs.writeFileSync(transcript, [
+    { type: 'assistant', uuid: 'u1', timestamp: em, message: { id: 'm1', content: [{ type: 'tool_use', id: 't1', name: 'Edit' }] } },
+    { type: 'user', timestamp: em, message: { content: [{ type: 'tool_result', tool_use_id: 't1' }] }, toolUseResult: { filePath: arquivo, structuredPatch: [{ oldStart: 1, newStart: 1, lines: [' a', '-b', '+c'] }] } },
+    { type: 'assistant', uuid: 'u2', timestamp: em, message: { id: 'm1', content: [{ type: 'text', text: 'Ensina: tempo-limite | api.js:2 | Sem limite, espera.' }] } },
+  ].map((o) => `${JSON.stringify(o)}\n`).join(''));
+
+  const filho = spawn(process.execPath, [cli, 'zed', 'servidor'], { env: { ...process.env, HADOUKEN_HOME: dir }, stdio: ['pipe', 'pipe', 'inherit'] });
+  t.after(() => filho.kill());
+  const recebidas = [];
+  const esperas = [];
+  filho.stdout.on('data', criarLeitor((m) => { recebidas.push(m); for (const e of esperas) e(); }));
+  const chegar = (cond) => new Promise((r) => { const ver = () => { const m = recebidas.find(cond); if (m) r(m); }; esperas.push(ver); ver(); });
+  const mandar = (m) => filho.stdin.write(enquadrar(m));
+  mandar({ id: 1, method: 'initialize', params: { rootUri: pathToFileURL(path.dirname(arquivo)).href } }); // arquivo solto: a raiz é a pasta dele
+  mandar({ method: 'textDocument/didOpen', params: { textDocument: { uri: pathToFileURL(arquivo).href, text: 'a\nc\n' } } });
+  await chegar((m) => m.method === 'workspace/codeLens/refresh');
+  mandar({ id: 2, method: 'textDocument/codeLens', params: { textDocument: { uri: pathToFileURL(arquivo).href } } });
+  assert.match((await chegar((m) => m.id === 2)).result[0].command.title, /^◉ .+: Sem limite, espera\.$/);
+  assert.deepEqual(fs.readdirSync(path.join(dir, 'ensina', 'janelas')), ['zed-1.json'], 'quem lê não se anuncia como painel');
+  avisarFechado(dir, 'zed-1');
+  await chegar((m) => m.id === 'hadouken-2');
+  filho.stdin.end();
+  assert.equal(await new Promise((r) => filho.on('exit', r)), 0);
+});

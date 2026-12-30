@@ -136,7 +136,14 @@ export async function orca(args, deps) {
   return { texto: `${T`Não deu certo: ${motivoOrca(r.motivo)}.`}\n`, codigo: 1 };
 }
 
-const COMANDOS = Object.freeze({ __proto__: null, consumo, instalar: (args) => instalar(args), painel: (args) => painel(args), orca: (args) => orca(args) });
+// `zed servidor` (v1.2.0): o que a extensão do Zed inicia; vive até ele fechar.
+export async function zed(args) {
+  if (args[0] !== 'servidor') return { texto: `${uso()}\n`, codigo: 1 };
+  await (await import('./zed/servidor.js')).rodarServidor();
+  return { texto: '', codigo: 0 };
+}
+
+const COMANDOS = Object.freeze({ __proto__: null, consumo, instalar: (args) => instalar(args), painel: (args) => painel(args), orca: (args) => orca(args), zed: (args) => zed(args) });
 
 // Escreve no stdout e resolve no callback da escrita (ou num erro do stdout,
 // ou no teto de 10 s). Nunca rejeita.
