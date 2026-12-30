@@ -18,6 +18,7 @@
 - [Boas práticas](Boas-praticas)
 - [Hadouken Ensina](Hadouken-Ensina)
 - [Orca](Orca)
+- [Zed](Zed)
 - [Problemas comuns](Problemas-comuns)
 
 **English**
@@ -38,4 +39,5 @@
 - [Best practices](Best-practices)
 - [Hadouken Ensina](Hadouken-Ensina-en)
 - [Orca](Orca-en)
+- [Zed](Zed-en)
 - [Troubleshooting](Troubleshooting)
