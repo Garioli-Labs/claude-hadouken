@@ -31,7 +31,7 @@ const MOTIVOS = Object.freeze({
   erro: () => T('Não deu para salvar agora.'),
 });
 
-function abrirNoZed(arquivo, linha, exe = acharZed()) {
+export function abrirNoZed(arquivo, linha, exe = acharZed()) {
   return new Promise((resolve) => {
     if (exe === null) resolve(false);
     else execFile(exe, [linha === null ? arquivo : `${arquivo}:${linha}`], { windowsHide: true, timeout: 10_000 }, (erro) => resolve(!erro));
@@ -220,13 +220,15 @@ function teclasDoEnsina({ tela, ui, pasta, avisar, pegar, lerEnsina }, abrir) {
     const n = tela.licoes?.indexOf(licaoAtual()) ?? -1;
     if (n !== -1) ui.licao = tela.licoes[Math.min(tela.licoes.length - 1, Math.max(0, n + passo))].chave;
   };
+  // Devolve se ficou guardado.
   const saber = async (id, sim) => {
     const m = await pegar();
-    if (m === null || (id !== null && !ID_LICAO.test(id))) return;
-    await chamar(m, 'ensinaSabida', id, sim);
+    if (m === null || (id !== null && !ID_LICAO.test(id)) || await chamar(m, 'ensinaSabida', id, sim) !== true) return false;
     ui.licao = null;
     await lerEnsina(m);
+    return true;
   };
+  const naoSalvou = () => avisar(MOTIVOS.erro(), { erro: true });
   const verNoCodigo = async (l) => {
     // Só arquivo que existe dentro do projeto: o caminho vem da conversa.
     const arquivo = pasta === null ? null : arquivoDaPasta(l.caminho, [pasta]);
@@ -239,10 +241,10 @@ function teclasDoEnsina({ tela, ui, pasta, avisar, pegar, lerEnsina }, abrir) {
     s: async () => {
       const l = licaoAtual();
       if (l === undefined) return;
-      await saber(l.id, true);
-      avisar(T('Certo, não explico mais essa. z desfaz.'), { volta: async () => { await saber(l.id, false); return { ok: true }; } });
+      if (await saber(l.id, true)) avisar(T('Certo, não explico mais essa. z desfaz.'), { volta: async () => ({ ok: await saber(l.id, false) }) });
+      else naoSalvou();
     },
-    t: () => saber(null, false),
+    t: async () => { if (!await saber(null, false)) naoSalvou(); },
   };
 }
 

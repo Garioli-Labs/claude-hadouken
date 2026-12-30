@@ -4,10 +4,11 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { PassThrough } from 'node:stream';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { avisarAberto, avisarFechado, avisoAoClaude } from '../src/ensina/aberto.js';
-import { criarLeitor, criarServidor, enquadrar } from '../src/zed/servidor.js';
+import { criarLeitor, criarServidor, enquadrar, rodarServidor } from '../src/zed/servidor.js';
 
 // As lições no código do Zed (v1.2.0): o servidor que a extensão inicia.
 
@@ -106,11 +107,15 @@ test('título longo é cortado; pedido desconhecido ou torto tem resposta', () =
   const s = montar({ valor: { licoes: [licao({ porque: 'x'.repeat(400) })] } });
   s.tique();
   assert.equal(s.lentes()[0].command.title.length, 160);
+  const justo = montar({ valor: { licoes: [licao({ porque: 'x'.repeat(160 - '◉ Tempo limite: '.length) })] } });
+  justo.tique();
+  assert.match(justo.lentes()[0].command.title, /x$/, 'na medida, nada é cortado');
   assert.equal(s.pedir('textDocument/hover', {}).error.code, -32601);
   assert.equal(s.pedir('textDocument/codeLens', {}).result, null);
   assert.doesNotThrow(() => s.avisar('textDocument/didOpen', {}));
   const antes = s.enviadas.length;
   s.receber({ id: 'hadouken-1', result: null });
+  s.receber({ id: 9 });
   s.receber(null);
   assert.equal(s.enviadas.length, antes);
 });
@@ -122,7 +127,10 @@ test('leitor: mensagem partida, duas juntas e acento contado em bytes', () => {
   for (const b of bytes) ler(Buffer.from([b]));
   ler(bytes);
   assert.deepEqual(lidas, ['ação', 'b', 'ação', 'b']);
-  assert.throws(() => ler(Buffer.from('Tamanho: 3\r\n\r\nabc')));
+  ler(bytes.subarray(0, 30));
+  ler(bytes.subarray(30));
+  assert.equal(lidas.length, 6, 'entregue assim que o último byte chega');
+  for (const torto of ['Tamanho: 3', `Content-Length: ${64 * 1024 * 1024 + 1}`]) assert.throws(() => criarLeitor(() => {})(Buffer.from(`${torto}\r\n\r\nabc`)), /fora do LSP/);
 });
 
 test('de ponta a ponta: a extensão inicia, a lição chega com o painel aberto e o processo acaba com o Zed', async (t) => {
@@ -183,4 +191,29 @@ test('mensagem grande em pedaços: cada pedaço não recopia o que já chegou', 
   assert.deepEqual(lidas.map((m) => m.id), [1, 2]);
   assert.equal(lidas[0].texto.length, 500_000);
   assert.ok(copiados < 3 * tudo.length, String(copiados));
+});
+
+test('início: o que o servidor diz que faz; antes dele, e com a leitura falhando, nada muda', () => {
+  const enviadas = [];
+  let ler = () => assert.fail('sem projeto não há o que ler');
+  const s = criarServidor({ enviar: (m) => enviadas.push(m), lerLicoes: () => ler() });
+  s.tique();
+  s.receber({ id: 1, method: 'initialize', params: { rootUri: pathToFileURL(PASTA).href } });
+  assert.deepEqual(enviadas.pop().result.capabilities, { textDocumentSync: { openClose: true, change: 1 }, codeLensProvider: { resolveProvider: false }, executeCommandProvider: { commands: ['hadouken.licao'] } });
+  s.receber({ method: 'textDocument/didOpen', params: { textDocument: { uri: URI, text: 'a\nb\nc' } } });
+  ler = () => ({ licoes: [licao()] });
+  s.tique();
+  ler = () => { throw new Error('arquivo ocupado'); };
+  s.tique();
+  s.receber({ id: 2, method: 'textDocument/codeLens', params: { textDocument: { uri: URI } } });
+  assert.equal(enviadas.at(-1).result.length, 1, 'a lição não some por uma leitura que falhou');
+});
+
+test('fim: a saída quebrada encerra o servidor', async (t) => {
+  const entrada = new PassThrough();
+  t.after(() => entrada.destroy());
+  const saida = new PassThrough();
+  const fim = rodarServidor({ entrada, saida, lerLicoes: () => null });
+  saida.emit('error', new Error('EPIPE'));
+  await fim;
 });

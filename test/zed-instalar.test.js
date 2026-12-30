@@ -32,6 +32,7 @@ const TRECHO = '{\n  "a": 1\n}';
 
 test('jsonc: lê comentário e vírgula sobrando; texto com cara de comentário fica', () => {
   assert.deepEqual(lerJsonc('\ufeff// x\n{ "u": "http://a//b", /* , */ "l": [1, 2, /* z */ ], "s": "\\"//,]", }\n// fim').valor, { u: 'http://a//b', l: [1, 2], s: '"//,]' });
+  assert.deepEqual(lerJsonc('[/* x */1]').valor, [1]);
   assert.deepEqual(lerJsonc(' // só comentário'), { ok: true, valor: undefined });
   for (const ruim of ['{', '[1,,2]', '{"a" 1}', '[,]x', '/* aberto {']) assert.equal(lerJsonc(ruim).ok && lerJsonc(ruim).valor !== undefined, false, ruim);
 });
@@ -61,6 +62,7 @@ test('jsonc: trecho mudado, repetido ou dentro de comentário não é tirado', (
   assert.equal(tirar(com.replace('"a": 1', '"a": 2'), TRECHO), null);
   assert.equal(tirar(inserir(com, TRECHO, '['), TRECHO), null);
   assert.equal(tirar('{\n  // "k": "v"\n  "t": 1\n}', '"k": "v"'), null);
+  assert.equal(tirar('[{ "x": {\n    "a": 1\n  } }]', TRECHO), null, 'o mesmo texto mais fundo é da pessoa');
 });
 
 // ------------------------------------------------------------------ achar
@@ -119,7 +121,7 @@ test('instalar e remover: nada da pessoa muda, e o que nasceu aqui sai', async (
   assert.deepEqual(await cheio.remover(), { ok: true, motivo: 'ok', ficou: [] });
   assert.deepEqual([cheio.ler('tasks'), cheio.ler('settings')], [TASKS, SETTINGS]);
   assert.equal(fs.existsSync(cheio.extensao), false);
-  assert.equal((await cheio.remover()).motivo, 'nao-instalado');
+  assert.deepEqual(await cheio.remover(), { ok: false, motivo: 'nao-instalado' });
 
   const vazio = pc(t);
   assert.equal((await vazio.instalar()).ok, true);
@@ -227,10 +229,15 @@ test('link (dotfiles, extensão em desenvolvimento) continua link', { skip: proc
 
 test('sem Zed, sem pasta, gravação recusada e outra instalação em curso', async (t) => {
   const c = pc(t, { tasks: TASKS });
-  assert.equal((await c.instalar({ exe: null })).motivo, 'sem-zed');
-  assert.equal((await c.instalar({ dir: null })).motivo, 'sem-pasta');
+  const recusa = (motivo) => ({ ok: false, motivo });
+  assert.deepEqual(await c.instalar({ exe: null }), recusa('sem-zed'));
+  assert.deepEqual(await c.instalar({ pastas: null }), recusa('sem-zed'));
+  assert.deepEqual(await c.instalar({ dir: null }), recusa('sem-pasta'));
+  assert.deepEqual(await c.instalar({ raizPlugin: c.dir }), recusa('plugin-invalido'));
+  assert.deepEqual(await removerDoZed({ dir: null, pastas: c.pastas }), recusa('sem-pasta'));
+  assert.deepEqual(await removerDoZed({ dir: c.dir, pastas: null }), recusa('sem-zed'));
   const vez = await esperarVez(pastaZed(c.dir));
-  assert.equal((await c.instalar({ espera: { maxMs: 30, passoMs: 10 } })).motivo, 'ocupado');
+  assert.deepEqual(await c.instalar({ espera: { maxMs: 30, passoMs: 10 } }), recusa('ocupado'));
   vez.soltar();
   const renomear = fs.renameSync;
   t.mock.method(fs, 'renameSync', (de, para) => { if (para.endsWith('tasks.json')) throw Object.assign(new Error('x'), { code: 'EACCES' }); renomear(de, para); });
@@ -242,6 +249,7 @@ test('sem Zed, sem pasta, gravação recusada e outra instalação em curso', as
 test('tarefa: nenhum caminho nos argumentos, que o Zed não protege com aspas', () => {
   const x = JSON.parse(tarefaDoZed({ dir: path.join(os.tmpdir(), 'a b'), env: {} }));
   assert.deepEqual([x.command, ...x.args], ['node', 'cli.mjs', 'zed', 'painel']);
+  assert.deepEqual([x.show_summary, x.show_command], [false, false], 'o painel ocupa a tela inteira');
   assert.ok(x.cwd.endsWith('/a b/bin'));
   assert.deepEqual(Object.keys(x.env), ['HADOUKEN_PROJETO']);
   assert.equal(JSON.parse(tarefaDoZed({ dir: '/x', env: { HADOUKEN_HOME: '/x' } })).env.HADOUKEN_HOME, '/x');
@@ -344,7 +352,7 @@ test('instalação que falha no meio não conta como feita, e a próxima complet
   const c = pc(t, { tasks: TASKS, settings: SETTINGS });
   const mock = recusar(t, 'settings.json');
   assert.equal((await c.instalar()).motivo, 'sem-permissao');
-  assert.equal(registro(c).versao, null);
+  assert.deepEqual([registro(c).versao, registro(c).tarefa], [null, tarefaDoZed({ dir: c.dir, env: {} })]);
   mock.mock.restore();
   assert.equal((await c.instalar({ soAtualizar: true })).ok, true);
   assert.equal(lerJsonc(c.ler('settings')).valor.code_lens, 'on');
@@ -446,4 +454,64 @@ test('duas contas no mesmo Zed: remover de uma não tira a extensão da outra', 
   const antes = [c.ler('tasks'), c.ler('settings')];
   assert.equal((await removerDoZed({ dir: outra, pastas: c.pastas, env: {} })).ok, true);
   assert.deepEqual([c.ler('tasks'), c.ler('settings'), fs.existsSync(c.extensao)], [...antes, true]);
+});
+
+// ------------------------------------------------ o que a mutação mostrou sem prova
+test('achar: vale arquivo de verdade, não pasta com o mesmo nome', (t) => {
+  const casa = temp(t).replaceAll('\\', '/');
+  const alvo = `${casa}/.local/bin/zed`;
+  assert.equal(acharZed({}, 'linux', { casa }), null);
+  fs.mkdirSync(alvo, { recursive: true });
+  assert.equal(acharZed({}, 'linux', { casa }), null);
+  fs.rmdirSync(alvo);
+  fs.writeFileSync(alvo, '');
+  assert.equal(acharZed({}, 'linux', { casa }), alvo);
+  assert.equal(pastasDoZed({ APPDATA: 'C:\\a' }, 'win32'), null);
+  assert.equal(pastasDoZed({ LOCALAPPDATA: 'C:\\a' }, 'win32'), null);
+});
+
+test('remover: arquivo que ganhou algo da pessoa, ou que já era dela e vazio, não é apagado', async (t) => {
+  const c = pc(t, { settings: '\ufeff{}\n' });
+  await c.instalar();
+  assert.equal(c.ler('settings').codePointAt(0), 0xfeff, 'a marca do começo do arquivo fica');
+  fs.writeFileSync(c.arq.tasks, inserir(c.ler('tasks'), '{ "label": "minha" }', '['));
+  assert.deepEqual(await c.remover(), { ok: true, motivo: 'ok', ficou: [] });
+  assert.deepEqual(lerJsonc(c.ler('tasks')).valor, [{ label: 'minha' }]);
+  assert.deepEqual(lerJsonc(c.ler('settings')).valor, {});
+  assert.equal(c.ler('settings').codePointAt(0), 0xfeff);
+});
+
+test('remover: o que a pessoa já apagou não conta como sobra, e a pasta de trabalho sai', async (t) => {
+  const c = pc(t);
+  await c.instalar();
+  fs.rmSync(c.arq.tasks);
+  fs.rmSync(c.extensao, { recursive: true });
+  const trabalho = path.join(c.pastas.extensoes, 'work', 'claude-hadouken');
+  fs.mkdirSync(trabalho, { recursive: true });
+  fs.writeFileSync(path.join(trabalho, 'x'), '');
+  assert.deepEqual(await c.remover(), { ok: true, motivo: 'ok', ficou: [] });
+  assert.equal(fs.existsSync(trabalho), false);
+});
+
+// No Windows, a junção faz o papel do link sem pedir privilégio.
+test('extensão em desenvolvimento (um link) não é escrita nem apagada', async (t) => {
+  const c = pc(t);
+  const minha = path.join(c.dir, '..', 'minha');
+  fs.mkdirSync(minha);
+  fs.mkdirSync(path.dirname(c.extensao), { recursive: true });
+  fs.symlinkSync(minha, c.extensao, 'junction');
+  assert.equal((await c.instalar()).ok, true);
+  assert.deepEqual(fs.readdirSync(minha), []);
+  await c.remover();
+  assert.equal(fs.lstatSync(c.extensao).isSymbolicLink(), true);
+});
+
+test('registro: escrito antes de mexer no Zed; fora da forma vale como nenhum', async (t) => {
+  const c = pc(t);
+  fs.mkdirSync(c.pastas.extensoes, { recursive: true });
+  fs.writeFileSync(path.join(c.pastas.extensoes, 'installed'), ''); // a extensão não tem onde entrar
+  assert.equal((await c.instalar()).ok, false);
+  assert.deepEqual([registro(c).versao, registro(c).tarefa], [null, null]);
+  fs.writeFileSync(arqInstalado(c.dir), '[1]');
+  assert.deepEqual(await c.remover(), { ok: false, motivo: 'nao-instalado' });
 });
