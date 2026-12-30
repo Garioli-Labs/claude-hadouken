@@ -168,7 +168,7 @@ test('cli: orca instalar | remover, com texto para a pessoa', async () => {
 });
 
 // ------------------------------------------------------------- instalador
-async function doInstalador(t, { argv = ['--sem-extras'], achado = '/orca', resposta, quer = true, dir = temp(t) }) {
+async function doInstalador(t, { argv = ['--sem-extras', '--sem-aprender'], achado = '/orca', resposta, quer = true, dir = temp(t) }) {
   const antes = { HADOUKEN_HOME: process.env.HADOUKEN_HOME, HADOUKEN_SETTINGS: process.env.HADOUKEN_SETTINGS };
   t.after(() => { for (const [k, v] of Object.entries(antes)) if (v === undefined) delete process.env[k]; else process.env[k] = v; });
   process.env.HADOUKEN_HOME = dir;
@@ -189,7 +189,7 @@ test('instalador: sem Orca não fala dele; com Orca pergunta; --sim deixa para a
   assert.deepEqual([sem.item, sem.perguntou, sem.itens.includes(null)], [undefined, false, false]);
   const nao = await doInstalador(t, { quer: false });
   assert.deepEqual([nao.item.estado, nao.instalou], ['pulado', 0]);
-  const calado = await doInstalador(t, { argv: ['--sim', '--sem-extras'] });
+  const calado = await doInstalador(t, { argv: ['--sim', '--sem-extras', '--sem-aprender'] });
   assert.deepEqual([calado.item.estado, calado.perguntou, calado.instalou], ['pulado', false, 0]);
   const sim = await doInstalador(t, { resposta: { ok: false, motivo: 'aprovar', comando: 'CMD' } });
   assert.deepEqual([sim.item.estado, sim.perguntou], ['pulado', true]);
@@ -202,7 +202,7 @@ test('instalador de novo: quem já tem só atualiza, sem pergunta', async (t) =>
   await instalarNoOrca({ dir, raizPlugin, ...orcaFalso({ update: ok }) });
   assert.equal((await doInstalador(t, { dir })).item.estado, 'igual');
   fs.writeFileSync(arqInstalado(dir), JSON.stringify({ versao: '0.0.1', em: new Date().toISOString() }));
-  const r = await doInstalador(t, { dir, argv: ['--sim', '--sem-extras'], resposta: { ok: true } });
+  const r = await doInstalador(t, { dir, argv: ['--sim', '--sem-extras', '--sem-aprender'], resposta: { ok: true } });
   assert.deepEqual([r.item.estado, r.perguntou], ['ok', false]);
 });
 

@@ -25,7 +25,7 @@ import { jsonSeguro, REGRA_JSON_SEGURO } from './util.js';
 
 const T = textos('consumo');
 
-export const uso = () => T('uso: cli.js consumo [--json] | instalar [--aplicar] [--substituir] [--remover] | painel instalar | orca instalar|remover');
+export const uso = () => T('uso: cli.js consumo [--json] | instalar [--aplicar] [--substituir] [--remover] | painel instalar | orca instalar|remover | zed instalar|remover');
 export const naoDisponivel = () => T('instalar: ainda não disponível');
 const FLAGS_INSTALAR = new Set(['--aplicar', '--substituir', '--remover']);
 const URL_INSTALAR = new URL('./instalar-cli.js', import.meta.url).href;
@@ -136,11 +136,29 @@ export async function orca(args, deps) {
   return { texto: `${T`Não deu certo: ${motivoOrca(r.motivo)}.`}\n`, codigo: 1 };
 }
 
-// `zed servidor` (v1.2.0): o que a extensão do Zed inicia; vive até ele fechar.
-export async function zed(args) {
-  if (args[0] !== 'servidor') return { texto: `${uso()}\n`, codigo: 1 };
-  await (await import('./zed/servidor.js')).rodarServidor();
-  return { texto: '', codigo: 0 };
+// v1.2.0. `servidor`: o que a extensão do Zed inicia; vive até ele fechar.
+// `painel`: a tela no terminal dele, aberta pela tarefa.
+// `instalar | remover` são para a pessoa; `atualizar` é do início da sessão.
+export async function zed(args, deps) {
+  if (args[0] === 'servidor') {
+    await (await import('./zed/servidor.js')).rodarServidor();
+    return { texto: '', codigo: 0 };
+  }
+  if (args[0] === 'painel') {
+    const { rodarPainel } = await import('./zed/painel.js');
+    if (await rodarPainel({ pasta: caminhoDoAmbiente(process.env.HADOUKEN_PROJETO) })) return { texto: '', codigo: 0 };
+    return { texto: `${T('O painel só abre num terminal, fora do Claude Code.')}\n`, codigo: 1 };
+  }
+  if (!['instalar', 'remover', 'atualizar'].includes(args[0])) return { texto: `${uso()}\n`, codigo: 1 };
+  const { instalarNoZed, removerDoZed } = deps ?? await import('./zed/instalar.js');
+  const { comoAbrir, lenteDesligada, motivoZed, oQueFicou } = await import('./zed/textos.js');
+  const remover = args[0] === 'remover';
+  const r = remover ? await removerDoZed({ dir: dirDados() }) : await instalarNoZed({ dir: dirDados(), raizPlugin: raizDoPlugin(), soAtualizar: args[0] === 'atualizar' });
+  if (!r.ok) return { texto: `${T`Não deu certo: ${motivoZed(r.motivo)}.`}\n`, codigo: 1 };
+  const linhas = remover ? [T('Hadouken removido do Zed.')] : [T('Hadouken instalado no Zed.'), comoAbrir()];
+  if (r.motivo === 'ficou') linhas.push(oQueFicou(r.ficou));
+  if (r.motivo === 'lente-desligada') linhas.push(lenteDesligada());
+  return { texto: `${linhas.join('\n')}\n`, codigo: 0 };
 }
 
 const COMANDOS = Object.freeze({ __proto__: null, consumo, instalar: (args) => instalar(args), painel: (args) => painel(args), orca: (args) => orca(args), zed: (args) => zed(args) });

@@ -89,22 +89,22 @@ async function dispararPainel(dir, agoraMs, raizEmUso) {
   }
 }
 
-// O painel do Orca (v1.1.0) acompanha a versão do plugin. Só dentro de um
-// terminal dele, onde ele está aberto, e só em quem o instalou; uma tentativa por
-// hora, como o painel do VS Code. Melhor esforço: nunca lança.
-async function atualizarOrca(dir, agoraMs, raizEmUso) {
-  if (!process.env.ORCA_PANE_KEY) return;
+// Os painéis do Orca (v1.1.0) e do Zed (v1.2.0) acompanham a versão do plugin,
+// só em quem os instalou; uma tentativa por hora, como o painel do VS Code. O do
+// Orca só dentro de um terminal dele, onde ele está aberto. Melhor esforço: nunca
+// lança.
+async function acompanharVersao(dir, agoraMs, raizEmUso, pasta, comando) {
   try {
     const raiz = caminhoDoAmbiente(raizEmUso);
     const { gravarJsonAtomico, lerJson } = await import('../estado.js');
-    const arquivo = path.join(dir, 'orca-plugin', 'instalado.json');
-    const instalado = lerJson(arquivo, 4096);
+    const arquivo = path.join(dir, pasta, 'instalado.json');
+    const instalado = lerJson(arquivo, 64 * 1024);
     if (raiz === null || !instalado.ok) return;
     const plugin = lerJson(path.join(raiz, '.claude-plugin', 'plugin.json'), 64 * 1024);
     if (!plugin.ok || instalado.valor.versao === plugin.valor.version || agoraMs - Date.parse(instalado.valor.em) < 3_600_000) return;
     // Marcada antes: outra sessão que abra agora não dispara outra vez.
-    if (!gravarJsonAtomico(arquivo, { versao: instalado.valor.versao, em: new Date(agoraMs).toISOString() }).ok) return;
-    rodarSolto(dir, raiz, ['orca', 'atualizar']);
+    if (!gravarJsonAtomico(arquivo, { ...instalado.valor, em: new Date(agoraMs).toISOString() }).ok) return;
+    rodarSolto(dir, raiz, [comando, 'atualizar']);
   } catch { /* fica para a próxima sessão */ }
 }
 
@@ -318,7 +318,8 @@ rodarHook(async (entrada) => {
   // Fora do teto de tempo: roda no máximo uma vez por hora, até a versão entrar,
   // e a pausa de 24 h atrasava a atualização da extensão.
   if (shims.ok && comPainel) await dispararPainel(dir, agoraMs, raizEmUso);
-  if (shims.ok) await atualizarOrca(dir, agoraMs, raizEmUso);
+  if (shims.ok && process.env.ORCA_PANE_KEY) await acompanharVersao(dir, agoraMs, raizEmUso, 'orca-plugin', 'orca');
+  if (shims.ok) await acompanharVersao(dir, agoraMs, raizEmUso, 'zed', 'zed');
   tetos.fechar();
   await saude.depois();
   // O passo registra os próprios erros; um import que falha só pula o passo.
