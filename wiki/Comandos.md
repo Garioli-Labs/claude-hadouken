@@ -41,6 +41,16 @@ No terminal, fora do Claude Code. Detalhes em [Orca](Orca).
 | `node ~/.claude/hadouken/bin/cli.mjs orca instalar` | Instala ou atualiza o hadouken no Orca. |
 | `node ~/.claude/hadouken/bin/cli.mjs orca remover` | Tira o hadouken do Orca. |
 
+## No Zed
+
+No terminal, fora do Claude Code. Detalhes em [Zed](Zed).
+
+| Comando | O que faz |
+|---|---|
+| `node ~/.claude/hadouken/bin/cli.mjs zed instalar` | Instala ou atualiza o hadouken no Zed. |
+| `node ~/.claude/hadouken/bin/cli.mjs zed remover` | Tira o hadouken do Zed. |
+| `node ~/.claude/hadouken/bin/cli.mjs zed painel` | Abre o painel neste terminal. É o que a tarefa **Hadouken** do Zed roda. |
+
 ## Agentes que o Claude usa
 
 O hadouken traz dez agentes prontos, cada um com o modelo e o effort mais baratos que dão conta do serviço. A skill `roteamento` diz ao Claude qual escolher, e o [roteamento](Guarda-de-consumo#roteamento-de-modelo-e-effort) confere o despacho. O modelo e o effort da tabela são o padrão do arquivo de cada agente; o `/hadouken:config agentes` muda.

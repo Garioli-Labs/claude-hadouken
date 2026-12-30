@@ -54,7 +54,12 @@ export function avisarFechado(dir, janela) {
   if (JANELA.test(janela)) fs.rmSync(arqJanela(dir, janela), { force: true });
 }
 
-const abertoPara = (dir, cwd, agoraMs) => lerDaPasta(pastaDasJanelas(dir), '').some((j) => Math.abs(agoraMs - j.em) <= VALE_MS && Array.isArray(j.pastas) && j.pastas.some((p) => typeof p === 'string' && dentroDe(p, cwd)));
+const abertosPara = (dir, cwd, agoraMs) => lerDaPasta(pastaDasJanelas(dir), '').filter((j) => Math.abs(agoraMs - j.em) <= VALE_MS && Array.isArray(j.pastas) && j.pastas.some((p) => typeof p === 'string' && dentroDe(p, cwd)));
+const abertoPara = (dir, cwd, agoraMs) => abertosPara(dir, cwd, agoraMs).length > 0;
+
+// As pastas dos painéis abertos que contêm `alvo`: o Zed pode abrir um arquivo
+// solto, ou uma subpasta, de um projeto que o painel mostra inteiro.
+export const pastasAbertas = (dir, alvo, agoraMs) => [...new Set(abertosPara(dir, alvo, agoraMs).flatMap((j) => j.pastas.filter((p) => typeof p === 'string' && dentroDe(p, alvo))))];
 
 // Relida só quando a pasta muda: o painel pergunta a cada 2 s, e nela ficam as
 // conversas da semana inteira. Mudança de agora mesmo não conta como lida: outra

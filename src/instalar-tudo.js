@@ -13,6 +13,9 @@ import { descobrirIdioma } from './idioma.js';
 import { instalarPainel, versaoDoPlugin } from './painel/instalar-painel.js';
 import { acharOrca, arqInstalado, instalarNoOrca } from './orca/instalar.js';
 import { consertoOrca, motivoOrca, textoAprovar } from './orca/textos.js';
+import { acharZed } from './zed/achar.js';
+import { arqInstalado as arqNoZed, instalarNoZed } from './zed/instalar.js';
+import { comoAbrir, consertoZed, lenteDesligada, motivoZed } from './zed/textos.js';
 import { sincronizarShims } from './shim.js';
 import { ligarAtualizacao, marketplaceConhecido } from './instalar/atualizacao-auto.js';
 import { conferirSugeridas, criarClaude, passoDedup, passoKit, passoMatt } from './instalar/claude-cli.js';
@@ -181,6 +184,22 @@ async function passoOrca({ dir, raizPlugin, agoraMs, opcoes, perguntar, achar, i
   return item.falhou(nome, motivoOrca(r.motivo), consertoOrca());
 }
 
+// Só para quem tem o Zed (v1.2.0), nas mesmas condições do Orca. A pergunta diz
+// o que muda nos arquivos dele.
+async function passoZed({ dir, raizPlugin, agoraMs, opcoes, perguntar, achar, instalar, escrever }) {
+  const exe = achar();
+  if (exe === null) return null;
+  const nome = T('painel no Zed');
+  const antes = dir === null ? { ok: false } : lerJson(arqNoZed(dir), 64 * 1024);
+  if (antes.ok && antes.valor?.versao === versaoDoPlugin(raizPlugin)) return item.igual(nome);
+  const quer = antes.ok || (!opcoes.sim && await perguntar(T('Achei o Zed neste PC. Instalar o Hadouken nele? Acrescenta uma tarefa ao tasks.json e liga as lições ao lado do código no settings.json do Zed, com cópia dos dois. [S/n] '), true));
+  if (!quer) return item.pulado(nome, consertoZed());
+  const r = await instalar({ dir, raizPlugin, agoraMs, exe });
+  if (!r.ok) return item.falhou(nome, motivoZed(r.motivo), consertoZed());
+  escrever(`\n${[comoAbrir(), ...(r.motivo === 'lente-desligada' ? [lenteDesligada()] : [])].join('\n')}\n`);
+  return item.ok(nome, T('instalado'));
+}
+
 // Ligado por padrão, sem perguntar (spec v0.5.3 VS Code §7). Não liga com
 // --sem-aprender nem quando o usuário já desligou (o marcador que o desligar
 // grava na pasta de dados).
@@ -283,7 +302,7 @@ export async function instalarTudo(o) {
   } = o;
   const {
     instalar = instalarPainel, sincronizar = sincronizarShims, aplicar = aplicarStatusline, ligarAuto = ligarAtualizacao,
-    aprendizado = null, spawnar = spawn, acharOrcaNoPc = acharOrca, instalarOrca = instalarNoOrca, escrever = (t) => process.stdout.write(t), existe = (p) => fs.existsSync(p), casa = casaPadrao(),
+    aprendizado = null, spawnar = spawn, acharOrcaNoPc = acharOrca, instalarOrca = instalarNoOrca, acharZedNoPc = acharZed, instalarZed = instalarNoZed, escrever = (t) => process.stdout.write(t), existe = (p) => fs.existsSync(p), casa = casaPadrao(),
   } = deps;
   const itens = [];
   const dir = dirDados();
@@ -321,6 +340,7 @@ export async function instalarTudo(o) {
   await passo(itens, T('barra'), () => passoBarra({ settings, opcoes, perguntar, agoraMs: agoraMs + 1, aplicar }));
   await passo(itens, T('item do VS Code'), () => passoPainel({ dir, raizPlugin, agoraMs, ambiente, instalar }));
   await passo(itens, T('painel no Orca'), () => passoOrca({ dir, raizPlugin, agoraMs, opcoes, perguntar, achar: () => acharOrcaNoPc(ambiente, plataforma), instalar: instalarOrca, escrever }));
+  await passo(itens, T('painel no Zed'), () => passoZed({ dir, raizPlugin, agoraMs, opcoes, perguntar, achar: () => acharZedNoPc(ambiente, plataforma), instalar: instalarZed, escrever }));
   await passo(itens, T('aprendizado'), () => passoAprendizado({ dir, settings, opcoes, agoraMs: agoraMs + 2, ambiente, aprendizado }));
   if (!opcoes.semExtras) {
     const bash = deps.bash !== undefined ? deps.bash : acharBash({ ambiente, plataforma, existe });

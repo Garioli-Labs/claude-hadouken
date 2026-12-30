@@ -41,6 +41,16 @@ In the terminal, outside Claude Code. Details in [Orca](Orca-en).
 | `node ~/.claude/hadouken/bin/cli.mjs orca instalar` | Installs or updates hadouken in Orca. |
 | `node ~/.claude/hadouken/bin/cli.mjs orca remover` | Removes hadouken from Orca. |
 
+## In Zed
+
+In the terminal, outside Claude Code. Details in [Zed](Zed-en).
+
+| Command | What it does |
+|---|---|
+| `node ~/.claude/hadouken/bin/cli.mjs zed instalar` | Installs or updates hadouken in Zed. |
+| `node ~/.claude/hadouken/bin/cli.mjs zed remover` | Removes hadouken from Zed. |
+| `node ~/.claude/hadouken/bin/cli.mjs zed painel` | Opens the panel in this terminal. It is what Zed's **Hadouken** task runs. |
+
 ## Agents Claude uses
 
 hadouken ships ten ready-made agents, each with the cheapest model and effort that can do the job. The `roteamento` skill tells Claude which one to pick, and [routing](Usage-guard#model-and-effort-routing) checks the dispatch. The model and effort in the table are the default from each agent's file; `/hadouken:config agentes` changes them.

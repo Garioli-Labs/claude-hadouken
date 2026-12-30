@@ -6,3 +6,5 @@ node_modules/
 __pycache__/
 # Planos e specs: ficam só no PC de quem os escreve (saíram do pacote na v1.0.5).
 docs/superpowers/
+# Compilação da extensão do Zed.
+zed/extensao/target/

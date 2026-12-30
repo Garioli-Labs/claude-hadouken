@@ -9,6 +9,7 @@ A Claude Code plugin that shows real usage (5-hour session, week, Fable week, co
 - [Status bar](Status-bar)
 - [VS Code panel and window](VS-Code-panel-and-window)
 - [Orca](Orca-en)
+- [Zed](Zed-en)
 - [Warnings and alerts](Warnings-and-alerts)
 - [Usage guard](Usage-guard), with the protections you turn on and off, and routing
 - [The `/hadouken:consumo` report](Usage-report)
@@ -223,7 +224,8 @@ The complete plugin has four subprojects, each with its own spec, plan and revie
 - **v1.0.4** = the bar labels the model: `Model: Opus 5.6 · Effort: medium` (in Portuguese, `Modelo: Opus 5.6 · Esforço: médio`).
 - **v1.0.5** = a lighter package: the development plans left the download, and the threat model got its own page in `docs/seguranca/`. Nothing changes in use.
 - **v1.0.6** = security fixes: switching accounts in VS Code uses only the git installed on the system, never one that comes with the open project; the kit's page audit opens Chromium with the sandbox on; and `SECURITY.md` now lists the new version check.
-- **v1.1.0** (this one) = hadouken in [Orca](Orca-en): usage in the status bar, the window and Hadouken Ensina in the sidebar, with Orca's own usage meter working alongside. Ensina's notice now always stays in view, in VS Code too.
+- **v1.2.0** (this one) = hadouken in [Zed](Zed-en): limits, settings and Hadouken Ensina in a terminal tab, from the keyboard, and the lessons written above the line Claude changed.
+- **v1.1.0** = hadouken in [Orca](Orca-en): usage in the status bar, the window and Hadouken Ensina in the sidebar, with Orca's own usage meter working alongside. Ensina's notice now always stays in view, in VS Code too.
 
 ### Breaking changes in 0.8.0
 

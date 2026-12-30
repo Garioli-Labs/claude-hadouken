@@ -1,0 +1,15 @@
+id = "claude-hadouken"
+name = "Claude Hadouken"
+description = "Shows Hadouken lessons next to the code that Claude Code changed. Requires the Hadouken plugin for Claude Code."
+version = "0.1.0"
+schema_version = 1
+authors = ["Garioli Labs"]
+repository = "https://github.com/Garioli-Labs/claude-hadouken"
+
+[lib]
+kind = "Rust"
+version = "0.7.0"
+
+[language_servers.hadouken]
+name = "Hadouken Lessons"
+languages = ["Astro", "C", "C#", "C++", "CSS", "Dart", "Dockerfile", "Elixir", "Go", "HTML", "Java", "JavaScript", "JSON", "JSONC", "Kotlin", "Lua", "Markdown", "PHP", "Python", "Ruby", "Rust", "SCSS", "Shell Script", "SQL", "Svelte", "Swift", "TOML", "TSX", "TypeScript", "Vue.js", "YAML", "Zig"]

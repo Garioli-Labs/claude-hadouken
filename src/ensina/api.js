@@ -5,7 +5,7 @@ import { barraDaConfig } from '../config/ler.js';
 import { gravarJsonAtomico, lerJson } from '../estado.js';
 import { idiomaEfetivo } from '../idioma.js';
 import { lerCatalogo } from '../praticas/catalogo.js';
-import { avisarAberto, avisarFechado, conversasDe, limparVelhos } from './aberto.js';
+import { avisarAberto, avisarFechado, conversasDe, limparVelhos, pastasAbertas } from './aberto.js';
 import { Conversa } from './conversa.js';
 
 // O que a extensão do VS Code chama para o painel Hadouken Ensina (v1.0.0). A
@@ -71,8 +71,20 @@ function renovarAberto(dir, { janela, pastas, agoraMs }) {
 // As lições das conversas destas pastas, da mais nova para a mais velha.
 export function estadoEnsina({ pastas, janela, visivel, agoraMs = Date.now(), dir = dirDados() }) {
   renovarAberto(dir, { janela, pastas, agoraMs });
-  const idioma = idiomaEfetivo(dir, barraDaConfig(dir).idioma);
-  if (!visivel) return { idioma, licoes: null };
+  return visivel ? lerLicoes({ pastas, agoraMs, dir }) : { idioma: idiomaDe(dir), licoes: null };
+}
+
+// v1.2.0: as lições para quem só as mostra no código (o servidor do Zed). Quem
+// liga o Ensina é o painel: sem um aberto nesta pasta, null.
+export function licoesDoAberto({ pasta, agoraMs = Date.now(), dir = dirDados() }) {
+  const pastas = pastasAbertas(dir, pasta, agoraMs);
+  return pastas.length === 0 ? null : lerLicoes({ pastas, agoraMs, dir });
+}
+
+const idiomaDe = (dir) => idiomaEfetivo(dir, barraDaConfig(dir).idioma);
+
+function lerLicoes({ pastas, agoraMs, dir }) {
+  const idioma = idiomaDe(dir);
   if (agoraMs - limpoEm > LIMPAR_MS) {
     limpoEm = agoraMs;
     limparVelhos(dir, agoraMs);
