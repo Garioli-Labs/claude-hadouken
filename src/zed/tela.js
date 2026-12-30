@@ -36,7 +36,7 @@ const ciano = SGR('38;5;39');
 const amarelo = SGR('33');
 const vermelho = SGR('1;31');
 const naFaixa = SGR('1;38;5;231;48;5;26');
-const MARCA = `\x1b[38;5;25m≡\x1b[38;5;26m≡\x1b[38;5;33m≡\x1b[38;5;39m◉\x1b[0m`;
+const SIMBOLO = `\x1b[38;5;25m≡\x1b[38;5;26m≡\x1b[38;5;33m≡\x1b[38;5;39m◉\x1b[0m`;
 
 // Controles, e as marcas que invertem o sentido do texto ou não ocupam lugar.
 const PERIGOSO = /[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g; // eslint-disable-line no-control-regex
@@ -195,7 +195,7 @@ function corpoDe(tela, largura, altura) {
 export function desenhar(tela, { colunas, linhas }) {
   const largura = Math.max(LARGURA_MIN, Math.min(LARGURA_MAX, colunas - 2));
   const abas = ABAS.map((a) => (a === tela.ui.aba ? naFaixa(` ${NOME_DA_ABA[a]()} `) : ` ${NOME_DA_ABA[a]()} `)).join(' ');
-  const topo = [`${MARCA} ${negrito('HADOUKEN')}${tela.versao === null ? '' : ` ${tela.versao}`}`, abas, ''];
+  const topo = [`${SIMBOLO} ${negrito('HADOUKEN')}${tela.versao === null ? '' : ` ${tela.versao}`}`, abas, ''];
   const aviso = tela.ui.aviso === null ? [] : quebrar(tela.ui.aviso.texto, largura).map(tela.ui.aviso.erro ? vermelho : amarelo);
   const pe = ['', ...aviso, ...emLinhas(atalhos(tela), largura).map(fraco)];
   const altura = Math.max(ALTURA_MIN, linhas) - topo.length - pe.length;
