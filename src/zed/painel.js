@@ -47,10 +47,8 @@ function pastaDe(raiz) {
   }
 }
 
-// `pasta`: a do projeto aberto no Zed (ou o arquivo solto), ou null. `mudou`: chamado quando a tela
-// precisa ser redesenhada.
-export function criarPainel({ pasta: raiz, mudou, carregador = criarCarregador(), abrir = abrirNoZed, agora = Date.now }) {
-  const pasta = pastaDe(raiz);
+// O que as três abas dividem: a tela, as leituras do plugin, o aviso e o desfazer.
+function criarBase({ pasta, carregador, agora }) {
   const janela = `zed-${process.pid}-${randomBytes(4).toString('hex')}`;
   const ui = { aba: 'limites', ajuste: null, editando: null, licao: null, aviso: null };
   const tela = { estado: null, licoes: null, versao: null, ui };
@@ -113,7 +111,40 @@ export function criarPainel({ pasta: raiz, mudou, carregador = criarCarregador()
     else if (tela.estado !== null) await lerEnsina(await pegar());
   };
 
-  // ------------------------------------------------------------ configuração
+  const voltarAtras = async () => {
+    if (desfazer === null) return;
+    const volta = desfazer;
+    const r = await Promise.resolve().then(volta).catch(() => null);
+    if (r?.ok === true) avisar(T('Desfeito.'));
+    else avisar((MOTIVOS[r?.motivo] ?? MOTIVOS.erro)(), { erro: true });
+    const m = await pegar();
+    if (m !== null) await lerEstado(m);
+  };
+  // Uma leitura em curso termina antes: a pedida pela pessoa não se perde.
+  const lerUsoAgora = (m) => Promise.resolve(leitura).then(() => lerUso(m, { forcar: true }));
+
+  return { tela, ui, pasta, avisar, pegar, lerEstado, lerUsoAgora, lerEnsina, fecharEnsina, tique, irPara, voltarAtras };
+}
+
+function teclasDosLimites({ tela, ui, avisar, pegar, lerEstado, lerUsoAgora, tique }, mudou) {
+  return {
+    u: async () => {
+      const m = await pegar();
+      if (m === null) return;
+      avisar(T('Lendo o uso…'));
+      lerUsoAgora(m).then(async () => { ui.aviso = null; await tique(); mudou(); }).catch(() => {});
+    },
+    l: async () => {
+      const acao = tela.estado?.saude?.acaoLeve ?? null;
+      const m = await pegar();
+      if (acao === null || m === null) return;
+      await chamar(m, 'mudarModo', acao === 'ligar');
+      await lerEstado(m);
+    },
+  };
+}
+
+function criarConfiguracao({ tela, ui, avisar, pegar, lerEstado }) {
   const lista = () => ajustes(tela.estado);
   const escolhido = () => lista().find((i) => i.id === ui.ajuste) ?? lista()[0];
   const mover = (passo) => {
@@ -168,7 +199,22 @@ export function criarPainel({ pasta: raiz, mudou, carregador = criarCarregador()
     }
   };
 
-  // ------------------------------------------------------------------ Ensina
+  const teclas = {
+    up: () => mover(-1), down: () => mover(1), pageup: () => pularGrupo(-1), pagedown: () => pularGrupo(1), home: () => mover(-Infinity), end: () => mover(Infinity),
+    return: () => escolhido() && mudar(escolhido()),
+    space: () => escolhido() && mudar(escolhido()),
+    p: async () => {
+      const i = escolhido();
+      const m = await pegar();
+      if (i === undefined || m === null || i.valor === i.padrao) return;
+      if (i.id === 'aprendizado.ligado') await gravar(i, i.padrao);
+      else await depoisDeGravar(m, await chamar(m, 'voltarAoPadrao', [i.id], { versao: tela.estado.config.versao, superficie: SUPERFICIE }));
+    },
+  };
+  return { editar, teclas };
+}
+
+function teclasDoEnsina({ tela, ui, pasta, avisar, pegar, lerEnsina }, abrir) {
   const licaoAtual = () => tela.licoes?.find((l) => l.chave === ui.licao) ?? tela.licoes?.[0];
   const moverLicao = (passo) => {
     const n = tela.licoes?.indexOf(licaoAtual()) ?? -1;
@@ -187,57 +233,26 @@ export function criarPainel({ pasta: raiz, mudou, carregador = criarCarregador()
     if (arquivo === null || !await abrir(arquivo, l.linha)) avisar(T`Não deu para abrir ${limpo(l.arquivo)}.`, { erro: true });
   };
 
-  const TECLAS = {
-    limites: {
-      u: async () => {
-        const m = await pegar();
-        if (m === null) return;
-        avisar(T('Lendo o uso…'));
-        // Uma leitura em curso termina antes: a pedida pela pessoa não se perde.
-        Promise.resolve(leitura).then(() => lerUso(m, { forcar: true })).then(async () => { ui.aviso = null; await tique(); mudou(); }).catch(() => {});
-      },
-      l: async () => {
-        const acao = tela.estado?.saude?.acaoLeve ?? null;
-        const m = await pegar();
-        if (acao === null || m === null) return;
-        await chamar(m, 'mudarModo', acao === 'ligar');
-        await lerEstado(m);
-      },
+  return {
+    up: () => moverLicao(-1), down: () => moverLicao(1),
+    return: () => licaoAtual() && verNoCodigo(licaoAtual()),
+    s: async () => {
+      const l = licaoAtual();
+      if (l === undefined) return;
+      await saber(l.id, true);
+      avisar(T('Certo, não explico mais essa. z desfaz.'), { volta: async () => { await saber(l.id, false); return { ok: true }; } });
     },
-    config: {
-      up: () => mover(-1), down: () => mover(1), pageup: () => pularGrupo(-1), pagedown: () => pularGrupo(1), home: () => mover(-Infinity), end: () => mover(Infinity),
-      return: () => escolhido() && mudar(escolhido()),
-      space: () => escolhido() && mudar(escolhido()),
-      p: async () => {
-        const i = escolhido();
-        const m = await pegar();
-        if (i === undefined || m === null || i.valor === i.padrao) return;
-        if (i.id === 'aprendizado.ligado') await gravar(i, i.padrao);
-        else await depoisDeGravar(m, await chamar(m, 'voltarAoPadrao', [i.id], { versao: tela.estado.config.versao, superficie: SUPERFICIE }));
-      },
-    },
-    ensina: {
-      up: () => moverLicao(-1), down: () => moverLicao(1),
-      return: () => licaoAtual() && verNoCodigo(licaoAtual()),
-      s: async () => {
-        const l = licaoAtual();
-        if (l === undefined) return;
-        await saber(l.id, true);
-        avisar(T('Certo, não explico mais essa. z desfaz.'), { volta: async () => { await saber(l.id, false); return { ok: true }; } });
-      },
-      t: () => saber(null, false),
-    },
+    t: () => saber(null, false),
   };
+}
 
-  const voltarAtras = async () => {
-    if (desfazer === null) return;
-    const volta = desfazer;
-    const r = await Promise.resolve().then(volta).catch(() => null);
-    if (r?.ok === true) avisar(T('Desfeito.'));
-    else avisar((MOTIVOS[r?.motivo] ?? MOTIVOS.erro)(), { erro: true });
-    const m = await pegar();
-    if (m !== null) await lerEstado(m);
-  };
+// `pasta`: a do projeto aberto no Zed (ou o arquivo solto), ou null. `mudou`:
+// chamado quando a tela precisa ser redesenhada.
+export function criarPainel({ pasta, mudou, carregador = criarCarregador(), abrir = abrirNoZed, agora = Date.now }) {
+  const base = criarBase({ pasta: pastaDe(pasta), carregador, agora });
+  const { tela, ui, tique, irPara, voltarAtras } = base;
+  const { editar, teclas: config } = criarConfiguracao(base);
+  const TECLAS = { limites: teclasDosLimites(base, mudou), config, ensina: teclasDoEnsina(base, abrir) };
 
   // `k`: a tecla como o readline a entrega. Devolve false quando é para sair.
   const tecla = async (k) => {
@@ -248,7 +263,9 @@ export function criarPainel({ pasta: raiz, mudou, carregador = criarCarregador()
     const vizinha = { left: -1, right: 1, tab: k.shift ? -1 : 1 }[k.name];
     if (vizinha !== undefined) await irPara(ABAS[(ABAS.indexOf(ui.aba) + vizinha + ABAS.length) % ABAS.length]);
     // Sem o plugin só há uma coisa a fazer, em qualquer aba: tentar de novo.
-    else if (tela.estado === null) { if (k.name === 'u') await tique(true); } else if (k.name === 'z') await voltarAtras();
+    else if (tela.estado === null) {
+      if (k.name === 'u') await tique(true);
+    } else if (k.name === 'z') await voltarAtras();
     else {
       const daAba = TECLAS[ui.aba];
       const nome = k.name === 'enter' ? 'return' : k.name;
@@ -257,7 +274,7 @@ export function criarPainel({ pasta: raiz, mudou, carregador = criarCarregador()
     return true;
   };
 
-  return { tela, tique, tecla, fechar: fecharEnsina };
+  return { tela, tique, tecla, fechar: base.fecharEnsina };
 }
 
 const ENTRAR = '\x1b[?1049h\x1b[?25l\x1b[?7l';

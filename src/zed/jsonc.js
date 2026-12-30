@@ -4,22 +4,37 @@
 
 const ABRE = { '[': ']', '{': '}' };
 
+// Onde acaba o comentário que começa em `i`, ou -1 se ali não começa um.
+function fimDoComentario(texto, i) {
+  const abre = texto.slice(i, i + 2);
+  if (abre !== '//' && abre !== '/*') return -1;
+  const fim = abre === '//' ? texto.indexOf('\n', i) : texto.indexOf('*/', i + 2);
+  if (fim === -1) return texto.length;
+  return abre === '//' ? fim : fim + 2;
+}
+
+// A aspa que fecha o texto aberto em `i`.
+function fimDoTexto(texto, i) {
+  let n = i + 1;
+  while (n < texto.length && texto[n] !== '"') n += texto[n] === '\\' ? 2 : 1;
+  return n;
+}
+
 // O mesmo texto, com cada comentário e cada vírgula sobrando trocados por
 // espaços: as posições continuam valendo no original.
 function soJson(texto) {
   const letras = texto.split('');
-  const apagar = (de, ate) => { for (let i = de; i < ate; i += 1) if (letras[i] !== '\n' && letras[i] !== '\r') letras[i] = ' '; };
+  const limpar = (de, ate) => { for (let i = de; i < ate; i += 1) if (letras[i] !== '\n' && letras[i] !== '\r') letras[i] = ' '; };
   let virgula = -1; // a última, enquanto nada veio depois dela
-  for (let i = texto.startsWith('\ufeff') ? (letras[0] = ' ', 1) : 0; i < texto.length; i += 1) {
+  if (texto.startsWith('\ufeff')) letras[0] = ' ';
+  for (let i = 0; i < texto.length; i += 1) {
     const c = texto[i];
+    const ate = fimDoComentario(texto, i);
     if (c === '"') {
       virgula = -1;
-      for (i += 1; i < texto.length && texto[i] !== '"'; i += 1) if (texto[i] === '\\') i += 1;
-    } else if (c === '/' && (texto[i + 1] === '/' || texto[i + 1] === '*')) {
-      const linha = texto[i + 1] === '/';
-      const fim = linha ? texto.indexOf('\n', i) : texto.indexOf('*/', i + 2);
-      const ate = fim === -1 ? texto.length : fim + (linha ? 0 : 2);
-      apagar(i, ate);
+      i = fimDoTexto(texto, i);
+    } else if (ate !== -1) {
+      limpar(i, ate);
       i = ate - 1;
     } else if (c === ',') virgula = i;
     else if (c === ']' || c === '}') {

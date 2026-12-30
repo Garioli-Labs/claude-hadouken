@@ -98,7 +98,7 @@ export function criarServidor({ enviar, lerLicoes = (pasta) => licoesDoAberto({ 
   // Lê as lições e, se mudaram, pede ao Zed que as peça de novo.
   const tique = () => {
     if (pasta === null) return;
-    let novas = [];
+    let novas;
     try { novas = lerLicoes(pasta)?.licoes ?? []; } catch { return; }
     const texto = JSON.stringify(novas);
     if (texto === mostrado) return;

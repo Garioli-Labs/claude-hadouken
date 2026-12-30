@@ -108,6 +108,12 @@ async function acompanharVersao(dir, agoraMs, raizEmUso, pasta, comando) {
   } catch { /* fica para a próxima sessão */ }
 }
 
+// O Orca só atualiza de dentro dele, aberto; o Zed, de qualquer sessão.
+async function acompanharEditores(dir, agoraMs, raizEmUso) {
+  if (process.env.ORCA_PANE_KEY) await acompanharVersao(dir, agoraMs, raizEmUso, 'orca-plugin', 'orca');
+  await acompanharVersao(dir, agoraMs, raizEmUso, 'zed', 'zed');
+}
+
 // otel/coletor.pid como arquivo regular (lstat; link não conta): com o
 // aprendizado desligado, é tudo o que se olha (o fs já veio com base.js).
 function pidDeColetor(arquivo) {
@@ -318,8 +324,7 @@ rodarHook(async (entrada) => {
   // Fora do teto de tempo: roda no máximo uma vez por hora, até a versão entrar,
   // e a pausa de 24 h atrasava a atualização da extensão.
   if (shims.ok && comPainel) await dispararPainel(dir, agoraMs, raizEmUso);
-  if (shims.ok && process.env.ORCA_PANE_KEY) await acompanharVersao(dir, agoraMs, raizEmUso, 'orca-plugin', 'orca');
-  if (shims.ok) await acompanharVersao(dir, agoraMs, raizEmUso, 'zed', 'zed');
+  if (shims.ok) await acompanharEditores(dir, agoraMs, raizEmUso);
   tetos.fechar();
   await saude.depois();
   // O passo registra os próprios erros; um import que falha só pula o passo.

@@ -118,6 +118,22 @@ function porExtensao(raizPlugin, extensoes) {
 const temTarefa = (valor) => Array.isArray(valor) && valor.some((t) => ehObjeto(t) && Array.isArray(t.args) && t.args.join(' ') === 'cli.mjs zed painel');
 const lerRegistro = (dir) => { const r = lerJson(arqInstalado(dir), 64 * 1024); return r.ok && ehObjeto(r.valor) ? r.valor : null; };
 
+// Põe a tarefa, ou troca a que uma versão anterior pôs. `r`: o registro.
+function porTarefa({ dir, env, tasks, r, soAtualizar, nasceu, anotar }) {
+  const tarefa = tarefaDoZed({ dir, env });
+  if (r.tarefa !== null && r.tarefa !== tarefa && tirar(lerTexto(tasks) ?? '', r.tarefa) !== null) {
+    gravarTexto(tasks, tirar(lerTexto(tasks), r.tarefa));
+  }
+  // Registro perdido com a nossa tarefa ainda lá: volta a ser nossa.
+  if (r.tarefa === null && tirar(lerTexto(tasks) ?? '', tarefa) !== null) { r.tarefa = tarefa; anotar(); }
+  // Na atualização, tarefa que a pessoa apagou não volta.
+  if (!temTarefa(lerJsonc(lerTexto(tasks) ?? '').valor) && (!soAtualizar || r.tarefa !== tarefa)) {
+    nasceu('tasks.json', porTrecho(dir, tasks, tarefa, '['));
+    r.tarefa = tarefa;
+    anotar();
+  }
+}
+
 function instalarJa({ dir, raizPlugin, soAtualizar, agoraMs, pastas, env }) {
   const versao = versaoDoPlugin(raizPlugin);
   if (versao === null) return { ok: false, motivo: 'plugin-invalido' };
@@ -137,18 +153,7 @@ function instalarJa({ dir, raizPlugin, soAtualizar, agoraMs, pastas, env }) {
   anotar();
   porExtensao(raizPlugin, pastas.extensoes);
 
-  const tarefa = tarefaDoZed({ dir, env });
-  if (r.tarefa !== null && r.tarefa !== tarefa && tirar(lerTexto(tasks) ?? '', r.tarefa) !== null) {
-    gravarTexto(tasks, tirar(lerTexto(tasks), r.tarefa));
-  }
-  // Registro perdido com a nossa tarefa ainda lá: volta a ser nossa.
-  if (r.tarefa === null && tirar(lerTexto(tasks) ?? '', tarefa) !== null) { r.tarefa = tarefa; anotar(); }
-  // Na atualização, tarefa que a pessoa apagou não volta.
-  if (!temTarefa(lerJsonc(lerTexto(tasks) ?? '').valor) && (!soAtualizar || r.tarefa !== tarefa)) {
-    nasceu('tasks.json', porTrecho(dir, tasks, tarefa, '['));
-    r.tarefa = tarefa;
-    anotar();
-  }
+  porTarefa({ dir, env, tasks, r, soAtualizar, nasceu, anotar });
   const lente = doSettings.valor?.code_lens;
   if (lente === undefined && !soAtualizar) {
     nasceu('settings.json', porTrecho(dir, settings, AJUSTE, '{'));
