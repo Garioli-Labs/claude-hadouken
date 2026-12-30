@@ -86,6 +86,9 @@ test('lição: enquanto o Zed não buscar a de um arquivo aberto, o aviso se rep
   s.avisar('textDocument/didChange', { textDocument: { uri: URI }, contentChanges: [{ text: 'outro' }] });
   s.tique();
   assert.equal(s.enviadas.length, 1, 'arquivo sem lição para mostrar: nada a repetir');
+  s.avisar('textDocument/didOpen', { textDocument: { uri: URI, text: 'a\nb\nc' } });
+  s.tique();
+  assert.equal(s.enviadas.length, 2, 'arquivo aberto depois da lição');
 });
 
 test('clique: mostra o texto inteiro; lição que saiu não mostra nada', () => {
@@ -127,9 +130,10 @@ test('leitor: mensagem partida, duas juntas e acento contado em bytes', () => {
   for (const b of bytes) ler(Buffer.from([b]));
   ler(bytes);
   assert.deepEqual(lidas, ['ação', 'b', 'ação', 'b']);
-  ler(bytes.subarray(0, 30));
-  ler(bytes.subarray(30));
-  assert.equal(lidas.length, 6, 'entregue assim que o último byte chega');
+  const uma = Buffer.from(enquadrar({ method: 'só' }));
+  ler(uma.subarray(0, 30));
+  ler(uma.subarray(30));
+  assert.equal(lidas.at(-1), 'só', 'entregue assim que o último byte chega');
   for (const torto of ['Tamanho: 3', `Content-Length: ${64 * 1024 * 1024 + 1}`]) assert.throws(() => criarLeitor(() => {})(Buffer.from(`${torto}\r\n\r\nabc`)), /fora do LSP/);
 });
 
@@ -195,9 +199,11 @@ test('mensagem grande em pedaços: cada pedaço não recopia o que já chegou', 
 
 test('início: o que o servidor diz que faz; antes dele, e com a leitura falhando, nada muda', () => {
   const enviadas = [];
-  let ler = () => assert.fail('sem projeto não há o que ler');
+  let lidas = 0;
+  let ler = () => { lidas += 1; return null; };
   const s = criarServidor({ enviar: (m) => enviadas.push(m), lerLicoes: () => ler() });
   s.tique();
+  assert.equal(lidas, 0, 'sem projeto não há o que ler');
   s.receber({ id: 1, method: 'initialize', params: { rootUri: pathToFileURL(PASTA).href } });
   assert.deepEqual(enviadas.pop().result.capabilities, { textDocumentSync: { openClose: true, change: 1 }, codeLensProvider: { resolveProvider: false }, executeCommandProvider: { commands: ['hadouken.licao'] } });
   s.receber({ method: 'textDocument/didOpen', params: { textDocument: { uri: URI, text: 'a\nb\nc' } } });

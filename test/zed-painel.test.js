@@ -302,6 +302,8 @@ test('limites: o PC agora, com medida, sugestão e o modo leve que l liga e desl
   assert.match(ver(), /PC agora\n A leitura do PC vem com o Claude Code aberto, que o lê a cada minuto\.\n \n Modo normal\.\n/);
   await teclas('l');
   assert.deepEqual(pedidos, [true, false], 'sem ação a oferecer, l não faz nada');
+  p.tela.estado.saude.leve = true;
+  assert.match(ver(), /Modo normal\./, 'sem hora de fim não há o que prometer');
 });
 
 test('limites: o aviso começa em 75 e muda em 90', async (t) => {
@@ -352,7 +354,7 @@ test('aviso e estado: o aviso sai em 15 s e o estado é relido a cada 5 s', asyn
 });
 
 test('o plugin some no meio: nenhuma tecla quebra, grava nem diz que gravou', async (t) => {
-  const { p, ver, teclas, chamadas, mais, deps } = montar(t, { estadoSaude: async () => SAUDE });
+  const { p, ver, cru, teclas, chamadas, mais, deps } = montar(t, { estadoSaude: async () => SAUDE });
   const pedidos = [];
   const { carregar } = deps.carregador;
   deps.carregador.carregar = (forcar) => { pedidos.push(forcar); return carregar(forcar); };
@@ -361,12 +363,13 @@ test('o plugin some no meio: nenhuma tecla quebra, grava nem diz que gravou', as
   mais.semPlugin = true;
   chamadas.length = 0;
   await teclas('s');
-  assert.match(ver(), /Não deu para salvar agora/);
+  assert.ok(cru().includes(`${VERMELHO}Não deu para salvar agora.`));
   assert.doesNotMatch(ver(), /não explico mais/);
   await teclas('t', 'left', 'return', 'space', 'end', 'p', 'left');
   assert.doesNotMatch(ver(), /Salvo/);
-  await teclas('u', 'l');
+  await teclas('u');
   assert.doesNotMatch(ver(), /Lendo o uso/);
+  await teclas('l');
   assert.deepEqual(chamadas.filter(([n]) => n === 'sabida' || n === 'uso'), []);
   assert.equal(fs.existsSync(path.join(process.env.HADOUKEN_HOME, 'config.json')), false);
   assert.equal(pedidos.includes(true), false, 'só o u da tela sem plugin força a carga');
@@ -383,6 +386,7 @@ test('configuração: a lista inteira, com grupos, opção por extenso, faixa, a
   assert.ok(grupos.length > 5);
   assert.deepEqual(linhas.filter((l) => /^\p{L}+$/u.test(l)), grupos, 'cada grupo uma vez, na ordem');
   assert.equal(linhas.indexOf('Geral'), 3, 'sem linha vazia antes do primeiro');
+  assert.match(linhas[linhas.indexOf('Guarda') + 1], /^ {2}Guarda ligada /);
   for (const g of grupos.slice(1)) assert.equal(linhas[linhas.indexOf(g) - 1], '', g);
   assert.match(ver(90, 200), /❯ Idioma do Hadouken +o do sistema\n[\s\S]*\n Padrão: o do sistema\n/);
   assert.match(cru(90, 200), /Teto da janela de 5 h +\x1b\[38;5;39m88%/); // eslint-disable-line no-control-regex
@@ -394,6 +398,13 @@ test('configuração: a lista inteira, com grupos, opção por extenso, faixa, a
   assert.match(ver(), /←→ troca de aba · ↑↓ escolhe/);
   await teclas('return');
   assert.match(ver(), /\n Enter grava · Esc cancela$/);
+});
+
+test('configuração que não deu para ler: a tela diz, e nenhuma tecla quebra', async (t) => {
+  const { p, ver, teclas } = montar(t, { lerConfiguracao: async () => null });
+  await p.tique();
+  await teclas('right', 'down', 'pagedown', 'return', 'space', 'p');
+  assert.match(ver(), /Não deu para ler a configuração/);
 });
 
 test('configuração: o cursor para nas duas pontas', async (t) => {
@@ -550,7 +561,7 @@ test('tela: corta e quebra na medida exata, e nenhum atalho se perde', async (t)
   const atalhos = '←→ troca de aba · ↑↓ escolhe · Enter abre no código · s já sei essa · z desfaz · t revê as que já sei · q fecha';
   assert.ok(ver(200).endsWith(atalhos.replace(' · t revê', '\n t revê')), 'a largura para em 100');
   assert.equal(ver(30).split('\n').slice(-6).map((l) => l.trim()).join(' · ').endsWith(atalhos), true);
-  assert.match(ver(29 + 2), /\n ←→ troca de aba · ↑↓ escolhe\n/, 'cabe justo');
+  assert.match(ver(28 + 2), /\n ←→ troca de aba · ↑↓ escolhe\n/, 'cabe justo');
 });
 
 test('abrir no Zed: o arquivo com a linha; sem o Zed, ou recusado por ele, diz que não abriu', async (t) => {
@@ -610,6 +621,10 @@ test('terminal: o primeiro desenho não espera o relógio, sem tamanho informado
   const { saida, fim, quadros, ate } = terminal(t, deps, {}, {});
   await ate(() => /95%/.test(quadros().at(-1) ?? ''));
   assert.ok(quadros().at(-1).split('\r\n').length <= 23);
+  const antes = quadros().length;
+  saida.columns = 40;
+  saida.emit('resize');
+  await ate(() => quadros().length > antes);
   saida.emit('error', new Error('EPIPE'));
   assert.equal(await fim, true);
 });

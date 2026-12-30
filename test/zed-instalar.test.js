@@ -63,6 +63,7 @@ test('jsonc: trecho mudado, repetido ou dentro de comentário não é tirado', (
   assert.equal(tirar(inserir(com, TRECHO, '['), TRECHO), null);
   assert.equal(tirar('{\n  // "k": "v"\n  "t": 1\n}', '"k": "v"'), null);
   assert.equal(tirar('[{ "x": {\n    "a": 1\n  } }]', TRECHO), null, 'o mesmo texto mais fundo é da pessoa');
+  assert.deepEqual(lerJsonc(tirar(inserir('[{ "x": {\n    "a": 1\n  } }]', TRECHO, '['), TRECHO)).valor, [{ x: { a: 1 } }]);
 });
 
 // ------------------------------------------------------------------ achar
